@@ -821,7 +821,7 @@ function openNotes(onlyNew) {
   sheetId = null; notesShown = notesShown || !!onlyNew;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic notesic">${TROPHY}</span><div><b>${onlyNew ? (list.length > 1 ? `${list.length} updates since you last played` : `New in ${cur}`) : "What's new"}</b><small>${GAME_VERSION}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="notes">${list.map(c => `<div><h3>${c.v}${c.v === cur ? ' <span class="pill">Latest</span>' : ''}</h3><ul>${c.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>`).join('')}</div>
-    ${onlyNew ? '<button class="btn ghost" data-notes="1" style="width:100%">See all updates</button>' : ''}`;
+    ${onlyNew ? '<button class="btn ghost" data-notes="1" style="width:100%;margin-top:16px">See all updates</button>' : ''}`;
   $('sheet').hidden = false;
 }
 /* Reuse the sale pop-up for achievement rewards (no Undo) */

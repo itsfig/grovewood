@@ -947,3 +947,5 @@ body:not([data-noscene]) .status{display:none}
 .updbox p{margin:0;color:var(--mute)}
 .updbox .btn{min-width:180px}
 .updbox small{color:var(--mute);font-size:12px}
+/* Phones and tablets: keep text at the sizes set here (Safari otherwise enlarges some text when turned sideways) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}

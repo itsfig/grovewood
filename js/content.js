@@ -72,6 +72,7 @@ const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', ques
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.9d', notes: ['Fixed: some text showed much too large on tablets held sideways', 'More space above See all updates in the What\'s new pop-up'] },
   { v: '0.1.9c', notes: ['Updates are noticed faster: every minute, when you switch screens and when you come back to the game'] },
   { v: '0.1.9b', notes: ['The developer menu is now only for the developer\'s account (no more secret taps)'] },
   { v: '0.1.9a', notes: ['The Founder title now follows the developer\'s account to any device'] },
