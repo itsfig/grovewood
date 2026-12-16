@@ -17,6 +17,7 @@ const monSpdMs = () => isCombat(S.act.skill) ? action().spd * 1000 / devK() : 0;
 
 function after(r, quiet) {   // quiet: a catch-up; its report shows any level up
   rTop(); rStatus(); sheetLive(); checkAch(); liveActions();
+  if (!quiet && r.x) xpDrop(r.x);   // "+10 XP" on the banner when you're on another screen
   if (r.up && !quiet) { celebrate(S.act.skill, r.from, r.up); rPanel(); }
   else if (r.up) rPanel();
   else if (view === 'bag') rBag(true);

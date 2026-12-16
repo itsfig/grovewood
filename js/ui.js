@@ -139,6 +139,16 @@ function rScene() {
   const T = swingT() * 1000;
   $('scene').style.setProperty('--D', -(((performance.now() - start) % T + T) % T) / 1000 + 's');
 }
+/* "+10 XP" rises from the end of the banner's bar, so you know you're earning while on another screen.
+   Not shown on the skill you're training (the scene shows it there) or with Floating numbers off. */
+function xpDrop(x) {
+  if (!S.set.float || (stageView() && vs === S.act.skill) || npPage() !== 0) return;
+  const w = document.querySelector('.nowwrap'), lv = document.querySelector('#now .nlv'); if (!w || !lv) return;
+  const W = w.getBoundingClientRect(), B = lv.getBoundingClientRect(); if (!B.width) return;
+  const f = document.createElement('div'); f.className = 'nxpdrop'; f.textContent = `+${fmt(x)} XP`;
+  f.style.left = (B.left + B.width / 2 - W.left) + 'px'; f.style.top = (B.top - W.top - 6) + 'px';   // rises from the level number
+  w.append(f); setTimeout(() => f.remove(), 1250);
+}
 function rTop() {
   $('coins').textContent = fmt(S.coins);
   $('lvl').textContent = totalLvl();

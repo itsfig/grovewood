@@ -1046,7 +1046,7 @@ body[data-devmode] .devpill{animation:dvpulse 2s ease-in-out infinite}
 /* A failed or burnt attempt: the banner text turns red for a moment */
 .now.failed #nowTxt{color:#ff7a6b;animation:failpop .35s ease-out}
 @keyframes failpop{0%{transform:translateX(-3px)}40%{transform:translateX(3px)}100%{transform:none}}
-#now.failed #nowXp{display:none !important}
+
 
 /* =========================================================
    NEW LOOK (preview): carved wood, leather, parchment and gold frames.
@@ -1310,3 +1310,11 @@ body.calm .scene{box-shadow:0 0 0 1.5px var(--gsel),0 0 0 3.5px #150c05,0 8px 20
 }
 body.calm .seg button{padding-inline:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.calm .seg.seg3 button{font-size:15px}
+
+/* Top banner: the same space above and below it on every screen. The page dots sit inside the space below. */
+.nowwrap{padding-top:14px!important;padding-bottom:14px!important}
+.npdots{position:absolute;left:0;right:0;bottom:3px;margin:0;z-index:1}
+.nowpager>.now[hidden]{display:none}   /* no quest: no empty page to swipe to */
+/* "+10 XP" rising from the banner when you're not looking at the skill you're training */
+.nxpdrop{position:absolute;z-index:9;pointer-events:none;transform:translate(-50%,0);font-weight:700;font-size:14px;color:#ffd76a;text-shadow:0 1px 0 rgba(0,0,0,.6),0 0 6px rgba(0,0,0,.4);white-space:nowrap;animation:nxprise 1.2s ease-out forwards}
+@keyframes nxprise{0%{opacity:0;transform:translate(-50%,8px)}15%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-20px)}}

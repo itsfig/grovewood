@@ -72,6 +72,7 @@ const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', ques
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.11a', notes: ['The XP numbers stay on the top bar when a try fails or burns', 'On other screens, a little "+XP" now rises from the top bar each time you earn XP', 'No more empty page to swipe to on the top bar once your quests are done', 'Even spacing above and below the top bar'] },
   { v: '0.1.11', notes: ['Try the new look: turn on Experimental look in Settings > Display. It\'s still being worked on, so tell us what you think in Discord', 'New hand-painted pictures for raw, cooked and burnt chicken and beef, feathers and cowhides'] },
   { v: '0.1.10c', notes: ['The top bar now says when an action fails or burns, so you can see it from any screen'] },
   { v: '0.1.10b', notes: ['Feedback moved into the Profile', 'Guilds hidden until they\'re ready', 'Total Level at the top is now just a label', 'The developer title is now called Developer'] },
