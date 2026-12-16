@@ -286,7 +286,8 @@ function rAway() {
     ${lvCard}
     ${got.length || eaten.length ? `<div class="awloot">${got.map(([id, n]) => tile(id, n)).join('')}${eaten.map(([id, n]) => tile(id, n, true)).join('')}</div>` : ''}
     ${worth ? `<p class="awworth">${COIN}Worth ${fmt(worth)} coins</p>` : ''}
-    ${notes.length ? `<p class="awnote">${notes.join(' · ')}</p>` : ''}${bad}`;
+    ${notes.length ? `<p class="awnote">${notes.join(' · ')}</p>` : ''}${bad}
+    ${typeof stageOf === 'function' && stageOf('home') > 1 && R.sec > 8 * 3600 ? `<p class="awnote awhome">🏠 Your ${B('home').stages[stageOf('home') - 1].name} let you keep working up to ${awayHours()}h</p>` : ''}`;
   $('modal').hidden = false;
   if (S.set.full) setFull(false);   // coming back always starts in the normal view
 }

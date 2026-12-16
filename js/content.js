@@ -64,14 +64,29 @@ const QUESTS = [
   { id: 'gs8',  name: 'Campfire cook',   desc: 'Cook 5 pieces of food',            hint: 'Open Cooking and cook your Raw chicken. Some may burn at first.', go: 'skill:cooking', goal: 5, reward: 100, progress: cooked },
   { id: 'gs9',  name: 'Packed lunch',    desc: 'Defeat a Giant rat',               hint: 'Rats bite harder. Your cooked food is eaten automatically when your health runs low (tap Food on the battlefield to choose).', go: 'combat', goal: 1, reward: 100, progress: () => st().targets.rat || 0 },
   { id: 'gs10', name: 'Ready for more',  desc: 'Reach Strength level 10',          hint: 'Keep fighting on the Farm. At level 10 the Goblin is waiting.', go: 'combat', goal: 10, reward: 500, abs: true, progress: () => lvl('strength').L },
+  /* A Place to Call Home: finishing it opens the Homestead */
+  { id: 'hs1', name: 'Clearing the land', desc: 'Chop 50 logs',                hint: 'There\'s a quiet clearing just past the woods. Chop logs to clear it for your new homestead.', go: 'skill:logging', goal: 50, reward: 150, progress: () => st().acts.logging || 0 },
+  { id: 'hs2', name: 'Stone and ore',     desc: 'Mine 40 ores',                hint: 'Every homestead needs good stone and metal. Any ore counts.', go: 'skill:mining', goal: 40, reward: 150, progress: () => st().acts.mining || 0 },
+  { id: 'hs3', name: 'Tools for the job', desc: 'Make 10 Bronze bars',         hint: 'Smelt Bronze bars in Smithing for nails, hinges and tools.', go: 'skill:smithing', goal: 10, reward: 200, progress: () => st().targets.r_bronze || 0 },
+  { id: 'hs4', name: 'Feeding the crew',  desc: 'Cook 15 pieces of food',      hint: 'Building is hungry work. Cook food in Cooking to keep everyone going.', go: 'skill:cooking', goal: 15, reward: 200, progress: cooked },
+  { id: 'hs5', name: 'Trouble on the land', desc: 'Defeat 5 Goblins',          hint: 'Goblins have been spotted on your land! Drive them off on the Farm to claim the clearing.', go: 'combat', goal: 5, reward: 500, progress: () => st().targets.goblin || 0 },
 ];
-const QUEST_CHAIN = 'Getting started';
-/* Quest lines shown in the Journal (more chains can be added later) */
-const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', quests: QUESTS }];
+/* Quest lines (stories): each is a run of steps in QUESTS, done one after another */
+const QUEST_LINES = [
+  { id: 'main1', name: 'Getting started', kind: 'Main quests', quests: QUESTS.slice(0, 10) },
+  { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', quests: QUESTS.slice(10, 15), unlocks: 'the Homestead' },
+];
+QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_LINES[i - 1].quests.length : 0; });
+const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
+const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new players)
 
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.14', notes: ['NEW: The Homestead! Finish the new quest story "A Place to Call Home" to claim your own land',
+    'Build and upgrade a Kitchen, Forge, Woodshed, Mine and Home, each with 3 tiers. Skill buildings boost that skill\'s XP, and a better Home lets you work longer while away',
+    'Tap a building to see every tier and what it gives. Tap a material you\'re short of to go get it',
+    'A red dot on the Homestead tab tells you when something can be built'] },
   { v: '0.1.13i', notes: ['Pinch and double-tap no longer zoom the game', 'More polish for the upcoming feature'] },
   { v: '0.1.13h', notes: ['More artwork for the upcoming feature'] },
   { v: '0.1.13g', notes: ['More polish for the upcoming feature'] },

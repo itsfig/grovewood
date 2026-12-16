@@ -1,7 +1,7 @@
 /* ---------- Homestead (prototype, placeholder shapes until the art is made) ----------
    A clearing with five buildings. Each has 3 stages, built in order with materials you've gathered (plus coins).
    Skill buildings give +3% XP per stage to their skill; the Home lets your character keep working longer while you're away.
-   S.home holds each building's stage (0 = empty plot). Only shown to the developer on the live site for now. */
+   S.home holds each building's stage (0 = empty plot). It opens when you finish the quest story "A Place to Call Home". */
 const HOME_V = GAME_VERSION.split(' ').pop();   // added to the map pictures' addresses so an update never shows old cached ones
 const HOME_XP = .03;   // per stage, for a skill building
 const BUILDINGS = [
@@ -28,8 +28,11 @@ const BUILDINGS = [
   { id: 'fishing', name: 'Fishing hut', soon: 'Fishing', at: [744, 372], stages: [{ name: 'Fishing hut' }] },   // comes with the Fishing skill
 ];
 const B = id => BUILDINGS.find(b => b.id === id);
-const homeOn = () => !!S.set.dev || !/github\.io$/.test(location.hostname);   // live site: developer only while it's a prototype
+const HOME_LINE = () => QUEST_LINES.find(L => L.id === 'home1');
+const homeOn = () => !!S.set.dev || (S.qstep || 0) >= HOME_LINE().start + HOME_LINE().quests.length;   // open once the quest story is finished (always for the developer)
 const stageOf = id => B(id).soon ? 0 : (S.home ||= {})[id] ?? (B(id).home ? 1 : 0);
+let homeBuild = null;   // { id, from }: a building going up right now (the old stage shows while your character hammers)
+const shownStage = id => homeBuild?.id === id ? homeBuild.from : stageOf(id);
 /* Bonuses, used by the rest of the game */
 const homeXp = sk => { const b = BUILDINGS.find(x => x.skill === sk); return b ? stageOf(b.id) * HOME_XP : 0; };
 const awayHours = () => 8 + (stageOf('home') - 1) * 2;   // Tent 8h, Log cabin 10h, Cottage 12h
@@ -92,7 +95,7 @@ function buildingArt(b, st) {
 }
 /* A wooden sign with the name; a red dot when you can build or upgrade it now */
 function plaque(b) {
-  const st = stageOf(b.id), label = b.soon ? b.name : st ? b.stages[st - 1].name : b.name, w = label.length * 5.6 + 16, c = canBuild(b);
+  const st = shownStage(b.id), label = b.soon ? b.name : st ? b.stages[st - 1].name : b.name, w = label.length * 5.6 + 16, c = homeBuild?.id === b.id ? {} : canBuild(b);
   return `<g transform="translate(0 14)"><rect x="${-w / 2}" y="0" width="${w}" height="15" rx="4" fill="#5a3418" stroke="#2a1608" stroke-width="1.4"/><rect x="${-w / 2 + 1.5}" y="1.5" width="${w - 3}" height="12" rx="3" fill="none" stroke="#a06a34" stroke-width=".8"/>
     <text y="10.6" text-anchor="middle" class="hpl">${label}</text>${c.ok ? `<circle cx="${w / 2 - 1}" cy="1" r="3.6" fill="#e0473a" stroke="#fff" stroke-width="1"/>` : ''}</g>`;
 }
@@ -106,6 +109,14 @@ const DECOR = [
   { id: 'blacksmith', at: [150, 540], w: 92 },
 ];
 const DECOR_H = { cottage: 687, blacksmith: 528, tavern: 560, farmhouse: 471, chapel: 787 };   // picture heights (all 640 wide)
+/* Trees from the Logging screen (they sway a little) and ore rocks from the Mining screen around the mine */
+const MAP_TREES = [['normal', 392, 248, 34], ['oak', 568, 340, 40], ['normal', 640, 348, 32], ['willow', 664, 424, 36], ['oak', 316, 286, 36]];
+const MAP_TREE_AR = { normal: 640 / 579, oak: 640 / 716, willow: 640 / 642 };
+const MAP_ROCKS = [['copper', 520, 104, 30], ['tin', 544, 72, 26], ['coal', 384, 40, 26]];
+const MAP_ROCK_AR = { copper: 316 / 420, tin: 325 / 420, coal: 381 / 420 };
+const lifeSVG = () => MAP_TREES.map(([k, x, y, w], i) => { const h = w * MAP_TREE_AR[k];
+    return `<image href="art/logging/tree-${k}.webp" x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" class="htree" style="animation-delay:${-i * 1.3}s"/>`; }).join('')
+  + MAP_ROCKS.map(([k, x, y, w]) => { const h = w * MAP_ROCK_AR[k]; return `<image href="art/mining/rock-${k}.webp" x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" class="hdeco"/>`; }).join('');
 const decorSVG = () => DECOR.map(d => { const h = d.w * DECOR_H[d.id] / 640;
   const img = `<image href="art/home/deco/${d.id}.webp?v=${HOME_V}" x="${d.at[0] - d.w / 2}" y="${d.at[1] - h}" width="${d.w}" height="${h}" class="hdeco"/>`;
   return d.flip ? `<g transform="translate(${2 * d.at[0]} 0) scale(-1 1)">${img}</g>` : img; }).join('');
@@ -115,7 +126,7 @@ function landSVG() {
   /* Your painted land: a 3 x 3 grid of areas */
   [['nw', 0, 0], ['north', 300, 0], ['ne', 600, 0], ['west', 0, 300], ['center', 300, 300], ['east', 600, 300], ['sw', 0, 600], ['south', 300, 600], ['se', 600, 600]]
     .forEach(([k, x, y]) => g.push(`<image href="art/home/tile-${k}.webp?v=${HOME_V}" x="${x}" y="${y}" width="301" height="301" preserveAspectRatio="none"/>`));
-  g.push(decorSVG());
+  g.push(lifeSVG(), decorSVG());
   /* Fog of war over the areas you haven't opened yet: two cloud layers drifting slowly past each other */
   g.push(`<image href="art/home/fog.webp?v=${HOME_V}" x="0" y="0" width="900" height="900" class="fog1" preserveAspectRatio="none"/><image href="art/home/fog.webp?v=${HOME_V}" x="0" y="0" width="900" height="900" class="fog2" preserveAspectRatio="none"/>`);
   [['west', 150, 380], ['south', 450, 700]].forEach(([k, x, y]) => g.push(`<text x="${x}" y="${y}" text-anchor="middle" class="hfog">${AREAS[k].name}</text><text x="${x}" y="${y + 16}" text-anchor="middle" class="hfog sm">Explore in a future update</text>`));
@@ -123,7 +134,7 @@ function landSVG() {
 }
 function homeScene() {
   const blds = BUILDINGS.map(b => `<g transform="translate(${b.at[0]} ${b.at[1]})" class="hb${homeJust === b.id ? ' just' : ''}" data-hb="${b.id}" role="button" tabindex="0" aria-label="${b.name}">
-    <rect x="-44" y="-78" width="88" height="108" fill="transparent"/>${buildingArt(b, stageOf(b.id))}${plaque(b)}</g>`).join('');
+    <rect x="-44" y="-78" width="88" height="108" fill="transparent"/>${buildingArt(b, shownStage(b.id))}${homeBuild?.id === b.id ? builderSVG() : ''}${plaque(b)}</g>`).join('');
   const [x, y] = AREAS[homeArea].at;
   return `<svg viewBox="${x} ${y} 300 300" class="homesvg" id="homeSvg" aria-label="Your homestead: ${AREAS[homeArea].name}">${landSVG()}${blds}</svg>`;
 }
@@ -176,58 +187,108 @@ function homeSummary() {
   return `<div class="hsum">${chips.join('')}${can ? `<span class="hchip go">${can} ready to build</span>` : ''}</div>`;
 }
 
-/* ---------- a building's pop-up: every stage can be looked at, the next one can be built ---------- */
+/* ---------- a building's pop-up: arrows step through every tier; the next one can be built ---------- */
+const costChips = x => Object.entries(x.cost || {}).map(([it, q]) => { const short = (S.inv[it] || 0) < q;
+    return `<${short ? 'button' : 'span'} class="ing${short ? ' short' : ''}" title="${ITEMS[it].name}"${short ? ` data-getmore="${it}"` : ''}>${itemIcon(it)}<b>${fmt(S.inv[it] || 0)}</b><small>/ ${fmt(q)}</small>${short ? '<i>›</i>' : ''}</${short ? 'button' : 'span'}>`; }).join('')
+  + (x.coins ? (S.coins >= x.coins ? `<span class="ing">${COIN}<b>${fmt(x.coins)}</b></span>` : `<button class="ing short" data-getmore="coins">${COIN}<b>${fmt(x.coins)}</b><i>›</i></button>`) : '');
 function openBuilding(id, sel) {
   const b = B(id), st = stageOf(id), c = canBuild(b), max = b.stages.length;
   const icon = b.skill ? skillIcon(SKILL[b.skill]) : `<span class="si" style="--c:#8a5a2e"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg></span>`;
   let body;
   if (b.soon) body = `<svg viewBox="-56 -82 112 100" class="hpop-art">${buildingArt(b, 0)}</svg><p class="note" style="margin:6px 0 14px">${b.name} arrives with the ${b.soon} skill in a future update.</p>`;
   else {
-    const t = sel ?? Math.min(max, st || 1);   // the stage on show: the one you have, or the first if the plot is empty
-    const tabs = b.stages.map((x, i) => { const n = i + 1, tag = n <= st ? '✓ Built' : n === st + 1 ? 'Next' : `${reqName(b) === 'Total level' ? 'Total' : 'Lv'} ${x.lvl}`;
-      return `<button class="htier${n === t ? ' sel' : ''}${n <= st ? ' built' : n === st + 1 ? ' next' : ' later'}" data-htier="${id}:${n}" aria-label="${x.name}">
-        <svg viewBox="-56 -82 112 100">${buildingArt(b, n)}</svg><b>${x.name}</b><small>${tag}</small></button>`; }).join('');
-    const x = b.stages[t - 1];
+    const t = sel ?? Math.min(max, st + 1), x = b.stages[t - 1];   // opens on the next tier to build (or the last one when it's all built)
+    const tag = t <= st ? '<span class="htag ok">✓ Built</span>' : t === st + 1 ? '<span class="htag next">Next</span>' : `<span class="htag lock">🔒 ${b.skill ? `Lv ${x.lvl}` : `Total ${x.lvl}`}</span>`;
+    const side = (n, dir) => n < 1 || n > max ? `<span class="harr off"></span>` : `<button class="harr" data-htier="${id}:${n}" aria-label="Tier ${n}: ${b.stages[n - 1].name}"><i>${dir < 0 ? '‹' : '›'}</i><small>Tier ${n}</small></button>`;
+    const dots = b.stages.map((_, k) => `<i class="${k < st ? 'on' : ''}${k + 1 === t ? ' sel' : ''}"></i>`).join('');
     let detail;
-    if (t <= st) detail = `<span class="pill ok">✓ Built</span>`;
+    if (t <= st) detail = '';
     else {
-      const ing = Object.entries(x.cost || {}).map(([it, q]) => `<span class="ing${(S.inv[it] || 0) < q ? ' short' : ''}" title="${ITEMS[it].name}">${itemIcon(it)}<b>${fmt(S.inv[it] || 0)}</b><small>/ ${fmt(q)}</small></span>`).join('')
-        + (x.coins ? `<span class="ing${S.coins >= x.coins ? '' : ' short'}">${COIN}<b>${fmt(x.coins)}</b></span>` : '');
       const lvShort = reqLvl(b) < x.lvl;
-      detail = `<span class="ings hings">${ing}</span>${lvShort ? `<small class="hreq">Needs ${reqName(b)} ${x.lvl}</small>` : ''}
+      detail = `<span class="ings hings">${costChips(x)}</span>${lvShort ? `<small class="hreq">Needs ${reqName(b)} ${x.lvl}</small>` : ''}
         ${t === st + 1 ? `<button class="btn wide${c.ok ? '' : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${st ? `Upgrade to ${x.name}` : `Build ${x.name}`}</button>`
           : `<small class="hreq dim">Build the ${b.stages[t - 2].name} first</small>`}`;
     }
-    body = `<svg viewBox="-56 -82 112 100" class="hpop-art${t > st ? ' ahead' : ''}">${buildingArt(b, t)}</svg>
-      <div class="htiers">${tabs}</div>
-      <div class="hnextbox"><small>Stage ${t} of ${max}: <b>${x.name}</b></small><p class="hgive">${bonusText(b, t)}</p>${detail}</div>`;
+    body = `<div class="hstage">${side(t - 1, -1)}<svg viewBox="-56 -82 112 100" class="hpop-art${t > st ? ' ahead' : ''}">${buildingArt(b, t)}</svg>${side(t + 1, 1)}</div>
+      <div class="htiername"><small>Tier ${t} of ${max}</small><b>${x.name}</b>${tag}</div><span class="hdots">${dots}</span>
+      <div class="hnextbox"><p class="hgive">${bonusText(b, t)}</p>${detail}</div>`;
   }
-  $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b><small>${b.soon ? 'Coming soon' : st ? b.stages[st - 1].name : 'Empty plot'}${b.soon ? '' : ` · ${st ? bonusText(b, st) : 'no bonus yet'}`}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b><small>${b.soon ? 'Coming soon' : st ? `${b.stages[st - 1].name} · ${bonusText(b, st)}` : 'Empty plot · no bonus yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="hpop">${body}</div>`;
   $('sheet').hidden = false; homeOpen = id;
+}
+/* Tapping a material you're short of takes you to where you get it (and starts it if you can) */
+function getMore(id) {
+  closeSheet();
+  if (id === 'coins') { go('bag'); toast('Sell items in your Bag for coins'); return; }
+  const src = sourceOf(id); if (!src) { toast(`You can't get ${ITEMS[id].name} yet`); return; }
+  openSkill(src.sk);
+  if (lvl(src.sk).L < src.a.lvl) { toast(`${ITEMS[id].name}: needs ${SKILL[src.sk].name} level ${src.a.lvl}`); return; }
+  if (src.a.inputs && canMake(src.a) < 1) outPop(src.a);   // short of what it's made from too: say where to get that
+  else startAction(src.sk, src.a.id);
 }
 let homeOpen = '';
 
 /* ---------- the panel ---------- */
 function rHome() {
   const el = $('p-home'); if (!el) return;
-  el.innerHTML = `<h2>Homestead <span class="pill dim">Prototype</span></h2>${homeSummary()}
-    <div class="harea"><span>📍</span><b id="homeArea">${AREAS[homeArea].name}</b></div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div></div>
-    <p class="note" style="text-align:left;margin:10px 2px 0">Tap a building to build or upgrade it. Use the arrows to explore.</p>`;
+  if (!homeOn()) { el.innerHTML = homeLockedHTML(); return; }
+  const reveal = !S.homeSeen; if (reveal) { S.homeSeen = 1; save(); }
+  el.innerHTML = `<h2>Homestead</h2>${homeSummary()}
+    <div class="harea"><span>📍</span><b id="homeArea">${AREAS[homeArea].name}</b></div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div>${reveal ? `<div class="hreveal"><div class="hrfog"></div><div class="hrfog b"></div><p><small>Your land is ready</small><b>Welcome to your Homestead</b></p></div>` : ''}</div>`;
   homeJust = ''; homeFit(); homeVB(...AREAS[homeArea].at);
 }
+/* Before it's open: what to do to unlock it */
+function homeLockedHTML() {
+  const L = HOME_LINE(), qs = S.qstep || 0, q = curQuest(), inLine = qs >= L.start;
+  const k = inLine ? qs - L.start : 0, p = q ? Math.min(q.goal, qProg(q)) : 0;
+  const cur = q ? `<button class="qbar" data-qgo="${q.go}"><span class="qlbl">${inLine ? `Step ${k + 1} of ${L.quests.length}` : 'Current quest'}</span><b>${q.name}</b><small>${q.desc}${q.goal > 1 ? ` (${fmt(p)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${p / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
+  return `<h2>Homestead</h2><div class="hlock"><div class="hlockart"><span>🔒</span></div>
+    <b>Your own land awaits</b><p>${inLine ? `Finish the quest story <b>${L.name}</b> to claim it and start building.` : `Finish <b>Getting started</b>, then the quest story <b>${L.name}</b> will lead you here.`}</p>
+    ${inLine ? `<span class="hlsteps">${L.quests.map((_, i) => `<i class="${i < k ? 'on' : i === k ? 'cur' : ''}"></i>`).join('')}</span>` : ''}${cur}</div>`;
+}
 function build(id) {
-  const b = B(id), c = canBuild(b); if (!c.ok) return;
+  const b = B(id), c = canBuild(b); if (!c.ok || homeBuild) return;
   for (const [it, q] of Object.entries(c.next.cost || {})) S.inv[it] -= q;
-  S.coins -= c.next.coins || 0; S.home[id] = stageOf(id) + 1; save();
-  homeJust = id; closeSheet(); rHome(); rTop(); toast(`Built the ${c.next.name}!`);
+  const from = stageOf(id); S.coins -= c.next.coins || 0; S.home[id] = from + 1; save();
+  closeSheet(); rTop();
+  /* Your character hammers away for a few swings, then the new building pops up in a puff of dust */
+  homeBuild = { id, from }; rHome(); builderRun(() => { homeBuild = null; homeJust = id; rHome(); dustPuff(id); homeTab(); toast(`Built the ${c.next.name}!`); });
+}
+/* The builder: your character's smithing swing (5 frames), standing to the left of the building */
+const BLD = { src: 'art/hero/smith-hammer-bronze.webp', size: 62, swing: 760, swings: 3 };
+const builderSVG = () => `<svg id="hBuilder" x="${-BS / 2 - 30}" y="${12 - BLD.size * 470 / 512}" width="${BLD.size}" height="${BLD.size}" viewBox="0 0 512 512"><image href="${BLD.src}" width="2560" height="512"/></svg>`;
+function builderRun(done) {
+  const t0 = performance.now(), total = BLD.swing * BLD.swings; let lastHit = -1;
+  const step = now => {
+    const el = $('hBuilder'), t = now - t0, sw = Math.floor(t / BLD.swing), p = (t % BLD.swing) / BLD.swing, f = FRAME_AT.filter(x => p >= x).length - 1;
+    if (el) el.setAttribute('viewBox', `${f * 512} 0 512 512`);
+    if (f >= 3 && sw !== lastHit && sw < BLD.swings) { lastHit = sw; sfx('hammer'); dustPuff(homeBuild?.id, true); }   // the hammer lands
+    if (t < total) requestAnimationFrame(step); else done();
+  };
+  requestAnimationFrame(step);
+}
+/* A puff of dust at a building's base (small for each hammer hit, big when it's done) */
+function dustPuff(id, small) {
+  const g = document.querySelector(`[data-hb="${id}"]`); if (!g || !S.set.fx) return;
+  const n = small ? 3 : 9, NS = 'http://www.w3.org/2000/svg';
+  for (let i = 0; i < n; i++) {
+    const c = document.createElementNS(NS, 'circle'), a = small ? -.5 - Math.random() * 2 : (i / n) * Math.PI * 2;
+    c.setAttribute('cx', small ? -36 : 0); c.setAttribute('cy', 8); c.setAttribute('r', small ? 3 : 5 + Math.random() * 3); c.setAttribute('class', 'hdust');
+    c.style.setProperty('--dx', (Math.cos(a) * (small ? 10 : 34)) + 'px'); c.style.setProperty('--dy', (Math.sin(a) * (small ? 6 : 12) - (small ? 6 : 4)) + 'px');
+    g.append(c); setTimeout(() => c.remove(), 900);
+  }
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-build]'); if (t && !t.disabled) { build(t.dataset.build); return; }
   const ar = e.target.closest('[data-go-area]'); if (ar) { goArea(ar.dataset.goArea); return; }
+  const gm = e.target.closest('[data-getmore]'); if (gm) { getMore(gm.dataset.getmore); return; }
   const ht = e.target.closest('[data-htier]'); if (ht) { const [bid, n] = ht.dataset.htier.split(':'); openBuilding(bid, +n); return; }
   const hb = e.target.closest('[data-hb]'); if (hb) openBuilding(hb.dataset.hb);
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-hb]')) { e.preventDefault(); openBuilding(e.target.closest('[data-hb]').dataset.hb); } });
-/* The Home tab only shows when the homestead is on */
-function homeTab() { const t = document.querySelector('.tabs [data-tab=home]'); if (t) t.hidden = !homeOn(); if (!homeOn() && view === 'home') go('skills'); }
+/* The Homestead tab: a padlock until it's unlocked, then a red dot whenever something can be built */
+function homeTab() {
+  const t = document.querySelector('.tabs [data-tab=home]'); if (!t) return;
+  const on = homeOn(); t.hidden = false; t.classList.toggle('tablock', !on); t.classList.toggle('dot', on && !homeBuild && BUILDINGS.some(b => canBuild(b).ok));
+}

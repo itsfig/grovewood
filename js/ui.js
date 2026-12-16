@@ -187,9 +187,9 @@ function rQTrack() {
   if (el.hidden === on) { el.hidden = !on; $('npDots').hidden = !on; if (!on) $('nowPager').scrollLeft = 0; npDots(); }
   if (!on) return;
   const p = Math.min(q.goal, qProg(q)), num = q.abs ? `Lv ${p} / ${q.goal}` : `${fmt(p)} / ${fmt(q.goal)}`;
-  const qi = QUESTS.indexOf(q);
+  const L = lineOf(q), qi = L.quests.indexOf(q);
   $('qtName').textContent = q.desc; $('qtFill').style.width = (p / q.goal * 100) + '%';
-  $('qtSub').textContent = `${QUEST_CHAIN} · Step ${qi + 1} of ${QUESTS.length} · ${q.name}`; $('qtHint').textContent = q.hint;
+  $('qtSub').textContent = `${L.name} · Step ${qi + 1} of ${L.quests.length} · ${q.name}`; $('qtHint').textContent = q.hint;
   if (qtLast !== q.id + '|' + num) {
     const same = qtLast.split('|')[0] === q.id; $('qtNum').textContent = num;
     if (qtLast) { if (same) { el.classList.remove('bump'); el.getBoundingClientRect(); el.classList.add('bump'); } qtShow(); }   // went up, or a new step started
@@ -305,7 +305,7 @@ function rSkills() {
   const tip = S.tipDone ? '' : `<div class="tip"><b>Welcome to Grovewood!</b><span>Your character is already at work, and keeps going while you're away for up to 8 hours. Follow the quest guide to learn your way around. The first tab in the menu always takes you to the skill you're training, and you can tap any item to see what it does.</span><button class="btn gold" data-tip="1">Got it</button></div>`;
   /* Current quest, one line: the full card with hints lives in the Journal */
   const q = curQuest(), qi = S.qstep || 0, qp = q ? Math.min(q.goal, qProg(q)) : 0;
-  const qc = q ? `<button class="qbar" data-qgo="${q.go}"><span class="qlbl">Current quest</span><b>${q.name}</b><small>${QUEST_CHAIN} · Step ${qi + 1} · ${q.desc}${q.goal > 1 ? ` (${fmt(qp)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${qp / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
+  const qc = q ? `<button class="qbar" data-qgo="${q.go}"><span class="qlbl">Current quest</span><b>${q.name}</b><small>${lineOf(q).name} · Step ${lineOf(q).quests.indexOf(q) + 1} · ${q.desc}${q.goal > 1 ? ` (${fmt(qp)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${qp / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
   $('p-skills').innerHTML = tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + qc + (() => {   /* live skills by type, then everything not out yet in its own section */
     const live = s => s.actions && !s.soon, soon = SKILLS.filter(s => !live(s)).sort((a, b) => (b.group === 'combat') - (a.group === 'combat'));   // combat styles first, like above
     return `<h2>Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group === 'combat'))}<h2 style="margin-top:22px">Non-Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group !== 'combat'))}`
@@ -544,7 +544,8 @@ const questReady = () => { const q = curQuest(); return !!q && qProg(q) >= q.goa
 function questGo(go) { if (go === 'bag') go = 'bag'; if (go.startsWith('skill:')) openSkill(go.slice(6)); else go === 'combat' ? (S.style = S.style || 'strength', openSkill(S.style)) : window.go(go); }
 function questCard(q, i, small) {
   const ready = qProg(q) >= q.goal, p = Math.min(q.goal, qProg(q));
-  return `<div class="card quest${ready ? ' cur' : ''}"><div class="qnum">Step ${i + 1}</div><div><small class="qchain">${QUEST_CHAIN} · Step ${i + 1} of ${QUESTS.length}</small><b>${q.name}</b><small>${q.desc}</small>
+  const L = lineOf(q);
+  return `<div class="card quest${ready ? ' cur' : ''}"><div class="qnum">Step ${i + 1}</div><div><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${q.desc}</small>
     ${ready ? '' : `<small class="qhint">${q.hint}</small><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small>`}</div>
     <span class="qside"><span class="gv">${COIN}${fmt(q.reward)}</span><button class="btn" data-qgo="${q.go}">Go</button></span></div>`;
 }
@@ -555,8 +556,11 @@ function checkQuest(quiet) {
   while (questReady() && n < QUESTS.length) { const q = curQuest(); coins += q.reward; S.coins += q.reward; S.qstep = (S.qstep || 0) + 1; S.jNew = (S.jNew || 0) + 1; last = q; n++; if (curQuest()) qProg(curQuest()); }   // the next quest starts counting now
   if (!n) return;
   rDots();
-  const next = curQuest();
-  if (!quiet) bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, `+${fmt(coins)} coins`, TROPHY, next ? `Next: ${next.name} · ${next.desc}` : `${QUEST_CHAIN} finished!`);   // no Go button: the quest guide shows the way
+  const next = curQuest(), L = lineOf(last), ended = !next || lineOf(next) !== L;
+  if (!quiet) {
+    if (ended && L.unlocks === 'the Homestead') { bigPop('Quest story complete', 'Homestead unlocked!', `+${fmt(coins)} coins`, TROPHY, 'Your land is ready. Tap to start building.', 'home'); homeTab(); }
+    else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, `+${fmt(coins)} coins`, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way
+  }
   rTop(); if (view === 'skills') rSkills(); if (view === 'quests') rQuests(); save();
 }
 /* Open the Journal at an achievement: unfold its category, scroll to it and flash it */
@@ -584,10 +588,11 @@ function rQuests() {
   if (questTab === 'events') { $('p-quests').innerHTML = seg + soon(CAL, 'Events are on the way', 'Limited-time events with special monsters, bonus XP weekends and seasonal rewards will appear here.'); return; }
   if (questTab === 'quests') {
     const lines = QUEST_LINES.map(L => {
-      const step = Math.min(S.qstep || 0, L.quests.length), done = step >= L.quests.length;
+      const step = Math.max(0, Math.min((S.qstep || 0) - L.start, L.quests.length)), done = step >= L.quests.length;
+      if ((S.qstep || 0) < L.start) return `<details class="fold qwait"><summary><span class="fname">${L.name}</span><span class="achcount">🔒 After ${QUEST_LINES[QUEST_LINES.indexOf(L) - 1].name}</span></summary></details>`;
       /* A finished story starts folded (with a "complete" badge) until you open it; others start open until you fold them */
       const open = done ? S.qdClosed?.[L.id] === false : !S.qClosed?.[L.id];
-      const rows = (done ? '' : questCard(L.quests[step], step))
+      const rows = (L.unlocks && !done ? `<p class="note qunlock">Finish this story to unlock ${L.unlocks}.</p>` : '') + (done ? '' : questCard(L.quests[step], step))
         + L.quests.slice(step + 1).map((q, k) => `<div class="card quest locked"><div class="qnum">Step ${step + k + 2}</div><div><b>${q.name}</b><small>${q.desc}</small></div><span class="gv">${COIN}${fmt(q.reward)}</span></div>`).join('')
         + L.quests.slice(0, step).map((q, k) => `<div class="card quest got"><div class="qnum">Step ${k + 1}</div><div><b>${q.name}</b><small class="qdone">${q.desc}</small></div><span class="pill ok">✓ Done</span></div>`).join('');
       return `<details class="fold${done ? ' qcomplete' : ''}" data-fold="${done ? 'qd' : 'q'}:${L.id}"${open ? ' open' : ''}><summary><span class="fname">${L.name}</span>${done ? '<span class="qstory">✓ Quest story complete</span>' : `<span class="achcount">${step} / ${L.quests.length}</span>`}</summary><div class="list">${rows}</div></details>`;
@@ -781,8 +786,8 @@ function bits(color, n, dxMin, dxMax) { if (S.set.low) return; for (let i = 0; i
 /* ---------- sound effects ----------
    Short clips played through Web Audio so they land right on the hit.
    Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
-const SFX = { wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3' };   // miss: a whoosh when your attack misses
-const SFX_GAIN = { stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8 };   // per-sound loudness, so each one sits well next to the others
+const SFX = { wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
+const SFX_GAIN = { stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
 const sbuf = {}; let sfxLoading = false;
 /* Load the effect clips once (decoded clips work in any audio context, so a rebuilt one keeps them) */
 function sfxUnlock() {

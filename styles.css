@@ -1472,3 +1472,39 @@ body[data-view=home]{padding-bottom:0!important}
 .hpop-art.ahead{opacity:.6}.hpop .hgive{font-weight:700;color:var(--gold)}.hreq.dim{color:var(--mute)}
 /* No zooming anywhere in the app */
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+
+/* ---------- Homestead: tier arrows, locked screen, reveal, build moment, map life ---------- */
+.hstage{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;width:100%;gap:4px}
+.harr{display:grid;justify-items:center;gap:0;padding:8px 0;border-radius:14px;background:rgba(0,0,0,.16);border:1.5px solid var(--line);color:var(--ink);font:inherit;cursor:pointer}
+.harr i{font-style:normal;font-size:30px;line-height:1;font-weight:700;color:var(--gold)}.harr small{font-size:11px;color:var(--mute);font-weight:600}
+.harr:active{transform:scale(.95)}.harr.off{visibility:hidden}
+.hstage .hpop-art{width:100%;max-width:170px;justify-self:center}
+.htiername{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.htiername small{color:var(--mute)}.htiername b{font-size:18px}
+.htag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.2)}.htag.ok{color:#7ccf66}.htag.next{color:var(--gold);background:rgba(232,184,74,.16)}.htag.lock{color:var(--mute)}
+.hdots i.sel{box-shadow:0 0 0 2px var(--gold)}
+button.ing{font:inherit;border:0;cursor:pointer;color:inherit}button.ing i{font-style:normal;font-weight:800;margin-left:2px;opacity:.8}
+.tabs button.tablock{position:relative}.tabs button.tablock svg{opacity:.45}
+.tabs button.tablock::after{content:"🔒";position:absolute;top:4px;right:calc(50% - 22px);font-size:12px;line-height:1}
+@media (min-width:1024px) and (min-height:600px){.tabs button.tablock::after{right:2px}}
+.hlock{display:grid;justify-items:center;gap:10px;text-align:center;padding:18px 16px 20px;margin:0 16px;border-radius:18px;background:rgba(0,0,0,.14);border:1px solid var(--line)}
+.hlock p{margin:0;color:var(--mute);max-width:380px}.hlock>b{font-size:19px}
+.hlockart{width:100%;max-width:420px;aspect-ratio:16/9;border-radius:14px;background:linear-gradient(rgba(20,26,34,.55),rgba(20,26,34,.75)),url(art/home/tile-center.webp) center/cover;display:grid;place-items:center;box-shadow:inset 0 0 40px rgba(0,0,0,.6)}
+.hlockart span{font-size:42px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.hlsteps{display:inline-flex;gap:6px}.hlsteps i{width:26px;height:6px;border-radius:3px;background:rgba(255,255,255,.15)}.hlsteps i.on{background:var(--gold)}.hlsteps i.cur{background:rgba(232,184,74,.5)}
+.hlock .qbar{width:100%;max-width:440px;text-align:left}
+.hreveal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;overflow:hidden;z-index:3}
+.hrfog{position:absolute;inset:-20%;background:url(art/home/fog.webp) center/cover,#26303a;animation:hrfog 2.6s .5s ease-in forwards}
+.hrfog.b{animation-name:hrfog2;opacity:.85;background-position:30% 60%}
+@keyframes hrfog{to{opacity:0;transform:translateX(-40%) scale(1.3)}}@keyframes hrfog2{to{opacity:0;transform:translateX(40%) scale(1.3)}}
+.hreveal p{position:relative;display:grid;text-align:center;margin:0;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8);animation:hrtext 3.6s ease forwards}
+.hreveal p b{font-size:clamp(22px,5vw,34px)}.hreveal p small{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#ffd77a}
+@keyframes hrtext{0%{opacity:0;transform:translateY(8px)}20%,70%{opacity:1;transform:none}100%{opacity:0}}
+.hdust{fill:#e8dcc0;opacity:.85;transform-box:fill-box;transform-origin:center;animation:hdust .85s ease-out forwards}
+@keyframes hdust{to{transform:translate(var(--dx),var(--dy)) scale(2.2);opacity:0}}
+.htree{transform-box:fill-box;transform-origin:50% 100%;animation:hsway 5s ease-in-out infinite alternate}
+@keyframes hsway{from{transform:skewX(-1.6deg)}to{transform:skewX(1.6deg)}}
+@media (prefers-reduced-motion:reduce){.htree,.hrfog,.hreveal p,.hdust{animation:none!important}.hreveal{display:none}}
+.awhome{color:var(--gold)!important}
+/* "Homestead" is the longest tab name: a touch smaller on narrow bottom bars so it doesn't touch its neighbours */
+@media (orientation:portrait),(orientation:landscape) and (max-height:540px) and (max-width:699px){.tabs [data-tab=home]{font-size:10px;letter-spacing:-.2px}}
+@media (max-width:420px){.tabs [data-tab=home] .lbl{font-size:10px;letter-spacing:-.3px}}
