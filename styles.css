@@ -1334,3 +1334,12 @@ body.calm .seg.seg3 button{font-size:15px}
 
 .card .succ{white-space:nowrap}
 .ings .heal{padding:0 4px;align-self:center}
+
+/* "+XP" drop: the items you got come with it */
+.nxpdrop{display:flex;align-items:center;gap:8px}
+.nxpdrop .xi{display:inline-flex;align-items:center;gap:1px}.nxpdrop .xi>svg,.nxpdrop .xi>.iimg{width:20px;height:20px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+/* Out of materials pop-up */
+.outbox{display:grid;justify-items:center;gap:6px;width:min(320px,calc(100vw - 48px))}
+.outbox .ic{width:64px;height:64px;border-radius:16px}.outbox .ic>svg,.outbox .ic>.iimg{width:52px;height:52px}
+.outbox h2{margin:6px 0 0}.outbox p{margin:0 0 10px;color:var(--mute)}
+.outbox .btn{width:100%;min-height:46px}

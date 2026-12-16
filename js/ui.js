@@ -141,11 +141,14 @@ function rScene() {
 }
 /* "+10 XP" rises from the top middle of the banner's bar, so you know you're earning while on another screen.
    Not shown on the skill you're training (the scene shows it there) or with Floating numbers off. */
-function xpDrop(x) {
+function xpDrop(r) {
+  const x = r.x; if (!x) return;
   if (!S.set.float || (stageView() && vs === S.act.skill) || npPage() !== 0) return;
   const w = document.querySelector('.nowwrap'), bar = $('nowFill')?.parentElement; if (!w || !bar) return;
   const W = w.getBoundingClientRect(), B = bar.getBoundingClientRect(); if (!B.width) return;
-  const f = document.createElement('div'); f.className = 'nxpdrop'; f.textContent = `+${fmt(x)} XP`;
+  const f = document.createElement('div'); f.className = 'nxpdrop';
+  const a = action(), got = [[a.drop, r.n], ...(r.extra || []).map(e => [e.id, e.n])].filter(([id, n]) => n && ITEMS[id]);   // what came with it
+  f.innerHTML = got.map(([id, n]) => `<span class="xi">${itemIcon(id)}+${fmt(n)}</span>`).join('') + `<span>+${fmt(x)} XP</span>`;
   f.style.left = (B.left + B.width / 2 - W.left) + 'px'; f.style.top = (B.top - W.top - 12) + 'px';   // rises from the top middle of the progress bar
   w.append(f); setTimeout(() => f.remove(), 1250);
 }
@@ -319,7 +322,7 @@ function actionRow(a, sk, L, active) {
   const loot = a.hp ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
     return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
   const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span> · ` : '';
-  const rate = `${safe}${fmt(per * a.xp * (1 + m.xp))} XP/hr${recipe ? ` · <span data-can="${a.id}">can make ${fmt(can)}</span>` : ''}`;
+  const rate = `${safe}${fmt(per * a.xp * (1 + m.xp))} XP/hr${recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
   const btn = cur ? `<button class="btn ghost" disabled>${sk.verb}</button>`
     : lock ? `<button class="btn ghost" disabled>Lv ${a.lvl}</button>`
     : recipe && can < 1 ? `<button class="btn ghost" disabled>Need more</button>`
@@ -327,7 +330,7 @@ function actionRow(a, sk, L, active) {
   const icon = recipe ? rIcon(a.drop).replace(/<\/div>$/, badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}</div>` : `<div class="ic">${miniTarget(a.look)}${badge(a.drop)}</div>`;
   return `<div class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}>${icon}
     <div><b>${a.name}${a.hp ? INFO : ''}</b><small>${lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
-    ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
+    ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
     ${lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
 }
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
@@ -712,6 +715,29 @@ function openSkill(id) {
   } else go('skill');
 }
 /* Start doing something */
+/* Out of materials: a pop-up naming what ran out, with a button that goes and gets more
+   (fight the monster that drops it, gather it, or make it), picking the easiest way you've unlocked */
+function sourceOf(id) {
+  const style = !SKILL[S.style]?.soon && S.style ? S.style : 'strength', out = [];
+  SKILLS.filter(s => s.actions && !s.soon && !isCombat(s.id)).forEach(s => s.actions.forEach(a => { if (a.drop === id) out.push({ sk: s.id, a, verb: a.inputs ? 'Make' : s.id === 'mining' ? 'Mine' : s.id === 'logging' ? 'Chop' : 'Get' }); }));
+  MONSTERS.filter(m => !m.dev).forEach(m => { if (m.drop === id || (m.extra || []).some(e => e.id === id && e.p >= .25)) out.push({ sk: style, a: m, verb: 'Fight' }); });
+  const ok = out.filter(o => lvl(o.sk).L >= o.a.lvl);
+  return (ok.length ? ok : out).sort((p, q) => p.a.lvl - q.a.lvl)[0];
+}
+function outPop(a) {
+  const miss = Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)?.[0]; if (!miss) return;
+  const src = sourceOf(miss), it = ITEMS[miss], can = src && lvl(src.sk).L >= src.a.lvl;
+  const label = !src ? '' : src.verb === 'Fight' ? `Fight ${src.a.name}s` : src.verb === 'Make' ? `Make ${plural(miss, 2)}` : `${src.verb} ${src.a.name.replace(/ rock$/, '')}`;
+  let el = $('outPop');
+  if (!el) { el = document.createElement('div'); el.id = 'outPop'; el.className = 'modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el);
+    el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-out=close]')) el.hidden = true;
+      const g = e.target.closest('[data-out=go]'); if (g) { el.hidden = true; openSkill(g.dataset.sk); if (g.dataset.start) startAction(g.dataset.sk, g.dataset.act); } }); }
+  el.innerHTML = `<div class="box outbox"><div class="ic">${itemIcon(miss)}</div><h2>Out of ${plural(miss, 2)}</h2>
+    <p>You need ${plural(miss, 2)} to ${S.act.skill === 'cooking' ? 'cook' : 'make'} ${a.name.replace(/^Cooked /i, '').toLowerCase()}.</p>
+    ${src ? `<button class="btn" data-out="go" data-sk="${src.sk}" data-act="${src.a.id}"${can ? ' data-start="1"' : ''}>${can ? label : `${label} (Lv ${src.a.lvl})`}</button>` : ''}
+    <button class="btn ghost" data-out="close">OK</button></div>`;
+  el.hidden = false;
+}
 function startAction(sk, actId) {
   const a = SKILL[sk].actions.find(x => x.id === actId);
   if (a && a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; }
