@@ -7,14 +7,14 @@
 
 /* GAME VERSION: bump the last number with every update you publish.
    Pre-Alpha 0.0.x → Alpha 0.1.0 when it's ready for testers. */
-const GAME_VERSION = 'Alpha 0.1.9';
+const GAME_VERSION = 'Alpha 0.1.9a';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
    Shown in Rankings for now; later on profiles, chat and guilds.
    has() says who can pick it: Founder is only for the developer, Alpha Tester for everyone playing the alpha. */
 const TITLES = [
-  { id: 'founder', name: 'Founder',      c: '#c98a14', has: () => !!S.set.dev },
+  { id: 'founder', name: 'Founder',      c: '#c98a14', has: () => !!S.set.dev || (typeof CLOUD !== 'undefined' && !!CLOUD.admin) },   // the developer: Dev Menu, or an account marked admin in Firebase
   { id: 'alpha',   name: 'Alpha Tester', c: '#2f7fd0', has: () => true },
 ];
 

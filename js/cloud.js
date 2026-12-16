@@ -16,7 +16,7 @@ async function cloudStart() {
     firebase.initializeApp(cfg);
     fbAuth = firebase.auth(); fbDb = firebase.firestore();
     try { await fbAuth.getRedirectResult(); } catch (e) { cloudErr(e); }   // coming back from a Google sign-in page
-    fbAuth.onAuthStateChanged(async u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; CLOUD.name = null; cloudUI(); if (u) { await cloudPull(); await loadProfile(); } });
+    fbAuth.onAuthStateChanged(async u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; CLOUD.name = null; CLOUD.admin = false; cloudUI(); if (u) { await cloudPull(); await loadProfile(); } });
   } catch (e) { CLOUD.state = 'blocked'; cloudUI(); }   // this host doesn't allow Firebase (the claude.ai preview)
 }
 
@@ -185,6 +185,9 @@ async function loadProfile() {
   try {
     const r = await fbDb.collection('ranks').doc(CLOUD.user.uid).get();
     CLOUD.name = r.exists ? r.data().name || null : null;
+    /* Accounts marked admin in Firebase (admins/<their id>) get the Founder title on any device */
+    try { CLOUD.admin = (await fbDb.collection('admins').doc(CLOUD.user.uid).get()).exists; } catch (e) { CLOUD.admin = false; }
+    if (CLOUD.admin && !S.mig?.founder) { S.title = 'founder'; S.mig = { ...S.mig, founder: 1 }; save(); }   // switched on once; change it freely after
     cloudUI();
     if (!CLOUD.name && !CLOUD.pending) openName(true);
     else pushRank().catch(() => {});
