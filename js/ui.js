@@ -183,6 +183,9 @@ function rNow() {
   pb.setAttribute('aria-label', S.on ? `Pause ${sk.name}` : `Resume ${sk.name}`);
   pb.disabled = broke; pb.classList.toggle('play', !S.on);
   $('now').dataset.skill = sk.id;
+  const failing = S.on && !broke && typeof failUntil !== 'undefined' && performance.now() < failUntil;
+  if (failing) $('nowTxt').textContent = failText;
+  $('now').classList.toggle('failed', failing);
   if (!S.on) $('nowFill').style.width = '0%';
   foeKey = ''; $('now').classList.remove('foehp', 'dead');
   if (S.on && isCombat(sk.id) && !broke) foeBar();   // fighting: the bar is the enemy's health

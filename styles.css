@@ -1042,3 +1042,8 @@ body[data-devmode] .devpill{animation:dvpulse 2s ease-in-out infinite}
   .btn.pclose span{display:none}.btn.pclose svg{display:block}
   .phead b{font-size:18px}
 }
+
+/* A failed or burnt attempt: the banner text turns red for a moment */
+.now.failed #nowTxt{color:#ff7a6b;animation:failpop .35s ease-out}
+@keyframes failpop{0%{transform:translateX(-3px)}40%{transform:translateX(3px)}100%{transform:none}}
+#now.failed #nowXp{display:none !important}

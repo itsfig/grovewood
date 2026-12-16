@@ -81,6 +81,14 @@ function bulkFight(sec) {
 }
 
 /* One swing lands */
+/* A failed attempt: the top banner says so for a moment ("Burnt the Shrimp!"), so you know even on another screen */
+let failText = '', failUntil = 0, failTimer = 0;
+function failNote(a) {
+  const nm = a.name.replace(/^Cooked /i, '').toLowerCase();
+  failText = a.fail ? `Burnt the ${nm}!` : a.inputs ? `Failed to make ${nm}` : `No luck with the ${nm}`;
+  failUntil = performance.now() + 1800; rNow();
+  clearTimeout(failTimer); failTimer = setTimeout(() => { failUntil = 0; rNow(); }, 1800);
+}
 function impact() {
   const a = action();
   const w = watching(), fight = !!a.hp;
@@ -93,6 +101,7 @@ function impact() {
     if (Math.random() >= successFor(a)) {   // failed: a recipe loses its materials
       if (a.inputs) { spend(a, 1); liveActions(); }
       if (w) { float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss', '16%', 0); rSegs(); }
+      failNote(a);   // the top banner says so too, on any screen
       if (a.inputs && canMake(a) < 1) outOf(a);
       return;
     }
