@@ -72,6 +72,7 @@ const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', ques
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.12b', notes: ['Locked trees, rocks, recipes and monsters are darker, with the padlock and level on their button and no badges on the picture'] },
   { v: '0.1.12a', notes: ['Trees, rocks, recipes and monsters now start with a play button, and the one you\'re doing shows a pause button you can tap', 'Locked ones show a lock', 'Each picture now has a level badge in its top corner'] },
   { v: '0.1.12', notes: ['Updates now show a loading screen while your progress saves and the new version loads', 'Grovewood can now go on your Home Screen like an app. iPhone and iPad: tap Share, then Add to Home Screen. Android: tap the menu, then Add to Home screen or Install app'] },
   { v: '0.1.11e', notes: ['Your damage on the top bar now shows with a minus, like -18', 'Loot that pops up on the top bar is grouped closer together'] },

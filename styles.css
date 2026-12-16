@@ -1376,3 +1376,6 @@ body.calm .seg.seg3 button{font-size:15px}
 .icl{position:absolute;left:-6px;top:-6px;padding:0 5px;border-radius:7px;background:#1b130b;color:#e8d6b0;border:1.5px solid rgba(232,184,74,.45);font:700 10px/15px Fredoka,system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.4);pointer-events:none}
 .icl.lk{color:#a99a80}
 .card .btn.ibtn .lk{width:20px;height:20px}
+/* Locked action cards: darker, padlock and level on the button, no badges on the picture */
+#p-trees .card.locked{opacity:.6;filter:brightness(.82) saturate(.6)}
+.card .btn.lkbtn{display:inline-flex;align-items:center;gap:6px;padding:0 14px;white-space:nowrap}.card .btn.lkbtn .lk{width:16px;height:16px;flex:none}
