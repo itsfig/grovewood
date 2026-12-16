@@ -221,7 +221,7 @@ function frame(now) {
 function dur(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.floor(s)}s`; }
 function offline() {
   if (!S.seen || !S.on) return;
-  const away = Math.min(Date.now() - S.seen, 8 * 3600e3) / 1000;
+  const away = Math.min(Date.now() - S.seen, (typeof awayHours === 'function' ? awayHours() : 8) * 3600e3) / 1000;   // the Home raises the cap
   if (away < 15) return;
   if (isCombat(S.act.skill)) return offlineFight(away);
   const a = action(), tries0 = Math.floor(away / (swingsFor(a) * swingT())), tries = a.inputs ? Math.min(tries0, canMake(a)) : tries0, times = rolls(tries, successFor(a));

@@ -1409,3 +1409,25 @@ body.calm .modal .box{border:1.5px solid var(--gsel);box-shadow:inset 0 0 0 1px 
 .pfire{transform-box:fill-box;transform-origin:50% 92%;animation:pfire 1.6s ease-in-out infinite}
 @keyframes pfire{0%,100%{transform:scale(1,1);filter:brightness(1)}30%{transform:scale(1.02,1.05);filter:brightness(1.08)}60%{transform:scale(.99,.97);filter:brightness(.96)}}
 @media (prefers-reduced-motion:reduce){.pfire{animation:none}}
+/* ---------- Homestead (prototype) ---------- */
+.homescene{border-radius:16px;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.35);border:1px solid var(--line)}
+.homesvg{display:block;width:100%;height:auto}
+.hb{cursor:pointer}.hbl{font:700 9px Fredoka,system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#2a1a0c;stroke-width:2.4px}
+.bld.just{animation:hbuild .7s cubic-bezier(.2,1.4,.4,1);transform-box:fill-box;transform-origin:50% 100%}
+@keyframes hbuild{0%{transform:scale(.3,0);opacity:0}100%{transform:none;opacity:1}}
+.plot{opacity:.9}
+.hcard>.si{width:52px;height:52px;border-radius:12px}.hcard>.si svg,.hcard>.si .iimg{width:30px;height:30px}
+.hdots{display:inline-flex;gap:4px;margin-left:8px;vertical-align:2px}.hdots i{width:8px;height:8px;border-radius:50%;background:rgba(232,184,74,.25);border:1px solid rgba(232,184,74,.55)}.hdots i.on{background:var(--gold)}
+.hnext{display:block;margin-top:6px}.hnext b{color:var(--ink)}
+.hreq{display:block;color:#ff8a7a!important;margin-top:4px}
+.hcard .ings{margin-top:6px}
+@media (prefers-reduced-motion:reduce){.bld.just{animation:none}}
+/* Homestead cards: picture on the left, everything else full width with the button underneath */
+.card.hcard{grid-template-columns:52px minmax(0,1fr);align-items:start}
+.hbody{display:grid;gap:4px}
+.hhead{display:flex;align-items:center;gap:10px}.hdots{margin-left:0}
+.hnow{color:var(--gold)!important;font-weight:600}
+.hings{display:flex;flex-wrap:wrap;gap:6px}
+.hbody .btn{justify-self:start;margin-top:6px;padding:0 18px}
+.hnext b{display:inline}
+.hcard .hnow.no{color:var(--mute)!important;font-weight:500}

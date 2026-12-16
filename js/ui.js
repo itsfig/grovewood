@@ -167,6 +167,7 @@ function barPops(list, at = .5) {   // at: where along the bar they start (hits 
   });
 }
 function rTop() {
+  if (typeof homeTab === 'function') homeTab();   // the Home tab shows only while the homestead is on
   $('coins').textContent = fmt(S.coins);
   $('lvl').textContent = totalLvl();
   rNow(); rDots(); rQTrack();
@@ -695,7 +696,7 @@ function rRankings() {
 function rGuilds() {
   $('p-guilds').innerHTML = `<h2>Guilds</h2>${soon('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5zm0 4.5L9.5 9 12 15l2.5-6z"/></svg>', 'Guilds arrive with multiplayer', 'Team up with friends, share a guild bank, take on guild quests together and climb the guild rankings.')}`;
 }
-function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, bag: rBag, quests: rQuests, rankings: rRankings, guilds: rGuilds, settings: rSettings })[view](); }
+function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHome, bag: rBag, quests: rQuests, rankings: rRankings, guilds: rGuilds, settings: rSettings })[view](); }
 /* Experimental look: off by default, players turn it on in Settings > Display (S.set.newui).
    For testing, ?look=calm, ?look=toon (bold painted) or ?look=real (textured) in the address shows that one; ?look=off shows the current look. */
 function setLook() {
@@ -716,7 +717,7 @@ function go(v) {
   document.body.dataset.view = v;
   document.body.toggleAttribute('data-stage', stageView());
   const panel = stageView() ? 'trees' : v, tab = v === 'skill' ? 'skills' : v;
-  ['skills', 'trees', 'bag', 'quests', 'rankings', 'guilds', 'settings'].forEach(p => $('p-' + p).hidden = p !== panel);
+  ['skills', 'trees', 'home', 'bag', 'quests', 'rankings', 'guilds', 'settings'].forEach(p => { const el = $('p-' + p); if (el) el.hidden = p !== panel; });
   if (v === 'combat') { if (vs !== S.style) { skillTab = 'actions'; gearSlot = slotsOf(S.style)[0].id; } vs = S.style; }
   rTabSel();
   if (stageView()) { rScene(); rStatus(); rSegs(); rTop(); requestAnimationFrame(fitView); } else document.body.removeAttribute('data-other');

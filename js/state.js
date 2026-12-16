@@ -141,6 +141,7 @@ const isEquipped = id => Object.values(loadout(ITEMS[id].skill)).includes(id);
 function mods(sk = S.act.skill) {
   const m = { speed: 0, xp: 0, dbl: 0, acc: 0, save: 0 };
   equippedItems(sk).forEach(it => { for (const k in it.mods || {}) m[k] = (m[k] || 0) + it.mods[k]; });
+  if (typeof homeXp === 'function') m.xp += homeXp(sk);   // homestead building for this skill
   return m;
 }
 /* Combat stats from a gear set (ready for combat later) */
