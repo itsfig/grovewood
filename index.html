@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grovewood</title>
+<meta name="claude:search" content="A mobile-first idle RPG prototype where an animated woodcutter chops trees on their own to earn logs, XP and coins. Players pick which tree to chop, sell logs from a bag, and buy axes and outfits that change how the character looks and give bonuses. It opens on a skills menu with big level numbers, an idle combat screen where the character fights monsters with a sword, bow or staff,, Logging plus upcoming skills like Fletching, Mining, Smithing and Jewelcrafting, and a Journal with achievements and events, placeholder Rankings and Guilds, tabs for combat with health and a stats overlay, item details, level-up celebrations, background music, a day and night cycle that follows the real clock, a statistics page, achievements, a full-screen scene mode, a bag, quests and settings, and Logging shows a cartoon forest scene with a simple tabbed menu that rearranges for phones held upright, phones turned sideways and desktop screens, similar to idle skilling games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Cinzel+Decorative:wght@900&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
+</head>
+<body data-view="skills">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="plaid" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#b8322a"/><rect width="8" height="3" fill="#7d1f1a" opacity=".7"/><rect width="3" height="8" fill="#7d1f1a" opacity=".5"/><rect x="5" width="1" height="8" fill="#000" opacity=".25"/></pattern></defs></svg>
+<div class="app">
+
+<header class="top">
+  <div class="titlebox"><div class="brand" id="brand">Grovewood</div><span class="subrow"><button class="verlink" id="verLink" aria-label="What's new in this version"></button><button class="devpill" id="devPill">DEV MENU</button></span></div>
+  <div class="chips">
+    <a class="chip fbk" id="feedback" href="https://discord.gg/Kz6uPJhjs3" target="_blank" rel="noopener" aria-label="Send feedback on Discord"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm3 5v2h10V9zm0 4v2h7v-2z"/></svg><b>Feedback</b></a>
+    <span class="chip coin"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#f2b43c"/><circle cx="8" cy="8" r="4.5" fill="none" stroke="#c98a14" stroke-width="1.5"/></svg><b id="coins">0</b></span>
+    <button class="chip lvchip" id="lvlChip" type="button" aria-label="Your stats">Total Lv <b id="lvl">1</b></button>
+  </div>
+</header>
+
+  <div id="nowSentinel"></div>
+  <div class="nowwrap">
+    <div class="nowpager" id="nowPager">
+    <div class="now" id="now" role="button" tabindex="0" aria-expanded="false" aria-label="Current activity. Tap to show more or less">
+      <span id="nowIcon"></span>
+      <span class="nw"><span class="ntop"><b id="nowTxt">Chopping</b><small id="nowXp"></small></span><span class="nbar"><i id="nowFill"></i></span><small id="nowSub">Logging</small><small id="nowNext"></small></span>
+      <span class="nlv"><small>Level</small><b id="nowLv">1</b></span>
+      <button class="npause" id="nowPause" type="button" aria-label="Pause"></button>
+    </div>
+    <button class="now qpage" id="qTrack" type="button" hidden aria-label="Current quest. Tap to show more or less">
+      <span class="si qsi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h11a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zm3 5v2h7V8zm0 4v2h7v-2z"/></svg></span>
+      <span class="nw"><span class="ntop"><b id="qtName"></b><small id="qtNum"></small></span><span class="nbar"><i id="qtFill"></i></span><small id="qtSub"></small><small id="qtHint"></small></span>
+    </button>
+    </div>
+    <div class="npdots" id="npDots" hidden><button type="button" data-pg="0" aria-label="Show skill progress"></button><button type="button" data-pg="1" aria-label="Show quest progress"></button></div>
+  </div>
+
+<div class="scroller" id="scroller">
+<section class="stage">
+  <div class="scene" id="scene">
+    <svg viewBox="0 0 360 240" aria-label="Your woodcutter chopping a tree">
+      <g id="bg"></g>
+      <g id="tint"></g>
+      <g id="tree" class="tree"></g>
+      <g id="hero"></g>
+    </svg>
+    <div id="fx"></div>
+    <div class="ov">
+      <div class="php" aria-label="Your health"><svg viewBox="0 0 24 24" fill="#ff6b5e"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg><span class="hb"><i id="phpFill"></i></span><b id="phpTxt">50</b></div>
+      <button class="foodbtn" id="foodBtn" aria-label="Food and auto-eat"></button>
+      
+      <div class="mhp" id="mhp"><b id="mname"></b><span class="mbar"><i id="mhpFill"></i></span></div>
+    </div>
+    
+    <button class="fullbtn" id="fullBtn" aria-pressed="false" aria-label="Full screen scene"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="ex" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="co" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+  </div>
+  <div class="status">
+    <div class="act"><small id="gearLine"></small></div>
+  </div>
+</section>
+
+<main id="main">
+  <section id="p-skills"></section>
+  <section id="p-trees" hidden></section>
+  <section id="p-bag" hidden></section>
+  <section id="p-quests" hidden></section>
+  <section id="p-rankings" hidden></section>
+  <section id="p-guilds" hidden></section>
+  <section id="p-settings" hidden></section>
+  <p class="note">Progress saves in this browser. Sign in under Settings to keep it safe.</p>
+</main>
+</div>
+
+<nav class="tabs" role="tablist">
+  <button data-tab="now" id="nowTab" class="nowtab"><span class="ntic" id="nowTabIc"></span>Idle</button>
+  <button data-tab="skills" aria-selected="true"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg>Skills</button>
+  
+  <button data-tab="bag" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 7V6a4 4 0 0 1 8 0v1h3l1 14H4L5 7zm2 0h4V6a2 2 0 0 0-4 0z"/></svg>Bag</button>
+  <button data-tab="quests" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h11a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zm3 5v2h7V8zm0 4v2h7v-2z"/></svg>Journal</button>
+  <button data-tab="rankings" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 8h6v13H9zM2 13h6v8H2zM16 11h6v10h-6zM12 1.5l1.2 2.5 2.7.3-2 1.8.6 2.6L12 7.4 9.5 8.7l.6-2.6-2-1.8 2.7-.3z"/></svg>Rankings</button>
+  <button data-tab="guilds" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5zm0 4.5L9.5 9 12 15l2.5-6z"/></svg>Guilds</button>
+  <button data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>Settings</button>
+</nav>
+</div>
+<div id="toasts"></div>
+<div class="sheet" id="sheet" hidden><div class="sbox" id="sheetBody" role="dialog" aria-modal="true" aria-label="Item details"></div></div>
+<audio id="music" src="music/lanterns-in-the-pines.mp3" loop preload="none"></audio>
+<div class="sheet" id="dev" hidden><div class="sbox devbox" id="devBody" role="dialog" aria-modal="true" aria-label="Developer panel"></div></div>
+<div class="salepop" id="salePop" hidden role="status"></div>
+<div class="modal" id="modal" hidden><div class="box"><h2>Welcome back</h2><div id="away"></div><button class="btn gold" id="ok">Collect</button></div></div>
+
+<script src="js/data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/content.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/dev.js"></script>
+<script src="js/game.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/cloud.js"></script>
+</body>
+</html>

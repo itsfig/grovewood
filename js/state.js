@@ -1,0 +1,284 @@
+/* =========================================================
+   STATE AND RULES
+   The player's save, levels, inventory, character equipment
+   and the math for bonuses. No drawing or screens here.
+   ========================================================= */
+
+const KEY = 'grovewood.v2', OLD_KEY = 'grovewood.v1';
+
+/* A brand-new player */
+function fresh() {
+  return {
+    v: 2,
+    coins: 0,
+    skills: Object.fromEntries(SKILLS.map(s => [s.id, { xp: 0 }])),
+    inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, }, // item id -> count
+    load: {                                           // gear set per skill
+      logging:   { mainHand: 'axe_bronze', body: null, waist: null },
+      strength:  { mainHand: 'sword_training', offHand: 'shield_training', body: 'str_padded', head: null },
+      dexterity: { mainHand: 'bow_training', body: 'dex_vest', head: null },
+      spirit:    { mainHand: 'staff_apprentice', body: 'spi_novice', head: null },
+      mining:    { mainHand: 'pick_bronze', body: null, head: null },
+      smithing:  { mainHand: 'hammer_bronze', body: null, head: null },
+    },
+    style: 'strength',                                // combat style picked on the Combat screen
+    act: { skill: 'logging', action: 'normal' },     // what the character is doing
+    on: true,
+    seen: 0,
+    set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'lanterns', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
+    seenUp: {},
+    everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, },
+    newItems: {},                                     // items obtained for the first time, not yet seen in the Bag
+    locked: {},
+    ach: {},                                          // achievement id -> 'done' (finished) or 'claimed'
+    lastVer: '',
+    last: {},                                        // what you last did in each skill (tree, rock, recipe...)
+    rtab: {},
+    rmetal: {},                                      // material picked on the Weapons and Armor tabs                                        // recipe tab each skill was left on
+    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1 },                              // one-time save fixes already done
+    title: 'alpha',                                        // chosen title id, or '' for none                                      // last version whose patch notes were shown                                       // items protected from selling                                       // upgrades the player has already looked at (clears red dots)
+    stats: { played: 0, away: 0, since: Date.now(), acts: {}, targets: {}, coins: 0, sold: 0 },   // for the Statistics page
+  };
+}
+
+/* Turn a save from the first prototype into the new format */
+function migrate(d) {
+  if (!d) return null;
+  const n = fresh();
+  n.coins = d.coins || 0;
+  n.skills.logging.xp = d.xp || 0;
+  n.on = d.on !== false;
+  n.seen = d.seen || 0;
+  n.set = { ...n.set, ...d.set };
+  if (d.tree) n.act.action = d.tree;
+  for (const k in d.bag || {}) if (d.bag[k]) n.inv['log_' + k] = d.bag[k];
+  (d.owned?.axe || []).forEach(a => n.inv['axe_' + a] = 1);
+  (d.owned?.outfit || []).forEach(o => n.inv['body_' + o] = 1);
+  if (d.axe) n.load.logging.mainHand = 'axe_' + d.axe;
+  if (d.outfit) n.load.logging.body = 'body_' + d.outfit;
+  return n;
+}
+
+/* Fill in anything a save from an older version is missing */
+function mergeSave(d) {
+  const f = fresh();
+  const had = d.everHad || Object.fromEntries(Object.keys(d.inv || {}).filter(k => d.inv[k] > 0).map(k => [k, 1]));
+  const n = { ...f, ...d, skills: { ...f.skills, ...d.skills }, inv: { ...f.inv, ...d.inv }, load: { ...f.load, ...d.load }, set: { ...f.set, ...d.set },
+    stats: { ...f.stats, ...d.stats }, seenUp: { ...d.seenUp }, everHad: { ...f.everHad, ...had }, newItems: { ...d.newItems }, locked: { ...d.locked }, ach: { ...d.ach }, lastVer: d.lastVer || '' };
+  /* Drop items that no longer exist (old logging outfits and hats) and put the starter gear back where they were worn */
+  ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => Object.keys(n[k]).forEach(id => { if (!ITEMS[id]) delete n[k][id]; }));
+  for (const sk in n.load) {
+    const ld = n.load[sk] = { ...f.load[sk], ...n.load[sk] }, ok = new Set(slotsOf(sk).map(s => s.id));
+    for (const sl in ld) if (!ok.has(sl)) delete ld[sl];
+    for (const sl in ld) if (ld[sl] && !ITEMS[ld[sl]]) { ld[sl] = f.load[sk][sl] || null; if (ld[sl]) n.inv[ld[sl]] = Math.max(1, n.inv[ld[sl]] || 0); }
+  }
+  /* 0.0.45: the flannel and utility belt became rare drops, so take back the free ones */
+  if (!d.mig?.rare45) {
+    ['body_flannel', 'belt_utility'].forEach(id => ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => delete n[k][id]));
+    n.load.logging.body = null; n.load.logging.waist = null;
+    n.mig = { ...d.mig, rare45: 1 };
+  }
+  /* 0.1.0 Alpha: everyone gets the Alpha Tester title shown (they can change it in Settings) */
+  if (!n.mig?.alpha010) { if (!n.title) n.title = 'alpha'; n.mig = { ...n.mig, alpha010: 1 }; }
+  /* 0.0.93: quests now count from when they start, so start Getting started over (coins already paid are kept) */
+  if (!n.mig?.quests93) { n.qstep = 0; n.qbase = {}; n.mig = { ...n.mig, quests93: 1 }; }
+  /* 0.0.79: everyone gets the Training shield, worn if the shield slot was empty */
+  if (!n.mig?.tshield79) {
+    n.inv.shield_training = Math.max(1, n.inv.shield_training || 0);
+    if (!n.load.strength.offHand) n.load.strength.offHand = 'shield_training';
+    n.mig = { ...n.mig, tshield79: 1 };
+  }
+  /* 0.0.56: the same for the miner's overalls and mining helmet */
+  if (!n.mig?.rare56) {
+    ['mine_overalls', 'mine_helmet'].forEach(id => ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => delete n[k][id]));
+    n.load.mining.body = null; n.load.mining.head = null;
+    n.mig = { ...n.mig, rare56: 1 };
+  }
+  /* 0.0.61: and for the leather apron and forge goggles */
+  if (!n.mig?.rare61) {
+    ['smith_apron', 'smith_goggles'].forEach(id => ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => delete n[k][id]));
+    n.load.smithing.body = null; n.load.smithing.head = null;
+    n.mig = { ...n.mig, rare61: 1 };
+  }
+  return n;
+}
+function loadSave() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY)) || migrate(JSON.parse(localStorage.getItem(OLD_KEY))); } catch (e) {}
+  return d ? mergeSave(d) : fresh();
+}
+/* Backup codes: the save as text that can be pasted on any device */
+const saveCode = () => 'GW1.' + btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+function readCode(code) {
+  try {
+    const t = code.trim().replace(/^GW1\./, '');
+    const d = JSON.parse(decodeURIComponent(escape(atob(t))));
+    return d && d.v === 2 && d.skills && d.inv ? mergeSave(d) : null;
+  } catch (e) { return null; }
+}
+let S = loadSave();
+function save() { S.seen = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- levels ---------- */
+const need = L => Math.floor(40 * L ** 1.6);            // XP from level L to L+1
+const MAX_LVL = 90;   // level cap for every skill (for now)
+function lvlFrom(xp) { let L = 1, x = xp; while (L < MAX_LVL && x >= need(L)) { x -= need(L); L++; } return L >= MAX_LVL ? { L, into: 1, next: 1, max: true } : { L, into: x, next: need(L) }; }
+const xpTo = L => { let t = 0; for (let i = 1; i < L; i++) t += need(i); return t; };   // total XP to reach level L
+const lvl = (sk = S.act.skill) => lvlFrom(S.skills[sk]?.xp || 0);
+const totalLvl = () => SKILLS.reduce((t, s) => t + lvl(s.id).L, 0);
+
+/* ---------- current activity ---------- */
+const skill = () => SKILL[S.act.skill];
+const action = () => skill().actions.find(a => a.id === S.act.action) || skill().actions[0];
+
+/* ---------- character and equipment ---------- */
+const loadout = (sk = S.act.skill) => S.load[sk] || (S.load[sk] = {});
+const equippedItems = sk => Object.values(loadout(sk)).filter(id => id && ITEMS[id]).map(id => ITEMS[id]);
+const isEquipped = id => Object.values(loadout(ITEMS[id].skill)).includes(id);
+
+/* Skilling bonuses from everything worn for a skill */
+function mods(sk = S.act.skill) {
+  const m = { speed: 0, xp: 0, dbl: 0, acc: 0, save: 0 };
+  equippedItems(sk).forEach(it => { for (const k in it.mods || {}) m[k] = (m[k] || 0) + it.mods[k]; });
+  return m;
+}
+/* Combat stats from a gear set (ready for combat later) */
+function stats(sk = S.act.skill) {
+  const t = { atk: 0, def: 0, acc: 0 };
+  equippedItems(sk).forEach(it => { for (const k in it.stats || {}) t[k] = (t[k] || 0) + it.stats[k]; });
+  return t;
+}
+
+const meetsReq = id => lvl(ITEMS[id].skill).L >= ITEMS[id].req;
+function equip(id) { if (!(S.inv[id] > 0) || !meetsReq(id)) return false; const it = ITEMS[id]; loadout(it.skill)[it.slot] = id; return true; }
+const removable = (slot, sk) => slot !== 'mainHand' && (slot !== 'body' || !!SKILL[sk]?.bareBody);
+function unequip(sk, slot) { if (!removable(slot, sk)) return false; loadout(sk)[slot] = null; return true; } // tool and body always worn
+function buy(id) { const it = ITEMS[id]; if (S.inv[id] > 0 || S.coins < it.cost || !meetsReq(id)) return false; S.coins -= it.cost; S.inv[id] = 1; gotNew(id); return true; }
+/* Gear sells for half its shop price; free starter gear and anything you're wearing can't be sold */
+const sellValue = id => ITEMS[id].noSell ? 0 : ITEMS[id].type === 'resource' ? ITEMS[id].value : Math.floor((ITEMS[id].cost || 0) / 2);
+function sellGear(id) {
+  if (!(S.inv[id] > 0) || isEquipped(id) || !sellValue(id) || S.locked[id]) return false;
+  const v = sellValue(id); S.inv[id] -= 1; S.coins += v; S.stats.coins += v; S.stats.sold += 1; return true;
+}
+function gotNew(id) { if (!S.everHad[id]) { S.everHad[id] = 1; S.newItems[id] = 1; } }
+function addItem(id, n) { S.inv[id] = (S.inv[id] || 0) + n; gotNew(id); }
+function sell(id) { const n = S.inv[id] || 0; S.coins += n * ITEMS[id].value; S.stats.coins += n * ITEMS[id].value; S.stats.sold += n; S.inv[id] = 0; return n; }
+
+/* ---------- action timing and rewards ---------- */
+const devK = () => typeof devSpeed === 'number' ? devSpeed : 1;   // dev panel speed boost
+/* seconds per swing; in combat, the weapon's attack speed */
+const swingT = (sk = S.act.skill) => (isCombat(sk) ? weaponSpd(sk) : 1.1 / (1 + mods(sk).speed)) / devK();
+
+/* ---------- COMBAT ----------
+   Attack:   from your style's level (+5 at Lv 1 up to +90 at Lv 90), scaled by weapon speed so
+             fast and slow weapons get the same bonus per second, plus the weapon's own Attack.
+   Damage:   1 + Attack x 0.5 per hit.
+   Accuracy: 5, +2.5 per Dexterity level and +1 per level of your style (both above Lv 1), plus gear.
+   Hit chance: Accuracy / (Accuracy + monster Evasion / 2), kept between 5% and 95%.
+   Defense:  from your style's level (same as Attack) plus armor. Each point takes 0.25% off
+             monster damage, up to 75%.
+   Health:   100, +10 per level. Comes back 0.75% a second while fighting, 5% a second while resting. */
+const lvlBonus = sk => Math.round(5 + (lvl(sk).L - 1) * 85 / 89);
+const weaponSpd = (sk = S.act.skill) => ITEMS[loadout(sk).mainHand]?.spd || 1;
+const attackOf = (sk = S.act.skill) => Math.round(lvlBonus(sk) * weaponSpd(sk)) + stats(sk).atk;
+/* Damage: each hit rolls between 25% of max and max. Max is 1.6x (1 + Attack x 0.5), so the
+   average hit at Spirit 1 matches that. Spirit tilts rolls toward the top: the roll is u^(1/n)
+   with n going from 1 at Spirit 1 to 4 at Spirit 90 (average 50% of the range up to 80%). */
+const DMG_FLOOR = .25, DMG_MAX = 1.6;
+const maxHit = (sk = S.act.skill) => Math.max(1, Math.round((1 + attackOf(sk) * .5) * DMG_MAX));
+const minHit = (sk = S.act.skill) => Math.max(1, Math.round(maxHit(sk) * DMG_FLOOR));
+const luckN = () => 1 + 3 * (lvl('spirit').L - 1) / 89;
+const avgHit = (sk = S.act.skill) => { const lo = minHit(sk), hi = maxHit(sk), n = luckN(); return lo + (hi - lo) * n / (n + 1); };
+const rollHit = (sk = S.act.skill) => { const lo = minHit(sk), hi = maxHit(sk); return Math.min(hi, lo + Math.floor((hi - lo + 1) * Math.pow(Math.random(), 1 / luckN()))); };
+/* Critical hits: chance 5% +0.25% per Dexterity level (27.5% at 90), plus gear `crit`;
+   damage 150% +1% per Spirit level (239% at 90), plus gear `critDmg`. A crit multiplies the rolled hit. */
+const critChance = (sk = S.act.skill) => Math.min(1, .05 + .0025 * (lvl('dexterity').L - 1) + (stats(sk).crit || 0));
+const critMult = (sk = S.act.skill) => 1.5 + .01 * (lvl('spirit').L - 1) + (stats(sk).critDmg || 0);
+const avgDmg = (sk = S.act.skill) => avgHit(sk) * (1 + critChance(sk) * (critMult(sk) - 1));   // average per landed hit, crits included
+const dmg = avgDmg;   // older callers: the average hit
+const accuracyOf = (sk = S.act.skill) => 5 + 2.5 * (lvl('dexterity').L - 1) + (lvl(sk).L - 1) + stats(sk).acc;
+const hitChance = (a, sk = S.act.skill) => { const ac = accuracyOf(sk); return Math.min(.95, Math.max(.05, ac / (ac + (a.evade || 0) / 2))); };
+const defenseOf = (sk = S.act.skill) => lvlBonus(sk) + stats(sk).def;
+const dmgCut = (sk = S.act.skill) => Math.min(.75, defenseOf(sk) * .0025);
+const maxHp = (sk = S.act.skill) => 100 + 10 * (lvl(sk).L - 1);
+const hpMax = () => maxHp(S.style);   // your health belongs to the combat style you picked
+const monHit = (a, sk = S.act.skill) => Math.max(1, Math.round(a.hit * (1 - dmgCut(sk))));   // damage a monster's attack does to you
+const REGEN_FIGHT = .0075, REGEN_REST = .05;
+/* Health lost per second fighting a monster, after healing (0 or less: you can fight it forever) */
+const drainOf = (a, sk = S.act.skill) => monHit(a, sk) / a.spd - maxHp(sk) * REGEN_FIGHT;
+/* Average seconds to beat a monster: hits needed, divided by the chance each one lands */
+const RESPAWN = 1;   // seconds before a beaten monster comes back
+const killTime = (a, sk = S.act.skill) => Math.max(1, a.hp / avgDmg(sk) + .5) / hitChance(a, sk) * weaponSpd(sk) + RESPAWN;   // hits needed on average (+0.5 for overkill on the last one)
+/* Fight for `sec` game-seconds without watching: how many kills, health left, and whether you got knocked out */
+function fightFor(a, sec, sk = S.act.skill) {
+  const d = drainOf(a, sk), max = maxHp(sk), low = max * eatAt();
+  let t = sec, died = false, ate = {};
+  if (d > 0) {
+    /* Health that can be lost before eating kicks in, then food tops you back up, best first */
+    const lost = d * sec, spare = Math.max(0, S.hp - low);
+    if (lost > spare) ate = eatUp(lost - spare);
+    const healed = Object.entries(ate).reduce((t2, [id, n]) => t2 + n * ITEMS[id].heal, 0);
+    const tDie = (S.hp + healed) / d;
+    if (tDie < sec) { t = tDie; died = true; }
+    return { kills: Math.floor(t / killTime(a, sk)), hp: died ? 0 : Math.min(max, S.hp + healed - d * t), died, t, ate };
+  }
+  return { kills: Math.floor(t / killTime(a, sk)), hp: Math.min(max, S.hp - d * t), died, t, ate };
+}
+/* ---------- FOOD ----------
+   Food (items with `heal`) is eaten automatically during fights: the best food you have,
+   one at a time, whenever your health drops below the eat point. Set from the Food button on the
+   battlefield: auto-eat on or off, the eat point (20% by default), and which food (or the best).
+   A chosen food that runs out falls back to the best food left. */
+const eatAt = () => S.set.eatAt ?? .2;
+const allFoods = () => Object.keys(ITEMS).filter(id => ITEMS[id].heal && S.inv[id] > 0).sort((x, y) => ITEMS[y].heal - ITEMS[x].heal);
+const foods = () => { if (S.set.autoEat === false) return []; const all = allFoods(), pick = S.set.food; return all.includes(pick) ? [pick, ...all.filter(id => id !== pick)] : all; };
+const foodHp = () => foods().reduce((t, id) => t + S.inv[id] * ITEMS[id].heal, 0);   // healing auto-eat can use
+/* Eat best-first until `need` health has been healed (or the food runs out); returns what was eaten */
+function eatUp(need) {
+  const ate = {};
+  for (const id of foods()) {
+    if (need <= 0) break;
+    const n = Math.min(S.inv[id], Math.ceil(need / ITEMS[id].heal));
+    S.inv[id] -= n; ate[id] = n; need -= n * ITEMS[id].heal;
+  }
+  return ate;
+}
+/* Eat one piece of the best food right now; returns its id, or null if there's none */
+function eatOne() {
+  const id = foods()[0]; if (!id) return null;
+  S.inv[id] -= 1; S.hp = Math.min(hpMax(), S.hp + ITEMS[id].heal);
+  return id;
+}
+/* Chance a swing lands (trees have base/max): starts at base, +1% per level above the tree's
+   unlock level up to max, then the tool's bonus on top. Anything without a base always lands. */
+const successFor = (a, sk = S.act.skill) => a.base == null ? 1 : Math.min(1, (a.maxAt && lvl(sk).L >= a.maxAt ? a.max : Math.min(a.max, a.base + Math.max(0, lvl(sk).L - a.lvl) * .01)) + mods(sk).acc);
+const swingsFor = (a, sk = S.act.skill) => a.hp ? killTime(a, sk) / weaponSpd(sk) : a.swings;   // monsters: average attacks per kill
+/* How many times a recipe can be made from what's in the bag (Infinity for gathering) */
+const canMake = a => a.inputs ? Math.min(...Object.entries(a.inputs).map(([id, q]) => Math.floor((S.inv[id] || 0) / q))) : Infinity;
+/* Use up a recipe's materials without making anything (a failed attempt) */
+function spend(a, n) { if (!a.inputs || n <= 0) return; if (a.fail) addItem(a.fail, n); /* burnt food and the like */ n -= rolls(n, mods().save); for (const id in a.inputs) S.inv[id] -= a.inputs[id] * n; }   // `save` keeps some materials
+function grant(a, times) {
+  const m = mods(), sk = S.act.skill, L0 = lvl(sk).L;
+  if (a.inputs) {
+    times = Math.min(times, canMake(a));
+    if (times <= 0) return { n: 0, x: 0, up: 0, from: L0, none: true };
+    const used = times - rolls(times, m.save);   // `save`: a chance each time to keep the materials
+    for (const id in a.inputs) S.inv[id] -= a.inputs[id] * used;
+  }
+  let n = times;
+  for (let i = 0; i < times; i++) if (Math.random() < m.dbl) n++;
+  const x = Math.round(times * a.xp * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1));   // devXp: dev panel boost
+  addItem(a.drop, n);
+  const extra = (a.extra || []).map(e => { const k = rolls(times, e.p); if (k) { addItem(e.id, k); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
+  /* rare gear drops, rolled once per action */
+  rareDrops(sk).forEach(id => { for (let i = 0; i < times; i++) if (Math.random() < ITEMS[id].drop) { addItem(id, 1); if (typeof rareFound === 'function') rareFound(id); } });
+  S.skills[sk].xp += x;
+  S.stats.acts[sk] = (S.stats.acts[sk] || 0) + times;
+  S.stats.targets[a.id] = (S.stats.targets[a.id] || 0) + times;
+  if (a.hp) {   // what each monster has given you, for its details sheet
+    const L = (S.stats.loot ||= {})[a.id] ||= {};
+    L[a.drop] = (L[a.drop] || 0) + n; extra.forEach(e => L[e.id] = (L[e.id] || 0) + e.n);
+  }
+  const L1 = lvl(sk).L;
+  return { n, x, up: L1 > L0 ? L1 : 0, from: L0, extra };
+}

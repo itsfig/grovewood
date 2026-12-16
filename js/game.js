@@ -1,0 +1,278 @@
+/* =========================================================
+   GAME LOOP
+   Times each swing, hands out rewards, catches up after the
+   tab was hidden or the game was closed, and starts the game.
+   ========================================================= */
+
+let hits = 0, start = 0, done = 0;           // swings on the current item, loop timing
+let foe = null, mNext = 0, lastNow = 0;      // combat: monster's health left, when it attacks next, last frame
+let downAt = 0, mAnim = 0;                   // when the monster was beaten (respawn timer), when its attack animation began
+const IMPACT = .7;                          // point in the swing animation where the tool lands
+
+/* How many of `tries` attempts succeed at chance p (exact for small counts, close enough for big ones) */
+function rolls(tries, p) { if (p >= 1) return tries; if (tries <= 200) { let n = 0; for (let i = 0; i < tries; i++) if (Math.random() < p) n++; return n; } return Math.floor(tries * p + Math.random()); }
+
+function restart() { start = performance.now(); done = 0; foe = null; mNext = start + monSpdMs(); downAt = 0; mAnim = 0; }
+const monSpdMs = () => isCombat(S.act.skill) ? action().spd * 1000 / devK() : 0;
+
+function after(r, quiet) {   // quiet: a catch-up; its report shows any level up
+  rTop(); rStatus(); sheetLive(); checkAch(); liveActions();
+  if (r.up && !quiet) { celebrate(S.act.skill, r.from, r.up); rPanel(); }
+  else if (r.up) rPanel();
+  else if (view === 'bag') rBag(true);
+  else if (view === 'skills') rPanel();
+}
+
+/* One attack in combat: roll to hit, then see if the monster is beaten */
+function attack(a, w) {
+  if (foe == null || foe <= 0) foe = a.hp;
+  if (Math.random() < hitChance(a)) { let d = rollHit(); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit() * .9); sfx(skill().hitSfx); shake(); } }
+  else if (w) { float('Miss', 'miss mmiss', '30%', 0, px(259)); sfx('miss'); }
+  if (foe <= 0) {
+    foe = null; downAt = performance.now();   // beaten: it falls, then comes back after RESPAWN
+    const r = grant(a, 1);
+    if (w) {
+      dropItem(a.drop); if (!a.look.death) killFx();
+      float(`+${r.n} ${plural(a.drop, r.n)}`, '', '16%', 0);
+      r.extra.forEach((e, i) => { setTimeout(() => dropItem(e.id), 150); float(`+${e.n} ${plural(e.id, e.n)}`, '', (5 - i * 11) + '%', 120); });
+      float(`+${r.x} XP`, 'xp', '27%', 250);
+    }
+    after(r);
+  }
+  if (w) rSegs();
+}
+/* The monster attacks you; Defense takes some of it off */
+function struck(a, w) {
+  const d = monHit(a);
+  S.hp = Math.max(0, S.hp - d);
+  rSegs();
+  if (w) { float(`-${d}`, 'hurt', '30%', 0, px(150)); hurtFx(); }
+  if (S.hp <= 0) { knockedOut(a); return; }
+  if (S.hp < hpMax() * eatAt()) {   // auto-eat
+    const id = eatOne();
+    if (id) { if (w) float(`+${ITEMS[id].heal}`, 'heal', '22%', 250, px(150)); rSegs(); liveActions(); }
+  }
+}
+/* Being hit: the fighter flinches and flashes red, and the health pill flashes */
+function hurtFx() {
+  if (!S.set.fx) return;
+  ['hero', 'phpTxt'].forEach(id => { const el = id === 'hero' ? $('hero') : $('phpTxt').parentElement; el.classList.remove('hurt'); el.getBoundingClientRect(); el.classList.add('hurt'); });
+}
+function knockedOut(a, quiet) {
+  S.on = false; S.hp = 0; restart(); rScene(); rAll(); save();
+  if (!quiet) toast(`Knocked out by the ${a.name}. Rest to heal, then try again with better gear or an easier monster.`);
+}
+/* Health comes back over time: slowly while fighting, faster while resting */
+function heal(sec) {
+  const fighting = S.on && isCombat(S.act.skill), max = hpMax();
+  if (S.hp >= max) { S.hp = max; return; }
+  const before = Math.floor(S.hp);
+  S.hp = Math.min(max, S.hp + max * (fighting ? REGEN_FIGHT : REGEN_REST) * sec * devK());
+  if (Math.floor(S.hp) !== before) rSegs();
+}
+/* Fighting while the tab was hidden */
+function bulkFight(sec) {
+  const a = action(), f = fightFor(a, sec * devK());
+  S.hp = f.hp;
+  const r = f.kills ? grant(a, f.kills) : null;
+  if (r) after(r, true);
+  if (f.kills || f.died) report({ sec, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate });
+  if (f.died) knockedOut(a, true);
+}
+
+/* One swing lands */
+function impact() {
+  const a = action();
+  const w = watching(), fight = !!a.hp;
+  if (fight) { attack(a, w); return; }
+  hits++;
+  if (w) { if (fight) { hitFx(dmg()); sfx(skill().hitSfx); } else { chips(skill().fx); sfx(skill().fx); } shake(); }
+  if (hits >= swingsFor(a)) {
+    hits = 0;
+    /* the full set of swings is done: one roll decides whether the log comes off */
+    if (Math.random() >= successFor(a)) {   // failed: a recipe loses its materials
+      if (a.inputs) { spend(a, 1); liveActions(); }
+      if (w) { float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss', '16%', 0); rSegs(); }
+      if (a.inputs && canMake(a) < 1) outOf(a);
+      return;
+    }
+    const r = grant(a, 1);
+    if (r.none) { outOf(a); return; }
+    if (w) {
+      dropItem(a.drop);
+      if (fight) killFx();
+      float(`+${r.n} ${plural(a.drop, r.n)}`, '', '16%', 0);
+      float(`+${r.x} XP`, 'xp', '27%', 250);
+    }
+    after(r);
+    if (a.inputs && canMake(a) < 1) outOf(a);
+  }
+  if (w) rSegs();
+}
+/* A recipe ran out of materials: stop and say so */
+function outOf(a) {
+  S.on = false; hits = 0; restart(); rScene(); rAll(); save();
+  toast(`Out of materials for ${a.name}`);
+}
+
+/* Many swings at once (the tab was in the background) */
+function bulk(k) {
+  const a = action(), tot = hits + k, n = swingsFor(a), tries = a.inputs ? Math.min(Math.floor(tot / n), canMake(a)) : Math.floor(tot / n), times = rolls(tries, successFor(a));
+  spend(a, tries - times);   // failed attempts still use up materials
+  hits = tot % n;
+  if (times) { const r = grant(a, times); if (r.n) { after(r, true); report({ sec: tot * swingT() * devK(), a, done: times, failed: tries - times, r }); } if (a.inputs && canMake(a) < 1) { outOf(a); return; } }
+  rSegs();
+}
+
+/* The hand-drawn character's frame comes straight from the swing clock, so the strike frame
+   is always on screen when the hit lands (IMPACT sits inside the strike frame, 62-82%). */
+const FRAME_AT = [0, .30, .48, .62, .82];
+function heroFrame(now) {
+  const els = document.querySelectorAll('#hero .frames'); if (!els.length) return;
+  let i = 0;
+  if (S.on && watching() && !downAt) { const p = (((now - start) / (swingT() * 1000)) % 1 + 1) % 1; i = FRAME_AT.filter(x => p >= x).length - 1; }
+  els.forEach(el => { if (el.dataset.f != i) { el.dataset.f = i; el.setAttribute('x', -(+el.dataset.w || 453) * i); } });
+}
+
+/* Painted monster: idle on frame 1, plays its attack sheet when it strikes, and its death sheet when beaten */
+const MF = () => 110 / devK();   // ms per monster animation frame
+function monFrame(now) {
+  const box = document.querySelector('#tree .mon'); if (!box) return;
+  const fighting = S.on && S.act.skill === vs && action().id === box.dataset.id;
+  let sheet = 'attack', i = 0, gone = false;
+  if (fighting && downAt) { const k = Math.floor((now - downAt) / MF()); sheet = 'death'; i = Math.min(4, k); gone = k >= 7; }
+  else if (fighting && mAnim) { const k = Math.floor((now - mAnim) / MF()); if (k > 4) mAnim = 0; else i = Math.max(0, k); }
+  const key = sheet + i + gone;
+  if (box.dataset.k === key) return; box.dataset.k = key;
+  box.querySelectorAll('image').forEach(im => { im.style.display = im.dataset.s === sheet ? '' : 'none'; im.setAttribute('x', -512 * i); });
+  box.classList.toggle('gone', gone);
+}
+
+function frame(now) {
+  const gap = lastNow ? (now - lastNow) / 1000 : 0; lastNow = now;
+  if (S.on && isCombat(S.act.skill)) {
+    if (gap > 3) { bulkFight(gap); restart(); }   // the tab was hidden: work out the fight in one go
+    else {
+      const T = swingT() * 1000, w = watching();
+      if (downAt) { if (now - downAt >= RESPAWN * 1000 / devK()) { restart(); rSegs(); } }   // waiting for the monster to come back
+      else {
+        const n = Math.floor((now - start) / T - IMPACT) + 1;
+        if (n > done) { const k = Math.min(3, n - done); done = n; for (let i = 0; i < k && S.on && !downAt; i++) impact(); }
+        if (!downAt) {
+          const hf = action().look.hitFrame ?? 2; if (!mAnim && now >= mNext - hf * MF()) mAnim = mNext - hf * MF();   // start its attack so its lunge frame lands on the hit
+          while (S.on && now >= mNext) { mNext += monSpdMs(); struck(action(), w); }
+        }
+      }
+      const a = action(); $('nowFill').style.width = (foe == null ? 0 : (a.hp - foe) / a.hp * 100) + '%';
+    }
+  } else if (S.on) {
+    const T = swingT() * 1000, n = Math.floor((now - start) / T - IMPACT) + 1;
+    if (n > done) { const k = n - done; done = n; k > 3 ? bulk(k) : Array.from({ length: k }).forEach(impact); }
+    const e = (now - start) / T, f = e < IMPACT ? 0 : (e - IMPACT) % 1, w = Math.min(100, (hits + f) / swingsFor(action()) * 100) + '%';
+    $('nowFill').style.width = w;
+  }
+  heal(Math.min(gap, 1));
+  heroFrame(now);
+  monFrame(now);
+  if (S.set.low) setTimeout(() => requestAnimationFrame(frame), 250); else requestAnimationFrame(frame);
+}
+
+/* Progress while the game was closed, up to 8 hours */
+function dur(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.floor(s)}s`; }
+function offline() {
+  if (!S.seen || !S.on) return;
+  const away = Math.min(Date.now() - S.seen, 8 * 3600e3) / 1000;
+  if (away < 15) return;
+  if (isCombat(S.act.skill)) return offlineFight(away);
+  const a = action(), tries0 = Math.floor(away / (swingsFor(a) * swingT())), tries = a.inputs ? Math.min(tries0, canMake(a)) : tries0, times = rolls(tries, successFor(a));
+  spend(a, tries - times);
+  if (!times && !tries) return;
+  const r = times ? grant(a, times) : null;
+  if (a.inputs && canMake(a) < 1) S.on = false;   // used up the materials while away
+  S.stats.away += away;
+  report({ sec: away, a, done: times, failed: tries - times, r, out: a.inputs && !S.on, closed: true });
+}
+
+function offlineFight(away) {
+  const a = action(), f = fightFor(a, away);
+  S.hp = f.hp;
+  if (f.died) { S.on = false; S.hp = Math.min(hpMax(), hpMax() * REGEN_REST * (away - f.t)); }   // rested after being knocked out
+  if (!f.kills && !f.died) return;
+  const r = f.kills ? grant(a, f.kills) : null;
+  S.stats.away += away;
+  report({ sec: away, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate, closed: true });
+}
+
+/* ---------- Welcome back report ----------
+   Shown in the middle of the screen after the game was closed or the tab was in the background
+   for a while. Several catch-ups in a row (before Collect is tapped) add up into one report. */
+let rep = null;
+function report(o) {
+  const loot = o.r ? [{ id: o.a.drop, n: o.r.n }, ...o.r.extra] : [];
+  if (!o.closed && o.sec < 10 && !rep) return;   // a few seconds: the loot just lands in the bag
+  const sk = SKILL[S.act.skill];
+  if (!rep || rep.a.id !== o.a.id) rep = { a: o.a, sk, sec: 0, done: 0, failed: 0, xp: 0, loot: {}, from: lvl(sk.id).L, up: 0 };
+  rep.sec += o.sec; rep.done += o.done || 0; rep.failed += o.failed || 0;
+  if (o.r) { rep.xp += o.r.x; rep.from = Math.min(rep.from, o.r.from); if (o.r.up) rep.up = o.r.up; }
+  loot.forEach(e => rep.loot[e.id] = (rep.loot[e.id] || 0) + e.n);
+  if (o.died) { rep.died = true; rep.tDie = o.tDie; }
+  if (o.out) rep.out = true;
+  for (const id in o.ate || {}) rep.ate = { ...rep.ate, [id]: (rep.ate?.[id] || 0) + o.ate[id] };
+  rAway();
+}
+const heartIc = c => `<svg viewBox="0 0 24 24" width="26" height="26" fill="${c}"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>`;
+function rAway() {
+  const R = rep, a = R.a, sk = R.sk, fight = !!a.hp, recipe = !!a.inputs;
+  const what = fight ? `fighting the ${a.name}` : recipe ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
+  const doneLbl = fight ? 'Kills' : recipe ? 'Made' : ({ Trees: 'Logs', Rocks: 'Ores' })[sk.actionsLabel] || 'Done';
+  const tiles = [['Time away', dur(R.sec)], [doneLbl, fmt(R.done)], [`${sk.name} XP`, '+' + fmt(R.xp)]];
+  const lootRows = Object.entries(R.loot).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1])
+    .map(([id, n]) => `<div><span class="ic">${itemIcon(id)}</span><b>+${fmt(n)}</b><span>${plural(id, n)}${ITEMS[id].value ? ` · worth ${fmt(n * ITEMS[id].value)} coins` : ''}</span></div>`).join('');
+  const notes = [
+    R.up && `<div class="up">${skillIcon(sk)}<b>Lv ${R.from} → ${R.up}</b><span>${sk.name} level up!</span></div>`,
+    fight && (R.died ? `<div class="bad"><span class="ic">${heartIc('#8a7f76')}</span><b>Knocked out</b><span>after ${dur(R.tDie)}. Rest, then try an easier monster or better gear.</span></div>`
+      : `<div><span class="ic">${heartIc('#ff6b5e')}</span><b>${Math.ceil(S.hp)} / ${hpMax()}</b><span>health left</span></div>`),
+    ...Object.entries(R.ate || {}).filter(([, n]) => n > 0).map(([id, n]) => `<div><span class="ic">${itemIcon(id)}</span><b>-${fmt(n)}</b><span>${plural(id, n)} eaten (+${fmt(n * ITEMS[id].heal)} health)</span></div>`),
+    R.failed && `<div><span class="ic fail">✕</span><b>${fmt(R.failed)}</b><span>${a.fail ? `burnt (${plural(a.fail, R.failed)})` : `failed attempt${R.failed > 1 ? 's' : ''}${recipe ? ' (materials used up)' : ''}`}</span></div>`,
+    R.out && `<div class="bad"><span class="ic">${itemIcon(Object.keys(a.inputs || {})[0] || a.drop)}</span><b>Out of materials</b><span>for ${a.name}</span></div>`,
+  ].filter(Boolean).join('');
+  $('away').innerHTML = `<p class="awaysub">Your character kept ${what}.</p>
+    <div class="awaytiles">${tiles.map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>
+    ${lootRows ? `<h3 class="awayh">Loot</h3><div class="gains">${lootRows}</div>` : ''}
+    ${notes ? `<div class="gains">${notes}</div>` : ''}`;
+  $('modal').hidden = false;
+  if (S.set.full) setFull(false);   // coming back always starts in the normal view
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+setInterval(save, 5000);
+setInterval(() => { if (!document.hidden) S.stats.played++; }, 1000);
+setInterval(rTime, 60000);
+
+/* If an update raised the level of what you were doing, switch to the best one you can still do */
+/* Locked (coming soon) combat styles: fall back to Strength */
+if (SKILL[S.style]?.soon) S.style = 'strength';
+if (SKILL[S.act.skill]?.soon) S.act.skill = 'strength';
+S.last = { [S.act.skill]: S.act.action, ...S.last };   // older saves: remember the current one
+if (action().lvl > lvl().L) { const ok = skill().actions.filter(x => x.lvl <= lvl().L); if (ok.length) S.act.action = ok[ok.length - 1].id; }
+if (typeof S.hp !== 'number' || S.hp > hpMax()) S.hp = hpMax();   // your health in combat
+applyLook(); preloadArt(S.act.skill);
+devPill();
+sceneRO.observe($('scene'));
+offline();                          // first, so nothing saves over the time you were away
+if (S.set.full) setFull(true);
+/* Patch notes once after an update (not for brand-new players) */
+const curVer = GAME_VERSION.split(' ').pop();
+/* lastVer only moves on once the notes are closed, so they come back if they were never seen */
+if (S.lastVer !== curVer) { const returning = S.stats.played > 0 || S.skills.logging.xp > 0; if (!returning) { S.lastVer = curVer; save(); } else if ($('modal').hidden) openNotes(true); else $('ok').addEventListener('click', () => openNotes(true), { once: true }); }
+checkAch(true);   // quietly mark anything already earned; the Quests tab shows a dot
+restart();
+rScene();
+rAll();
+setCompact(false);
+requestAnimationFrame(frame);
+
+/* Effects that replay whenever an element is shown again (like the hurt flash after switching
+   screens) are taken off as soon as they finish */
+['hero'].forEach(id => $(id).addEventListener('animationend', e => { if (e.animationName === 'hurt') $(id).classList.remove('hurt'); }));
+$('phpTxt').parentElement.addEventListener('animationend', e => { if (e.animationName === 'hurtpill') e.currentTarget.classList.remove('hurt'); });

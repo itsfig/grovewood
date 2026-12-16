@@ -1,0 +1,317 @@
+/* =========================================================
+   DRAWING
+   SVG for the scene (trees, the character) and item icons.
+   The character is built in layers from the equipped items'
+   `look`, so new gear shows up without new drawing code.
+   ========================================================= */
+
+/* ---------- scenery: one backdrop per skill (SKILLS[].scene) ----------
+   Scenes are drawn from x=-360 to x=720 (three screens wide) so the
+   full-screen view can show more of the world on both sides. */
+const XL = -360, XW = 1080;
+/* Smooth rolling hill through the given points, filled down to the bottom */
+function hill(pts, col, extra = '') {
+  let d = `M${XL} 240V${pts[0][1]}L${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length - 1; i++) { const [x, y] = pts[i], [nx, ny] = pts[i + 1]; d += `Q${x} ${y} ${(x + nx) / 2} ${(y + ny) / 2}`; }
+  const last = pts[pts.length - 1];
+  return `<path d="${d}L${last[0]} ${last[1]}V240H${XL}Z" fill="${col}"${extra}/>`;
+}
+const row = (step, ys) => ys.map((y, i) => [XL + i * step, y]);
+function pines(step, base, hMin, hVar, col, skip) {
+  let o = '';
+  for (let i = 0, x = XL - 12; x < XL + XW + 12; i++, x += step) {
+    if (skip && x > skip[0] && x < skip[1]) continue;
+    const h = hMin + (i * 37) % hVar, w = h * .36;
+    o += `<path d="M${x} ${base}l${w} -${h} ${w} ${h}z"/>`;
+  }
+  return `<g fill="${col}">${o}</g>`;
+}
+const SKY = id => `<rect x="${XL}" y="-240" width="${XW}" height="480" fill="url(#${id})"/>`;   // reaches above the scene for taller views
+const GROUND = (c, top) => `<rect x="${XL}" y="200" width="${XW}" height="40" fill="${c}"/><rect x="${XL}" y="200" width="${XW}" height="4" fill="${top}"/>`;
+const CLOUDS = `<g class="cloud" fill="#fff" opacity=".85">${[[-260, 30], [50, 40], [150, 24], [430, 36], [610, 22]].map(([x, y], i) =>
+  i % 2 ? `<ellipse cx="${x}" cy="${y}" rx="20" ry="6"/>` : `<ellipse cx="${x}" cy="${y}" rx="28" ry="9"/><ellipse cx="${x + 18}" cy="${y - 7}" rx="18" ry="9"/>`).join('')}</g>`;
+
+/* Small moving things that make each place feel alive */
+const BIRDS = `<g fill="none" stroke="#3d4a4a" stroke-width="1.6" stroke-linecap="round"><path class="bird b1" d="M0 0q4-4 8 0q4-4 8 0"/><path class="bird b2" d="M0 0q3-3 6 0q3-3 6 0"/></g>`;
+const LEAVES = [[-260, 2, '#b8862f'], [-120, 7, '#7fae4a'], [90, 0, '#7fae4a'], [180, 3, '#c9a03a'], [250, 6, '#6f9a3f'], [320, 9, '#b8862f'], [460, 4, '#6f9a3f'], [620, 8, '#c9a03a']]
+  .map(([x, d, c]) => `<ellipse class="leaf" style="--x:${x}px;animation-delay:-${d}s" cx="0" cy="0" rx="3.2" ry="1.8" fill="${c}"/>`).join('');
+const DUST = [[0, 0], [1, 9], [2, 18], [0, 24]].map(([i, d]) => `<ellipse class="dust" style="--y:${206 + i * 9}px;animation-delay:-${d}s" cx="0" cy="0" rx="${10 + i * 4}" ry="3" fill="#e8d2a2"/>`).join('');
+const MOTES = (c, n) => Array.from({ length: n }, (_, i) => `<circle class="mote" style="--x:${XL + 40 + i * (XW - 80) / n + (i * 37) % 30}px;animation-delay:-${(i * 1.7) % 9}s" cx="0" cy="0" r="${i % 3 ? 1.2 : 1.8}" fill="${c}"/>`).join('');
+const AMBIENT = { meadow: BIRDS, forest: BIRDS + LEAVES, arena: BIRDS + DUST, cave: MOTES('#d8cbb0', 18), forge: MOTES('#ffb347', 22) };
+
+/* Night sky, shown by the real clock (see rTime in ui.js) */
+const STARS = [[30,22],[62,48],[96,16],[128,40],[160,12],[196,34],[230,18],[262,46],[288,10],[330,28],[46,76],[140,70],[214,64],[344,62],
+  [-330,30],[-280,58],[-230,14],[-170,44],[-110,20],[-50,60],[390,40],[440,16],[500,52],[560,24],[620,48],[680,18],[-200,80],[520,78]]
+  .map(([x, y], i) => `<circle class="star" style="animation-delay:-${i * .7}s" cx="${x}" cy="${y}" r="${i % 3 ? 1 : 1.5}" fill="#fff"/>`).join('');
+const MOON = `<circle cx="300" cy="42" r="13" fill="#f6f1d8" style="filter:drop-shadow(0 0 6px #f6f1d8)"/><circle cx="295" cy="38" r="2.5" fill="#e0dabd"/><circle cx="304" cy="47" r="1.8" fill="#e0dabd"/>`;
+
+const tinyPine = (x, base, h) => `<path d="M${x} ${base}l${h * .4} -${h} ${h * .4} ${h}z"/>`;
+const SCENES = {
+  meadow: `<defs><linearGradient id="skyM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0e8"/><stop offset="1" stop-color="#e6f3d0"/></linearGradient></defs>
+    ${SKY('skyM')}<circle class="sun" cx="306" cy="38" r="18" fill="#fff4c2"/>${CLOUDS}
+    ${hill(row(60, [158, 146, 160, 144, 156, 150, 170, 140, 158, 150, 148, 155, 160, 150, 162, 146, 156, 142, 158]), '#9cc98a')}
+    <g fill="#5e9a5a">${[[-220, 26], [-200, 20], [-90, 24], [30, 26], [48, 20], [300, 28], [318, 20], [430, 24], [450, 18], [600, 26]].map(([x, h]) => tinyPine(x, 162, h)).join('')}</g>
+    ${hill(row(90, [180, 172, 184, 176, 186, 172, 182, 176, 178, 184, 172, 182, 176]), '#7db36d')}
+    ${GROUND('#6a9e52', '#83b866')}`,
+  /* Logging: a pine forest clearing with light falling through the trees */
+  forest: `<defs><linearGradient id="skyF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7d6c2"/><stop offset="1" stop-color="#eaf2d2"/></linearGradient></defs>
+    ${SKY('skyF')}
+    ${pines(20, 160, 58, 26, '#86b394')}
+    <g fill="#fff" opacity=".2"><path d="M262 0h28L178 210h-42z"/><path d="M308 0h16L236 210h-26z"/><path d="M-120 0h22L-190 210h-34z"/><path d="M560 0h24L480 210h-36z"/></g>
+    ${pines(30, 186, 74, 34, '#4f8a5a', [150, 210])}
+    ${hill(row(90, [186, 180, 190, 182, 190, 178, 188, 182, 184, 188, 180, 186, 182]), '#5f9a4e')}
+    ${GROUND('#4f8a42', '#6aa856')}
+    <g fill="#4a3424">${[-300, -150, -6, 348, 500, 660].map(x => `<rect x="${x}" y="0" width="20" height="212"/>`).join('')}</g>
+    <g fill="#3f7a3a"><path d="M20 212q6-16 14-18q-4 8-6 18zM34 212q2-14 12-16q-6 8-8 16z"/><path d="M318 214q6-14 14-16q-4 8-6 16z"/><path d="M-130 212q6-16 14-18q-4 8-6 18z"/><path d="M520 213q6-14 14-16q-4 8-6 16z"/></g>
+    ${[[300, 203], [-80, 205], [580, 204]].map(([x, y]) => `<rect x="${x}" y="${y}" width="4" height="8" fill="#f3e6d0"/><path d="M${x - 6} ${y + 2}q8-12 16 0z" fill="#d0463a"/><circle cx="${x - 1}" cy="${y - 2}" r="1.4" fill="#fff"/>`).join('')}`,
+  /* Mining: a lantern-lit mine with timber supports and a cart track */
+  cave: `<defs><linearGradient id="skyC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2723"/><stop offset="1" stop-color="#4a4239"/></linearGradient>
+      <radialGradient id="lampC"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient></defs>
+    ${SKY('skyC')}
+    ${hill(row(60, [120, 96, 128, 104, 118, 92, 124, 100, 130, 98, 116, 104, 126, 94, 120, 108, 122, 98, 118]), '#3a342e')}
+    ${hill(row(90, [160, 146, 166, 150, 158, 144, 164, 152, 156, 162, 148, 160, 152]), '#4e463d')}
+    <g fill="#2a2621">${Array.from({ length: 36 }, (_, i) => { const x = XL + i * 30 + (i * 13) % 17, h = 10 + (i * 29) % 26; return `<path d="M${x} 0l7 ${h} 7 -${h}z"/>`; }).join('')}</g>
+    <g>${[[-250, 120, '#7fb8f0'], [-40, 150, '#b58ae0'], [88, 128, '#7fb8f0'], [330, 140, '#b58ae0'], [600, 124, '#7fb8f0']].map(([x, y, c]) => `<path d="M${x} ${y}l4-12 4 12z M${x + 6} ${y}l3-8 3 8z" fill="${c}" opacity=".85"/>`).join('')}</g>
+    <g>${[-310, -160, -10, 150, 330, 480, 640].map(x => `<rect x="${x}" y="40" width="10" height="164" fill="#6b4a2e"/><rect x="${x - 26}" y="36" width="62" height="9" fill="#7a5534"/>`).join('')}</g>
+    <g>${[-80, 60, 420].map(x => `<circle cx="${x}" cy="74" r="46" fill="url(#lampC)"/><rect x="${x - 1}" y="44" width="2" height="18" fill="#2a2621"/><rect x="${x - 6}" y="62" width="12" height="16" rx="3" fill="#ffcf7a" class="flick"/><rect x="${x - 7}" y="60" width="14" height="3" fill="#2a2621"/>`).join('')}</g>
+    ${GROUND('#5e5448', '#6e6356')}
+    <rect x="${XL}" y="214" width="${XW}" height="2" fill="#8a8a8a"/><rect x="${XL}" y="224" width="${XW}" height="2" fill="#8a8a8a"/>
+    <g fill="#4a3424">${Array.from({ length: 60 }, (_, i) => `<rect x="${XL + i * 18}" y="212" width="6" height="16"/>`).join('')}</g>
+    <g transform="translate(-200 0)"><rect x="0" y="184" width="44" height="26" rx="3" fill="#5a5f66"/><circle cx="10" cy="212" r="5" fill="#2a2a2a"/><circle cx="34" cy="212" r="5" fill="#2a2a2a"/><path d="M4 184q8-10 18-4q10-8 18 4z" fill="#8a5a4a"/></g>`,
+  /* Smithing: a brick smithy with a glowing furnace */
+  forge: `<defs><linearGradient id="skyS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2a22"/><stop offset="1" stop-color="#6b3d2e"/></linearGradient>
+      <radialGradient id="fireS"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff7a2a"/><stop offset="1" stop-color="#b8321a"/></radialGradient>
+      <radialGradient id="glowS"><stop offset="0" stop-color="#ff9a4a" stop-opacity=".45"/><stop offset="1" stop-color="#ff9a4a" stop-opacity="0"/></radialGradient></defs>
+    ${SKY('skyS')}
+    <g stroke="#3a2019" stroke-width="1.2" opacity=".55">${Array.from({ length: 18 }, (_, r) => `<path d="M${XL} ${r * 12}H${XL + XW}"/>`).join('')}${Array.from({ length: 18 }, (_, r) => Array.from({ length: 46 }, (_, c) => `<path d="M${XL + c * 24 + (r % 2) * 12} ${r * 12}v12"/>`).join('')).join('')}</g>
+    <g>${[[-260, '#7a5534'], [430, '#7a5534']].map(([x, c]) => `<rect x="${x}" y="70" width="70" height="70" fill="#2a1a14"/><rect x="${x + 4}" y="74" width="62" height="62" fill="#8fb8d8" opacity=".5"/><path d="M${x + 35} 74v62M${x + 4} 105h62" stroke="${c}" stroke-width="4"/>`).join('')}</g>
+    <g><rect x="286" y="96" width="78" height="108" rx="6" fill="#5a4a44"/><rect x="292" y="40" width="34" height="60" fill="#4a3e39"/><path d="M298 196v-40q0-22 27-22t27 22v40z" fill="#1a0f0c"/><path d="M302 196v-36q0-18 23-18t23 18v36z" fill="url(#fireS)" class="flick"/><circle cx="325" cy="170" r="70" fill="url(#glowS)" class="flick"/></g>
+    <g fill="#3a3330">${[-120, 40, 560].map(x => `<rect x="${x}" y="60" width="80" height="5"/>${[0, 18, 36, 54].map(d => `<rect x="${x + 6 + d}" y="65" width="3" height="${20 + (d % 3) * 6}"/>`).join('')}`).join('')}</g>
+    <g>${[[-200, 172], [-40, 176], [620, 174]].map(([x, y]) => `<rect x="${x}" y="${y}" width="30" height="${204 - y}" rx="4" fill="#6b4a2e"/><rect x="${x}" y="${y + 6}" width="30" height="3" fill="#3a2a1a"/><rect x="${x}" y="${y + 18}" width="30" height="3" fill="#3a2a1a"/>`).join('')}</g>
+    ${GROUND('#5a4f4a', '#6e625b')}
+    <g stroke="#4a403b" stroke-width="1">${Array.from({ length: 45 }, (_, i) => `<path d="M${XL + i * 24} 204v36"/>`).join('')}</g>`,
+  /* Combat: a training ground with a wooden palisade at sunset */
+  arena: `<defs><linearGradient id="skyA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2c28a"/><stop offset="1" stop-color="#fbe8c8"/></linearGradient></defs>
+    ${SKY('skyA')}<circle class="sun" cx="296" cy="74" r="24" fill="#ffd98a"/>${CLOUDS}
+    <path d="M${XL} 200V140${Array.from({ length: 23 }, (_, i) => `L${XL + i * 50} ${i % 2 ? 100 + (i * 17) % 16 : 140 + (i * 13) % 12}`).join('')}L${XL + XW} 130V200Z" fill="#b69aa6" opacity=".85"/>
+    ${hill(row(80, [170, 160, 174, 158, 170, 162, 176, 152, 170, 166, 168, 158, 172, 160]), '#b89a62')}
+    <g fill="#7a5534">${Array.from({ length: 78 }, (_, i) => `<path d="M${XL + i * 14 - 4} 196v-26l5-6 5 6v26z"/>`).join('')}</g>
+    <rect x="${XL}" y="176" width="${XW}" height="4" fill="#5e4026"/>
+    ${[[34, 120, '#c0392b'], [322, 126, '#2f5a9e'], [-200, 124, '#2f5a9e'], [520, 122, '#c0392b']].map(([x, y, c]) => `<rect x="${x}" y="${y}" width="3" height="${200 - y}" fill="#5e4026"/><path d="M${x + 3} ${y + 2}h22l-6 8 6 8h-22z" fill="${c}"/>`).join('')}
+    ${GROUND('#c9a56a', '#d9b97c')}
+    <g fill="#a98a5a">${[[40, 216, 8], [200, 228, 10], [320, 214, 6], [-140, 220, 9], [-300, 212, 6], [470, 224, 8], [640, 216, 7]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="3"/>`).join('')}</g>`,
+};
+
+/* ---------- trees ---------- */
+function treeBody(t) {
+  const [a, b] = t.leaf;
+  let c = '';
+  const trunk = `<path d="M226 204L231 88H245L250 204Z" fill="${t.bark}"/><path d="M236 150v40M242 120v24" stroke="#000" opacity=".18" stroke-width="2"/>`;
+  if (t.shape === 'round') c = `<circle cx="238" cy="70" r="40" fill="${b}"/><circle cx="212" cy="84" r="26" fill="${a}"/><circle cx="264" cy="82" r="26" fill="${a}"/><circle cx="238" cy="46" r="28" fill="${a}"/><circle cx="226" cy="40" r="10" fill="#fff" opacity=".18"/>`;
+  if (t.shape === 'wide') c = `<ellipse cx="238" cy="72" rx="62" ry="34" fill="${b}"/><ellipse cx="204" cy="82" rx="30" ry="22" fill="${a}"/><ellipse cx="272" cy="80" rx="30" ry="22" fill="${a}"/><ellipse cx="238" cy="50" rx="40" ry="24" fill="${a}"/><ellipse cx="222" cy="44" rx="12" ry="6" fill="#fff" opacity=".15"/>`;
+  if (t.shape === 'willow') {
+    c = `<ellipse cx="238" cy="62" rx="50" ry="36" fill="${b}"/>`;
+    for (let x = 192; x <= 284; x += 9) { if (Math.abs(x - 232) < 8) continue; c += `<path d="M${x} 66q2 20 ${x < 238 ? -3 : 3} ${34 + Math.abs(x - 238) * .5}" stroke="${a}" stroke-width="5" fill="none" stroke-linecap="round"/>`; }
+    c += `<ellipse cx="238" cy="50" rx="36" ry="22" fill="${a}"/>`;
+  }
+  if (t.shape === 'cone') c = `<path d="M238 36L294 112H182Z" fill="${b}"/><path d="M238 18L284 84H192Z" fill="${a}"/><path d="M238 2L272 54H204Z" fill="${b}"/>`;
+  return trunk + c;
+}
+/* Hand-drawn trees: the picture stands on the ground line (y 204), centred on the trunk at x 240 */
+const treeImg = t => `<image href="${t.img}" x="138" y="30" width="204" height="184" preserveAspectRatio="xMidYMax meet"/>`;
+const treeSVG = t => t.img ? treeImg(t) : treeBody(t) + `<path d="M231 116q-7 6 0 12z" fill="#f3d9a8"/>`;
+const miniTree = t => t.img ? `<svg viewBox="0 0 100 100"><image href="${t.img}" x="2" y="2" width="96" height="96" preserveAspectRatio="xMidYMid meet"/></svg>`
+  : `<svg viewBox="176 0 124 208">${treeBody(t)}</svg>`;
+/* Hand-painted backgrounds are 3:1. They fill the scene and are re-fitted in full screen (see fitBg). */
+const sceneImg = src => `<image class="bgimg" href="${src}" x="-180" y="0" width="720" height="240" preserveAspectRatio="xMidYMax slice"/>`;
+/* Living effects laid over a painted backdrop, in the painting's own pixels (2172 x 724) */
+const EMBERS = Array.from({ length: 9 }, (_, i) => `<circle class="ember" cx="${1110 + (i * 37) % 160}" cy="390" r="${5 + i % 3 * 2}" style="--d:${2.2 + i % 4 * .6}s;--w:${(i % 2 ? 1 : -1) * (20 + i * 6)}px;animation-delay:-${i * .45}s"/>`).join('');
+/* Wind: thin streaks drifting across the sky near the clouds */
+const WIND = Array.from({ length: 7 }, (_, i) => { const y = 40 + (i * 53) % 190, w = 180 + (i * 71) % 160;
+  return `<path class="wind" style="--d:${5.5 + (i % 3) * 1.6}s;animation-delay:-${i * 1.3}s" d="M0 ${y}q${w * .3}-14 ${w * .55}-2t${w * .45}-6${i % 2 ? `q30-4 34-22q-2-14-16-10` : ''}"/>`; }).join('');
+const WINDFX = `<svg class="bgfx" x="-180" y="0" width="720" height="240" viewBox="0 0 2172 724" preserveAspectRatio="none" overflow="hidden"><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round">${WIND}</g></svg>`;
+const ART_FX = {
+  'art/smithing/bg-forge.webp': `<svg class="bgfx" x="-180" y="0" width="720" height="240" viewBox="0 0 2172 724" preserveAspectRatio="none" overflow="visible">
+    <defs><radialGradient id="fireAura"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset=".35" stop-color="#ff8a2a" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/></radialGradient></defs>
+    <ellipse class="aura a1" cx="1185" cy="340" rx="560" ry="380" fill="url(#fireAura)"/>
+    <ellipse class="aura a2" cx="1185" cy="350" rx="230" ry="150" fill="url(#fireAura)"/>
+    <g fill="#ffb347">${EMBERS}</g></svg>`,
+};
+/* Download all the art early so switching trees never flashes an empty scene */
+/* Download art only when it's needed: a skill's scenes and the gear it's wearing when you open it,
+   and for combat only the stage being shown. Icons load as they appear on screen. */
+const fetched = new Set();
+function preloadArt(sk) {
+  const s = SKILL[sk]; if (!s?.actions) return;
+  const stage = typeof shown === 'function' && vs === sk ? shown().stage : null;
+  const acts = s.group === 'combat' ? s.actions.filter(a => a.stage === (stage || action().stage)) : s.actions;
+  const urls = [s.heroBase];
+  acts.forEach(a => urls.push(a.look?.img, a.look?.bg, a.look?.attack, a.look?.death));
+  Object.values(loadout(sk)).forEach(id => { const k = ITEMS[id]?.look; if (k) urls.push(k.layer, k.sprite, k.full); });
+  urls.forEach(u => { if (u && !fetched.has(u)) { fetched.add(u); const i = new Image(); i.src = u; } });
+}
+
+/* ---------- monsters (facing left, standing on y=204) ---------- */
+const MONSTER_ART = {
+  rat: `<path d="M286 196q20-4 24-18" stroke="#c9a0a0" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="252" y="198" width="5" height="7" rx="2" fill="#6f6a65"/><rect x="274" y="198" width="5" height="7" rx="2" fill="#6f6a65"/><ellipse cx="266" cy="191" rx="24" ry="13" fill="#8a8580"/><circle cx="244" cy="187" r="10" fill="#9a958f"/><circle cx="249" cy="177" r="5" fill="#c9a0a0"/><circle cx="241" cy="185" r="2" fill="#1d1d1d"/><circle cx="234" cy="189" r="2.5" fill="#e08a9a"/>`,
+  slime: `<path d="M234 204q0-44 30-44t30 44z" fill="#6fcf6a" opacity=".92"/><ellipse cx="256" cy="175" rx="7" ry="4" fill="#fff" opacity=".5"/><circle cx="252" cy="188" r="3" fill="#1d1d1d"/><circle cx="268" cy="188" r="3" fill="#1d1d1d"/><path d="M254 196q6 4 12 0" stroke="#1d1d1d" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  goblin: `<rect x="254" y="180" width="8" height="24" rx="3" fill="#5a4a2a"/><rect x="266" y="180" width="8" height="24" rx="3" fill="#5a4a2a"/><rect x="250" y="158" width="28" height="28" rx="8" fill="#8a6a3a"/><path d="M252 166l-14-18" stroke="#6b4a2e" stroke-width="5" stroke-linecap="round"/><circle cx="237" cy="147" r="7" fill="#6b4a2e"/><path d="M252 146l-11-7 9 11zM276 146l11-7-9 11z" fill="#6faa4a"/><circle cx="264" cy="148" r="12" fill="#6faa4a"/><circle cx="259" cy="147" r="2" fill="#c0392b"/><circle cx="269" cy="147" r="2" fill="#c0392b"/><path d="M259 155h9" stroke="#2f4a20" stroke-width="2" stroke-linecap="round"/>`,
+  wolf: `<path d="M296 178q16-8 12-22" stroke="#6f7a86" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="250" y="186" width="6" height="18" rx="2" fill="#5f6a76"/><rect x="262" y="188" width="6" height="16" rx="2" fill="#5f6a76"/><rect x="280" y="188" width="6" height="16" rx="2" fill="#5f6a76"/><rect x="291" y="186" width="6" height="18" rx="2" fill="#5f6a76"/><ellipse cx="272" cy="181" rx="28" ry="14" fill="#7f8a96"/><path d="M252 168l-22 11 4 6 22-2z" fill="#7f8a96"/><circle cx="253" cy="173" r="11" fill="#7f8a96"/><path d="M251 163l4-11 6 12z" fill="#5f6a76"/><circle cx="247" cy="171" r="1.8" fill="#ffd24a"/><circle cx="231" cy="181" r="2" fill="#1d1d1d"/>`,
+  troll: `<rect x="250" y="176" width="16" height="28" rx="5" fill="#5f6b4a"/><rect x="272" y="176" width="16" height="28" rx="5" fill="#5f6b4a"/><rect x="242" y="122" width="56" height="62" rx="22" fill="#7f8f5f"/><ellipse cx="270" cy="160" rx="18" ry="16" fill="#9aa878"/><path d="M247 138l-14 26" stroke="#7f8f5f" stroke-width="10" stroke-linecap="round"/><path d="M233 162l-5 22" stroke="#6b4a2e" stroke-width="9" stroke-linecap="round"/><circle cx="262" cy="113" r="16" fill="#7f8f5f"/><circle cx="255" cy="110" r="2.5" fill="#1d1d1d"/><circle cx="265" cy="110" r="2.5" fill="#1d1d1d"/><path d="M255 121l2 6 3-6zM264 121l2 6 3-6z" fill="#f3ead0"/>`,
+};
+/* Height of each monster's head, for its health bar */
+const MONSTER_TOP = { rat: 166, slime: 150, goblin: 126, wolf: 146, troll: 86 };
+/* Painted monster: its attack and death sheets stacked, one shown at a time (see monFrame in game.js) */
+const monImg = (k, id) => { const [x, y, s] = k.box; return `<ellipse cx="${x + s * .52}" cy="205" rx="${s * .36}" ry="5" fill="#000" opacity=".18"/><svg class="mon" data-id="${id}" x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 512 512" overflow="hidden"${k.tint ? ` style="filter:${k.tint}"` : ''}>
+  <image data-s="attack" href="${k.attack}" width="2560" height="512" preserveAspectRatio="none"/><image data-s="death" href="${k.death}" width="2560" height="512" preserveAspectRatio="none" style="display:none"/></svg>`; };
+/* Whatever an action targets: a tree or a monster */
+/* Mining rock: a boulder with veins of ore in its colour */
+function rockSVG(k) {
+  if (k.img) return `<image href="${k.img}" x="196" y="98" width="128" height="110" preserveAspectRatio="xMidYMax meet"/>`;   // hand-painted rock
+  const c = k.rock, g = k.glow ? `style="filter:drop-shadow(0 0 3px ${c})"` : '';
+  return `<path d="M216 204q-10-44 8-70q14-24 40-22q28 4 34 34q8 32-4 58z" fill="#7a7468"/><path d="M224 140q14-24 40-22q20 4 28 20q-24-14-46-6q-14 4-22 8z" fill="#8e887b"/>
+    <path d="M262 160q14 8 24 0q-4 20-20 22q-14-2-18-12z" fill="#5f5a50"/>
+    <g fill="${c}" ${g}><path d="M236 150l9-5 5 8-8 6z"/><path d="M266 132l8-3 3 7-8 4z"/><path d="M250 176l10-4 4 9-10 4z"/><path d="M280 170l6-2 3 6-6 3z"/><path d="M230 186l7-3 3 6-7 3z"/></g>
+    <path d="M222 117q-7 6 0 12z" fill="#b8b2a4"/>`;
+}
+/* Smithing anvil with a glowing piece of metal on it */
+const ANV = { x: 194, y: 177, w: 68, r: 2.305 };   // anvil placement in the scene (r = width / height)   // anvil placement in the scene
+function anvilSVG(k) {
+  /* Hand-painted anvil, sized so the hammer's strike frame lands on its face, with the hot metal on top */
+  if (k.img) return `<g transform="translate(${ANV.x} ${ANV.y})"><image href="${k.img}" width="${ANV.w}" height="${ANV.w / ANV.r}"/>
+    <rect x="${ANV.w * .1}" y="-2.2" width="${ANV.w * .28}" height="3" rx="1.2" fill="${k.glow}" style="filter:drop-shadow(0 0 3px ${k.glow})" class="flick"/></g>`;
+  return `<path d="M232 204h52l-6-22h-40z" fill="#3a3f46"/><rect x="242" y="150" width="32" height="32" fill="#4a4f57"/>
+    <path d="M202 128h86v12h-14l-8 12h-42l-8-12h-14z" fill="#5a6069"/><path d="M202 128q-14 2-22 8h22z" fill="#5a6069"/><rect x="202" y="128" width="86" height="3" fill="#7a818a"/>
+    <rect x="214" y="121" width="34" height="7" rx="2" fill="${k.glow}" style="filter:drop-shadow(0 0 5px ${k.glow})" class="flick"/>
+    <rect x="290" y="178" width="22" height="26" rx="3" fill="#4a6a7a"/><rect x="290" y="178" width="22" height="5" fill="#6a8a9a"/>`;
+}
+/* Cooking: a campfire with food roasting on a spit */
+const fireSVG = k => `<ellipse cx="256" cy="205" rx="34" ry="5" fill="#000" opacity=".2"/>
+  <g fill="#8a8478"><ellipse cx="228" cy="201" rx="7" ry="5"/><ellipse cx="284" cy="201" rx="7" ry="5"/><ellipse cx="244" cy="204" rx="6" ry="4"/><ellipse cx="270" cy="204" rx="6" ry="4"/></g>
+  <rect x="230" y="192" width="52" height="8" rx="4" fill="#6b4423" transform="rotate(-14 256 196)"/><rect x="230" y="192" width="52" height="8" rx="4" fill="#7a5030" transform="rotate(14 256 196)"/>
+  <g class="flames"><path class="flame f1" d="M256 196q-20-10-12-34q4 12 10 13q2-14-4-26q24 14 18 47z" fill="#ff7a2a"/><path class="flame f2" d="M257 196q-11-6-6-20q3 7 7 7q1-8-2-14q13 9 9 27z" fill="#ffd27a"/></g>
+  <rect x="214" y="146" width="4" height="58" rx="2" fill="#5a3a22"/><rect x="294" y="146" width="4" height="58" rx="2" fill="#5a3a22"/><rect x="208" y="146" width="96" height="3" rx="1.5" fill="#6b5a4a"/>
+  <ellipse cx="256" cy="150" rx="15" ry="9" fill="${k.food}" stroke="#3a2416" stroke-width="1.2"/><path d="M247 146q6-3 13 0" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+const targetSVG = (k, id) => k.attack ? monImg(k, id) : k.fire ? fireSVG(k) : k.monster ? MONSTER_ART[k.monster] : k.rock ? rockSVG(k) : k.anvil ? anvilSVG(k) : treeSVG(k);
+const miniTarget = k => k.attack ? `<svg viewBox="60 200 400 290"${k.tint ? ` style="filter:${k.tint}"` : ''}><svg width="512" height="512" viewBox="0 0 512 512" overflow="hidden"><image href="${k.attack}" width="2560" height="512" preserveAspectRatio="none"/></svg></svg>` : k.img && !k.monster && !k.anvil ? miniTree(k) : k.anvil && k.img ? `<svg viewBox="0 0 100 100"><image href="${k.img}" x="2" y="29" width="96" height="42" preserveAspectRatio="xMidYMid meet"/><rect x="10" y="26" width="26" height="5" rx="2" fill="${k.glow}" style="filter:drop-shadow(0 0 3px ${k.glow})"/></svg>` : k.monster ? `<svg viewBox="214 96 100 112">${MONSTER_ART[k.monster]}</svg>`
+  : k.rock || k.anvil ? `<svg viewBox="${k.anvil ? '176 96 140 112' : '196 96 120 112'}">${targetSVG(k)}</svg>` : miniTree(k);
+
+/* ---------- item icons ---------- */
+const fillOf = c => c === 'plaid' ? 'url(#plaid)' : c;
+const ICONS = {
+  res: {
+    rawchicken: `<path d="M12 30q-6-4-3-12q3-8 12-8q10 0 11 9q1 9-9 12q-6 2-11-1z" fill="#f2c4b0" stroke="#a8705e" stroke-width="1.3"/><path d="M27 26l6 6" stroke="#f3ead8" stroke-width="3.4" stroke-linecap="round"/><circle cx="34" cy="33" r="2.4" fill="#f3ead8"/>`,
+    rawbeef: `<path d="M7 20q2-11 14-12q13 0 13 10q0 12-14 14q-13 0-13-12z" fill="#c8484a" stroke="#7a2224" stroke-width="1.3"/><path d="M13 17q6-4 12 0M12 23q7 3 15-1" stroke="#f2c8c0" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+    cookedchicken: `<path d="M12 30q-6-4-3-12q3-8 12-8q10 0 11 9q1 9-9 12q-6 2-11-1z" fill="#d9a066" stroke="#7a4a22" stroke-width="1.3"/><path d="M14 16q4-3 9-1" stroke="#f3d29a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M27 26l6 6" stroke="#f3ead8" stroke-width="3.4" stroke-linecap="round"/><circle cx="34" cy="33" r="2.4" fill="#f3ead8"/>`,
+    cookedbeef: `<path d="M7 20q2-11 14-12q13 0 13 10q0 12-14 14q-13 0-13-12z" fill="#8a4a32" stroke="#4a2414" stroke-width="1.3"/><path d="M12 15l16 10M10 21l14 8M16 11l14 9" stroke="#5a2a18" stroke-width="1.6"/>`,
+    burntchicken: `<path d="M12 30q-6-4-3-12q3-8 12-8q10 0 11 9q1 9-9 12q-6 2-11-1z" fill="#3a2e28" stroke="#1a1410" stroke-width="1.3"/><path d="M27 26l6 6" stroke="#8a8078" stroke-width="3.4" stroke-linecap="round"/><path d="M15 8q2-3 0-6M21 7q2-3 0-6" stroke="#9a948e" stroke-width="1.5" fill="none"/>`,
+    burntbeef: `<path d="M7 20q2-11 14-12q13 0 13 10q0 12-14 14q-13 0-13-12z" fill="#2e2622" stroke="#140e0c" stroke-width="1.3"/><path d="M16 6q2-3 0-6M23 6q2-3 0-6" stroke="#9a948e" stroke-width="1.5" fill="none"/>`,
+    chefhat: `<path d="M11 26q-7-2-6-9q2-6 8-5q2-6 7-6t7 6q6-1 8 5q1 7-6 9z" fill="#fbfaf6" stroke="#8a8478" stroke-width="1.4"/><rect x="11" y="25" width="18" height="8" rx="2" fill="#fbfaf6" stroke="#8a8478" stroke-width="1.4"/>`,
+    apron: `<path d="M13 6h14v6l6 3-2 20H9L7 15l6-3z" fill="#f4efe4" stroke="#8a8478" stroke-width="1.4"/><path d="M13 12h14" stroke="#c0662a" stroke-width="2"/><rect x="15" y="20" width="10" height="7" rx="1.5" fill="none" stroke="#c0662a" stroke-width="1.4"/>`,
+    feather: `<path d="M30 6q-16 2-20 16l-3 12 4-3q14-2 19-25z" fill="#f4efe4" stroke="#8a7f70" stroke-width="1.2"/><path d="M28 8L9 33" stroke="#b9ab94" stroke-width="1.4"/>`,
+    hide: `<path d="M9 8q6 3 11 0q5 3 11 0l1 8-2 6 3 10q-13 5-26 0l3-10-2-6z" fill="#efe6d6" stroke="#5a4a3a" stroke-width="1.2"/><path d="M13 14q4-2 6 2-2 4-6 2zM23 22q5-2 6 3-4 3-7 0z" fill="#3a332e"/>`,
+    tail: `<path d="M8 30q12 4 18-8t6-14" stroke="#c9a0a0" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+    gel: `<path d="M7 32q0-22 13-22t13 22z" fill="#6fcf6a"/><ellipse cx="16" cy="19" rx="3" ry="2" fill="#fff" opacity=".6"/>`,
+    ear: `<path d="M9 33L31 7q3 18-9 26z" fill="#6faa4a"/>`,
+    pelt: `<path d="M8 10q12-6 24 0l-2 8 4 12q-14 6-28 0l4-12z" fill="#7f8a96"/>`,
+    tusk: `<path d="M12 34q-3-22 18-28q-9 10-9 28z" fill="#f3ead0" stroke="#c9bfa0"/>`,
+  },
+  ore: k => `<svg viewBox="0 0 40 40"><path d="M6 30q-2-12 8-18q10-6 18 2q6 6 2 16z" fill="#7a7468"/><path d="M12 20l5-2 2 4-5 2zM22 16l5-1 1 4-5 2zM20 26l5-2 2 4-5 2z" fill="${k.ore}"/></svg>`,
+  bar: k => `<svg viewBox="0 0 40 40"><path d="M6 28l6-12h18l4 12z" fill="${k.bar}"/><path d="M12 16h18l4 12H24z" fill="#000" opacity=".12"/><path d="M13 18h10" stroke="#fff" stroke-width="2" opacity=".5"/></svg>`,
+  pick: k => `<svg viewBox="0 0 40 40"><rect x="18" y="8" width="4" height="30" rx="2" fill="#8a5a2e" transform="rotate(35 20 22)"/><path d="M8 12q14-10 30 2q-16-4-30-2z" fill="${k.col}" ${k.glow ? `style="filter:drop-shadow(0 0 3px ${k.glow})"` : ''}/></svg>`,
+  hammer: k => `<svg viewBox="0 0 40 40"><rect x="18" y="12" width="4" height="26" rx="2" fill="#8a5a2e" transform="rotate(35 20 25)"/><rect x="16" y="4" width="18" height="11" rx="2" fill="${k.col}" transform="rotate(35 25 10)"/></svg>`,
+  sword: k => `<svg viewBox="0 0 40 40"><g transform="rotate(45 20 20)"><rect x="18.5" y="2" width="3" height="24" fill="${k.col}"/><rect x="13" y="25" width="14" height="3" rx="1" fill="#c9a24a"/><rect x="18.5" y="28" width="3" height="9" fill="#5a3a1e"/></g></svg>`,
+  bow: k => `<svg viewBox="0 0 40 40"><path d="M13 4q22 16 0 32" stroke="${k.col}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M13 4v32" stroke="#ccc" stroke-width="1"/></svg>`,
+  staff: k => `<svg viewBox="0 0 40 40"><rect x="18" y="12" width="4" height="27" rx="2" fill="#6b4a2e" transform="rotate(25 20 25)"/><circle cx="26" cy="10" r="6" fill="${k.col}" style="filter:drop-shadow(0 0 3px ${k.col})"/></svg>`,
+  log: k => k.img ? `<svg viewBox="0 0 40 40"><image href="${k.img}" x="1" y="1" width="38" height="38" preserveAspectRatio="xMidYMid meet"/></svg>` : `<svg viewBox="0 0 40 40"><rect x="4" y="12" width="28" height="16" rx="8" fill="${k.bark}"/><ellipse cx="31" cy="20" rx="6" ry="8" fill="#e8c98f" stroke="${k.bark}" stroke-width="2"/><ellipse cx="31" cy="20" rx="2.5" ry="3.5" fill="none" stroke="#b88a4f"/></svg>`,
+  axe: k => `<svg viewBox="0 0 40 40"><g transform="rotate(35 20 20)"><rect x="18" y="5" width="4" height="32" rx="2" fill="#8a5a2e"/><path d="M21 5h5q8 0 9 7q-1 7-9 7h-5z" fill="${k.col}" ${k.glow ? `style="filter:drop-shadow(0 0 3px ${k.glow})"` : ''}/><path d="M31 6.5q5 2 5 5.5t-5 5.5" stroke="${k.edge}" stroke-width="2" fill="none"/></g></svg>`,
+  belt: k => `<svg viewBox="0 0 40 40"><rect x="3" y="15" width="34" height="9" rx="2" fill="${k.belt}"/><rect x="7" y="20" width="7" height="11" rx="1.5" fill="#8a5a2e"/><rect x="26" y="20" width="7" height="9" rx="1.5" fill="#8a5a2e"/><rect x="16" y="13" width="9" height="13" rx="2" fill="none" stroke="${k.buckle}" stroke-width="2.5"/></svg>`,
+  body: k => `<svg viewBox="0 0 40 40"><path d="M14 6l-10 6 4 8 5-3v19h14V17l5 3 4-8-10-6q-6 5-12 0z" fill="${fillOf(k.shirt)}"/>${k.cloak ? `<path d="M14 6q-6 14-3 30h4V17z" fill="${k.cloak}"/>` : ''}</svg>`,
+  hat: {
+    beanie: `<path d="M8 27q12-28 24 0z" fill="#c0392b"/><rect x="6" y="24" width="28" height="7" rx="3.5" fill="#8e2a20"/><circle cx="20" cy="8" r="4" fill="#f3e6d0"/>`,
+    hood: `<path d="M6 34q-2-28 14-28t14 28q-4-14-14-14T6 34z" fill="#2f5a2c"/>`,
+    minehelm: `<path d="M8 28q0-20 12-20t12 20z" fill="#e8b830"/><rect x="5" y="26" width="30" height="5" rx="2" fill="#c99a20"/><circle cx="20" cy="16" r="4" fill="#fff6c0" stroke="#8a6a10" stroke-width="1.5"/>`,
+    goggles: `<rect x="4" y="18" width="32" height="5" rx="2" fill="#5a3a24"/><circle cx="13" cy="20" r="7" fill="#2a6a7a" stroke="#c9a24a" stroke-width="2"/><circle cx="27" cy="20" r="7" fill="#2a6a7a" stroke="#c9a24a" stroke-width="2"/>`,
+    helm: `<path d="M8 32q0-26 12-26t12 26z" fill="#9aa3ab"/><rect x="18" y="6" width="4" height="26" fill="#7f8992"/>`,
+    cap: `<path d="M6 28q14-22 28 0z" fill="#4f6b3a"/><path d="M26 15q10-8 6-13" stroke="#c0392b" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    wizard: `<path d="M9 30h22L22 4q-3-3-5 1z" fill="#3f5a9e"/><rect x="4" y="28" width="32" height="6" rx="3" fill="#2f4a8e"/><circle cx="18" cy="18" r="1.6" fill="#f2d36b"/>`,
+    leaf: `<path d="M6 26q14-10 28 0" stroke="#4f9a4a" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="11" cy="20" rx="5" ry="3" fill="#6fbf5a" transform="rotate(-30 11 20)"/><ellipse cx="20" cy="16" rx="5" ry="3" fill="#6fbf5a"/><ellipse cx="29" cy="20" rx="5" ry="3" fill="#6fbf5a" transform="rotate(30 29 20)"/>`,
+  },
+};
+function itemIcon(id) {
+  const it = ITEMS[id], k = it.look || {};
+  if (k.iconImg) return `<img class="iimg" src="${k.iconImg}" alt="" draggable="false" loading="lazy" decoding="async">`;   // hand-painted icon
+  if (k.icon && ICONS.res[k.icon] && it.type !== 'resource') return `<svg viewBox="0 0 40 40">${ICONS.res[k.icon]}</svg>`;   // drawn icon for gear
+  if (it.type === 'resource') return k.ore ? ICONS.ore(k) : k.bar ? ICONS.bar(k) : k.icon ? `<svg viewBox="0 0 40 40">${ICONS.res[k.icon]}</svg>` : ICONS.log(k);
+  if (it.slot === 'mainHand') return (ICONS[k.tool] || ICONS.axe)(k);
+  if (it.slot === 'body') return ICONS.body(k);
+  if (it.slot === 'waist') return ICONS.belt(k);
+  if (it.slot === 'head') return `<svg viewBox="0 0 40 40">${ICONS.hat[k.hat] || ''}</svg>`;
+  return '';
+}
+
+/* ---------- the character ---------- */
+const HATS = {
+  beanie: `<path d="M125 90q16-26 32 0z" fill="#c0392b"/><rect x="123" y="85" width="36" height="7" rx="3.5" fill="#8e2a20"/><circle cx="141" cy="66" r="4.5" fill="#f3e6d0"/>`,
+  hood: `<path d="M123 104q-4-32 19-32q20 0 19 26q-7-13-19-13q-11 0-19 19z" fill="#2f5a2c"/>`,
+  minehelm: `<path d="M125 92q0-20 16-20t16 20z" fill="#e8b830"/><rect x="122" y="89" width="38" height="5" rx="2" fill="#c99a20"/><circle cx="150" cy="82" r="4" fill="#fff6c0" stroke="#8a6a10" stroke-width="1.2" style="filter:drop-shadow(0 0 4px #fff2a0)"/>`,
+  goggles: `<rect x="125" y="84" width="33" height="4" rx="2" fill="#5a3a24"/><circle cx="146" cy="86" r="5" fill="#2a6a7a" stroke="#c9a24a" stroke-width="1.6"/><circle cx="134" cy="86" r="4" fill="#2a6a7a" stroke="#c9a24a" stroke-width="1.4"/>`,
+  helm: `<path d="M125 98q0-24 16-24t16 24z" fill="#9aa3ab"/><rect x="139" y="74" width="4" height="24" fill="#7f8992"/><rect x="124" y="94" width="34" height="5" rx="2" fill="#7f8992"/>`,
+  cap: `<path d="M125 91q16-22 32 0z" fill="#4f6b3a"/><path d="M150 80q12-12 7-22" stroke="#c0392b" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  wizard: `<path d="M126 89h32l-11-34q-4-6-8 1z" fill="#3f5a9e"/><rect x="121" y="85" width="42" height="7" rx="3.5" fill="#2f4a8e"/><circle cx="141" cy="72" r="2" fill="#f2d36b"/>`,
+  leaf: `<path d="M127 83q14-7 28 0" stroke="#4f9a4a" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="131" cy="79" rx="4" ry="2.4" fill="#6fbf5a" transform="rotate(-30 131 79)"/><ellipse cx="141" cy="76" rx="4" ry="2.4" fill="#6fbf5a"/><ellipse cx="151" cy="79" rx="4" ry="2.4" fill="#6fbf5a" transform="rotate(30 151 79)"/>`,
+};
+/* Tool held in the swinging arm; add pickaxe, rod and so on here */
+const TOOLS = {
+  pick: k => `<rect x="172" y="119.5" width="44" height="5" rx="2.5" fill="#8a5a2e"/><path d="M208 102q14 4 14 20q0 16-14 20q6-20 0-40z" fill="${k.col}" ${k.glow ? `style="filter:drop-shadow(0 0 4px ${k.glow})"` : ''}/><path d="M218 112q3 10 0 20" stroke="#fff" opacity=".35" stroke-width="2" fill="none"/>`,
+  hammer: k => `<rect x="172" y="119.5" width="36" height="5" rx="2.5" fill="#8a5a2e"/><rect x="204" y="110" width="14" height="24" rx="3" fill="${k.col}"/><rect x="206" y="112" width="3" height="20" fill="#fff" opacity=".3"/>`,
+  sword: k => `<rect x="174" y="120" width="10" height="4" fill="#5a3a1e"/><rect x="183" y="113" width="4" height="18" rx="1.5" fill="#c9a24a"/><path d="M187 119.5h34l7 2.5-7 2.5h-34z" fill="${k.col}"/><path d="M189 121h30" stroke="#fff" opacity=".5"/>`,
+  bow: k => `<path d="M183 94q20 28 0 56" stroke="${k.col}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M183 94l-7 28 7 28" stroke="#eee" stroke-width="1" fill="none"/><path d="M176 122h34" stroke="#8a5a2e" stroke-width="2"/><path d="M210 119l7 3-7 3z" fill="#c9c9c9"/>`,
+  staff: k => `<rect x="168" y="120" width="46" height="4" rx="2" fill="#6b4a2e"/><circle cx="218" cy="122" r="6.5" fill="${k.col}" style="filter:drop-shadow(0 0 5px ${k.col})"/>`,
+  axe: k => `<rect x="172" y="119.5" width="46" height="5" rx="2.5" fill="#8a5a2e"/><path d="M206 111h8q12 0 14 11q-2 11-14 11h-8z" fill="${k.col}" ${k.glow ? `style="filter:drop-shadow(0 0 4px ${k.glow})"` : ''}/><path d="M222 113q8 3 8 9t-8 9" stroke="${k.edge}" stroke-width="2.5" fill="none"/>`,
+};
+
+/* Hand-drawn character: a 5-frame sheet (ready, raise, overhead, strike, follow-through).
+   Each frame is 453 x 506; the frame shown is picked by the .frames animation in sync with the swing. */
+const spriteHero = src => `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000" opacity=".18"/>
+  <svg x="107" y="67.5" width="126" height="141" viewBox="0 0 453 506" overflow="hidden"><image class="frames" href="${src}" width="2265" height="506" preserveAspectRatio="none"/></svg>`;
+/* Layered character: the skill's base sheet (no tool) with outfit, hat and tool sheets stacked on top.
+   Every layer is a 5-frame sheet on the same 512 x 512 grid, so they all move together. */
+const layerHero = (srcs, [x, y, s] = [98, 67, 144.5]) => `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000" opacity=".18"/>
+  <svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 512 512" overflow="hidden">${srcs.map(s => `<image class="frames" data-w="512" href="${s}" width="2560" height="512" preserveAspectRatio="none"/>`).join('')}</svg>`;
+function heroSVG(sk) {
+  const ld = loadout(sk);
+  const tool = ITEMS[ld.mainHand]?.look || {};
+  const skill = typeof sk === 'string' ? SKILL[sk] : sk;
+  if (skill?.heroBase) {
+    const lay = slot => ITEMS[ld[slot]]?.look?.layer;
+    return layerHero([skill.heroBase, lay('body'), lay('head'), lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect);   // heroRect: where that base's figure sits
+  }
+  if (tool.full) { const lay = slot => ITEMS[ld[slot]]?.look?.layer; return layerHero([tool.full, lay('body'), lay('head')].filter(Boolean), [97, 64, 155.4]); }   // a whole character drawn with its tool (512 frames, figure a little smaller)
+  if (tool.sprite) return spriteHero(tool.sprite);
+  const body = ITEMS[ld.body]?.look || { shirt: '#9a8f80', pants: '#4a3b2e' };
+  const hat = ld.head ? ITEMS[ld.head]?.look?.hat : null;
+  const shirt = fillOf(body.shirt);
+  return `<g class="body">
+  <ellipse cx="141" cy="205" rx="28" ry="5" fill="#000" opacity=".18"/>
+  ${body.cloak ? `<path d="M124 116q-16 32-8 66l34-6z" fill="${body.cloak}"/>` : ''}
+  <rect x="128" y="160" width="11" height="38" rx="4" fill="${body.pants}"/><rect x="143" y="160" width="11" height="38" rx="4" fill="${body.pants}"/>
+  <rect x="124" y="195" width="17" height="9" rx="3" fill="#3a2716"/><rect x="141" y="195" width="18" height="9" rx="3" fill="#3a2716"/>
+  <rect x="121" y="120" width="10" height="34" rx="5" fill="${shirt}" transform="rotate(14 126 122)"/>
+  <rect x="122" y="113" width="38" height="${body.robe ? 62 : 52}" rx="12" fill="${shirt}"/>
+  ${body.overalls ? `<rect x="128" y="128" width="26" height="34" rx="4" fill="${body.overalls}"/><rect x="130" y="113" width="4" height="18" fill="${body.overalls}"/><rect x="148" y="113" width="4" height="18" fill="${body.overalls}"/>` : ''}
+  ${body.apron ? `<path d="M128 124h26v46q-13 6-26 0z" fill="${body.apron}"/><path d="M131 124l5-10M151 124l-5-10" stroke="${body.apron}" stroke-width="2"/>` : ''}
+  <rect x="122" y="155" width="38" height="7" fill="#3a2716"/><rect x="137" y="155" width="8" height="7" rx="1" fill="#f2b43c"/>
+  <rect x="136" y="104" width="10" height="10" fill="#e0a77c"/>
+  <circle cx="141" cy="94" r="15" fill="#f0bf93"/>
+  <path d="M126 93q0-17 15-17q15 0 16 12q-10-4-18-2q-6 2-13 7z" fill="#6b3d20"/>
+  <circle cx="149" cy="93" r="2" fill="#2a1d14"/>
+  <path d="M147 101q4 2.5 7-1" stroke="#9a5a3a" fill="none" stroke-width="1.6" stroke-linecap="round"/>
+  ${hat ? HATS[hat] || '' : ''}
+  </g>
+  <g class="arm">
+  <rect x="145" y="117" width="31" height="10" rx="5" fill="${shirt}"/>
+  ${(TOOLS[tool.tool] || TOOLS.axe)(tool)}
+  <circle cx="178" cy="122" r="6" fill="#f0bf93"/>
+  </g>`;
+}

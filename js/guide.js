@@ -1,0 +1,199 @@
+/* QUEST GUIDE: for the current Getting started quest, a glowing ring and a speech bubble point at the
+   next thing to tap (a tab, a skill, a Start button...). Taps pass straight through to the game.
+   Each quest's guide looks at where the player is right now and returns { sel or el, say },
+   or null when there's nothing to tap (the character is already doing it).
+   soft: a quieter dashed ring for "just so you know" notes. once: shown until the next tap, then never again.
+   Players can turn it off in Settings (Quest guide). */
+const gSeen = k => !!S.guideSeen?.[k];
+const gMark = k => { S.guideSeen = { ...S.guideSeen, [k]: 1 }; save(); };
+const doing = (sk, a) => S.on && S.act.skill === sk && (!a || S.act.action === a);
+const fighting = () => S.on && isCombat(S.act.skill);
+/* Each step says what to tap (say) and why, or what comes next (why). */
+const gTab = (t, say, why) => ({ sel: `.tabs [data-tab=${t}]`, say, why });
+
+/* Getting to a skill's screen: Skills tab, then the skill's card, then its action list. `why` explains the trip. */
+function gToSkill(id, why, then) {
+  const sk = SKILL[id];
+  if (view === 'skill' && vs === id) return skillTab !== 'actions' ? { sel: '#p-trees [data-sub=actions]', say: `Tap ${sk.actionsLabel}`, why: `That's the list of what you can ${sk.verb.toLowerCase().replace(/ing$/, '')} here.` } : then();
+  if (view !== 'skills') return gTab('skills', 'Tap Skills', why);
+  return { sel: `#p-skills [data-skill=${id}]`, say: `Tap ${sk.name}`, why };
+}
+/* Getting to a monster on the Combat screen and fighting it */
+function gFight(id, say, why) {
+  const m = MONSTERS.find(x => x.id === id), st = SKILL[S.style];
+  if (view !== 'combat') return view === 'skills'
+    ? { sel: `#p-skills [data-skill=${S.style}]`, say: `Tap ${st.name}`, why: 'Fighting styles are at the top of the Skills screen. Strength fights with a sword and shield.' }
+    : gTab('skills', 'Tap Skills', why);
+  if (skillTab !== 'actions') return { sel: '#p-trees [data-sub=actions]', say: 'Tap Monsters', why: 'That\'s the list of monsters you can fight.' };
+  if (!document.querySelector(`#p-trees [data-mon=${id}]`)) return { sel: '#rStage', say: `Pick the ${STAGES.find(s => s.id === m.stage).name} stage`, why: `The ${m.name} lives there.` };
+  if (lvl(S.style).L < m.lvl) return fighting()
+    ? { sel: `#p-trees [data-mon=${id}]`, say: `${m.name}s unlock at ${st.name} level ${m.lvl}`, why: `Keep fighting to level up. You're level ${lvl(S.style).L} now.`, soft: true }
+    : { sel: '#p-trees [data-act=slime]', say: 'Tap Fight on Slime', why: `${m.name}s unlock at ${st.name} level ${m.lvl}. Slimes are the easiest way to level up until then.` };
+  return { sel: `#p-trees [data-act=${id}]`, say, why };
+}
+/* Inside a pop-up: point at a button in it, or at Close */
+const gInSheet = (sel, say, why) => document.querySelector('#sheet ' + sel) ? { sel: '#sheet ' + sel, say, why } : { sel: '#sheet [data-close]', say: 'Tap Close', why: "This one can't be sold. Pick something else from your Bag." };
+const sheetUp = () => !$('sheet').hidden;
+
+const GUIDES = {
+  gs1: () => {
+    if (doing('logging') && gSeen('chop')) return null;
+    return gToSkill('logging', 'Your first quest: chop 10 logs. Logging is on the Skills screen.', () => doing('logging')
+      ? { sel: '#scene', say: "You're chopping!", why: 'Your character keeps going on their own, even while you\'re away. Swipe the bar at the top to see your quest progress: 10 logs finishes this step.', soft: true, once: 'chop' }
+      : { sel: '#p-trees [data-act=normal]', say: 'Tap Start on Normal tree', why: 'Your character will chop on their own. Logs sell for coins and are used for crafting later.' });
+  },
+  gs2: () => gTab('bag', 'Tap Bag', 'Everything you gather goes into your Bag. Let\'s take a look at your logs.'),
+  gs3: () => {
+    if (sheetUp()) return document.querySelector('#sheet [data-sellgear]')
+      ? gInSheet('[data-sellgear]', 'Tap Sell', 'Coins will buy you better gear later.')
+      : gInSheet('#sellQ', 'Tap Sell', 'Pick how many with − and +, then sell them. You can always gather more.');
+    if (view !== 'bag') return gTab('bag', 'Tap Bag', 'Next, sell something from your Bag for coins.');
+    const card = [...document.querySelectorAll('#p-bag .card[data-item]')].find(c => ITEMS[c.dataset.item]?.type === 'resource' && !S.locked[c.dataset.item]);
+    return card ? { el: card, say: `Tap your ${plural(card.dataset.item, 2)}`, why: 'Tapping an item shows what it does and lets you sell it.' } : null;
+  },
+  gs4: () => {
+    const why = 'Next you\'ll make a Bronze bar, which needs Copper and Tin ore. Mine 10 ores to finish this step.';
+    if (doing('mining')) {
+      const tinTime = S.act.action === 'copper' && (S.inv.ore_copper || 0) >= 5 && !(S.inv.ore_tin > 0);
+      return tinTime ? gToSkill('mining', 'You have plenty of Copper. Bronze needs Tin too.', () => ({ sel: '#p-trees [data-act=tin]', say: 'Tap Start on Tin rock', why: 'A Bronze bar takes 1 Copper and 1 Tin, so get some of each.' })) : null;
+    }
+    return gToSkill('mining', why, () => ({ sel: '#p-trees [data-act=copper]', say: 'Tap Start on Copper rock', why: 'Start with Copper. After 5 Copper, switch to Tin.' }));
+  },
+  gs5: () => {
+    if (doing('smithing', 'r_bronze')) return null;
+    return gToSkill('smithing', 'Now turn your ores into a Bronze bar. Bars are forged into swords and shields.', () => {
+      if (!document.querySelector('#p-trees [data-item=bar_bronze]')) return { sel: '#p-trees [data-rtab=Bars]', say: 'Tap Bars', why: 'Bars are made first. Weapons, Armor and Tools are made from bars.' };
+      if (canMake(SKILL.smithing.actions.find(a => a.id === 'r_bronze')) < 1) return { sel: '#p-trees [data-item=bar_bronze]', say: 'You need 1 Copper and 1 Tin ore', why: 'Go back to Mining and get some of each first.', soft: true };
+      return { sel: '#p-trees [data-act=r_bronze]', say: 'Tap Make on Bronze bar', why: 'Smelting can fail at first. A fail uses up the ores, so keep a few spare.' };
+    });
+  },
+  gs6: () => doing(S.style, 'slime') ? null : gFight('slime', 'Tap Fight on Slime', 'Slimes are the easiest monster. Your character fights on their own and heals between fights.'),
+  gs7: () => doing(S.style, 'chicken') ? null : gFight('chicken', 'Tap Fight on Chicken', 'Chickens drop Raw chicken. You\'ll cook it into food that heals you. Collect 5.'),
+  gs8: () => {
+    if (doing('cooking')) return null;
+    if (!(S.inv.raw_chicken > 0 || S.inv.raw_beef > 0)) return doing(S.style, 'chicken') ? null : gFight('chicken', 'Tap Fight on Chicken', 'You need Raw chicken to cook. Chickens drop it every time.');
+    return gToSkill('cooking', 'Cooked food heals you during fights. Let\'s cook your Raw chicken.', () => ({ sel: `#p-trees [data-act=${S.inv.raw_chicken > 0 ? 'c_chicken' : 'c_beef'}]`, say: 'Tap Make', why: 'Some food may burn at first. You get better at it as Cooking levels up. Cook 5 to finish.' }));
+  },
+  gs9: () => {
+    if (doing(S.style, 'rat')) return view === 'combat' && !gSeen('food') ? { sel: '#foodBtn', say: 'This is your food', why: 'You eat automatically below 20% health. Tap it any time to pick which food or turn auto-eat off.', once: 'food' } : null;
+    return gFight('rat', 'Tap Fight on Giant rat', 'Rats hit harder than Slimes, but your cooked food is eaten automatically when your health gets low.');
+  },
+  gs10: () => {
+    if (fighting()) return null;
+    const best = [...MONSTERS].reverse().find(m => m.stage === 'farm' && !m.dev && m.lvl <= lvl(S.style).L) || MONSTERS[0];
+    return gFight(best.id, `Tap Fight on ${best.name}`, 'Train Strength to level 10. Tougher monsters give more XP, and at level 10 the Goblin unlocks.');
+  },
+};
+
+/* ---------- drawing it ---------- */
+const guideBox = document.createElement('div');
+guideBox.id = 'guide'; guideBox.hidden = true;
+guideBox.innerHTML = '<div class="gring"></div><div class="gtip" role="status"><small>Quest guide</small><span class="gtx"></span><span class="gwhy"></span><i class="garr"></i></div><button class="gscroll" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><span></span></button>';
+document.body.append(guideBox);
+const gScroll = guideBox.querySelector('.gscroll'), gRing = guideBox.querySelector('.gring'), gTip = guideBox.querySelector('.gtip'), gTx = guideBox.querySelector('.gtx'), gWhy = guideBox.querySelector('.gwhy'), gArr = guideBox.querySelector('.garr');
+let gNow = null, gKey = '', gSeenKey = '', gShownAt = 0, gLast = 0, gMiss = 0;
+
+function guideTarget() {
+  if (S.set.guide === false) return null;
+  const q = curQuest(); if (!q || !GUIDES[q.id]) return null;
+  let t; try { t = GUIDES[q.id](); } catch (e) { return null; }
+  if (!t) return null;
+  if (t.once && gSeen(t.once)) return null;
+  const el = t.el || document.querySelector(t.sel);
+  if (!el || !el.isConnected) return null;
+  /* hidden behind a pop-up */
+  const cover = ['sheet', 'modal', 'dev'].map($).find(c => c && !c.hidden);
+  if (cover && !cover.contains(el)) return null;
+  if (document.querySelector('.lvlup')) return null;   // a level-up celebration is showing
+  return { ...t, el };
+}
+/* The screen redraws often (each log, each hit), which swaps out the highlighted button for a new copy.
+   So find it again every frame, and only let the highlight go if it's been missing for a moment. */
+const gFind = t => t.sel ? document.querySelector(t.sel) : (t.el.isConnected ? t.el : document.querySelector(`#p-bag .card[data-item="${t.el.dataset.item}"]`));
+function guideFrame(ts) {
+  if (ts - gLast > 150) {   // work out the target a few times a second; position it every frame
+    gLast = ts;
+    const t = guideTarget();
+    if (t) gMiss = 0; else if (!gMiss) gMiss = ts;
+    const cover = ['sheet', 'modal', 'dev'].map($).find(c => c && !c.hidden);
+    if (!t && gNow && ((cover && !cover.contains(gNow.el)) || document.querySelector('.lvlup'))) gMiss = ts - 1000;   // a pop-up or level-up opened over it: hide right away   // a pop-up opened over it: hide right away
+    if (t || !gNow || ts - gMiss > 500) {
+      const key = t ? (t.sel || t.el.dataset.item) + '|' + t.say : '';
+      gNow = t;
+      if (key !== gKey) {
+        gKey = key;
+        if (t) {
+          gTx.textContent = t.say; gWhy.textContent = t.why || '';
+          guideBox.classList.toggle('soft', !!t.soft);
+          if (key !== gSeenKey) {   // a new step: note when it appeared, and bring it on screen if it's scrolled away
+            gSeenKey = key; gShownAt = ts;
+            const r = t.el.getBoundingClientRect();
+            const v = gVisible(t.el, r); if (!t.soft && !t.el.closest('.tabs') && v.bottom - v.top < r.height * .9) t.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }
+        }
+      }
+    }
+  }
+  let el = gNow && gFind(gNow), r = el?.getBoundingClientRect(), say = gNow?.say, why = gNow?.why || '';
+  /* Full screen hides the lists: point at the button that leaves full screen instead */
+  if (el && document.body.hasAttribute('data-full') && !$('scene').contains(el) && !el.closest('.tabs, .top, .nowwrap, .sheet')) { el = $('fullBtn'); r = el.getBoundingClientRect(); say = 'Tap here to leave full screen'; why = 'Your next step is in the list, which full screen hides.'; }
+  if (!r || !r.width || !r.height) { guideBox.hidden = true; requestAnimationFrame(guideFrame); return; }
+  guideBox.hidden = false;
+  if (gTx.textContent !== say) gTx.textContent = say; if (gWhy.textContent !== why) gWhy.textContent = why;
+  /* Only the part you can actually see counts: not what's under the menu bar or the sticky top bars.
+     Too little showing? An arrow says which way to scroll. */
+  const vb = gVisible(el, r), seen = vb.bottom - vb.top;
+  if (seen < Math.min(r.height, 44) * .7 || vb.right - vb.left < 20) {
+    /* Only point the way when there's something you need to do. "Just so you know" notes stay quiet while you work. */
+    if (gNow.soft) { guideBox.hidden = true; requestAnimationFrame(guideFrame); return; }
+    const down = r.top + r.height / 2 > (vb.top + vb.bottom) / 2 || r.top >= vb.top;
+    guideBox.classList.add('off'); gScroll.classList.toggle('up', !down);
+    gScroll.querySelector('span').textContent = `Scroll ${down ? 'down' : 'up'}`;
+    const area = gArea(el);
+    gScroll.style.left = (area.left + area.right) / 2 + 'px';
+    gScroll.style.top = down ? area.bottom - gScroll.offsetHeight - 10 + 'px' : area.top + 10 + 'px';
+    gScroll._el = el;
+    requestAnimationFrame(guideFrame); return;
+  }
+  guideBox.classList.remove('off');
+  r = { left: vb.left, right: vb.right, top: vb.top, bottom: vb.bottom, width: vb.right - vb.left, height: vb.bottom - vb.top };
+  const pad = 4;
+  Object.assign(gRing.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+  /* bubble above the target if there's room, otherwise below; kept on screen */
+  const tw = gTip.offsetWidth, th = gTip.offsetHeight, gap = 14, ar = gArea(el), topMin = Math.max(8, ar.top + 4);
+  const above = r.top - th - gap > topMin || r.bottom + th + gap > Math.min(innerHeight, ar.bottom) - 4;
+  const cx = r.left + r.width / 2, x = Math.max(8, Math.min(innerWidth - tw - 8, cx - tw / 2));
+  const y = above ? Math.max(topMin, r.top - th - gap) : r.bottom + gap;
+  gTip.style.left = x + 'px'; gTip.style.top = y + 'px';
+  gTip.classList.toggle('below', !above);
+  gArr.style.left = Math.max(14, Math.min(tw - 14, cx - x)) + 'px';
+  requestAnimationFrame(guideFrame);
+}
+/* Bars that stay put while the page scrolls (fixed or sticky) and can cover things */
+const gBars = el => ['.top', '.nowwrap', '.tabs'].map(q => document.querySelector(q))
+  .filter(b => b && !b.contains(el) && ['fixed', 'sticky'].includes(getComputedStyle(b).position));
+/* The open area the highlighted thing sits in: the screen, cut down to any scrolling panel it's inside
+   (the lists scroll inside their own panel, between the top bars and the menu) and around any fixed or sticky bar */
+function gArea(el) {
+  const a = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
+  if (el.closest('#sheet, #modal, #dev')) return a;
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const cs = getComputedStyle(p);
+    if (/(auto|scroll|hidden|clip)/.test(cs.overflowY + cs.overflowX)) { const r = p.getBoundingClientRect();
+      if (r.width && r.height) { a.left = Math.max(a.left, r.left); a.right = Math.min(a.right, r.right); a.top = Math.max(a.top, r.top); a.bottom = Math.min(a.bottom, r.bottom); } }
+  }
+  gBars(el).forEach(b => { const r = b.getBoundingClientRect(); if (!r.width || !r.height) return;
+    if (r.width > innerWidth * .6) { if (r.top < innerHeight / 2) a.top = Math.max(a.top, r.bottom); else a.bottom = Math.min(a.bottom, r.top); }   // a bar across the top or bottom
+    else if (r.height > innerHeight * .6) { if (r.left < innerWidth / 2) a.left = Math.max(a.left, r.right); else a.right = Math.min(a.right, r.left); }   // a side menu
+  });
+  return a;
+}
+/* The part of the highlighted thing that isn't covered */
+function gVisible(el, r) {
+  const a = gArea(el);
+  return { left: Math.max(r.left, a.left), right: Math.min(r.right, a.right), top: Math.max(r.top, a.top), bottom: Math.min(r.bottom, a.bottom) };
+}
+gScroll.addEventListener('click', () => gScroll._el?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+/* "once" notes go away for good at the next tap */
+addEventListener('pointerdown', () => { if (gNow?.once && performance.now() - gShownAt > 600) gMark(gNow.once); }, true);
+requestAnimationFrame(guideFrame);
