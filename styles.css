@@ -1508,3 +1508,16 @@ button.ing{font:inherit;border:0;cursor:pointer;color:inherit}button.ing i{font-
 /* "Homestead" is the longest tab name: a touch smaller on narrow bottom bars so it doesn't touch its neighbours */
 @media (orientation:portrait),(orientation:landscape) and (max-height:540px) and (max-width:699px){.tabs [data-tab=home]{font-size:10px;letter-spacing:-.2px}}
 @media (max-width:420px){.tabs [data-tab=home] .lbl{font-size:10px;letter-spacing:-.3px}}
+
+/* Homestead top bar: the area's name and your bonuses on one slim wooden strip above the map */
+.hbar{display:flex;align-items:center;gap:10px;min-height:42px;padding:6px 14px;background:linear-gradient(180deg,#4a3018,#33210f);border-top:1px solid rgba(232,184,74,.35);border-bottom:2px solid rgba(232,184,74,.55);box-shadow:inset 0 1px 0 rgba(255,220,150,.12)}
+.hbarea{font-family:var(--title,inherit);font-size:17px;color:#ffd77a;text-shadow:0 1px 0 #1a0f05;white-space:nowrap;margin-right:auto}
+.hbuffs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0}.hbuffs::-webkit-scrollbar{display:none}
+.hbuff{flex:none;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px 0 4px;border-radius:8px;background:rgba(0,0,0,.28);border:1px solid rgba(232,184,74,.35);color:#f6e2b0;font-size:13px}
+.hbuff b{font-weight:700}.hbuff>svg{margin-left:3px;color:#ffd77a}.hbuff .si{width:19px;height:19px;border-radius:5px}.hbuff .si svg,.hbuff .si .iimg{width:12px;height:12px}
+body[data-view=home] main{padding-top:0!important}
+#p-home>.hbar{margin-inline:0}
+.hboxes{display:grid;width:100%}.hboxes>.hnextbox{grid-area:1/1}.hboxes>.ghostbox{visibility:hidden}
+.hbarea{flex:none}.hbuffs{flex:0 1 auto}
+.hboxes>.hnextbox{align-content:center}.hboxes .pill{align-self:center}
+@media (max-width:480px){.hbar{gap:8px;padding:6px 10px}.hbarea{font-size:15px}.hbuff{height:24px;font-size:12px;padding:0 6px 0 3px}}

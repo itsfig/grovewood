@@ -13,7 +13,7 @@ const BUILDINGS = [
     { name: 'Anvil', lvl: 5, coins: 150, cost: { bar_bronze: 10, log_normal: 40 } },
     { name: 'Forge', lvl: 20, coins: 1200, cost: { bar_iron: 20, coal: 40 } },
     { name: 'Smithy', lvl: 35, coins: 6000, cost: { bar_steel: 30, log_oak: 150 } }] },
-  { id: 'home', name: 'Home', home: true, at: [384, 378], stages: [
+  { id: 'home', name: 'Home', home: true, at: [360, 392], stages: [
     { name: 'Tent' },   // you start with it
     { name: 'Log cabin', lvl: 40, coins: 1000, cost: { log_normal: 150, log_oak: 50 } },
     { name: 'Cottage', lvl: 100, coins: 8000, cost: { log_oak: 200, log_willow: 100, bar_iron: 20 } }] },
@@ -134,7 +134,7 @@ function landSVG() {
 }
 function homeScene() {
   const blds = BUILDINGS.map(b => `<g transform="translate(${b.at[0]} ${b.at[1]})" class="hb${homeJust === b.id ? ' just' : ''}" data-hb="${b.id}" role="button" tabindex="0" aria-label="${b.name}">
-    <rect x="-44" y="-78" width="88" height="108" fill="transparent"/>${buildingArt(b, shownStage(b.id))}${homeBuild?.id === b.id ? builderSVG() : ''}${plaque(b)}</g>`).join('');
+    <rect x="-40" y="-66" width="80" height="96" fill="transparent"/>${buildingArt(b, shownStage(b.id))}${homeBuild?.id === b.id ? builderSVG() : ''}${plaque(b)}</g>`).join('');
   const [x, y] = AREAS[homeArea].at;
   return `<svg viewBox="${x} ${y} 300 300" class="homesvg" id="homeSvg" aria-label="Your homestead: ${AREAS[homeArea].name}">${landSVG()}${blds}</svg>`;
 }
@@ -150,7 +150,7 @@ function homeFit() {
   const tabs = document.querySelector('.tabs'), tr = tabs?.getBoundingClientRect(), bottomBar = tr && tr.top > innerHeight / 2 ? innerHeight - tr.top : 0;
   const top = sc.getBoundingClientRect().top + (document.scrollingElement.scrollTop || 0) + ($('main').scrollTop || 0);
   const avail = Math.max(320, innerHeight - top - bottomBar), w = sc.clientWidth;
-  const fill = avail <= w * 1.35;   // fill the space down to the menu, unless that would make the map very tall and narrow
+  const fill = avail <= w * 1.9;   // fill the space down to the menu, unless that would make the map very tall and narrow
   sc.style.height = (fill ? avail : w) + 'px';
   if (fill) {   // trim any leftover space under the map so the page can't scroll past it
     const m = $('main'), se = document.scrollingElement;
@@ -181,10 +181,10 @@ function goArea(k) {
 
 /* ---------- top summary: every bonus you're getting ---------- */
 function homeSummary() {
-  const chips = [`<span class="hchip">🏠 Away up to <b>${awayHours()}h</b></span>`,
-    ...BUILDINGS.filter(b => b.skill && stageOf(b.id)).map(b => `<span class="hchip">${skillIcon(SKILL[b.skill])}<b>+${Math.round(stageOf(b.id) * HOME_XP * 100)}%</b> ${SKILL[b.skill].name} XP</span>`)];
-  const can = BUILDINGS.filter(b => canBuild(b).ok).length;
-  return `<div class="hsum">${chips.join('')}${can ? `<span class="hchip go">${can} ready to build</span>` : ''}</div>`;
+  const house = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 3l9 8h-2.5v9h-5v-6h-3v6h-5v-9H3z"/></svg>`;
+  const chips = [`<span class="hbuff" title="Your character keeps working up to ${awayHours()}h while you're away">${house}<b>${awayHours()}h</b></span>`,
+    ...BUILDINGS.filter(b => b.skill && stageOf(b.id)).map(b => `<span class="hbuff" title="+${Math.round(stageOf(b.id) * HOME_XP * 100)}% ${SKILL[b.skill].name} XP">${skillIcon(SKILL[b.skill])}<b>+${Math.round(stageOf(b.id) * HOME_XP * 100)}%</b></span>`)];
+  return `<div class="hbuffs">${chips.join('')}</div>`;
 }
 
 /* ---------- a building's pop-up: arrows step through every tier; the next one can be built ---------- */
@@ -201,17 +201,17 @@ function openBuilding(id, sel) {
     const tag = t <= st ? '<span class="htag ok">✓ Built</span>' : t === st + 1 ? '<span class="htag next">Next</span>' : `<span class="htag lock">🔒 ${b.skill ? `Lv ${x.lvl}` : `Total ${x.lvl}`}</span>`;
     const side = (n, dir) => n < 1 || n > max ? `<span class="harr off"></span>` : `<button class="harr" data-htier="${id}:${n}" aria-label="Tier ${n}: ${b.stages[n - 1].name}"><i>${dir < 0 ? '‹' : '›'}</i><small>Tier ${n}</small></button>`;
     const dots = b.stages.map((_, k) => `<i class="${k < st ? 'on' : ''}${k + 1 === t ? ' sel' : ''}"></i>`).join('');
-    let detail;
-    if (t <= st) detail = '';
-    else {
-      const lvShort = reqLvl(b) < x.lvl;
-      detail = `<span class="ings hings">${costChips(x)}</span>${lvShort ? `<small class="hreq">Needs ${reqName(b)} ${x.lvl}</small>` : ''}
-        ${t === st + 1 ? `<button class="btn wide${c.ok ? '' : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${st ? `Upgrade to ${x.name}` : `Build ${x.name}`}</button>`
-          : `<small class="hreq dim">Build the ${b.stages[t - 2].name} first</small>`}`;
-    }
+    const detailOf = n => { const y = b.stages[n - 1];
+      if (n <= st) return `<p class="hgive">${bonusText(b, n)}</p><span class="pill ok">✓ Built</span>`;
+      const lvShort = reqLvl(b) < y.lvl;
+      return `<p class="hgive">${bonusText(b, n)}</p><span class="ings hings">${costChips(y)}</span>${lvShort ? `<small class="hreq">Needs ${reqName(b)} ${y.lvl}</small>` : ''}
+        ${n === st + 1 ? `<button class="btn wide${c.ok ? '' : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${st ? `Upgrade to ${y.name}` : `Build ${y.name}`}</button>`
+          : `<small class="hreq dim">Build the ${b.stages[n - 2].name} first</small>`}`; };
+    /* every tier's box is drawn in the same spot (only the one on show is visible), so the pop-up never changes height */
+    const boxes = b.stages.map((_, k) => `<div class="hnextbox${k + 1 === t ? '' : ' ghostbox'}"${k + 1 === t ? '' : ' aria-hidden="true"'}>${detailOf(k + 1)}</div>`).join('');
     body = `<div class="hstage">${side(t - 1, -1)}<svg viewBox="-56 -82 112 100" class="hpop-art${t > st ? ' ahead' : ''}">${buildingArt(b, t)}</svg>${side(t + 1, 1)}</div>
       <div class="htiername"><small>Tier ${t} of ${max}</small><b>${x.name}</b>${tag}</div><span class="hdots">${dots}</span>
-      <div class="hnextbox"><p class="hgive">${bonusText(b, t)}</p>${detail}</div>`;
+      <div class="hboxes">${boxes}</div>`;
   }
   $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b><small>${b.soon ? 'Coming soon' : st ? `${b.stages[st - 1].name} · ${bonusText(b, st)}` : 'Empty plot · no bonus yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="hpop">${body}</div>`;
@@ -234,8 +234,7 @@ function rHome() {
   const el = $('p-home'); if (!el) return;
   if (!homeOn()) { el.innerHTML = homeLockedHTML(); return; }
   const reveal = !S.homeSeen; if (reveal) { S.homeSeen = 1; save(); }
-  el.innerHTML = `<h2>Homestead</h2>${homeSummary()}
-    <div class="harea"><span>📍</span><b id="homeArea">${AREAS[homeArea].name}</b></div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div>${reveal ? `<div class="hreveal"><div class="hrfog"></div><div class="hrfog b"></div><p><small>Your land is ready</small><b>Welcome to your Homestead</b></p></div>` : ''}</div>`;
+  el.innerHTML = `<div class="hbar"><b class="hbarea" id="homeArea">${AREAS[homeArea].name}</b>${homeSummary()}</div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div>${reveal ? `<div class="hreveal"><div class="hrfog"></div><div class="hrfog b"></div><p><small>Your land is ready</small><b>Welcome to your Homestead</b></p></div>` : ''}</div>`;
   homeJust = ''; homeFit(); homeVB(...AREAS[homeArea].at);
 }
 /* Before it's open: what to do to unlock it */
