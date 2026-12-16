@@ -72,6 +72,7 @@ const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', ques
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.12i', notes: ['Cooking now sizzles each time the food hits the pan'] },
   { v: '0.1.12h', notes: ['Cooking has a new icon: the Chef\'s hat', 'The frying pan is empty when you\'re not cooking'] },
   { v: '0.1.12g', notes: ['Cooking: your character and the campfire are now centered in the scene'] },
   { v: '0.1.12f', notes: ['Cooking now happens in a cozy kitchen, over a crackling campfire', 'The food sits better in the pan and hops up when it\'s tossed', 'The items and XP you get while cooking now rise from the pan', 'Fixed: the Recipes tab in Cooking said "undefined"'] },

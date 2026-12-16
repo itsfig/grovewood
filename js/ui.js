@@ -780,8 +780,8 @@ function bits(color, n, dxMin, dxMax) { if (S.set.low) return; for (let i = 0; i
 /* ---------- sound effects ----------
    Short clips played through Web Audio so they land right on the hit.
    Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
-const SFX = { wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3' };   // miss: a whoosh when your attack misses
-const SFX_GAIN = { stone: .5, sparks: .5, slash: .5, miss: .8 };   // per-sound loudness, so each one sits well next to the others
+const SFX = { wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3' };   // miss: a whoosh when your attack misses
+const SFX_GAIN = { stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8 };   // per-sound loudness, so each one sits well next to the others
 const sbuf = {}; let sfxLoading = false;
 /* Load the effect clips once (decoded clips work in any audio context, so a rebuilt one keeps them) */
 function sfxUnlock() {
