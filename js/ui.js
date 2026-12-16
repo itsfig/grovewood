@@ -147,21 +147,23 @@ function xpDrop(r) {
   barPops([...got.map(([id, n]) => ({ html: `${itemIcon(id)}+${fmt(n)}` })), { html: `+${fmt(r.x)} XP`, cls: 'xp' }]);
 }
 /* Your hits in a fight while you're on another screen: the damage (bigger and orange on a crit), or Miss */
-function hitPop(d, crit) { barPops([d ? { html: `${crit ? 'Crit ' : ''}${fmt(d)}`, cls: 'hit' + (crit ? ' crit' : '') } : { html: 'Miss', cls: 'miss' }], .25); }
+function hitPop(d, crit) { barPops([d ? { html: `${crit ? 'Crit ' : ''}-${fmt(d)}`, cls: 'hit' + (crit ? ' crit' : '') } : { html: 'Miss', cls: 'miss' }], .25); }
 /* Each pop rises on its own: spread across the bar, a moment apart, each drifting a little differently */
 function barPops(list, at = .5) {   // at: where along the bar they start (hits sit left of the loot)
   if (!S.set.float || (stageView() && vs === S.act.skill) || npPage() !== 0 || !list.length) return;
   const w = document.querySelector('.nowwrap'), bar = $('nowFill')?.parentElement; if (!w || !bar) return;
   const W = w.getBoundingClientRect(), B = bar.getBoundingClientRect(); if (!B.width) return;
-  const gap = Math.min(64, B.width / (list.length + 1)), mid = B.left + B.width * at - W.left;
-  list.forEach((p, i) => {
-    const f = document.createElement('div'); f.className = 'nxpdrop' + (p.cls ? ' ' + p.cls : ''); f.innerHTML = p.html;
-    f.style.left = (mid + (i - (list.length - 1) / 2) * gap + (Math.random() * 10 - 5)) + 'px';
-    f.style.top = (B.top - W.top - 12 + (Math.random() * 6 - 3)) + 'px';
-    f.style.setProperty('--dx', (Math.random() * 16 - 8).toFixed(1) + 'px');
+  /* Packed side by side by their real widths with a small gap, centred on the start point, so they never overlap */
+  const els = list.map(p => { const f = document.createElement('div'); f.className = 'nxpdrop' + (p.cls ? ' ' + p.cls : ''); f.innerHTML = p.html; f.style.visibility = 'hidden'; w.append(f); return f; });
+  const GAP = 12, ws = els.map(f => f.offsetWidth), total = ws.reduce((t, x) => t + x, 0) + GAP * (els.length - 1);
+  let x = Math.max(4, Math.min(W.width - total - 4, B.left + B.width * at - W.left - total / 2));
+  els.forEach((f, i) => {
+    f.style.left = (x + ws[i] / 2) + 'px'; x += ws[i] + GAP;
+    f.style.top = (B.top - W.top - 12 + (Math.random() * 4 - 2)) + 'px';
+    f.style.setProperty('--dx', (Math.random() * 4 - 2).toFixed(1) + 'px');   // a little drift, never enough to touch a neighbour
     f.style.setProperty('--rise', (14 + Math.random() * 10).toFixed(1) + 'px');
-    f.style.animationDelay = (i * 120) + 'ms';
-    w.append(f); setTimeout(() => f.remove(), 1300 + i * 120);
+    f.style.animationDelay = (i * 120) + 'ms'; f.style.visibility = '';
+    setTimeout(() => f.remove(), 1300 + i * 120);
   });
 }
 function rTop() {
