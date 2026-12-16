@@ -1459,3 +1459,7 @@ body[data-view=home] main{max-width:none;padding-inline:0!important}
 @keyframes fogB{from{transform:translate(8px,5px) scale(1.02)}to{transform:translate(-8px,-4px) scale(1.02)}}
 .hfog{fill:#e8e0cc;opacity:1;paint-order:stroke;stroke:#141a20;stroke-width:3px}.hfog.sm{fill:#c9c0aa;opacity:.9}
 @media (prefers-reduced-motion:reduce){.fog1,.fog2{animation:none}}
+
+/* Home view: no extra space under the map */
+body[data-view=home] main{padding-bottom:0!important}
+body[data-view=home]{padding-bottom:0!important}

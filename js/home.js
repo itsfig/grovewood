@@ -123,7 +123,13 @@ function homeFit() {
   const tabs = document.querySelector('.tabs'), tr = tabs?.getBoundingClientRect(), bottomBar = tr && tr.top > innerHeight / 2 ? innerHeight - tr.top : 0;
   const top = sc.getBoundingClientRect().top + (document.scrollingElement.scrollTop || 0) + ($('main').scrollTop || 0);
   const avail = Math.max(320, innerHeight - top - bottomBar), w = sc.clientWidth;
-  sc.style.height = (w >= avail ? avail : w) + 'px';   // wider than the space left: fill it; otherwise a square
+  const fill = avail <= w * 1.35;   // fill the space down to the menu, unless that would make the map very tall and narrow
+  sc.style.height = (fill ? avail : w) + 'px';
+  if (fill) {   // trim any leftover space under the map so the page can't scroll past it
+    const m = $('main'), se = document.scrollingElement;
+    const over = Math.max(m.scrollHeight - m.clientHeight, se.scrollHeight - innerHeight, 0);
+    if (over > 0) sc.style.height = Math.max(320, avail - over) + 'px';
+  }
 }
 function homeVB(x, y) {
   const svg = $('homeSvg'); if (!svg) return;
