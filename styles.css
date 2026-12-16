@@ -1367,3 +1367,12 @@ body.calm .seg.seg3 button{font-size:15px}
 @keyframes spshine{to{transform:translateX(100%)}}
 .splash small{color:#e8d6b0;font-size:14px;min-height:1.4em}
 @media (prefers-reduced-motion:reduce){.sptree{animation:none!important}}
+
+/* Action cards: play and pause buttons instead of words */
+.card .btn.ibtn{width:56px;min-width:56px;padding:0;display:grid;place-items:center}
+.card .btn.ibtn svg{width:24px;height:24px}
+.card .btn.ibtn.pz{background:#3a2c1c;color:var(--gold);border:1.5px solid rgba(232,184,74,.6)}
+/* The level it needs, on the picture's top corner */
+.icl{position:absolute;left:-6px;top:-6px;padding:0 5px;border-radius:7px;background:#1b130b;color:#e8d6b0;border:1.5px solid rgba(232,184,74,.45);font:700 10px/15px Fredoka,system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.4);pointer-events:none}
+.icl.lk{color:#a99a80}
+.card .btn.ibtn .lk{width:20px;height:20px}

@@ -337,11 +337,13 @@ function actionRow(a, sk, L, active) {
     return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
   const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span> · ` : '';
   const rate = `${safe}${fmt(per * a.xp * (1 + m.xp))} XP/hr${recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
-  const btn = cur ? `<button class="btn ghost" disabled>${sk.verb}</button>`
-    : lock ? `<button class="btn ghost" disabled>Lv ${a.lvl}</button>`
+  /* Play to start, pause while it's the one you're doing (tap to pause) */
+  const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
+    : lock ? `<button class="btn ghost ibtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}</button>`
     : recipe && can < 1 ? `<button class="btn ghost" disabled>Need more</button>`
-    : `<button class="btn" data-act="${a.id}">${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'}</button>`;
-  const icon = recipe ? rIcon(a.drop).replace(/<\/div>$/, badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}</div>` : `<div class="ic">${miniTarget(a.look)}${badge(a.drop)}</div>`;
+    : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
+  const lvb = `<span class="icl${lock ? ' lk' : ''}" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs
+  const icon = recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
   return `<div class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}>${icon}
     <div><b>${a.name}${a.hp ? INFO : ''}</b><small>${lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
@@ -442,6 +444,8 @@ const sorters = {
 const COIN = '<svg class="coin" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#f2b43c"/><circle cx="8" cy="8" r="4.5" fill="none" stroke="#c98a14" stroke-width="1.5"/></svg>';
 const rar = id => RARITY[ITEMS[id].rarity] || RARITY.common;
 const rIcon = (id, cls = 'ic') => `<div class="${cls} rf" style="--rc:${rar(id).c}">${itemIcon(id)}</div>`;
+const PLAY_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.7-6.8a1 1 0 0 0 0-1.8L9.5 4.3A1 1 0 0 0 8 5.2z"/></svg>';
+const PAUSE_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>';
 const HEART = '<svg class="hrt" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.2 1.6-2 3.2-3.2 5.3-3.2 3.7 0 5.7 3.9 4.3 7.2C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>';
 const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
 /* Where an item comes from, worked out from the game data */
@@ -861,6 +865,7 @@ function onTap(e) {
     else { S = fresh(); hits = 0; vs = 'logging'; confirmReset = false; save(); restart(); rAll(); toast('Progress reset'); }
     rSettings(); return;
   }
+  if (d.pause) { $('nowPause').click(); return; }
   if (d.act) { if (d.closeAfter) closeSheet(); startAction(vs, d.act); toast(`Now ${SKILL[vs].verb.toLowerCase()} ${action().name}`);
     /* Phones held upright: the list is below the scene, so slide back up to watch it start */
     if (phonePortrait.matches && S.act.action === d.act) { [$('scroller'), $('main')].forEach(e => e.scrollTo({ top: 0, behavior: 'smooth' })); scrollTo({ top: 0, behavior: 'smooth' }); } }

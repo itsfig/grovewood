@@ -72,6 +72,7 @@ const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', ques
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.12a', notes: ['Trees, rocks, recipes and monsters now start with a play button, and the one you\'re doing shows a pause button you can tap', 'Locked ones show a lock', 'Each picture now has a level badge in its top corner'] },
   { v: '0.1.12', notes: ['Updates now show a loading screen while your progress saves and the new version loads', 'Grovewood can now go on your Home Screen like an app. iPhone and iPad: tap Share, then Add to Home Screen. Android: tap the menu, then Add to Home screen or Install app'] },
   { v: '0.1.11e', notes: ['Your damage on the top bar now shows with a minus, like -18', 'Loot that pops up on the top bar is grouped closer together'] },
   { v: '0.1.11d', notes: ['"The Chicken died!" on the top bar is now red, like a miss', 'Fighting on another screen: your hits, crits and misses now pop up on the top bar too', 'Each item and the XP now float up on their own, from slightly different spots'] },

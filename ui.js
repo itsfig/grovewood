@@ -1,0 +1,1186 @@
+/* =========================================================
+   SCREENS
+   Builds each screen from the game data and state, plus the
+   small effects (wood chips, hits, floating numbers, toasts)
+   and every tap handler.
+   ========================================================= */
+
+const $ = id => document.getElementById(id);
+/* Numbers: 1,234 below 10k, then 12.3k, 123k, 1.2M */
+function fmt(n) {
+  n = Math.round(n); const a = Math.abs(n);
+  if (a >= 1e6) return +(n / 1e6).toFixed(a < 1e7 ? 1 : 0) + 'M';
+  if (a >= 1e4) return +(n / 1e3).toFixed(a < 1e5 ? 1 : 0) + 'k';
+  return n.toLocaleString();
+}
+const pct = v => `${Math.round(v * 100)}%`;
+/* Plural name: an item can set `pl` (or `pl: ''` for words like beef that don't take an s) */
+const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? ITEMS[id].name + 's';
+const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img class="siimg" src="${s.iconImg}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
+const isCombat = id => SKILL[id].group === 'combat';
+/* Things that unlock in a skill between two levels (from, to] */
+function unlocks(sk, from, to) {
+  return [...SKILL[sk].actions.filter(a => a.lvl > from && a.lvl <= to).map(a => [a.lvl, a.name]),
+    ...Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && ITEMS[id].req > from && ITEMS[id].req <= to).map(id => [ITEMS[id].req, ITEMS[id].name])];
+}
+function nextUnlock(sk) {
+  const L = lvl(sk).L, c = unlocks(sk, L, MAX_LVL);
+  if (!c.length) return 'Everything is unlocked';
+  const n = Math.min(...c.map(x => x[0]));
+  return `Next unlock at Lv ${n}: ${c.filter(x => x[0] === n).map(x => x[1]).join(', ')}`;
+}
+/* Can the player buy a new upgrade for this skill (optionally one slot) right now? */
+const canUpgrade = (sk, slot) => Object.keys(ITEMS).some(id => { const it = ITEMS[id];
+  return it.skill === sk && (!slot || it.slot === slot) && !(S.inv[id] > 0) && !S.seenUp[id] && it.cost > 0 && lvl(sk).L >= it.req && S.coins >= it.cost; });
+function rDots() {
+  const any = combat => SKILLS.some(s => s.actions && !s.soon && (s.group === 'combat') === combat && canUpgrade(s.id));
+  document.querySelector('.tabs [data-tab=skills]').classList.toggle('dot', any(false) || any(true));   // combat lives on the Skills screen now
+  document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.keys(S.newItems).length > 0);
+  /* Journal: a red number for quests finished and achievements earned since you last looked */
+  const jt = document.querySelector('.tabs [data-tab=quests]'), jn = S.jNew || 0;
+  jt.classList.toggle('dot', false); jt.classList.toggle('badge', jn > 0); jt.dataset.count = jn > 9 ? '9+' : jn;
+}
+function modsText(m) {
+  const t = [m.acc && `+${pct(m.acc)} success`, m.save && `${pct(m.save)} chance to keep materials`, m.speed && `+${pct(m.speed)} speed`, m.xp && `+${pct(m.xp)} XP`, m.dbl && `${pct(m.dbl)} double drops`].filter(Boolean);
+  return t.length ? t.join(' · ') : 'No bonus';
+}
+
+/* view: which screen. vs: which skill the skill/combat screen is showing.
+   Looking at a skill does not change what the character is doing;
+   tapping Start or a tree/monster does. */
+let view = 'skills', vs = 'logging', skillTab = 'actions', gearSlot = 'mainHand', confirmReset = false;
+const stageView = () => view === 'skill' || view === 'combat';
+const watching = () => stageView() && vs === S.act.skill;
+/* What you last did in a skill, if you can still do it */
+const lastFor = sk => { const a = SKILL[sk].actions?.find(x => x.id === S.last?.[sk]); return a && lvl(sk).L >= a.lvl ? a : null; };
+const shown = () => S.act.skill === vs ? action() : lastFor(vs) || SKILL[vs].actions[0];  // target in the scene
+
+/* ---------- top, banner and scene ---------- */
+let bgNow = '', tintNow = '';
+/* The visible part of the scene. Normally x 0-360, y 0-240, always 240 tall so the characters keep the same size
+   against the painting. A wider space shows more of the painting on the sides (up to all of it, 720 wide);
+   a narrower one (tall landscape columns) trims the sides, staying centred on the action. */
+const VB = { x: 0, w: 360, y: 0, h: 240 };
+const px = x => ((x - VB.x) / VB.w * 100) + '%';   // scene x -> position on screen
+const py = p => (((parseFloat(p) / 100 * 240) - VB.y) / VB.h * 100) + '%';   // a height given as % of the usual 240-tall scene -> % of the scene as shown
+function fitView() {
+  const sc = $('scene'), svg = sc.querySelector('svg');
+  const fit = stageView() && sc.clientHeight > 0, ar = fit ? sc.clientWidth / sc.clientHeight : 1.5;
+  const w = Math.max(240, Math.min(720, 240 * ar));                 // the painting is 720 x 240
+  /* Where the action is: from the character (x 107) to the far edge of the monster, tree, rock or anvil */
+  const k = stageView() ? shown()?.look : null, far = k?.monster ? (k.box ? k.box[0] + k.box[2] : 310) : k?.anvil ? ANV.x + ANV.w : 342,   // the anvil sits closer than trees and rocks
+    A = (107 + far) / 2;
+  const c = A;   // every view centres on the character and their target together
+  VB.x = Math.max(-180, Math.min(540 - w, c - w / 2)); VB.w = w; VB.y = 0; VB.h = 240;
+  svg.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+  $('mhp').style.left = px(263);
+  fitBg();
+}
+/* A painted background covers whatever part of the scene is showing, anchored to the ground */
+function fitBg() {
+  const im = $('bg').querySelector('.bgimg'); if (!im) return;
+  const w = Math.max(720, VB.w), h = w / 3;   // the painting keeps its size (the view never goes past its edges)
+  im.setAttribute('x', 180 - w / 2); im.setAttribute('width', w);
+  im.setAttribute('y', 240 - h); im.setAttribute('height', h);
+  const fx = $('bg').querySelector('.bgfx');   // effects painted onto the backdrop move with it
+  if (fx) { fx.setAttribute('x', 180 - w / 2); fx.setAttribute('width', w); fx.setAttribute('y', 240 - h); fx.setAttribute('height', h); }
+}
+const sceneRO = new ResizeObserver(() => { fitView(); placeMhp(); });
+/* The monster's health bar sits just above its head and is about as wide as the monster,
+   worked out from where the monster is drawn on screen (so full screen doesn't stretch it). */
+function placeMhp() {
+  const a = shown(), k = a?.look; if (!k?.monster) return;
+  const svg = $('scene').querySelector('svg'), m = svg?.getScreenCTM(); if (!m) return;
+  const [bx, , bs] = k.box || [210, 0, 100], top = k.top || MONSTER_TOP[k.monster];
+  const sr = $('scene').getBoundingClientRect(), pt = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(m); };
+  const c = pt(bx + bs * .52, top - 6), l = pt(bx + bs * .2, top), r = pt(bx + bs * .84, top);
+  const el = $('mhp');
+  el.style.left = (c.x - sr.left) + 'px'; el.style.top = (c.y - sr.top) + 'px';
+  el.style.width = Math.max(64, Math.min(150, r.x - l.x)) + 'px';
+}
+/* Battery saver and text size live on the page itself */
+function applyLook() {
+  document.body.toggleAttribute('data-low', !!S.set.low);
+  document.body.toggleAttribute('data-noscene', S.set.scene === false);   // Scenery setting off
+  document.body.dataset.text = S.set.text || 'normal';
+  setLook();   // Experimental look setting
+}
+/* Day and night follow the player's clock */
+function phase() {
+  const d = new Date(), h = (window.__hour ?? d.getHours() + d.getMinutes() / 60);
+  return h >= 21 || h < 5 ? 'night' : h < 6.5 ? 'dawn' : h < 17.5 ? 'day' : h < 19.5 ? 'dusk' : 'eve';
+}
+const TINTS = { dawn: ['#ff9a6a', .18], day: null, dusk: ['#ff7a3a', .24], eve: ['#2a3a7a', .4], night: ['#0b1838', .55] };
+function rTime() {
+  const p = 'day';   // day and night was removed in 0.0.95; the scene always shows daytime
+  if (p === tintNow) return; tintNow = p;
+  const t = TINTS[p], dark = p === 'night' || p === 'eve';
+  $('tint').innerHTML = t ? `<rect x="${XL}" width="${XW}" height="240" fill=""${t[0]}" opacity="${t[1]}"/>${dark ? STARS : ''}${p === 'night' ? MOON : ''}` : '';
+  $('scene').classList.toggle('night', dark);
+}
+function rScene() {
+  const tool = ITEMS[loadout(vs).mainHand]?.look?.tool, scene = SKILL[vs].scene || 'meadow';
+  const art = shown().look.bg, bgKey = art || scene;
+  if (bgKey !== bgNow) { $('bg').innerHTML = (art ? sceneImg(art) + (ART_FX[art] || '') : SCENES[scene]) + (art && scene === 'arena' ? '' : AMBIENT[scene]); /* painted battlefields bring their own effects */ bgNow = bgKey; fitBg(); }
+  rTime();
+  $('tree').classList.remove('hit', 'kill');
+  preloadArt(vs);
+  $('tree').innerHTML = targetSVG(shown().look, shown().id);
+  $('hero').innerHTML = heroSVG(vs);
+  $('scene').style.setProperty('--T', swingT() + 's');
+  $('scene').classList.toggle('paused', !(S.on && watching()));
+  $('scene').classList.toggle('aim', tool === 'bow' || tool === 'staff');
+  $('scene').classList.toggle('combat', isCombat(vs));
+  const m = shown().look.monster;
+  if (m) { $('mhp').style.setProperty('--mt', py((((shown().look.top || MONSTER_TOP[m]) - 14) / 240 * 100) + '%')); $('mname').textContent = shown().name; }
+  fitView(); requestAnimationFrame(placeMhp);   // re-centre on the new target
+  document.body.toggleAttribute('data-other', stageView() && vs !== S.act.skill);
+  /* Redrawing does not reset the swing: start the new animation at the current point in it */
+  const T = swingT() * 1000;
+  $('scene').style.setProperty('--D', -(((performance.now() - start) % T + T) % T) / 1000 + 's');
+}
+/* "+10 XP" rises from the top middle of the banner's bar, so you know you're earning while on another screen.
+   Not shown on the skill you're training (the scene shows it there) or with Floating numbers off. */
+function xpDrop(r) {
+  if (!r.x) return;
+  const a = action(), got = [[a.drop, r.n], ...(r.extra || []).map(e => [e.id, e.n])].filter(([id, n]) => n && ITEMS[id]);   // what came with it
+  barPops([...got.map(([id, n]) => ({ html: `${itemIcon(id)}+${fmt(n)}` })), { html: `+${fmt(r.x)} XP`, cls: 'xp' }]);
+}
+/* Your hits in a fight while you're on another screen: the damage (bigger and orange on a crit), or Miss */
+function hitPop(d, crit) { barPops([d ? { html: `${crit ? 'Crit ' : ''}-${fmt(d)}`, cls: 'hit' + (crit ? ' crit' : '') } : { html: 'Miss', cls: 'miss' }], .25); }
+/* Each pop rises on its own: spread across the bar, a moment apart, each drifting a little differently */
+function barPops(list, at = .5) {   // at: where along the bar they start (hits sit left of the loot)
+  if (!S.set.float || (stageView() && vs === S.act.skill) || npPage() !== 0 || !list.length) return;
+  const w = document.querySelector('.nowwrap'), bar = $('nowFill')?.parentElement; if (!w || !bar) return;
+  const W = w.getBoundingClientRect(), B = bar.getBoundingClientRect(); if (!B.width) return;
+  /* Packed side by side by their real widths with a small gap, centred on the start point, so they never overlap */
+  const els = list.map(p => { const f = document.createElement('div'); f.className = 'nxpdrop' + (p.cls ? ' ' + p.cls : ''); f.innerHTML = p.html; f.style.visibility = 'hidden'; w.append(f); return f; });
+  const GAP = 12, ws = els.map(f => f.offsetWidth), total = ws.reduce((t, x) => t + x, 0) + GAP * (els.length - 1);
+  let x = Math.max(4, Math.min(W.width - total - 4, B.left + B.width * at - W.left - total / 2));
+  els.forEach((f, i) => {
+    f.style.left = (x + ws[i] / 2) + 'px'; x += ws[i] + GAP;
+    f.style.top = (B.top - W.top - 12 + (Math.random() * 4 - 2)) + 'px';
+    f.style.setProperty('--dx', (Math.random() * 4 - 2).toFixed(1) + 'px');   // a little drift, never enough to touch a neighbour
+    f.style.setProperty('--rise', (14 + Math.random() * 10).toFixed(1) + 'px');
+    f.style.animationDelay = (i * 120) + 'ms'; f.style.visibility = '';
+    setTimeout(() => f.remove(), 1300 + i * 120);
+  });
+}
+function rTop() {
+  $('coins').textContent = fmt(S.coins);
+  $('lvl').textContent = totalLvl();
+  rNow(); rDots(); rQTrack();
+}
+/* Quest page of the top banner: swipe the banner (or tap the dots) to switch between your skill progress and
+   your current Getting started step (3 / 10 logs). Only there while a quest is active and the Quest guide is on.
+   When the quest goes up while you're looking at the skill page, the quest dot pulses. Tap either page to expand it. */
+let qtLast = '';
+function qtShow() {
+  const d = $('npDots').children[1]; if (npPage() === 1) return;
+  d.classList.remove('ping'); d.getBoundingClientRect(); d.classList.add('ping');
+}
+const npPage = () => { const p = $('nowPager'); return p.clientWidth ? Math.round(p.scrollLeft / p.clientWidth) : 0; };
+function npDots() { const k = npPage(); [...$('npDots').children].forEach((d, i) => d.setAttribute('aria-current', i === k)); }
+function rQTrack() {
+  const el = $('qTrack'), q = curQuest(), on = !!q && S.set.guide !== false;
+  if (el.hidden === on) { el.hidden = !on; $('npDots').hidden = !on; if (!on) $('nowPager').scrollLeft = 0; npDots(); }
+  if (!on) return;
+  const p = Math.min(q.goal, qProg(q)), num = q.abs ? `Lv ${p} / ${q.goal}` : `${fmt(p)} / ${fmt(q.goal)}`;
+  const qi = QUESTS.indexOf(q);
+  $('qtName').textContent = q.desc; $('qtFill').style.width = (p / q.goal * 100) + '%';
+  $('qtSub').textContent = `${QUEST_CHAIN} · Step ${qi + 1} of ${QUESTS.length} · ${q.name}`; $('qtHint').textContent = q.hint;
+  if (qtLast !== q.id + '|' + num) {
+    const same = qtLast.split('|')[0] === q.id; $('qtNum').textContent = num;
+    if (qtLast) { if (same) { el.classList.remove('bump'); el.getBoundingClientRect(); el.classList.add('bump'); } qtShow(); }   // went up, or a new step started
+  }
+  qtLast = q.id + '|' + num;
+}
+function rNow() {
+  const l = lvl(), sk = skill();
+  $('nowIcon').innerHTML = skillIcon(sk);
+  const a = action(), broke = !S.on && a.inputs && canMake(a) < 1;   // a recipe you can't afford: can't resume, just say why
+  $('nowTxt').textContent = broke ? `Out of materials for ${a.name}` : S.on ? `${a.doing || `${sk.verb} ${a.name}`}` : `${sk.name} is paused`;
+  $('nowXp').textContent = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP`;
+  $('nowSub').textContent = `${sk.name} · ${l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP to level ${l.L + 1}`}`;
+  $('nowNext').textContent = nextUnlock(sk.id);
+  $('nowLv').textContent = l.L;
+  /* Pause / resume button: pause bars while working, a play triangle while paused */
+  const pb = $('nowPause');
+  pb.innerHTML = S.on ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.7-6.8a1 1 0 0 0 0-1.8L9.5 4.3A1 1 0 0 0 8 5.2z"/></svg>';
+  pb.setAttribute('aria-label', S.on ? `Pause ${sk.name}` : `Resume ${sk.name}`);
+  pb.disabled = broke; pb.classList.toggle('play', !S.on);
+  $('now').dataset.skill = sk.id;
+  const failing = S.on && !broke && typeof failUntil !== 'undefined' && performance.now() < failUntil;
+  if (failing) $('nowTxt').textContent = failText;
+  $('now').classList.toggle('failed', failing);
+  if (!S.on) $('nowFill').style.width = '0%';
+  foeKey = ''; $('now').classList.remove('foehp', 'dead');
+  if (S.on && isCombat(sk.id) && !broke) foeBar();   // fighting: the bar is the enemy's health
+  rNowTab();
+}
+/* The menu tab for what you're training: its icon and name. Tap it to go there.
+   When nothing is being trained it says Idle, greyed out, and can't be tapped. */
+let nowTabKey = '';
+function rNowTab() {
+  const sk = skill(), key = S.on ? sk.id : 'idle';
+  if (key !== nowTabKey) {
+    nowTabKey = key;
+    $('nowTabIc').innerHTML = S.on ? skillIcon(sk) : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.2a1.4 1.4 0 0 1 1.4 1.4V12l3.5 2.1a1.4 1.4 0 1 1-1.4 2.4l-4.2-2.5a1.4 1.4 0 0 1-.7-1.2V6.6A1.4 1.4 0 0 1 12 5.2z"/></svg>';
+    const lb = $('nowTab').querySelector('.lbl'), name = S.on ? sk.name : 'Idle';
+    if (lb) lb.textContent = name;
+    $('nowTab').title = name; $('nowTab').setAttribute('aria-label', S.on ? `Training ${sk.name}: open it` : 'Idle: not training anything');
+    $('nowTab').classList.toggle('idle', !S.on); $('nowTab').disabled = !S.on;
+  }
+  rTabSel();
+}
+/* Which tab is lit: the training tab on the screen of the skill you're training, Skills on any other skill */
+function rTabSel() {
+  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : view;
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
+}
+/* Under the scene: one line saying what unlocks next (health and food here when Scenery is off) */
+function rStatus() {
+  $('gearLine').textContent = nextUnlock(vs);
+  if (S.set.scene === false && isCombat(vs)) rSegs();
+}
+/* Health bars in the combat scene */
+function rSegs() {
+  if (!isCombat(vs)) return;
+  const a = shown(), mine = S.act.skill === vs && S.on, hp = mine && downAt ? 0 : mine && foe != null ? Math.max(0, foe) : a.hp, m = hpMax();
+  $('mhpFill').style.width = (hp / a.hp * 100) + '%';
+  $('phpTxt').textContent = `${Math.ceil(S.hp)} / ${m}`;
+  $('phpFill').style.width = (S.hp / m * 100) + '%';
+  if (S.set.scene === false) $('gearLine').textContent = `Health ${Math.ceil(S.hp)} / ${m}${S.set.autoEat === false ? '' : ` · Food: ${foods()[0] ? `${fmt(S.inv[foods()[0]])}× ${ITEMS[foods()[0]].short || ITEMS[foods()[0]].name}` : 'none'}`}`;
+  /* Food button: the food auto-eat will use next, and how many */
+  const f = foods()[0];
+  $('foodBtn').innerHTML = S.set.autoEat === false ? '<span>Food:</span> <b>Off</b>' : f ? `<span>Food:</span> ${itemIcon(f)}<b>${fmt(S.inv[f])}× ${ITEMS[f].short || ITEMS[f].name}</b>` : '<span>Food:</span> <b>None</b>';
+}
+/* Combat stats overlay */
+const swingFor = sk => swingT(sk);
+/* Your stats: opens from Total Lv at the top, on any screen. Combat stats for your fighting style
+   (against the monster you're fighting, or last fought), then every skill's level. */
+function combatHTML() {
+  const sk = S.style || 'strength', a = S.act.skill === sk ? action() : lastFor(sk) || MONSTERS.find(m => !m.dev);
+  const d = avgDmg(sk), t = weaponSpd(sk), st = stats(sk), p = hitChance(a, sk);
+  const cells = [['Style', `${SKILL[sk].name} · Lv ${lvl(sk).L}`], ['Health', `${Math.ceil(S.hp)} / ${hpMax()}`],
+    ['Attack', `${attackOf(sk)} <small>(${Math.round(lvlBonus(sk) * t)} level + ${st.atk} gear)</small>`], ['Damage per hit', `${minHit(sk)}-${maxHit(sk)} <small>(average ${d.toFixed(1)} with crits)</small>`],
+    ['Attack speed', `${t}s`], ['Accuracy', `${+accuracyOf(sk).toFixed(1)}`],
+    ['Crit chance', `${+(critChance(sk) * 100).toFixed(2)}% <small>(Dexterity Lv ${lvl('dexterity').L})</small>`], ['Crit damage', `${Math.round(critMult(sk) * 100)}% <small>(Spirit Lv ${lvl('spirit').L})</small>`],
+    ['Spirit luck', `Lv ${lvl('spirit').L} <small>(average roll ${Math.round(luckN() / (luckN() + 1) * 100)}% of the range)</small>`],
+    [`Hit chance vs ${a.name}`, pct(p)], ['Damage per second', (d * p / t).toFixed(1)],
+    ['Defense', `${defenseOf(sk)} <small>(${lvlBonus(sk)} level + ${st.def} gear)</small>`], ['Damage taken', `-${+(dmgCut(sk) * 100).toFixed(2)}%`], ['Food', foodHp() ? `${fmt(foods().reduce((t, id) => t + S.inv[id], 0))} <small>(${fmt(foodHp())} health)</small>` : 'None']];
+  const skills = SKILLS.filter(s => s.actions && !s.soon).map(s => { const l = lvl(s.id); return [s.name, `Lv ${l.L} <small>${l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP`}</small>`]; });
+  const grid = list => `<div class="stg">${list.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
+  const list = rows => `<div class="slist">${rows.map(([k, v]) => { const m = v.match(/^(.*?)\s*<small>\((.*)\)<\/small>$/); return `<div><span>${k}</span><b>${m ? m[1] : v}${m ? `<small>${m[2]}</small>` : ''}</b></div>`; }).join('')}</div>`;
+  return { skills: grid(skills), combat: `${list(cells)}<p class="note" style="text-align:left;margin:10px 0 0">${fightNote(a, sk)} Health comes back 0.75% a second while fighting and 5% a second while resting. Below 20% health you eat your best food.</p>` };
+}
+function openStats() { openProfile('profile'); }
+/* Can you fight this monster forever, or how long will you last? */
+function fightNote(a, sk) {
+  const dr = drainOf(a, sk);
+  const fh = foodHp();
+  return dr <= 0 ? `You heal faster than the ${a.name} hurts you, so you can fight it forever.` : `The ${a.name} wears you down: from full health you last about ${dur((hpMax() + fh) / dr)}${fh ? `, counting your food (${fmt(fh)} health)` : ''}.`;
+}
+/* Too hurt to start a fight? (under 30% health) */
+function tooHurt(sk) {
+  if (!isCombat(sk) || S.hp >= hpMax() * .3) return false;
+  toast(`Still resting: ${Math.floor(S.hp / hpMax() * 100)}% health. Ready in about ${Math.ceil((hpMax() * .3 - S.hp) / (hpMax() * REGEN_REST * devK()))}s`);
+  return true;
+}
+
+/* ---------- Skills screen ---------- */
+function skillCards(list) {
+  return `<div class="grid">${list.map(s => {
+    const live = !!s.actions && !s.soon, l = lvl(s.id), active = live && S.on && S.act.skill === s.id;
+    return `<button class="sk${live ? (active ? ' on' : '') : ' soon'}${live && canUpgrade(s.id) ? ' dot' : ''}" ${live ? `data-skill="${s.id}"` : 'disabled'}>
+      <span class="row">${skillIcon(s)}${live ? `<span class="lv"><small>Level</small><b>${l.L}</b></span>` : `<span class="lock">${LOCK}</span>`}</span>
+      <span><span class="nm">${s.name}${live && active ? '<span class="pill">Active</span>' : ''}</span><small class="d">${s.d}</small></span>
+      ${live ? '' : '<span class="soonlbl">Coming soon</span>'}<span${live ? '' : ' hidden'}><span class="mini"><i style="width:${l.into / l.next * 100}%"></i></span>${live ? `<span class="xpl">${l.max ? '<span>Max level</span>' : `<span>${fmt(l.into)} / ${fmt(l.next)} XP</span><span>Lv ${l.L + 1}</span>`}</span>` : ''}</span>
+    </button>`;
+  }).join('')}</div>`;
+}
+function rSkills() {
+  const tip = S.tipDone ? '' : `<div class="tip"><b>Welcome to Grovewood!</b><span>Your character is already at work, and keeps going while you're away for up to 8 hours. Follow the quest guide to learn your way around. The first tab in the menu always takes you to the skill you're training, and you can tap any item to see what it does.</span><button class="btn gold" data-tip="1">Got it</button></div>`;
+  /* Current quest, one line: the full card with hints lives in the Journal */
+  const q = curQuest(), qi = S.qstep || 0, qp = q ? Math.min(q.goal, qProg(q)) : 0;
+  const qc = q ? `<button class="qbar" data-qgo="${q.go}"><span class="qlbl">Current quest</span><b>${q.name}</b><small>${QUEST_CHAIN} · Step ${qi + 1} · ${q.desc}${q.goal > 1 ? ` (${fmt(qp)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${qp / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
+  $('p-skills').innerHTML = tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + qc + (() => {   /* live skills by type, then everything not out yet in its own section */
+    const live = s => s.actions && !s.soon, soon = SKILLS.filter(s => !live(s)).sort((a, b) => (b.group === 'combat') - (a.group === 'combat'));   // combat styles first, like above
+    return `<h2>Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group === 'combat'))}<h2 style="margin-top:22px">Non-Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group !== 'combat'))}`
+      + (soon.length ? `<h2 style="margin-top:22px">Coming in a Future Update</h2>${skillCards(soon)}` : '');
+  })();
+}
+
+/* ---------- a skill's or combat style's own screen: actions | gear ---------- */
+function rSkill() {
+  const sk = SKILL[vs];
+  /* Combat: show the style picked on the Skills screen, with a way back there to change it */
+  const styles = '';   // the combat style is picked on the Skills screen
+  $('p-trees').innerHTML = styles + `<div class="seg" role="tablist"><button data-sub="actions" aria-selected="${skillTab === 'actions'}">${sk.actionsLabel}</button><button data-sub="gear" aria-selected="${skillTab === 'gear'}"${canUpgrade(vs) ? ' class="dot"' : ''}>${sk.gearName || sk.name} gear</button></div>`
+    + (skillTab === 'actions' ? actionsHTML() : gearHTML(vs));
+}
+/* A recipe's ingredients: icon, amount needed, and how many you have */
+const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => `<span class="ing${(S.inv[id] || 0) < q ? ' short' : ''}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>`).join('');   // have / need
+function actionRow(a, sk, L, active) {
+  const lock = L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;
+  const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
+  const dr = a.hp && drainOf(a, vs);
+  const info = a.hp ? `<span class="nw">${a.hp} HP</span> · <span class="nw">${a.xp} XP</span> · <span class="nw">${pct(hitChance(a, vs))} hit chance</span>`
+    : a.base != null ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${pct(p)} ${a.fail ? "won't burn" : 'success'}</span>`
+    : recipe ? `${a.xp} XP each · ${(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`
+    : `${a.xp} XP · ${(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`;
+  /* Everything it can drop, with how many you have */
+  const badge = id => `<span class="icn${S.inv[id] ? '' : ' zero'}" title="You have ${fmt(S.inv[id] || 0)} ${plural(id, 2)}" data-have="${id}">${fmt(S.inv[id] || 0)}</span>`;
+  /* Monsters: a row of what they drop along the bottom, each with how many you have (tap the card for chances) */
+  const loot = a.hp ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
+    return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
+  const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span> · ` : '';
+  const rate = `${safe}${fmt(per * a.xp * (1 + m.xp))} XP/hr${recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
+  /* Play to start, pause while it's the one you're doing (tap to pause) */
+  const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
+    : lock ? `<button class="btn ghost ibtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}</button>`
+    : recipe && can < 1 ? `<button class="btn ghost" disabled>Need more</button>`
+    : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
+  const lvb = `<span class="icl${lock ? ' lk' : ''}" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs
+  const icon = recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
+  return `<div class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}>${icon}
+    <div><b>${a.name}${a.hp ? INFO : ''}</b><small>${lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
+    ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
+    ${lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
+}
+/* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
+   Only redraw when a recipe becomes possible or impossible to make. */
+function liveActions() {
+  if (!stageView() || skillTab !== 'actions') return;
+  const p = $('p-trees');
+  p.querySelectorAll('[data-have]').forEach(e => { const n = S.inv[e.dataset.have] || 0; e.textContent = fmt(n); e.classList.toggle('zero', !n); });
+  p.querySelectorAll('[data-inv]').forEach(e => { const id = e.dataset.inv, n = S.inv[id] || 0; e.textContent = fmt(n); e.parentElement.classList.toggle('short', n < +e.dataset.q); });
+  let flip = false;
+  p.querySelectorAll('[data-can]').forEach(e => {
+    const a = SKILL[vs].actions.find(x => x.id === e.dataset.can), c = canMake(a), was = e.textContent !== 'can make 0';
+    e.textContent = `can make ${fmt(c)}`;
+    if (was !== c > 0) flip = true;
+    const need = a.inputs; e.closest('.card').querySelectorAll('.ing').forEach((g, i) => { const [id, q] = Object.entries(need)[i]; g.classList.toggle('short', (S.inv[id] || 0) < q); });
+  });
+  if (flip) rSkill();
+}
+function actionsHTML() {
+  const sk = SKILL[vs], L = lvl(vs).L, active = S.act.skill === vs;
+  /* Skills with grouped recipes (Smithing) get a tab per group */
+  if (isCombat(vs)) return stageHTML(sk, L, active);
+  const groups = (sk.groupOrder || [...new Set(sk.actions.map(a => a.group || ''))]).filter(g => sk.actions.some(a => (a.group || '') === g));
+  if (groups.length < 2) return `<div class="list">${sk.actions.map(a => actionRow(a, sk, L, active)).join('')}</div>`;
+  /* each skill remembers its own tab (saved); otherwise open on the tab of what you're making */
+  let tab = S.rtab?.[sk.id];
+  if (!groups.includes(tab)) tab = (active && action().group) || groups[0];
+  const tabs = `<div class="seg segn" role="tablist" style="--n:${groups.length}">${groups.map(g => `<button data-rtab="${g}" aria-selected="${g === tab}">${g}</button>`).join('')}</div>`;
+  let list = sk.actions.filter(a => (a.group || '') === tab), pick = '';
+  /* Weapons and Armor: one metal at a time, picked from a dropdown (saved per tab) */
+  if (METAL_TABS.includes(tab)) {
+    const metals = METALS.filter(m => list.some(a => metalOf(a) === m));
+    let cur = S.rmetal?.[tab];
+    if (!metals.includes(cur)) { const now = active && action().group === tab ? metalOf(action()) : null; cur = now || [...metals].reverse().find(m => list.some(a => metalOf(a) === m && a.lvl <= L)) || metals[0]; }
+    list = list.filter(a => metalOf(a) === cur);
+    pick = `<label class="sortby metalpick"><span>Material</span><select id="rMetal" data-tab="${tab}">${metals.map(m => { return `<option value="${m}"${m === cur ? ' selected' : ''}>${ITEMS['bar_' + m].name.replace(' bar', '')}</option>`; }).join('')}</select></label>`;
+  }
+  return tabs + pick + `<div class="list">${list.map(a => actionRow(a, sk, L, active)).join('')}</div>`;
+}
+/* Combat: one stage at a time, picked from a dropdown (saved). Opens on the stage you're fighting in. */
+function stageHTML(sk, L, active) {
+  let cur = S.mstage;
+  if (!STAGES.some(s => s.id === cur)) cur = (active && action().stage) || STAGES[0].id;
+  const st = STAGES.find(s => s.id === cur), list = sk.actions.filter(a => a.stage === cur && (!a.dev || S.set.dev));   // dev-only monsters need the Dev Menu
+  const pick = `<label class="sortby metalpick stagepick"><span>Stage</span><select id="rStage">${STAGES.map(s => `<option value="${s.id}"${s.id === cur ? ' selected' : ''}>${s.name} · Lv ${s.lv}${s.soon ? ' · Soon' : ''}</option>`).join('')}</select></label>`;
+  /* Have raw meat but nothing cooked: point to Cooking */
+  const raw = ['raw_chicken', 'raw_beef'].filter(r => S.inv[r] > 0), nudge = !allFoods().length && raw.length
+    ? `<div class="card nudge"><span class="ic">${itemIcon(raw[0])}</span><div><b>Cook your ${raw.map(r => `${fmt(S.inv[r])} ${plural(r, S.inv[r])}`).join(' and ')}</b><small>Cooked food heals you during fights.</small></div><button class="btn" data-qgo="skill:cooking">Cook</button></div>` : '';
+  return nudge + pick + (list.length ? `<div class="list">${list.map(a => actionRow(a, sk, L, active)).join('')}</div>`
+    : `<div class="card soonstage"><div><b>${st.name}</b><small>Monsters for levels ${st.lv} are coming soon.</small></div></div>`);
+}
+/* The metal a recipe is made from: its first bar ingredient */
+const METALS = ['bronze', 'iron', 'steel', 'silver', 'moon', 'ember'], METAL_TABS = ['Weapons', 'Armor'];
+const metalOf = a => (Object.keys(a.inputs || {}).find(id => id.startsWith('bar_')) || '').slice(4);
+function gearHTML(sk) {
+  /* Looking at a slot's list counts as seeing its new upgrades */
+  Object.keys(ITEMS).forEach(id => { const it = ITEMS[id]; if (it.skill === sk && it.slot === gearSlot && it.cost > 0 && lvl(sk).L >= it.req && S.coins >= it.cost) S.seenUp[id] = 1; });
+  setTimeout(() => { rDots(); const g = document.querySelector('[data-sub=gear]'); if (g) g.classList.toggle('dot', canUpgrade(sk)); }, 0);
+  const ld = loadout(sk), L = lvl(sk).L, combat = isCombat(sk);
+  const slotName = sl => sl.id === 'mainHand' && combat ? 'Weapon' : sl.name;
+  const slots = slotsOf(sk).map(sl => {
+    const id = ld[sl.id];
+    return `<button class="slot${id ? '' : ' empty'}${sl.id === gearSlot ? ' sel' : ''}${canUpgrade(sk, sl.id) ? ' dot' : ''}" data-slot="${sl.id}" aria-pressed="${sl.id === gearSlot}"><small>${slotName(sl)}</small><span class="ic">${id ? itemIcon(id) : ''}</span><b>${id ? ITEMS[id].name : 'Empty'}</b></button>`;
+  }).join('');
+  const row = id => {
+    const it = ITEMS[id], own = S.inv[id] > 0, eq = ld[it.slot] === id, lock = L < it.req;
+    const btn = eq ? (removable(it.slot, sk) ? `<button class="btn ghost" data-unequip="${sk}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
+      : own && !lock ? `<button class="btn" data-equip="${id}">Equip</button>`
+      : lock ? `<button class="btn ghost" disabled>Lv ${it.req}</button>`
+      : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
+      : `<button class="btn gold" data-buy="${id}"${S.coins < it.cost ? ' disabled' : ''}>${fmt(it.cost)}</button>`;
+    const st = [it.stats?.atk && combat && `Attack +${it.stats.atk}`, it.spd && combat && `${it.spd}s per attack`, it.stats?.acc && combat && `Accuracy +${it.stats.acc}`, it.stats?.def && combat && `Defense +${it.stats.def}`].filter(Boolean);
+    const m = modsText(it.mods || {});
+    const sub = [...st, m !== 'No bonus' || !st.length ? m : ''].filter(Boolean).join(' · ');
+    return `<div class="card${eq ? ' cur' : ''}${lock && !own ? ' locked' : ''}" data-item="${id}">${rIcon(id)}<div><b>${it.name}${INFO}</b><small>${sub}${lock ? ` · ${it.req - L} level${it.req - L > 1 ? 's' : ''} away` : ''}</small></div>${btn}</div>`;
+  };
+  const titles = { mainHand: SKILL[sk].toolLabel || 'Tools', body: combat ? 'Armor' : 'Outfits', head: combat ? 'Headgear' : 'Hats', waist: 'Belts', offHand: 'Shields' };
+  const ids = Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && ITEMS[id].slot === gearSlot).sort((a, b) => ITEMS[a].req - ITEMS[b].req);
+  const mt = modsText(mods(sk)), summary = combat ? [`${minHit(sk)}-${maxHit(sk)} damage per hit`, `${weaponSpd(sk)}s per attack`, `-${+(dmgCut(sk) * 100).toFixed(2)}% damage taken`, mt !== 'No bonus' && mt].filter(Boolean).join(' · ') : mt;
+  return `<div class="slots" style="--n:${slotsOf(sk).length}">${slots}</div><div class="bonus"><span>${summary || 'No bonus'}</span></div>
+    <h2>${titles[gearSlot]}</h2><div class="list">${ids.map(row).join('') || '<p class="empty">Nothing for this slot yet.</p>'}</div>`;
+}
+
+/* ---------- Bag: categories and sorting ---------- */
+let bagCat = 'all', bagSort = 'type', bagQuery = '', bagShown = [];
+const SORTS = { type: 'Type', value: 'Value', amount: 'Amount', name: 'Name', level: 'Level' };
+const worth = id => sellValue(id);
+const sorters = {
+  type: (a, b) => (ITEMS[a].req || 0) - (ITEMS[b].req || 0) || worth(a) - worth(b),
+  value: (a, b) => worth(b) * (S.inv[b] || 1) - worth(a) * (S.inv[a] || 1),
+  amount: (a, b) => S.inv[b] - S.inv[a],
+  name: (a, b) => ITEMS[a].name.localeCompare(ITEMS[b].name),
+  level: (a, b) => (ITEMS[b].req || 0) - (ITEMS[a].req || 0),
+};
+const COIN = '<svg class="coin" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#f2b43c"/><circle cx="8" cy="8" r="4.5" fill="none" stroke="#c98a14" stroke-width="1.5"/></svg>';
+const rar = id => RARITY[ITEMS[id].rarity] || RARITY.common;
+const rIcon = (id, cls = 'ic') => `<div class="${cls} rf" style="--rc:${rar(id).c}">${itemIcon(id)}</div>`;
+const PLAY_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.7-6.8a1 1 0 0 0 0-1.8L9.5 4.3A1 1 0 0 0 8 5.2z"/></svg>';
+const PAUSE_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>';
+const HEART = '<svg class="hrt" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.2 1.6-2 3.2-3.2 5.3-3.2 3.7 0 5.7 3.9 4.3 7.2C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>';
+const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+/* Where an item comes from, worked out from the game data */
+function usesOf(id) {
+  const out = [];
+  SKILLS.forEach(sk => (sk.actions || []).forEach(a => { if (a.inputs && a.inputs[id]) out.push(`${a.name} (${sk.name} Lv ${a.lvl}) uses ${a.inputs[id]}`); }));
+  return out;
+}
+/* What an item is used for: recipes that take it, healing, or a note that it's for later */
+function usesHTML(id) {
+  const it = ITEMS[id], out = [];
+  if (usesOf(id).length) return '';   // recipes are listed under "Used for"
+  if (it.heal) out.push(`Food: heals ${it.heal} health, eaten automatically in fights`);
+  if (it.future) out.push(it.future);
+  if (!out.length && it.type === 'resource' && !it.look?.bar) out.push(it.value <= 1 && /burnt/i.test(id) ? 'Only good for selling' : 'Not used yet. It will be useful in a future update, so you may want to keep some.');
+  return out.length ? `<div class="src"><b>Used for</b>${out.map(x => `<span>${x}</span>`).join('')}</div>` : '';
+}
+function sourcesOf(id) {
+  const out = [], seen = {};
+  SKILLS.forEach(sk => (sk.actions || []).forEach(a => {
+    const ex = (a.extra || []).find(e => e.id === id);
+    if (ex && !seen[a.id + ex.id]) { seen[a.id + ex.id] = 1; out.push(`Dropped by ${a.name} (${pct(ex.p)} chance, combat Lv ${a.lvl})`); }
+    if (a.drop !== id || seen[a.id]) return; seen[a.id] = 1;
+    out.push(a.hp ? `Dropped by ${a.name} (combat Lv ${a.lvl})` : a.inputs ? `Made with ${sk.name} (Lv ${a.lvl}) from ${Object.entries(a.inputs).map(([i, q]) => `${q} ${ITEMS[i].name}`).join(' + ')}` : `From ${a.name} (${sk.name} Lv ${a.lvl})`);
+  }));
+  const it = ITEMS[id];
+  if (it.slot && it.cost > 0) out.push(`Buy in ${SKILL[it.skill].gearName || SKILL[it.skill].name} gear (${fmt(it.cost)} coins)`);
+  if (it.drop) out.push(`Rare drop while training ${SKILL[it.skill].name} (${+(it.drop * 100).toFixed(4)}% each ${({ Trees: 'log', Rocks: 'ore', Recipes: 'item made' })[SKILL[it.skill].actionsLabel] || 'action'})`);
+  else if (it.from) out.push(it.from);
+  else if (it.slot && !it.cost) out.push('Starter gear you begin with');
+  if (it.noSell) out.push("Can't be sold");
+  return out;
+}
+/* Signs that a row opens the details sheet */
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const INFO = '<svg class="info" viewBox="0 0 24 24" aria-label="Tap for details"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+function bagRow(id) {
+  const it = ITEMS[id], res = it.type === 'resource';
+  const marks = `${S.newItems[id] ? '<span class="pill new">New</span>' : ''}${S.locked[id] ? LOCK : ''}`;
+  if (res) return `<div class="card" data-item="${id}">${rIcon(id)}<div><b>${plural(id, 2)}</b><small>×${fmt(S.inv[id])} · ${it.value} each</small><span class="gv">${COIN}${fmt(S.inv[id] * it.value)}</span></div><span class="end">${marks}${CHEV}</span></div>`;
+  const sl = SLOTS.find(x => x.id === it.slot), sk = SKILL[it.skill];
+  const slotName = it.slot === 'mainHand' ? (sk.group === 'combat' ? 'Weapon' : 'Tool') : sl.name;
+  return `<div class="card" data-item="${id}">${rIcon(id)}<div><b>${it.name}</b><small>${S.inv[id] > 1 ? `×${S.inv[id]} · ` : ''}${slotName} · Lv ${it.req}</small>${sellValue(id) ? `<span class="gv">${COIN}${fmt(sellValue(id))}</span>` : ''}</div><span class="end">${marks}${isEquipped(id) ? '<span class="pill">Equipped</span>' : ''}${CHEV}</span></div>`;
+}
+function rBag(live) {
+  const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]);
+  const cats = BAG_CATS.filter(c => have.some(id => catOf(id) === c.id));
+  if (bagCat !== 'all' && !cats.some(c => c.id === bagCat)) bagCat = 'all';
+  const q = bagQuery.trim().toLowerCase();
+  const shown = have.filter(id => (bagCat === 'all' || catOf(id) === bagCat) && (!q || ITEMS[id].name.toLowerCase().includes(q)));
+  bagShown = shown;
+  const chips = [['all', 'All', have.length], ...cats.map(c => [c.id, c.name, have.filter(id => catOf(id) === c.id).length])]
+    .map(([id, name, n]) => `<button class="chip2" data-cat="${id}" aria-pressed="${bagCat === id}">${name} <span>${n}</span></button>`).join('');
+  /* Type keeps category headings; every other sort is one list */
+  const list = bagSort === 'type'
+    ? (bagCat === 'all' ? cats : cats.filter(c => c.id === bagCat)).map(c => {
+        const ids = shown.filter(id => catOf(id) === c.id).sort(sorters.type);
+        return `<details class="fold" data-fold="b:${c.id}"${S.bagClosed?.[c.id] && !q ? '' : ' open'}><summary><span class="fname">${c.name}</span><span class="achcount">${ids.length}</span></summary><div class="list">${ids.map(bagRow).join('')}</div></details>`;
+      }).join('')
+    : shown.length ? `<div class="list" style="margin-top:14px">${[...shown].sort(sorters[bagSort]).map(bagRow).join('')}</div>` : '';
+  const body = list || `<p class="empty">${q ? `Nothing matches “${q.replace(/[<>&"]/g, '')}”.` : 'Your bag is empty. Your character is on it.'}</p>`;
+  /* On each new drop only the chips and list change, so an open Sort menu stays open */
+  if (live && $('bagSort')) {
+    const cs = $('bagCats'), x = cs.scrollLeft;
+    cs.innerHTML = chips; cs.scrollLeft = x; $('bagList').innerHTML = body; return;
+  }
+  $('p-bag').innerHTML = `<div class="bagbar"><div class="cats" id="bagCats" role="group" aria-label="Category">${chips}</div>
+    <input type="search" id="bagSearch" placeholder="Search items" value="${bagQuery.replace(/"/g, '&quot;')}" aria-label="Search items">
+    <div class="sortby"><span>Sort</span><select id="bagSort" aria-label="Sort items">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === bagSort ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
+    <div id="bagList">${body}</div>`;
+}
+
+/* ---------- Quests and Settings ---------- */
+const TROPHY = '<span class="si" style="--c:#b8862f"><svg viewBox="0 0 32 32" fill="#fff"><path d="M9 4h14v4h5v3a6 6 0 0 1-6 6h-.5A7 7 0 0 1 17 21v3h4v4H11v-4h4v-3a7 7 0 0 1-4.5-4H10a6 6 0 0 1-6-6V8h5zm-2 7a3 3 0 0 0 2.6 3V11zm18 0h-2.6v3a3 3 0 0 0 2.6-3z"/></svg></span>';
+const achIcon = a => a.icon === 'trophy' ? TROPHY : skillIcon(SKILL[a.icon]);
+/* Mark newly finished achievements and announce them */
+function checkAch(quiet) {
+  checkQuest(quiet);
+  let any = false;
+  ACHIEVEMENTS.forEach(a => { if (S.ach[a.id] === 'done') S.ach[a.id] = 'claimed';   // older saves: unclaimed ones count as earned
+    if (!S.ach[a.id] && a.progress() >= a.goal) { S.ach[a.id] = 'claimed'; any = true; S.jNew = (S.jNew || 0) + 1; if (!quiet) bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points`, achIcon(a), a.desc, 'ach:' + a.id); } });
+  if (any) rDots();
+  if (any) { rDots(); if (view === 'quests') rQuests(); }
+}
+let questTab = S.qstep < QUESTS.length || S.qstep == null ? 'quests' : 'ach';
+/* Quest chain: S.qstep is the current quest; it's 'ready' once its goal is met, until claimed */
+const curQuest = () => QUESTS[S.qstep || 0];
+/* Progress since the quest started (S.qbase holds the count at that moment); abs quests count everything */
+function qProg(q) {
+  if (q.abs) return q.progress();
+  if (S.qbase?.[q.id] == null) S.qbase = { ...S.qbase, [q.id]: q.progress() };   // starts now
+  return Math.max(0, q.progress() - S.qbase[q.id]);
+}
+const questReady = () => { const q = curQuest(); return !!q && qProg(q) >= q.goal; };
+function questGo(go) { if (go === 'bag') go = 'bag'; if (go.startsWith('skill:')) openSkill(go.slice(6)); else go === 'combat' ? (S.style = S.style || 'strength', openSkill(S.style)) : window.go(go); }
+function questCard(q, i, small) {
+  const ready = qProg(q) >= q.goal, p = Math.min(q.goal, qProg(q));
+  return `<div class="card quest${ready ? ' cur' : ''}"><div class="qnum">Step ${i + 1}</div><div><small class="qchain">${QUEST_CHAIN} · Step ${i + 1} of ${QUESTS.length}</small><b>${q.name}</b><small>${q.desc}</small>
+    ${ready ? '' : `<small class="qhint">${q.hint}</small><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small>`}</div>
+    <span class="qside"><span class="gv">${COIN}${fmt(q.reward)}</span><button class="btn" data-qgo="${q.go}">Go</button></span></div>`;
+}
+let questWasReady = false;
+/* Finished quests pay out right away and the next one starts; a pop-up says so */
+function checkQuest(quiet) {
+  let last = null, n = 0, coins = 0;
+  while (questReady() && n < QUESTS.length) { const q = curQuest(); coins += q.reward; S.coins += q.reward; S.qstep = (S.qstep || 0) + 1; S.jNew = (S.jNew || 0) + 1; last = q; n++; if (curQuest()) qProg(curQuest()); }   // the next quest starts counting now
+  if (!n) return;
+  rDots();
+  const next = curQuest();
+  if (!quiet) bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, `+${fmt(coins)} coins`, TROPHY, next ? `Next: ${next.name} · ${next.desc}` : `${QUEST_CHAIN} finished!`);   // no Go button: the quest guide shows the way
+  rTop(); if (view === 'skills') rSkills(); if (view === 'quests') rQuests(); save();
+}
+/* Open the Journal at an achievement: unfold its category, scroll to it and flash it */
+function openAch(id) {
+  const a = ACHIEVEMENTS.find(x => x.id === id); if (!a) return;
+  S.aClosed = { ...S.aClosed, [a.cat]: false }; questTab = 'ach'; go('quests');
+  requestAnimationFrame(() => { const el = document.querySelector(`[data-achid="${id}"]`); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); el.getBoundingClientRect(); el.classList.add('flash'); });
+}
+/* A big pop-up at the top of the screen for quests and achievements (tap it to go there) */
+let popQ = [], popOn = false;
+function bigPop(kind, name, reward, icon, next, go) { popQ.push({ kind, name, reward, icon, next, go }); if (!popOn) showPop(); }
+function showPop() {
+  const p = popQ.shift(); if (!p) { popOn = false; return; }
+  popOn = true;
+  let el = $('bigPop'); if (!el) { el = document.createElement('div'); el.id = 'bigPop'; el.className = 'bigpop'; document.body.append(el);
+    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g.startsWith('ach:') ? openAch(g.slice(4)) : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
+  el.dataset.go = p.go || '';
+  const ach = p.go?.startsWith('ach:');
+  el.innerHTML = `<div class="ic">${p.icon}</div><div><small>${p.kind}</small><b>${p.name}</b>${ach && p.next ? `<span class="nx">${p.next}</span>` : ''}<span class="rw">${p.reward}</span>${!ach && p.next ? `<span class="nx">${p.next}</span>` : ''}</div>${p.go ? `<span class="btn popgo">${ach ? 'View' : 'Go'}</span>` : ''}`;
+  el.classList.remove('go'); el.getBoundingClientRect(); el.classList.add('go');
+  clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('go'); setTimeout(showPop, 300); }, p.next ? 5000 : 3500);
+}
+function rQuests() {
+  const seg = `<div class="seg seg3" role="tablist"><button data-qtab="quests" aria-selected="${questTab === 'quests'}">Quests</button><button data-qtab="events" aria-selected="${questTab === 'events'}">Events</button><button data-qtab="ach" aria-selected="${questTab === 'ach'}">Achievements</button></div>`;
+  if (questTab === 'events') { $('p-quests').innerHTML = seg + soon(CAL, 'Events are on the way', 'Limited-time events with special monsters, bonus XP weekends and seasonal rewards will appear here.'); return; }
+  if (questTab === 'quests') {
+    const lines = QUEST_LINES.map(L => {
+      const step = Math.min(S.qstep || 0, L.quests.length), done = step >= L.quests.length;
+      /* A finished story starts folded (with a "complete" badge) until you open it; others start open until you fold them */
+      const open = done ? S.qdClosed?.[L.id] === false : !S.qClosed?.[L.id];
+      const rows = (done ? '' : questCard(L.quests[step], step))
+        + L.quests.slice(step + 1).map((q, k) => `<div class="card quest locked"><div class="qnum">Step ${step + k + 2}</div><div><b>${q.name}</b><small>${q.desc}</small></div><span class="gv">${COIN}${fmt(q.reward)}</span></div>`).join('')
+        + L.quests.slice(0, step).map((q, k) => `<div class="card quest got"><div class="qnum">Step ${k + 1}</div><div><b>${q.name}</b><small class="qdone">${q.desc}</small></div><span class="pill ok">✓ Done</span></div>`).join('');
+      return `<details class="fold${done ? ' qcomplete' : ''}" data-fold="${done ? 'qd' : 'q'}:${L.id}"${open ? ' open' : ''}><summary><span class="fname">${L.name}</span>${done ? '<span class="qstory">✓ Quest story complete</span>' : `<span class="achcount">${step} / ${L.quests.length}</span>`}</summary><div class="list">${rows}</div></details>`;
+    }).join('');
+    $('p-quests').innerHTML = seg + `<h2 class="kind">Main quests</h2>` + lines;
+    return;
+  }
+  const earned = ACHIEVEMENTS.filter(a => S.ach[a.id]).length;
+  const cats = ACH_CATS.map(c => {
+    const list = ACHIEVEMENTS.filter(a => a.cat === c.id); if (!list.length) return '';
+    const got = list.filter(a => S.ach[a.id]), pts = got.reduce((t, a) => t + a.pts, 0), all = list.reduce((t, a) => t + a.pts, 0);
+    const rows = [...list].sort((a, b) => !!S.ach[a.id] - !!S.ach[b.id]).map(a => {
+      const has = !!S.ach[a.id], p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
+      return `<div class="card ach${has ? ' got' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}</b><small>${a.desc}</small>${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span></div>`;
+    }).join('');
+    return `<details class="fold" data-fold="a:${c.id}"${S.aClosed?.[c.id] ? '' : ' open'}><summary><span class="fname">${c.name}</span><span class="achcount">${got.length} / ${list.length} · ${pts} / ${all} pts</span></summary><div class="list">${rows}</div></details>`;
+  }).join('');
+  $('p-quests').innerHTML = seg + `<div class="aphead"><div><small>Achievement points</small><b>${fmt(achPoints())}</b></div><div><small>Earned</small><b>${earned} / ${ACHIEVEMENTS.length}</b></div></div><p class="note" style="text-align:left;margin:-4px 0 12px">Achievement points count toward your rank in Rankings.</p>` + cats;
+}
+function statsHTML() {
+  const st = S.stats, sum = list => list.reduce((t, s) => t + (st.acts[s.id] || 0), 0);
+  const best = SKILLS.filter(s => s.actions).sort((a, b) => lvl(b.id).L - lvl(a.id).L)[0];
+  const fav = Object.keys(st.targets).sort((a, b) => st.targets[b] - st.targets[a])[0];
+  const favA = fav && SKILLS.flatMap(s => s.actions || []).find(a => a.id === fav);
+  const cells = [
+    ['Time played', dur(st.played)], ['Time away (idle)', dur(st.away)],
+    ['Logs chopped', fmt(st.acts.logging || 0)], ['Ores mined', fmt(st.acts.mining || 0)], ['Items smithed', fmt(st.acts.smithing || 0)], ['Monsters defeated', fmt(sum(SKILLS.filter(s => s.group === 'combat')))],
+    ['Coins earned', fmt(st.coins)], ['Items sold', fmt(st.sold)],
+    ['Total level', totalLvl()], ['Highest skill', `${best.name} · Lv ${lvl(best.id).L}`],
+    ['Total XP', fmt(SKILLS.reduce((t, s) => t + (S.skills[s.id]?.xp || 0), 0))], ['Most done', favA ? `${favA.name} ×${fmt(st.targets[fav])}` : '—'],
+  ];
+  return `<div class="stats">${cells.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div><p class="note" style="text-align:left;margin-top:8px">Counting since ${new Date(st.since).toLocaleDateString()}.</p>`;
+}
+let showCode = false, confirmRestore = false, restoreText = '';
+function backupAction(a) {
+  if (a === 'copy') {
+    const code = saveCode();
+    (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject())
+      .then(() => toast('Save code copied'))
+      .catch(() => { showCode = true; rSettings(); const t = $('saveOut'); if (t) { t.focus(); t.select(); } toast('Copy the code from the box'); });
+    return;
+  }
+  if (a === 'show') { showCode = !showCode; rSettings(); return; }
+  if (a === 'cancel') { confirmRestore = false; rSettings(); return; }
+  if (a === 'restore') { if (!readCode(restoreText)) { toast("That code doesn't look right"); return; } confirmRestore = true; rSettings(); return; }
+  if (a === 'restore2') {
+    const d = readCode(restoreText); if (!d) { toast("That code doesn't look right"); return; }
+    S = d; hits = 0; vs = S.act.skill; confirmRestore = false; restoreText = ''; showCode = false;
+    save(); restart(); rScene(); rAll(); rSettings(); toast('Progress restored');
+  }
+}
+function rSettings() {
+  const sw = (k, t, d) => `<button class="set" role="switch" aria-checked="${!!S.set[k]}" data-set="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`;
+  const slider = (id, t, v) => `<label class="set"><span><b>${t}</b><small>${Math.round(v * 100)}%</small></span><input type="range" id="${id}" min="0" max="100" value="${Math.round(v * 100)}" aria-label="${t}"></label>`;
+  const grp = (t, body) => `<section class="sgw"><h3 class="sgh">${t}</h3><div class="sgrp">${body}</div></section>`;
+  const song = S.set.song || 'lanterns', txt = S.set.text || 'normal';
+  const signed = typeof CLOUD !== 'undefined' && CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Signed in') : 'Guest adventurer';
+  $('p-settings').innerHTML = `<h2>Settings</h2>
+  <button class="set profrow" data-prof="profile"><span class="pav">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span><span><b>${esc(nm)}</b><small>${signed ? 'Title, account and combat stats' : 'Sign in to save your progress'}</small></span><span class="chev">›</span></button>
+  <div class="sgrid">
+  ${grp('Sound', `<button class="set" role="switch" aria-checked="${!!S.set.music}" data-set="music"><span><b>Music</b></span><span class="sw"></span></button>${slider('vol', 'Music volume', S.set.vol ?? .5)}
+    <div class="set col"><span><b>Songs</b><small>By Fig. More songs are on the way</small></span>
+      <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${SONGS.map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
+      <span class="sglbl">Combat B/G</span><div class="seg songs one" role="radiogroup" aria-label="Combat background song"><button role="radio" aria-checked="true" aria-selected="true" data-csong="${COMBAT_SONG.id}">${COMBAT_SONG.name}</button></div></div>
+    ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
+  ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
+    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${sw('newui', 'Experimental look', 'A new design we\'re testing. Tell us what you think in Discord')}`)}
+  ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting started'))}
+  ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
+    <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
+    ${showCode ? `<textarea id="saveOut" readonly rows="3">${saveCode()}</textarea>` : ''}</div>
+    <div class="set col"><span><b>Restore from a code</b><small>This replaces your current progress.</small></span>
+    <textarea id="saveIn" rows="3" placeholder="Paste a save code">${restoreText.replace(/</g, '&lt;')}</textarea>
+    <span class="row2">${confirmRestore ? '<span class="warn">Replace your current progress?</span><button class="btn ghost" data-backup="cancel">Cancel</button><button class="btn red" data-backup="restore2">Restore</button>' : '<button class="btn ghost" data-backup="restore">Restore</button>'}</span></div>`}
+    <div class="set"><span><b>${confirmReset ? 'Erase everything?' : 'Reset progress'}</b><small>${confirmReset ? 'This cannot be undone.' : 'Start over from level 1 with no coins or items'}</small></span><span style="display:flex;gap:8px">${confirmReset ? '<button class="btn ghost" data-reset="no">Cancel</button><button class="btn red" data-reset="yes">Erase</button>' : '<button class="btn ghost redtxt" data-reset="ask">Reset</button>'}</span></div>`)}
+  </div>
+  <button class="ver" data-notes="1">Grovewood · ${GAME_VERSION} · What's new</button>`;
+}
+
+/* Placeholders for features that arrive with multiplayer */
+const soon = (icon, title, text) => `<div class="soonbox">${icon}<b>${title}</b><span>${text}</span></div>`;
+const CAL = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zm-2 7v10h14V9zm3 3h3v3H8z"/></svg>';
+let rankBy = 'total';
+const titleTag = () => { const t = TITLES.find(x => x.id === S.title); return t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''; };
+const RANKS = () => [
+  { id: 'total', name: 'Total level', val: () => totalLvl(), show: v => `Lv ${v}`, sub: () => `${fmt(SKILLS.reduce((t, s) => t + (S.skills[s.id]?.xp || 0), 0))} XP` },
+  { id: 'gold', name: 'Total Gold', val: () => S.coins, show: v => fmt(v), coin: true },
+  { id: 'ach', name: 'Achievement points', val: () => achPoints(), show: v => `${fmt(v)} pts`, sub: () => `${ACHIEVEMENTS.filter(a => S.ach[a.id]).length} / ${ACHIEVEMENTS.length} achievements` },
+  ...[...SKILLS].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => ({ id: s.id, name: s.name, icon: s, val: () => lvl(s.id).L, show: v => `Lv ${v}`, sub: () => `${fmt(S.skills[s.id]?.xp || 0)} XP` })),
+];
+function rRankings() {
+  const list = RANKS(), r = list.find(x => x.id === rankBy) || list[0];
+  const chips = list.map(x => `<button class="chip2" data-rank="${x.id}" aria-pressed="${x.id === r.id}">${x.name}</button>`).join('');
+  const v = r.val();
+  const x = document.querySelector('#p-rankings .cats')?.scrollLeft || 0;
+  $('p-rankings').innerHTML = `<h2>Rankings</h2><div class="cats" role="group" aria-label="Rank by">${chips}</div>
+    <div class="board">
+      <div class="brow me"><span class="medal">#1</span><span class="who">${r.icon ? skillIcon(r.icon) : TROPHY}<b>You</b>${titleTag()}</span><span class="valbox"><span class="val">${r.coin ? COIN : ''}${r.show(v)}</span><small>${r.sub ? r.sub() : '&nbsp;'}</small></span></div>
+    </div>
+    <p class="note" style="text-align:left">You're the only adventurer so far. Other players will join these rankings when multiplayer arrives.</p>`;
+  const row = document.querySelector('#p-rankings .cats'), sel = row.querySelector('[aria-pressed=true]');
+  row.scrollLeft = x;
+  const left = sel.offsetLeft - row.offsetLeft, right = left + sel.offsetWidth;
+  if (left < row.scrollLeft || right > row.scrollLeft + row.clientWidth) row.scrollLeft = left - 16;
+}
+function rGuilds() {
+  $('p-guilds').innerHTML = `<h2>Guilds</h2>${soon('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5zm0 4.5L9.5 9 12 15l2.5-6z"/></svg>', 'Guilds arrive with multiplayer', 'Team up with friends, share a guild bank, take on guild quests together and climb the guild rankings.')}`;
+}
+function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, bag: rBag, quests: rQuests, rankings: rRankings, guilds: rGuilds, settings: rSettings })[view](); }
+/* Experimental look: off by default, players turn it on in Settings > Display (S.set.newui).
+   For testing, ?look=calm, ?look=toon (bold painted) or ?look=real (textured) in the address shows that one; ?look=off shows the current look. */
+function setLook() {
+  const q = new URLSearchParams(location.search).get('look');
+  const look = q ? (q === 'off' ? '' : q) : S.set.newui ? 'calm' : '';
+  document.body.classList.toggle('calm', look === 'calm');
+  document.body.classList.toggle('skin', look === 'toon' || look === 'real');
+  document.body.classList.toggle('toon', look === 'toon');
+}
+setLook();
+function rAll() { rTop(); rStatus(); rSegs(); rPanel(); }
+
+function go(v) {
+  if (v === 'quests' && S.jNew) { S.jNew = 0; save(); setTimeout(rDots); }   // opening the Journal clears its number
+  if (v === 'bag') { S.stats.bagOpens = (S.stats.bagOpens || 0) + 1; checkQuest(); }
+  if (view === 'bag' && v !== 'bag') { bagShown.forEach(id => delete S.newItems[id]); rDots(); }   // leaving the Bag: what you saw is no longer new
+  view = v;
+  document.body.dataset.view = v;
+  document.body.toggleAttribute('data-stage', stageView());
+  const panel = stageView() ? 'trees' : v, tab = v === 'skill' ? 'skills' : v;
+  ['skills', 'trees', 'bag', 'quests', 'rankings', 'guilds', 'settings'].forEach(p => $('p-' + p).hidden = p !== panel);
+  if (v === 'combat') { if (vs !== S.style) { skillTab = 'actions'; gearSlot = slotsOf(S.style)[0].id; } vs = S.style; }
+  rTabSel();
+  if (stageView()) { rScene(); rStatus(); rSegs(); rTop(); requestAnimationFrame(fitView); } else document.body.removeAttribute('data-other');
+  confirmReset = false; rPanel(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; scrollTo({ top: 0 }); setCompact(false);
+}
+/* Open a skill's screen (combat styles open the Combat screen) */
+function openSkill(id) {
+  if (vs !== id) { skillTab = 'actions'; gearSlot = slotsOf(id)[0].id; }
+  vs = id;
+  if (isCombat(id)) {
+    /* Picking a combat style on the Skills screen: an ongoing fight carries on with the new style */
+    if (S.style !== id && isCombat(S.act.skill)) { const a = MONSTERS.find(m => m.id === S.act.action); S.act.skill = id; if (!a || lvl(id).L < a.lvl) S.act.action = MONSTERS[0].id; hits = 0; restart(); }
+    S.style = id; save(); go('combat');
+  } else go('skill');
+}
+/* Start doing something */
+/* Out of materials: a pop-up naming what ran out, with a button that goes and gets more
+   (fight the monster that drops it, gather it, or make it), picking the easiest way you've unlocked */
+function sourceOf(id) {
+  const style = !SKILL[S.style]?.soon && S.style ? S.style : 'strength', out = [];
+  SKILLS.filter(s => s.actions && !s.soon && !isCombat(s.id)).forEach(s => s.actions.forEach(a => { if (a.drop === id) out.push({ sk: s.id, a, verb: a.inputs ? 'Make' : s.id === 'mining' ? 'Mine' : s.id === 'logging' ? 'Chop' : 'Get' }); }));
+  MONSTERS.filter(m => !m.dev).forEach(m => { if (m.drop === id || (m.extra || []).some(e => e.id === id && e.p >= .25)) out.push({ sk: style, a: m, verb: 'Fight' }); });
+  const ok = out.filter(o => lvl(o.sk).L >= o.a.lvl);
+  return (ok.length ? ok : out).sort((p, q) => p.a.lvl - q.a.lvl)[0];
+}
+function outPop(a) {
+  const miss = Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)?.[0]; if (!miss) return;
+  const src = sourceOf(miss), it = ITEMS[miss], can = src && lvl(src.sk).L >= src.a.lvl;
+  const label = !src ? '' : src.verb === 'Fight' ? `Fight ${src.a.name}s` : src.verb === 'Make' ? `Make ${plural(miss, 2)}` : `${src.verb} ${src.a.name.replace(/ rock$/, '')}`;
+  let el = $('outPop');
+  if (!el) { el = document.createElement('div'); el.id = 'outPop'; el.className = 'modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el);
+    el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-out=close]')) el.hidden = true;
+      const g = e.target.closest('[data-out=go]'); if (g) { el.hidden = true; openSkill(g.dataset.sk); if (g.dataset.start) startAction(g.dataset.sk, g.dataset.act); } }); }
+  el.innerHTML = `<div class="box outbox"><div class="ic">${itemIcon(miss)}</div><h2>Out of ${plural(miss, 2)}</h2>
+    <p>You need ${plural(miss, 2)} to ${S.act.skill === 'cooking' ? 'cook' : 'make'} ${a.name.replace(/^Cooked /i, '').toLowerCase()}.</p>
+    ${src ? `<button class="btn" data-out="go" data-sk="${src.sk}" data-act="${src.a.id}"${can ? ' data-start="1"' : ''}>${can ? label : `${label} (Lv ${src.a.lvl})`}</button>` : ''}
+    <button class="btn ghost" data-out="close">OK</button></div>`;
+  el.hidden = false;
+}
+function startAction(sk, actId) {
+  const a = SKILL[sk].actions.find(x => x.id === actId);
+  if (a && a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; }
+  if (tooHurt(sk)) return;
+  S.act = { skill: sk, action: actId }; S.last = { ...S.last, [sk]: actId }; S.on = true; hits = 0;
+  restart(); rScene(); rAll(); setSong();
+}
+
+/* Phones held upright (and narrow phones sideways, like a folding phone's outer display) */
+const phonePortrait = matchMedia('(orientation:portrait) and (max-width:1023px), (orientation:landscape) and (max-height:540px) and (max-width:699px)');
+/* ---------- the top banner: compact (default) or expanded; tap it to switch (remembered) ---------- */
+function setCompact() {
+  const big = !!S.set.bigBanner;
+  $('now').classList.toggle('compact', !big); $('qTrack').classList.toggle('compact', !big); $('now').setAttribute('aria-expanded', big);
+}
+const headRO = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.querySelector('.top').offsetHeight + 'px'));
+headRO.observe(document.querySelector('.top'));
+
+/* ---------- effects ---------- */
+const fx = () => $('fx');
+function bits(color, n, dxMin, dxMax) { if (S.set.low) return; for (let i = 0; i < n; i++) { const p = document.createElement('i'); p.className = 'p'; p.style.background = color; p.style.left = px(228); p.style.top = py('51%'); p.style.setProperty('--dx', (dxMin + Math.random() * (dxMax - dxMin)) + 'px'); p.style.setProperty('--dy', (Math.random() * 44 - 26) + 'px'); fx().append(p); setTimeout(() => p.remove(), 700); } }
+/* ---------- sound effects ----------
+   Short clips played through Web Audio so they land right on the hit.
+   Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
+const SFX = { wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3' };   // miss: a whoosh when your attack misses
+const SFX_GAIN = { stone: .5, sparks: .5, slash: .5, miss: .8 };   // per-sound loudness, so each one sits well next to the others
+const sbuf = {}; let sfxLoading = false;
+/* Load the effect clips once (decoded clips work in any audio context, so a rebuilt one keeps them) */
+function sfxUnlock() {
+  if (!S.set.sfx) return;
+  const c = audioCtx(); if (!c) return;
+  if (c.state !== 'running') c.resume().catch(() => {});
+  if (sfxLoading) return; sfxLoading = true;
+  for (const k in SFX) fetch(SFX[k]).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(buf => sbuf[k] = buf).catch(() => {});
+}
+function sfx(kind) {
+  if (!S.set.sfx || !actx || !sbuf[kind] || actx.state !== 'running') return;
+  const src = actx.createBufferSource(), g = actx.createGain();
+  src.buffer = sbuf[kind]; src.playbackRate.value = .95 + Math.random() * .1;   // slight variation so repeats don't sound robotic
+  g.gain.value = (S.set.sfxVol ?? .7) * (SFX_GAIN[kind] ?? 1);
+  src.connect(g).connect(actx.destination); src.start();
+}
+/* Bits that fly off with each swing: wood chips, stone chips or forge sparks */
+function chips(kind) {
+  if (!S.set.fx) return;
+  if (kind === 'stone') bits('#b8b2a4', 6, -40, 14);
+  else if (kind === 'sparks') { bits('#ffd27a', 5, -30, 30); bits('#ff8a3d', 4, -20, 40); }
+  else bits('#f3d9a8', 5, -38, 12);
+}
+function shake() { if (!S.set.fx || S.set.low) return; const g = $('tree'); g.classList.remove('hit'); g.getBoundingClientRect(); g.classList.add('hit'); }
+let dmgN = 0;
+/* A crit: a quick orange burst on the monster */
+function critFx() { if (!S.set.fx) return; const p = document.createElement('i'); p.className = 'critburst'; p.style.left = px(262); fx().append(p); setTimeout(() => p.remove(), 450); }
+function hitFx(d, big) {
+  const tool = ITEMS[loadout().mainHand]?.look || {};
+  if (S.set.fx) {
+    if (tool.tool === 'bow' || tool.tool === 'staff') { const p = document.createElement('i'); p.className = 'proj ' + tool.tool; p.style.left = px(209); p.style.setProperty('--c', tool.col); fx().append(p); setTimeout(() => p.remove(), 300); }
+    bits(tool.tool === 'staff' ? tool.col : '#fff3c4', 4, -10, 30);
+  }
+  const k = dmgN++ % 3;   // spread numbers out so quick hits don't overlap
+  if (big === 'crit') critFx();
+  float(big === 'crit' ? `${d}!` : `${d}`, big === 'crit' ? 'dmg crit' : big ? 'dmg big' : 'dmg', (30 - k * 7) + '%', 0, px(259 + (k - 1) * 22));
+}
+$('tree').addEventListener('animationend', e => { if (e.target.id === 'tree') e.target.classList.remove('hit', 'kill'); });
+function killFx() { const g = $('tree'); g.classList.remove('kill'); g.getBoundingClientRect(); g.classList.add('kill'); }
+function dropItem(id) { const d = document.createElement('div'); d.className = 'drop'; d.innerHTML = itemIcon(id); d.style.left = px(212); d.style.top = py('50%'); d.style.setProperty('--fall', ($('scene').clientHeight * .28 * 240 / VB.h) + 'px'); fx().append(d); setTimeout(() => d.remove(), 950); }
+function float(txt, cls, y, delay, x = px(144)) { if (!S.set.float) return; setTimeout(() => { const f = document.createElement('div'); f.className = 'float ' + cls; f.textContent = txt; f.style.setProperty('--x', x); f.style.setProperty('--y', py(y)); fx().append(f); setTimeout(() => f.remove(), 1300); }, delay); }
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('toasts').append(t); setTimeout(() => t.remove(), 2600); }
+
+/* ---------- taps ---------- */
+function onTap(e) {
+  if (e.target.id === 'sheet') { closeSheet(); return; }
+  const b = e.target.closest('button');
+  if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
+  if (b.disabled) return; const d = b.dataset;
+  if (d.close) { closeSheet(); return; }
+  if (d.autoeat) { S.set.autoEat = d.autoeat === 'on'; save(); openFood(); rSegs(); return; }
+  if (d.eatat) { S.set.eatAt = +d.eatat; save(); openFood(); rSegs(); return; }
+  if (d.pickfood) { S.set.food = d.pickfood; save(); openFood(); rSegs(); return; }
+
+  if (d.notes) { openNotes(); return; }
+  if (d.qtab) { questTab = d.qtab; rQuests(); return; }
+  if (d.qgo) { if (d.closeAfter) closeSheet(); questGo(d.qgo); return; }
+  if (d.qclaim) { const q = curQuest(); if (q && q.progress() >= q.goal) { S.coins += q.reward; S.qstep = (S.qstep || 0) + 1; questWasReady = false; salePopText({ icon: 'trophy', name: q.name }, q.reward); rTop(); checkQuest(true); if (view === 'quests') rQuests(); else rSkills(); save(); } return; }
+  if (d.rtab) { S.rtab = { ...S.rtab, [vs]: d.rtab }; save(); rSkill(); return; }
+  if (d.rank) { rankBy = d.rank; rRankings(); return; }
+  if (d.tip) { S.tipDone = true; rSkills(); save(); return; }
+  if (d.sellgear) { const v = sellValue(d.sellgear); if (sellGear(d.sellgear)) { salePop(d.sellgear, 1, v); checkAch(); checkQuest(); } rTop(); rPanel(); S.inv[d.sellgear] > 0 ? rSheet() : closeSheet(); save(); return; }   // sold the last one: close its details
+  if (d.lock) { if (S.locked[d.lock]) delete S.locked[d.lock]; else S.locked[d.lock] = 1; rSheet(); if (view === 'bag') rBag(true); save(); return; }
+  if (d.backup) { backupAction(d.backup); return; }
+  if (d.sellq) { sellN(d.sellq, qtyNow()); sheetQty = null; rTop(); rPanel(); S.inv[d.sellq] > 0 ? rSheet() : closeSheet(); checkQuest(); save(); return; }
+  if (d.q) { setQty(qtyNow() + +d.q); return; }
+  if (d.qs) { const own = S.inv[sheetId] || 0; setQty(d.qs === 'keep1' ? own - 1 : own, d.qs === 'all'); return; }
+  if (d.skill) { openSkill(d.skill); return; }
+  if (d.toskills) { go('skills'); return; }
+  if (d.sub) { skillTab = d.sub; rSkill(); return; }
+  if (d.slot) { gearSlot = d.slot; rSkill(); return; }
+  if (d.song) { S.set.song = d.song; setSong(); rSettings(); save(); return; }
+  if (d.prof) { openProfile(d.prof); return; }
+  if (d.ptab) { openProfile(d.ptab); return; }
+  if (d.title) { S.title = d.title === 'none' ? '' : d.title; profUp() ? openProfile() : rSettings(); save(); if (typeof pushRank === 'function') pushRank().catch(() => {}); toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
+  if (d.text) { S.set.text = d.text; applyLook(); rSettings(); save(); return; }
+  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'newui') { setLook(); requestAnimationFrame(fitView); } if (d.set === 'music') audioOn(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
+  if (d.reset) {
+    if (d.reset === 'ask') confirmReset = true;
+    else if (d.reset === 'no') confirmReset = false;
+    else { S = fresh(); hits = 0; vs = 'logging'; confirmReset = false; save(); restart(); rAll(); toast('Progress reset'); }
+    rSettings(); return;
+  }
+  if (d.pause) { $('nowPause').click(); return; }
+  if (d.act) { if (d.closeAfter) closeSheet(); startAction(vs, d.act); toast(`Now ${SKILL[vs].verb.toLowerCase()} ${action().name}`);
+    /* Phones held upright: the list is below the scene, so slide back up to watch it start */
+    if (phonePortrait.matches && S.act.action === d.act) { [$('scroller'), $('main')].forEach(e => e.scrollTo({ top: 0, behavior: 'smooth' })); scrollTo({ top: 0, behavior: 'smooth' }); } }
+  if (d.sell) { sell(d.sell); rTop(); rBag(); checkQuest(); }
+  if (d.sellall) { const ids = Object.keys(S.inv).filter(id => ITEMS[id]?.type === 'resource' && S.inv[id] > 0 && (bagCat === 'all' || catOf(id) === bagCat)); const c0 = S.coins; ids.forEach(sell); rTop(); rBag(); checkQuest(); toast(`Sold for ${fmt(S.coins - c0)} coins`); }
+  if (d.cat) { bagCat = d.cat; rBag(); return; }
+  if (d.buy) { if (buy(d.buy)) { equip(d.buy); toast(`Bought ${ITEMS[d.buy].name}!`); restart(); rScene(); rAll(); } }
+  if (d.equip) { if (equip(d.equip)) { restart(); rScene(); rAll(); } }
+  if (d.unequip) { const [sk, slot] = d.unequip.split(':'); if (unequip(sk, slot)) { restart(); rScene(); rAll(); } }
+  if (sheetId) rSheet();
+  save();
+}
+$('main').addEventListener('click', onTap);
+$('sheet').addEventListener('click', onTap);
+$('salePop').addEventListener('click', e => { if (e.target.id === 'undoSale') undoSale(); });
+$('main').addEventListener('input', e => { if (e.target.id === 'bagSearch') { bagQuery = e.target.value; rBag(true); } if (e.target.id === 'saveIn') restoreText = e.target.value; });
+$('sheet').addEventListener('input', e => { if (e.target.id === 'qty' || e.target.id === 'qtyR') setQty(+e.target.value, +e.target.value >= (S.inv[sheetId] || 0), e.target.id); });
+$('main').addEventListener('change', e => {
+  if (e.target.id === 'bagSort') { bagSort = e.target.value; rBag(); }
+  if (e.target.id === 'rStage') { S.mstage = e.target.value; save(); rSkill(); }
+  if (e.target.id === 'rMetal') { S.rmetal = { ...S.rmetal, [e.target.dataset.tab]: e.target.value }; save(); rSkill(); }
+});
+$('main').addEventListener('input', e => {
+  if (e.target.id === 'sfxVol') { S.set.sfxVol = e.target.value / 100; e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; sfx(skill().fx); save(); return; }
+  if (e.target.id === 'vol') { S.set.vol = e.target.value / 100; setVol(); e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; save(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && sheetId) closeSheet(); });
+
+/* ---------- patch notes ---------- */
+/* Version strings like 0.0.45 compared part by part */
+/* 0.0.72 < 0.0.72a < 0.0.72b < 0.0.73: small fixes get a letter instead of a new number */
+const verNum = v => { const [, a = 0, b = 0, c = 0, l = ''] = (v || '').match(/(\d+)\.(\d+)\.(\d+)([a-z]?)/) || []; return ((+a * 1000 + +b) * 1000 + +c) * 27 + (l ? l.charCodeAt(0) - 96 : 0); };
+let notesShown = false;
+function openNotes(onlyNew) {
+  const cur = GAME_VERSION.split(' ').pop(), since = verNum(S.lastVer);
+  let list = onlyNew ? CHANGELOG.filter(c => verNum(c.v) > since) : CHANGELOG;
+  if (!list.length) list = CHANGELOG.filter(c => c.v === cur);
+  sheetId = null; notesShown = notesShown || !!onlyNew;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic notesic">${TROPHY}</span><div><b>${onlyNew ? (list.length > 1 ? `${list.length} updates since you last played` : `New in ${cur}`) : "What's new"}</b><small>${GAME_VERSION}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <div class="notes">${list.map(c => `<div><h3>${c.v}${c.v === cur ? ' <span class="pill">Latest</span>' : ''}</h3><ul>${c.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>`).join('')}</div>
+    ${onlyNew ? '<button class="btn ghost" data-notes="1" style="width:100%;margin-top:16px">See all updates</button>' : ''}`;
+  $('sheet').hidden = false;
+}
+/* Reuse the sale pop-up for achievement rewards (no Undo) */
+function salePopText(a, v) {
+  const el = $('salePop');
+  el.innerHTML = `<div class="ic">${achIcon(a)}</div><div><small>Claimed: ${a.name}</small><b>${COIN}+${fmt(v)}</b></div><span></span><i class="tbar"></i>`;
+  el.hidden = false; el.classList.remove('go'); el.getBoundingClientRect(); el.classList.add('go');
+  clearTimeout(saleTimer); lastSale = null; saleTimer = setTimeout(() => { el.hidden = true; }, 3000);
+}
+
+/* ---------- item details sheet ---------- */
+let sheetId = null, sheetQty = null;   // sheetQty null = "all", which follows the count as it grows
+function openSheet(id) { sheetId = id; sheetQty = null; if (S.newItems[id]) { delete S.newItems[id]; rDots(); } rSheet(); $('sheet').hidden = false; }
+const qtyNow = () => { const own = S.inv[sheetId] || 0; return Math.max(1, Math.min(own, sheetQty ?? own)); };
+/* Change the amount without redrawing the sheet, so typing is never interrupted */
+function setQty(n, all = false, from) {
+  const own = S.inv[sheetId] || 0;
+  sheetQty = all ? null : Math.max(1, Math.min(own, Math.round(n) || 1));
+  const q = qtyNow(), it = ITEMS[sheetId];
+  if ($('qty') && from !== 'qty') $('qty').value = q;
+  if ($('qtyR') && from !== 'qtyR') $('qtyR').value = q;
+  if ($('sellQ')) $('sellQ').textContent = `Sell ${fmt(q)} · ${fmt(q * it.value)} coins`;
+}
+/* Called after every drop: keep the open sheet current */
+function sheetLive() {
+  if (monId && !$('sheet').hidden) { const y = $('sheetBody').scrollTop; openMon(monId); $('sheetBody').scrollTop = y; return; }
+  if (!sheetId) return;
+  const it = ITEMS[sheetId], own = S.inv[sheetId] || 0;
+  if (it.type !== 'resource' || !$('qty')) { rSheet(); return; }   // gear, or a resource you had none of: just redraw
+  $('shOwn').textContent = `In your bag: ${fmt(own)}`;
+  $('qty').max = own; $('qtyR').max = own;
+  setQty(sheetQty ?? own, sheetQty === null, document.activeElement?.id);
+}
+/* Monster details: its stats against you, and every drop with its chance and how many you've got from it */
+let monId = null;
+function openMon(id) {
+  const a = MONSTERS.find(m => m.id === id); if (!a) return;
+  sheetId = null; monId = id;
+  const sk = vs, got = S.stats.loot?.[id] || {}, kills = S.stats.targets[id] || 0, dr = drainOf(a, sk), st = STAGES.find(s => s.id === a.stage);
+  const drops = [{ id: a.drop, p: 1 }, ...(a.extra || [])];
+  const chance = p => p >= 1 ? 'Always' : p >= .01 ? pct(p) : `${+(p * 100).toFixed(4)}%`;
+  const row = e => { const n = got[e.id] || 0, rare = e.p < .01, seen = n > 0 || S.everHad[e.id];
+    return `<div class="card drow${rare ? ' rare' : ''}"${seen ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name}s`}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
+  const cells = [['Kills per hour', fmt(Math.round(3600 / killTime(a, sk) * devK()))], ['Health', a.hp], ['XP per kill', a.xp], ['Kills', fmt(kills)],
+    ['Your hit chance', pct(hitChance(a, sk))], ['Its Evasion', a.evade], ['Hits you for', `${monHit(a, sk)} <small>every ${a.spd}s</small>`], ['Fighting it', dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`]];
+  const thumb = `<div class="ic monic">${miniTarget(a.look)}</div>`;
+  $('sheetBody').innerHTML = `<div class="shead">${thumb}<div><b>${a.name}</b><small>${st ? st.name + ' · ' : ''}Level ${a.lvl} monster</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <div class="stg monstats">${cells.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+    <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}</div>
+    <p class="note">Counts start from version 0.0.88.</p>
+    ${lvl(sk).L >= a.lvl ? (S.on && S.act.skill === sk && S.act.action === id ? `<button class="btn ghost wide" disabled>Fighting</button>` : `<button class="btn wide" data-act="${id}" data-close-after="1">Fight</button>`) : `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`}`;
+  $('sheet').hidden = false;
+}
+/* Food menu (from the Food button on the battlefield) */
+function openFood() {
+  sheetId = null;
+  const on = S.set.autoEat !== false, pick = S.set.food || 'auto';
+  const known = Object.keys(ITEMS).filter(id => ITEMS[id].heal && (S.inv[id] > 0 || S.everHad[id])).sort((x, y) => ITEMS[y].heal - ITEMS[x].heal);
+  const row = (id, name, sub, ic) => `<button class="card foodrow${pick === id ? ' cur' : ''}" data-pickfood="${id}" aria-pressed="${pick === id}"${on ? '' : ' disabled'}>${ic}<div><b>${name}</b><small>${sub}</small></div><span class="tick">${pick === id ? '✓' : ''}</span></button>`;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic">${itemIcon(known[0] || 'cooked_chicken')}</span><div><b>Food</b><small>Eaten automatically during fights</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <h3 class="fh">Auto-eat</h3><div class="seg segn" style="--n:2"><button data-autoeat="on" aria-selected="${on}">On</button><button data-autoeat="off" aria-selected="${!on}">Off</button></div>
+    <h3 class="fh">Eat when health drops below</h3><div class="seg segn" style="--n:5">${[.1, .2, .3, .4, .5].map(v => `<button data-eatat="${v}" aria-selected="${Math.abs(eatAt() - v) < .001}"${on ? '' : ' disabled'}>${v * 100}%</button>`).join('')}</div>
+    <h3 class="fh">Food to eat</h3><div class="list">${row('auto', 'Best food first', 'Eats whatever heals the most', `<span class="ic autoic">★</span>`)}
+    ${known.map(id => row(id, ITEMS[id].name, `Heals ${ITEMS[id].heal} · ${fmt(S.inv[id] || 0)} in your bag`, rIcon(id))).join('')}</div>
+    ${known.length ? '<p class="note">If the food you pick runs out, you eat the best food you have left.</p>' : '<p class="note">You have no food yet. Cook Raw chicken or Raw beef in Cooking.</p>'}
+    ${!allFoods().length && (S.inv.raw_chicken > 0 || S.inv.raw_beef > 0) ? '<button class="btn wide" data-qgo="skill:cooking" data-close-after="1">Go cook your raw meat</button>' : ''}`;
+  $('sheet').hidden = false;
+}
+function closeSheet() {
+  sheetId = null; monId = null; $('sheet').hidden = true;
+  if (notesShown) { notesShown = false; S.lastVer = GAME_VERSION.split(' ').pop(); save(); }   // update notes count as seen once closed
+}
+/* A rare gear drop: tell the player right away */
+function rareFound(id) { toast(`Rare drop! ${ITEMS[id].name}`); }
+function sellN(id, n) {
+  if (S.locked[id]) return;
+  n = Math.min(n, S.inv[id] || 0); if (!n) return;
+  const v = n * ITEMS[id].value;
+  S.inv[id] -= n; S.coins += v; S.stats.coins += v; S.stats.sold += n;
+  salePop(id, n, v); checkAch();
+}
+/* Sale pop-up: what sold, the coins, and Undo for about 3 seconds */
+let lastSale = null, saleTimer = 0;
+function salePop(id, n, v) {
+  lastSale = { id, n, v };
+  const el = $('salePop');
+  el.innerHTML = `${rIcon(id, 'ic')}<div><small>Sold ${fmt(n)} ${n === 1 ? ITEMS[id].name : plural(id, n)}</small><b>${COIN}+${fmt(v)}</b></div><button class="btn ghost" id="undoSale">Undo</button><i class="tbar"></i>`;
+  el.hidden = false; el.classList.remove('go'); el.getBoundingClientRect(); el.classList.add('go');
+  clearTimeout(saleTimer); saleTimer = setTimeout(() => { el.hidden = true; lastSale = null; }, 3000);
+}
+function undoSale() {
+  const l = lastSale; if (!l) return;
+  if (S.coins < l.v) { toast('Those coins are already spent'); return; }
+  S.coins -= l.v; S.stats.coins -= l.v; S.stats.sold -= l.n; S.inv[l.id] = (S.inv[l.id] || 0) + l.n;
+  lastSale = null; clearTimeout(saleTimer); $('salePop').hidden = true;
+  rTop(); rPanel(); if (sheetId) rSheet(); save(); toast('Sale undone');
+}
+function rSheet() {
+  const id = sheetId, it = ITEMS[id]; if (!it) return;
+  const own = S.inv[id] || 0, res = it.type === 'resource', sk = it.skill && SKILL[it.skill];
+  let kind, desc, chips = [], acts = '';
+  if (res) {
+    const cat = BAG_CATS.find(c => c.id === catOf(id));
+    kind = cat.one || cat.name; desc = it.desc || '';
+    chips = [`${fmt(it.value)} coins each`, `In your bag: ${fmt(own)}`];
+    const q = qtyNow();
+    chips = [`<span id="shOwn">In your bag: ${fmt(own)}</span>`, `${fmt(it.value)} coins each`];   // same order as the Bag
+    acts = own && S.locked[id] ? '<p class="note" style="text-align:left;margin:4px 0">Locked. Unlock it to sell.</p>' : own ? `<div class="qty">
+        <div class="qrow"><button class="qb" data-q="-1" aria-label="Less">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="${own}" value="${q}" aria-label="Amount to sell"><button class="qb" data-q="1" aria-label="More">+</button></div>
+        <input type="range" id="qtyR" min="1" max="${own}" value="${q}" aria-label="Amount to sell">
+        ${own > 1 ? '<div class="qpre"><button data-qs="keep1">All but one</button></div>' : ''}
+      </div><button class="btn gold sellq" id="sellQ" data-sellq="${id}">Sell ${fmt(q)} · ${fmt(q * it.value)} coins</button>` : '<p class="empty" style="padding:6px">None in your bag right now.</p>';
+  } else {
+    const combat = isCombat(it.skill), sl = SLOTS.find(x => x.id === it.slot), ld = loadout(it.skill), eq = ld[it.slot] === id, meets = meetsReq(id);
+    kind = `${sk.gearName || sk.name} ${it.slot === 'mainHand' ? (combat ? 'weapon' : 'tool') : sl.name.toLowerCase() + ' gear'}`;
+    desc = it.desc || `Worn while ${combat ? 'fighting with ' + sk.name : 'training ' + sk.name}. Each skill keeps its own gear.`;
+    const m = modsText(it.mods || {});
+    chips = [combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `${it.spd}s per attack`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.def && `Defense +${it.stats.def} (-${+(it.stats.def * .25).toFixed(2)}% damage)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, own ? 'Owned' : it.drop || it.from ? 'Rare drop' : `Costs ${fmt(it.cost)} coins`].filter(Boolean);
+    const sv = sellValue(id);
+    const sellBtn = own ? (eq || S.locked[id] ? '' : sv ? `<button class="btn" data-sellgear="${id}">Sell · ${fmt(sv)} coins</button>` : '') : '';
+    const sellNote = own && S.locked[id] && sv ? '<p class="note" style="text-align:left;margin:8px 0 0;width:100%">Locked. Unlock it to sell.</p>' : own && !sv ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${it.noSell ? 'This item can\'t be sold.' : 'Starter gear can\'t be sold.'}</p>`
+      : own && eq ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>` : '';
+    acts = (eq ? (removable(it.slot, it.skill) ? `<button class="btn ghost" data-unequip="${it.skill}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
+      : own && meets ? `<button class="btn" data-equip="${id}">Equip</button>`
+      : !meets ? `<button class="btn ghost" disabled>Needs Lv ${it.req}</button>`
+      : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
+      : `<button class="btn gold" data-buy="${id}"${S.coins < it.cost ? ' disabled' : ''}>Buy · ${fmt(it.cost)}</button>`) + sellBtn + sellNote;
+  }
+  const r = rar(id), src = sourcesOf(id);
+  const lockBtn = own && (res || sellValue(id)) ? `<button class="btn ghost lockb" data-lock="${id}" aria-pressed="${!!S.locked[id]}">${S.locked[id] ? LOCK + ' Locked' : 'Lock'}</button>` : '';
+  $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b style="color:${r.c}">${it.name}</b><small><span class="rname" style="color:${r.c}">${r.name}</span> · ${kind}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    ${desc ? `<p>${desc}</p>` : ''}<div class="chips2">${chips.map(c => `<span>${c}</span>`).join('')}</div>
+    ${src.length ? `<div class="src"><b>Where it comes from</b>${src.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
+    ${usesHTML(id)}
+    ${usesOf(id).length ? `<div class="src"><b>Used for</b>${usesOf(id).map(x => `<span>${x}</span>`).join('')}</div>` : ''}
+    <div class="sact">${acts}${lockBtn}</div>`;
+}
+
+/* ---------- music ----------
+   Browsers only allow sound after a tap, so it starts on the first one.
+   Volume goes through Web Audio because iPhones ignore an audio element's volume. */
+/* ---------- audio: one shared Web Audio context for music and effects ----------
+   Music volume goes through Web Audio because iPhones ignore an audio element's volume.
+   Phones pause or "interrupt" audio when you switch apps and only let it back after a tap, so:
+   we suspend it ourselves when the game is hidden, try to resume when it's shown, and every tap
+   checks it is really running. If the phone left it stuck, the next tap rebuilds it. */
+let music = $('music');
+let actx = null, gainNode = null, musicReady = false, stuck = false;
+const canRoute = () => { try { return new URL(music.src, location.href).origin === location.origin && location.origin !== 'null'; } catch (e) { return false; } };
+function audioCtx() {
+  if (actx) return actx;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  try {
+    actx = new AC(); gainNode = null;
+    if (canRoute()) { const src = actx.createMediaElementSource(music); gainNode = actx.createGain(); src.connect(gainNode).connect(actx.destination); }
+  } catch (e) { actx = null; }
+  setVol(); return actx;
+}
+/* Throw away a stuck context; the music element has to be swapped too, as it can only join one context */
+function rebuildAudio() {
+  try { actx && actx.close(); } catch (e) {}
+  actx = null;
+  const old = music, n = old.cloneNode(), t = old.currentTime;
+  n.addEventListener('loadedmetadata', () => { try { n.currentTime = t; } catch (e) {} }, { once: true });
+  old.pause(); old.replaceWith(n); music = n;
+  audioCtx();
+}
+/* Combat training has its own track; everything else plays the song picked in Settings */
+const wantedSong = () => isCombat(S.act.skill) ? COMBAT_SONG : SONGS.find(x => x.id === S.set.song) || SONGS[0];
+let songNow = null, mvol = 1, fadeTok = 0;   // mvol: 0..1 fade level on top of the music volume
+function fadeMusic(to, ms) {
+  const tok = ++fadeTok, from = mvol, t0 = Date.now();
+  return new Promise(done => {
+    const step = () => {
+      if (tok !== fadeTok) return done(false);   // a newer fade took over
+      const k = Math.min(1, (Date.now() - t0) / ms); mvol = from + (to - from) * k; setVol();
+      if (k < 1) setTimeout(step, 30); else done(true);
+    };
+    step();
+  });
+}
+/* Switch tracks with a soft fade out and fade in (instantly if nothing is playing) */
+async function setSong() {
+  const s = wantedSong(); if (s.src === songNow) return;
+  songNow = s.src;
+  const playing = !music.paused;
+  if (playing && !(await fadeMusic(0, 900))) return;
+  if (songNow !== s.src) return;
+  music.src = s.src;
+  if (playing) { mvol = 0; setVol(); playMusic(); fadeMusic(1, 1400); }
+  else { fadeTok++; mvol = 1; setVol(); playMusic(); }
+}
+setSong();
+function setVol() { const v = (S.set.vol ?? .5) * mvol; if (gainNode) gainNode.gain.value = v; else music.volume = v; }
+function playMusic() {
+  if (!musicReady || !S.set.music || document.hidden) { music.pause(); return; }
+  const p = music.play(); if (p && p.catch) p.catch(() => {});
+}
+/* Every tap: make sure audio is alive (this is the only moment phones allow starting it) */
+function audioTap() {
+  if (!S.set.music && !S.set.sfx) return;
+  if (stuck) { stuck = false; rebuildAudio(); }
+  const c = audioCtx();
+  if (c && c.state !== 'running') {
+    c.resume().catch(() => {});
+    setTimeout(() => { if (c === actx && c.state !== 'running') stuck = true; }, 500);   // didn't come back: rebuild on the next tap
+  }
+  musicReady = true; playMusic(); sfxUnlock();
+}
+['click', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, audioTap, true));
+function audioOn() { audioTap(); if (!S.set.music) music.pause(); }
+function resumeMusic() {
+  if (document.hidden) return;
+  if (actx && actx.state !== 'running') actx.resume().catch(() => {});
+  playMusic();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { music.pause(); try { actx && actx.state === 'running' && actx.suspend(); } catch (e) {} }
+  else resumeMusic();
+});
+addEventListener('pageshow', resumeMusic);
+addEventListener('focus', resumeMusic);
+
+/* ---------- level-up celebration ---------- */
+function celebrate(sk, from, to) {
+  const s = SKILL[sk], u = unlocks(sk, from, to).map(x => x[1]);
+  const el = document.createElement('div'); el.className = 'lvlup';
+  el.innerHTML = `<div class="rays"></div><div class="lvcard">${skillIcon(s)}<small>Level up!</small><b>${to}</b><span>${s.name}</span>${u.length ? `<em>Unlocked: ${u.join(', ')}</em>` : ''}</div>`;
+  document.body.append(el); setTimeout(() => el.remove(), 3000);
+}
+/* Wrap each menu label so narrow desktop columns can show icons only (label stays as the tooltip and accessible name) */
+document.querySelectorAll('.tabs button').forEach(b => {
+  const t = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+  if (t) { const sp = document.createElement('span'); sp.className = 'lbl'; sp.textContent = t.textContent.trim(); t.replaceWith(sp); b.title = sp.textContent; b.setAttribute('aria-label', sp.textContent); }
+});
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => b.dataset.tab === 'now' ? (S.on && openSkill(S.act.skill)) : go(b.dataset.tab)));
+nowTabKey = ''; rNowTab();   // labels are wrapped now, so fill the training tab in
+$('now').addEventListener('click', e => { if (e.target.closest('#nowPause')) return; S.set.bigBanner = !S.set.bigBanner; setCompact(); save(); requestAnimationFrame(fitView); });
+$('now').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === $('now')) { e.preventDefault(); $('now').click(); } });
+/* Pause or resume whatever the character is doing */
+$('qTrack').addEventListener('click', () => $('now').click());   // tapping the quest page expands or shrinks the banner too
+$('nowPager').addEventListener('scroll', () => { npDots(); if (npPage() === 1) $('npDots').children[1].classList.remove('ping'); }, { passive: true });
+$('npDots').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b) $('nowPager').scrollTo({ left: +b.dataset.pg * $('nowPager').clientWidth, behavior: 'smooth' }); });
+$('nowPause').addEventListener('click', e => {
+  e.stopPropagation();   // a pause tap doesn't also resize the banner
+  const sk = S.act.skill, a = action();
+  if (!S.on) { if (tooHurt(sk)) return; if (a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; } }
+  S.on = !S.on; restart(); rScene(); rAll(); save();
+});
+/* Full-screen scene: hides the side panel, keeps menu, title and banner */
+function setFull(on) {
+  S.set.full = on; on = on && !phonePortrait.matches;   // the choice is kept, but only applies in landscape/desktop
+  document.body.toggleAttribute('data-full', on); requestAnimationFrame(fitView);
+  $('fullBtn').setAttribute('aria-pressed', on); $('fullBtn').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen scene');
+  save();
+}
+$('fullBtn').addEventListener('click', () => setFull(!S.set.full));
+phonePortrait.addEventListener('change', () => setFull(S.set.full));   // rotating the phone turns full screen off/on
+$('verLink').textContent = `${GAME_VERSION} · What's new`;
+$('verLink').addEventListener('click', () => openNotes());
+
+$('ok').addEventListener('click', () => { $('modal').hidden = true; rep = null; save(); });
+
+$('foodBtn').addEventListener('click', openFood);
+
+/* Folded sections (quest lines, achievement categories, Bag categories) are remembered */
+document.addEventListener('toggle', e => {
+  const f = e.target.dataset?.fold; if (!f) return;
+  const [k, id] = f.split(':'), key = { q: 'qClosed', qd: 'qdClosed', a: 'aClosed', b: 'bagClosed' }[k];
+  S[key] = { ...S[key], [id]: !e.target.open }; save();
+}, true);
+setInterval(() => checkQuest(), 3000);   // catch quests finished anywhere
+
+/* Category rows that scroll sideways fade at the edge that has more, so it's clear you can swipe */
+function catsFade(el) { if (!el) return; const more = el.scrollWidth - el.clientWidth; el.classList.toggle('more-r', el.scrollLeft < more - 4); el.classList.toggle('more-l', el.scrollLeft > 4); }
+document.addEventListener('scroll', e => { if (e.target.classList?.contains('cats')) catsFade(e.target); }, true);
+new MutationObserver(() => document.querySelectorAll('.cats').forEach(catsFade)).observe(document.body, { childList: true, subtree: true });
+addEventListener('resize', () => document.querySelectorAll('.cats').forEach(catsFade));
