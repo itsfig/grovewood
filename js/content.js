@@ -72,6 +72,7 @@ const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', ques
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.12e', notes: ['Smoother cooking animation', 'The Chef\'s hat and Chef\'s apron now show on your character while cooking', 'New picture for the Chef\'s hat'] },
   { v: '0.1.12d', notes: ['Cooking has a new animation: your character tosses the food in a frying pan over a campfire, and it comes out cooked (or burnt!)'] },
   { v: '0.1.12c', notes: ['Cleaner Welcome back: your level progress (with a Level up! badge), your loot as pictures, what it\'s worth, and a short note for misses or health', 'Pop-ups get a gold rim with the Experimental look', 'The bottom menu is now evenly spaced'] },
   { v: '0.1.12b', notes: ['Locked trees, rocks, recipes and monsters are darker, with the padlock and level on their button and no badges on the picture'] },

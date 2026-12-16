@@ -148,7 +148,7 @@ function heroFrame(now) {
 }
 /* Cooking: the raw food sits in the frying pan and follows it each frame, flips up on the toss,
    then shows what came out (cooked or burnt) for a moment after each cook */
-const PAN_AT = [[384, 330], [373, 272], [376, 213], [367, 294], [378, 326]];   // the pan's middle in each 512 x 512 frame
+const PAN_AT = [[358, 357, 0], [352, 301, 12], [354, 255, 28], [351, 323, 7], [358, 353, 0]];   // the pan's middle and tilt in each 512 x 512 frame (from the art's food_anchors.json)
 let panOut = null, panUntil = 0;
 function panFood(i, now) {
   const el = $('panFood'); if (!el) return;
@@ -156,9 +156,9 @@ function panFood(i, now) {
   const id = panOut && now < panUntil ? panOut : raw;
   const src = id && ITEMS[id]?.look?.iconImg || '';
   if (el.getAttribute('href') !== src) el.setAttribute('href', src);
-  const [x, y] = PAN_AT[i], up = i === 2 ? 34 : 0, spin = i === 2 ? 160 : i === 3 ? 330 : 0;   // flipped in the air on the toss
-  el.setAttribute('x', x - 37); el.setAttribute('y', y - 44 - up);
-  el.setAttribute('transform', spin ? `rotate(${spin} ${x} ${y - 7 - up})` : '');
+  const [x, y, tilt] = PAN_AT[i], up = i === 2 ? 25 : 0, spin = i === 2 ? 160 : 0;   // tossed up and flipped on frame 3
+  el.setAttribute('x', x - 31); el.setAttribute('y', y - 37 - up);
+  el.setAttribute('transform', `rotate(${spin - tilt} ${x} ${y - 6 - up})`);   // tilts with the pan
 }
 
 /* Painted monster: idle on frame 1, plays its attack sheet when it strikes, and its death sheet when beaten */

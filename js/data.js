@@ -7,7 +7,7 @@
 
 /* GAME VERSION: bump the last number with every update you publish.
    Pre-Alpha 0.0.x → Alpha 0.1.0 when it's ready for testers. */
-const GAME_VERSION = 'Alpha 0.1.12d';
+const GAME_VERSION = 'Alpha 0.1.12e';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -122,8 +122,8 @@ const ITEMS = {
   troll_tusk:  { name: 'Troll tusk',  type: 'resource', value: 80, desc: 'A heavy tusk. Jewelcrafting will carve it.', look: { icon: 'tusk' } },
 
   /* Cooking gear: rare drops only */
-  chef_hat:   { name: "Chef's hat",   type: 'armor', slot: 'head', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by Goblins (0.01%)', mods: { xp: .10 }, look: { icon: 'chefhat' } },
-  chef_apron: { name: "Chef's apron", type: 'armor', slot: 'body', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by a creature coming later (0.01%)', mods: { acc: .10 }, look: { icon: 'apron' } },
+  chef_hat:   { name: "Chef's hat",   type: 'armor', slot: 'head', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by Goblins (0.01%)', mods: { xp: .10 }, look: { icon: 'chefhat', iconImg: 'art/icons/chef-hat.webp', layer: 'art/hero/cook-head-chefhat.webp' } },
+  chef_apron: { name: "Chef's apron", type: 'armor', slot: 'body', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by a creature coming later (0.01%)', mods: { acc: .10 }, look: { icon: 'apron', layer: 'art/hero/cook-body-chefapron.webp' } },
   /* Strength gear: atk adds damage per hit */
   sword_training: { name: 'Training sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 1,  cost: 0,    mods: {}, stats: { atk: 2 },  look: { layer: 'art/hero/str-sword-training.webp', iconImg: 'art/icons/sword-training.webp', tool: 'sword', col: '#c9b48a' } },
   sword_bronze:   { name: 'Bronze sword',   type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 5,  cost: 80,   mods: {}, stats: { atk: 5 },  look: { layer: 'art/hero/str-sword-bronze.webp', iconImg: 'art/icons/sword-bronze.webp', tool: 'sword', col: '#d09050' } },
@@ -263,7 +263,7 @@ const SKILLS = [
     icon: '<path d="M3 8h20q5 0 6 5h-9v4h-3l2 6h5v4H8v-4h5l2-6h-3v-4H6q-3 0-3-5z"/>' },
   { id: 'fishing', name: 'Fishing', d: 'Catch fish to cook into healing food', c: '#2f7fb0',
     icon: '<path d="M3 16q9-10 19 0q-10 10-19 0z"/><path d="M21 16l8-6v12z"/><circle cx="9" cy="15" r="1.6" fill="#2f7fb0"/>' },
-  { id: 'cooking', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [95.5, 67, 148.2], pan: true, slots: ['head', 'body'], bareBody: true, scene: 'meadow', fx: 'ember', actionsLabel: 'Recipes',
+  { id: 'cooking', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [83, 40.6, 176.4], pan: true,   // this sheet's figure is drawn smaller (room for the hat), so it's shown bigger slots: ['head', 'body'], bareBody: true, scene: 'meadow', fx: 'ember', actionsLabel: 'Recipes',
     /* Each recipe: base chance not to burn at its unlock level, +1% a level, and always max from level maxAt.
        A burnt attempt uses the raw food and gives the `fail` item instead. */
     actions: [

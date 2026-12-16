@@ -291,7 +291,7 @@ function heroSVG(sk) {
   if (skill?.heroBase) {
     const lay = slot => ITEMS[ld[slot]]?.look?.layer;
     const h = layerHero([skill.heroBase, lay('body'), lay('head'), lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect);   // heroRect: where that base's figure sits
-    return skill.pan ? h.replace(/<\/svg>$/, '<image id="panFood" width="74" height="74" href="" preserveAspectRatio="xMidYMid meet"/></svg>') : h;   // food in the frying pan
+    return skill.pan ? h.replace(/<\/svg>$/, '<image id="panFood" width="62" height="62" href="" preserveAspectRatio="xMidYMid meet"/></svg>') : h;   // food in the frying pan
   }
   if (tool.full) { const lay = slot => ITEMS[ld[slot]]?.look?.layer; return layerHero([tool.full, lay('body'), lay('head')].filter(Boolean), [97, 64, 155.4]); }   // a whole character drawn with its tool (512 frames, figure a little smaller)
   if (tool.sprite) return spriteHero(tool.sprite);
