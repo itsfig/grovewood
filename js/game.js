@@ -102,12 +102,14 @@ function impact() {
     if (Math.random() >= successFor(a)) {   // failed: a recipe loses its materials
       if (a.inputs) { spend(a, 1); liveActions(); }
       if (w) { float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss', '16%', 0); rSegs(); }
+      if (a.fail) { panOut = a.fail; panUntil = performance.now() + 700; }   // the burnt food shows in the pan
       failNote(a);   // the top banner says so too, on any screen
       if (a.inputs && canMake(a) < 1) outOf(a);
       return;
     }
     const r = grant(a, 1);
     if (r.none) { outOf(a); return; }
+    if (a.inputs && a.look?.pan) { panOut = a.drop; panUntil = performance.now() + 700; }   // the cooked food shows in the pan
     if (w) {
       dropItem(a.drop);
       if (fight) killFx();
@@ -142,6 +144,21 @@ function heroFrame(now) {
   let i = 0;
   if (S.on && watching() && !downAt) { const p = (((now - start) / (swingT() * 1000)) % 1 + 1) % 1; i = FRAME_AT.filter(x => p >= x).length - 1; }
   els.forEach(el => { if (el.dataset.f != i) { el.dataset.f = i; el.setAttribute('x', -(+el.dataset.w || 453) * i); } });
+  panFood(i, now);
+}
+/* Cooking: the raw food sits in the frying pan and follows it each frame, flips up on the toss,
+   then shows what came out (cooked or burnt) for a moment after each cook */
+const PAN_AT = [[384, 330], [373, 272], [376, 213], [367, 294], [378, 326]];   // the pan's middle in each 512 x 512 frame
+let panOut = null, panUntil = 0;
+function panFood(i, now) {
+  const el = $('panFood'); if (!el) return;
+  const a = shown(), raw = a?.inputs && Object.keys(a.inputs)[0];
+  const id = panOut && now < panUntil ? panOut : raw;
+  const src = id && ITEMS[id]?.look?.iconImg || '';
+  if (el.getAttribute('href') !== src) el.setAttribute('href', src);
+  const [x, y] = PAN_AT[i], up = i === 2 ? 34 : 0, spin = i === 2 ? 160 : i === 3 ? 330 : 0;   // flipped in the air on the toss
+  el.setAttribute('x', x - 37); el.setAttribute('y', y - 44 - up);
+  el.setAttribute('transform', spin ? `rotate(${spin} ${x} ${y - 7 - up})` : '');
 }
 
 /* Painted monster: idle on frame 1, plays its attack sheet when it strikes, and its death sheet when beaten */
