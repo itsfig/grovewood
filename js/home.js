@@ -8,7 +8,7 @@ const BUILDINGS = [
     { name: 'Campfire', lvl: 5, coins: 100, cost: { log_normal: 60 } },
     { name: 'Cooking pot', lvl: 15, coins: 800, cost: { bar_bronze: 15, cooked_chicken: 20 } },
     { name: 'Kitchen', lvl: 30, coins: 4000, cost: { log_oak: 120, bar_iron: 20, cooked_beef: 40 } }] },
-  { id: 'forge', name: 'Forge', skill: 'smithing', at: [372, 210], stages: [
+  { id: 'forge', name: 'Forge', skill: 'smithing', at: [354, 158], stages: [
     { name: 'Anvil', lvl: 5, coins: 150, cost: { bar_bronze: 10, log_normal: 40 } },
     { name: 'Forge', lvl: 20, coins: 1200, cost: { bar_iron: 20, coal: 40 } },
     { name: 'Smithy', lvl: 35, coins: 6000, cost: { bar_steel: 30, log_oak: 150 } }] },
@@ -20,11 +20,11 @@ const BUILDINGS = [
     { name: 'Log pile', lvl: 5, coins: 100, cost: { log_normal: 50 } },
     { name: 'Woodshed', lvl: 20, coins: 1000, cost: { log_oak: 100, bar_bronze: 10 } },
     { name: 'Lumber shed', lvl: 35, coins: 5000, cost: { log_willow: 150, bar_iron: 25 } }] },
-  { id: 'mine', name: 'Mine', skill: 'mining', at: [450, 100], stages: [
+  { id: 'mine', name: 'Mine', skill: 'mining', at: [452, 82], stages: [
     { name: 'Rock pile', lvl: 5, coins: 100, cost: { ore_copper: 40, ore_tin: 40 } },
     { name: 'Mine cart', lvl: 20, coins: 1000, cost: { log_oak: 60, bar_bronze: 20 } },
     { name: 'Mine entrance', lvl: 35, coins: 5000, cost: { log_willow: 100, bar_iron: 40, coal: 50 } }] },
-  { id: 'fishing', name: 'Fishing hut', soon: 'Fishing', at: [688, 400], stages: [{ name: 'Fishing hut' }] },   // comes with the Fishing skill
+  { id: 'fishing', name: 'Fishing hut', soon: 'Fishing', at: [744, 372], stages: [{ name: 'Fishing hut' }] },   // comes with the Fishing skill
 ];
 const B = id => BUILDINGS.find(b => b.id === id);
 const homeOn = () => !!S.set.dev || !/github\.io$/.test(location.hostname);   // live site: developer only while it's a prototype
@@ -96,21 +96,11 @@ function plaque(b) {
 /* The ground for every area: grass, paths, river, hills, trees */
 function landSVG() {
   const g = [];
-  g.push(`<rect x="0" y="0" width="900" height="900" fill="${C.grass}"/>`);
-  for (let i = 0; i < 140; i++) { const x = (i * 97) % 900, y = (i * 173) % 900; g.push(`<path d="M${x} ${y}l2-5l2 5" stroke="${C.grass2}" stroke-width="1.4" fill="none"/>`); }   // grass tufts
-  /* Rocky Hills (north): stony ground and cliffs */
-  g.push(`<rect x="300" y="0" width="300" height="300" fill="#a9a17e"/><path d="M300 0h300v70q-40 18-80 0q-50-20-90 6q-60 24-130-4z" fill="${C.rock}" ${OL}/><path d="M330 30l30-26l26 26zM470 34l40-30l32 30z" fill="${C.rock2}" ${OL}/>`);
-  [[330, 150], [560, 160], [520, 250], [330, 270], [580, 90]].forEach(([x, y]) => g.push(rock(x, y, 11)));
-  /* Riverside (east): a river running north to south with a bridge */
-  g.push(`<path d="M760 300q-30 80 10 150q40 70 0 150v0h60q40-80 0-150q-40-70-10-150z" fill="${C.water}" ${OL}/><path d="M780 340q-10 40 8 80M790 480q16 40 0 80" stroke="#8cc8ef" stroke-width="2" fill="none"/>`);
-  g.push(`<path d="M722 384h24v24h-24z" fill="${C.wood}" ${OL}/><path d="M746 390h38v12h-38z" fill="${C.wood}" ${OL}/>`);   // dock
-  /* Paths: a crossroads in the Clearing out to each area */
-  g.push(`<path d="M450 70V900M0 450H900" stroke="${C.path2}" stroke-width="30" fill="none"/><path d="M450 70V900M0 450H900" stroke="${C.path}" stroke-width="24" fill="none"/>`);
-  g.push(`<rect x="757" y="436" width="66" height="28" fill="${C.wood}" ${OL}/>${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${764 + i * 10} 436v28" stroke="${C.wood2}" stroke-width="1"/>`).join('')}`);   // bridge
-  g.push(`<circle cx="450" cy="450" r="34" fill="${C.path}" stroke="${C.path2}" stroke-width="3"/><circle cx="450" cy="450" r="9" fill="${C.stone}" ${OL}/><circle cx="450" cy="450" r="5" fill="${C.water2}"/>`);   // village square and well
-  /* Trees, kept off paths and buildings */
-  [[318, 330], [340, 312], [585, 320], [565, 300], [318, 590], [345, 585], [585, 585], [560, 595], [600, 600], [312, 470], [590, 520], [480, 600], [420, 600],
-   [620, 330], [660, 320], [650, 560], [690, 590], [870, 330], [880, 560], [620, 520], [700, 330]].forEach(([x, y]) => g.push(tree(x, y)));
+  g.push(`<rect x="0" y="0" width="900" height="900" fill="#7cbf5e"/>`);
+  /* Paths run on into the areas that aren't open yet, under the fog */
+  g.push(`<path d="M0 450H300M450 600V900" stroke="#c49a5e" stroke-width="30"/><path d="M0 450H300M450 600V900" stroke="#d9b47a" stroke-width="24"/>`);
+  /* Your painted areas */
+  [['center', 300, 300], ['north', 300, 0], ['east', 600, 300]].forEach(([k, x, y]) => g.push(`<image href="art/home/tile-${k}.webp" x="${x}" y="${y}" width="300.5" height="300.5" preserveAspectRatio="none"/>`));
   /* Not explored yet: fog over the locked areas and corners */
   [[0, 0], [600, 0], [0, 600], [600, 600], [0, 300], [300, 600]].forEach(([x, y]) => g.push(`<rect x="${x}" y="${y}" width="300" height="300" fill="#1c2a20" opacity=".72"/>`));
   [['west', 150, 450], ['south', 450, 750]].forEach(([k, x, y]) => g.push(`<text x="${x}" y="${y}" text-anchor="middle" class="hfog">${AREAS[k].name}</text><text x="${x}" y="${y + 16}" text-anchor="middle" class="hfog sm">Explore in a future update</text>`));
