@@ -243,22 +243,29 @@ const heartIc = c => `<svg viewBox="0 0 24 24" width="26" height="26" fill="${c}
 function rAway() {
   const R = rep, a = R.a, sk = R.sk, fight = !!a.hp, recipe = !!a.inputs;
   const what = fight ? `fighting the ${a.name}` : recipe ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
-  const doneLbl = fight ? 'Kills' : recipe ? 'Made' : ({ Trees: 'Logs', Rocks: 'Ores' })[sk.actionsLabel] || 'Done';
-  const tiles = [['Time away', dur(R.sec)], [doneLbl, fmt(R.done)], [`${sk.name} XP`, '+' + fmt(R.xp)]];
-  const lootRows = Object.entries(R.loot).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1])
-    .map(([id, n]) => `<div><span class="ic">${itemIcon(id)}</span><b>+${fmt(n)}</b><span>${plural(id, n)}${ITEMS[id].value ? ` · worth ${fmt(n * ITEMS[id].value)} coins` : ''}</span></div>`).join('');
+  /* Level: where you are now, and how far this trip took you */
+  const l = lvl(sk.id), pctNow = l.max ? 100 : l.into / l.next * 100;
+  const lvCard = `<div class="awlv${R.up ? ' up' : ''}">${skillIcon(sk)}<div><span class="awlvt"><b>${sk.name} ${R.up ? `Lv ${R.from} → ${R.up}` : `Lv ${l.L}`}</b>${R.up ? '<em>Level up!</em>' : ''}<span class="awxp">+${fmt(R.xp)} XP</span></span>
+    <span class="nbar"><i style="width:${pctNow}%"></i></span><small>${l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP to Lv ${l.L + 1}`}</small></div></div>`;
+  /* Loot: picture tiles with how many you got, and what it's all worth */
+  const got = Object.entries(R.loot).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]);
+  const worth = got.reduce((t, [id, n]) => t + n * (ITEMS[id].value || 0), 0);
+  const tile = (id, n, neg) => `<span class="awt${neg ? ' neg' : ''}" title="${plural(id, n)}">${itemIcon(id)}<b>${neg ? '-' : '+'}${fmt(n)}</b></span>`;
+  const eaten = Object.entries(R.ate || {}).filter(([, n]) => n > 0);
+  /* Small notes underneath: misses or burns, health, being knocked out, running out */
   const notes = [
-    R.up && `<div class="up">${skillIcon(sk)}<b>Lv ${R.from} → ${R.up}</b><span>${sk.name} level up!</span></div>`,
-    fight && (R.died ? `<div class="bad"><span class="ic">${heartIc('#8a7f76')}</span><b>Knocked out</b><span>after ${dur(R.tDie)}. Rest, then try an easier monster or better gear.</span></div>`
-      : `<div><span class="ic">${heartIc('#ff6b5e')}</span><b>${Math.ceil(S.hp)} / ${hpMax()}</b><span>health left</span></div>`),
-    ...Object.entries(R.ate || {}).filter(([, n]) => n > 0).map(([id, n]) => `<div><span class="ic">${itemIcon(id)}</span><b>-${fmt(n)}</b><span>${plural(id, n)} eaten (+${fmt(n * ITEMS[id].heal)} health)</span></div>`),
-    R.failed && `<div><span class="ic fail">✕</span><b>${fmt(R.failed)}</b><span>${a.fail ? `burnt (${plural(a.fail, R.failed)})` : `failed attempt${R.failed > 1 ? 's' : ''}${recipe ? ' (materials used up)' : ''}`}</span></div>`,
-    R.out && `<div class="bad"><span class="ic">${itemIcon(Object.keys(a.inputs || {})[0] || a.drop)}</span><b>Out of materials</b><span>for ${a.name}</span></div>`,
+    R.failed && `${fmt(R.failed)} ${a.fail ? 'burnt' : `failed${recipe ? ' (materials used up)' : ''}`}`,
+    fight && !R.died && `${heartIc('#ff6b5e')}${Math.ceil(S.hp)} / ${hpMax()} health left`,
+  ].filter(Boolean);
+  const bad = [
+    fight && R.died && `<div class="awbad">${heartIc('#8a7f76')}<span><b>Knocked out</b> after ${dur(R.tDie)}. Rest, then try an easier monster or better gear.</span></div>`,
+    R.out && `<div class="awbad"><span class="ic">${itemIcon(Object.keys(a.inputs || {})[0] || a.drop)}</span><span><b>Out of materials</b> for ${a.name}</span></div>`,
   ].filter(Boolean).join('');
-  $('away').innerHTML = `<p class="awaysub">Your character kept ${what}.</p>
-    <div class="awaytiles">${tiles.map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>
-    ${lootRows ? `<h3 class="awayh">Loot</h3><div class="gains">${lootRows}</div>` : ''}
-    ${notes ? `<div class="gains">${notes}</div>` : ''}`;
+  $('away').innerHTML = `<p class="awaysub">Away for <b>${dur(R.sec)}</b> · your character kept ${what}.</p>
+    ${lvCard}
+    ${got.length || eaten.length ? `<div class="awloot">${got.map(([id, n]) => tile(id, n)).join('')}${eaten.map(([id, n]) => tile(id, n, true)).join('')}</div>` : ''}
+    ${worth ? `<p class="awworth">${COIN}Worth ${fmt(worth)} coins</p>` : ''}
+    ${notes.length ? `<p class="awnote">${notes.join(' · ')}</p>` : ''}${bad}`;
   $('modal').hidden = false;
   if (S.set.full) setFull(false);   // coming back always starts in the normal view
 }

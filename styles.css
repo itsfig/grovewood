@@ -1379,3 +1379,29 @@ body.calm .seg.seg3 button{font-size:15px}
 /* Locked action cards: darker, padlock and level on the button, no badges on the picture */
 #p-trees .card.locked{opacity:.6;filter:brightness(.82) saturate(.6)}
 .card .btn.lkbtn{display:inline-flex;align-items:center;gap:6px;padding:0 14px;white-space:nowrap}.card .btn.lkbtn .lk{width:16px;height:16px;flex:none}
+
+/* ---------- Welcome back: level progress, loot tiles, small notes ---------- */
+.awaysub b{color:var(--ink)}
+.awlv{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;background:light-dark(#efe2c6,#24382e);border:1px solid var(--line);margin:0 0 14px}
+.awlv>.si{width:44px;height:44px;border-radius:12px}.awlv>.si svg,.awlv>.si .iimg{width:26px;height:26px}
+.awlvt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.awlvt b{font-size:17px}
+.awlvt em{font-style:normal;font-weight:700;font-size:13px;color:#2e2014;background:var(--gold);border-radius:99px;padding:0 8px}
+.awxp{margin-left:auto;font-weight:700;color:#8fd16a}
+.awlv .nbar{display:block;height:8px;border-radius:6px;background:rgba(0,0,0,.35);margin:7px 0 4px;overflow:hidden}.awlv .nbar i{display:block;height:100%;background:var(--gold);border-radius:6px}
+.awlv small{color:var(--mute);font-size:12.5px}
+.awlv.up{border-color:var(--gold);box-shadow:0 0 14px rgba(232,184,74,.3)}
+.awloot{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0 0 8px}
+.awt{position:relative;width:58px;height:58px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid rgba(232,184,74,.25);display:grid;place-items:center}
+.awt>svg,.awt>.iimg{width:42px;height:42px}
+.awt b{position:absolute;right:-6px;bottom:-6px;min-width:22px;padding:0 6px;border-radius:99px;background:#1b130b;color:#ffd76a;border:1.5px solid rgba(232,184,74,.75);font-size:12px;line-height:18px}
+.awt.neg b{color:#ff8a7a;border-color:rgba(255,138,122,.6)}
+.awworth{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 4px;font-weight:700;color:var(--gold)}.awworth .coin{width:16px;height:16px}
+.awnote{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 14px;color:var(--mute);font-size:13.5px}.awnote svg{width:15px;height:15px}
+.awbad{display:flex;align-items:center;gap:10px;text-align:left;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:rgba(192,57,43,.12);border:1px solid rgba(192,57,43,.45);font-size:14px}
+.awbad svg{width:24px;height:24px;flex:none}.awbad .ic{width:32px;height:32px;flex:none}
+#away+.btn{margin-top:6px}
+/* Experimental look: pop-ups get the gold rim */
+body.calm .modal .box{border:1.5px solid var(--gsel);box-shadow:inset 0 0 0 1px rgba(255,230,170,.08),0 0 24px rgba(232,184,74,.18),0 12px 30px rgba(0,0,0,.55)}
+/* Bottom menu: buttons spread evenly across, however many are showing (Guilds is hidden) */
+@media (orientation:portrait),(orientation:landscape) and (max-height:540px) and (max-width:699px){.tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
+.awloot{margin-bottom:16px}
