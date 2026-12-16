@@ -2,6 +2,7 @@
    A clearing with five buildings. Each has 3 stages, built in order with materials you've gathered (plus coins).
    Skill buildings give +3% XP per stage to their skill; the Home lets your character keep working longer while you're away.
    S.home holds each building's stage (0 = empty plot). Only shown to the developer on the live site for now. */
+const HOME_V = GAME_VERSION.split(' ').pop();   // added to the map pictures' addresses so an update never shows old cached ones
 const HOME_XP = .03;   // per stage, for a skill building
 const BUILDINGS = [
   { id: 'kitchen', name: 'Kitchen', skill: 'cooking', at: [528, 378], stages: [
@@ -98,9 +99,9 @@ function landSVG() {
   const g = [];
   /* Your painted land: a 3 x 3 grid of areas */
   [['nw', 0, 0], ['north', 300, 0], ['ne', 600, 0], ['west', 0, 300], ['center', 300, 300], ['east', 600, 300], ['sw', 0, 600], ['south', 300, 600], ['se', 600, 600]]
-    .forEach(([k, x, y]) => g.push(`<image href="art/home/tile-${k}.webp" x="${x}" y="${y}" width="301" height="301" preserveAspectRatio="none"/>`));
+    .forEach(([k, x, y]) => g.push(`<image href="art/home/tile-${k}.webp?v=${HOME_V}" x="${x}" y="${y}" width="301" height="301" preserveAspectRatio="none"/>`));
   /* Fog of war over the areas you haven't opened yet: two cloud layers drifting slowly past each other */
-  g.push(`<image href="art/home/fog.webp" x="0" y="0" width="900" height="900" class="fog1" preserveAspectRatio="none"/><image href="art/home/fog.webp" x="0" y="0" width="900" height="900" class="fog2" preserveAspectRatio="none"/>`);
+  g.push(`<image href="art/home/fog.webp?v=${HOME_V}" x="0" y="0" width="900" height="900" class="fog1" preserveAspectRatio="none"/><image href="art/home/fog.webp?v=${HOME_V}" x="0" y="0" width="900" height="900" class="fog2" preserveAspectRatio="none"/>`);
   [['west', 150, 380], ['south', 450, 700]].forEach(([k, x, y]) => g.push(`<text x="${x}" y="${y}" text-anchor="middle" class="hfog">${AREAS[k].name}</text><text x="${x}" y="${y + 16}" text-anchor="middle" class="hfog sm">Explore in a future update</text>`));
   return g.join('');
 }
