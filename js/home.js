@@ -54,7 +54,7 @@ const AREAS = {
   south:  { name: 'Farmlands',    at: [300, 600], locked: true },
 };
 const AREA_NEXT = { center: { n: 'north', e: 'east', w: 'west', s: 'south' }, north: { s: 'center' }, east: { w: 'center' }, west: { e: 'center' }, south: { n: 'center' } };
-let homeArea = 'center', homeJust = '';
+let homeArea = 'center', homeJust = '', homeAnim = 0;
 const C = { grass: '#7cbf5e', grass2: '#6aad50', path: '#d9b47a', path2: '#c49a5e', tree: '#3f8a45', tree2: '#2f6e37', water: '#4a9fd8', water2: '#3a86c0',
   rock: '#9a948a', rock2: '#7a756c', wall: '#e8d9b8', wood: '#8a5a2e', wood2: '#6b4423', roof: '#b0482f', roof2: '#8c3624', thatch: '#e0b44a', thatch2: '#c2952f', stone: '#a7a196', ol: '#2a1a0c' };
 const OL = `stroke="${C.ol}" stroke-width="1.6" stroke-linejoin="round"`;
@@ -100,10 +100,10 @@ function landSVG() {
   /* Paths run on into the areas that aren't open yet, under the fog */
   g.push(`<path d="M0 450H300M450 600V900" stroke="#c49a5e" stroke-width="30"/><path d="M0 450H300M450 600V900" stroke="#d9b47a" stroke-width="24"/>`);
   /* Your painted areas */
-  [['center', 300, 300], ['north', 300, 0], ['east', 600, 300]].forEach(([k, x, y]) => g.push(`<image href="art/home/tile-${k}.webp" x="${x}" y="${y}" width="300.5" height="300.5" preserveAspectRatio="none"/>`));
+  [['center', 300, 300], ['north', 300, 0], ['east', 600, 300]].forEach(([k, x, y]) => g.push(`<image href="art/home/tile-${k}.webp" x="${x}" y="${y}" width="301" height="301" preserveAspectRatio="none"/>`));
   /* Not explored yet: fog over the locked areas and corners */
   [[0, 0], [600, 0], [0, 600], [600, 600], [0, 300], [300, 600]].forEach(([x, y]) => g.push(`<rect x="${x}" y="${y}" width="300" height="300" fill="#1c2a20" opacity=".72"/>`));
-  [['west', 150, 450], ['south', 450, 750]].forEach(([k, x, y]) => g.push(`<text x="${x}" y="${y}" text-anchor="middle" class="hfog">${AREAS[k].name}</text><text x="${x}" y="${y + 16}" text-anchor="middle" class="hfog sm">Explore in a future update</text>`));
+  [['west', 150, 380], ['south', 450, 700]].forEach(([k, x, y]) => g.push(`<text x="${x}" y="${y}" text-anchor="middle" class="hfog">${AREAS[k].name}</text><text x="${x}" y="${y + 16}" text-anchor="middle" class="hfog sm">Explore in a future update</text>`));
   return g.join('');
 }
 function homeScene() {
@@ -117,15 +117,26 @@ function homeArrows() {
   const nx = AREA_NEXT[homeArea] || {}, dirs = [['n', '▲', 'top'], ['e', '▶', 'right'], ['s', '▼', 'bottom'], ['w', '◀', 'left']];
   return dirs.filter(([d]) => nx[d]).map(([d, ch, pos]) => { const a = AREAS[nx[d]]; return `<button class="harrow ${pos}${a.locked ? ' locked' : ''}" data-go-area="${nx[d]}" aria-label="Go to ${a.name}">${pos === 'left' || pos === 'top' ? `<i>${ch}</i>` : ''}<span>${a.name}</span>${pos === 'right' || pos === 'bottom' ? `<i>${ch}</i>` : ''}</button>`; }).join('');
 }
+/* The part of the land on screen: the whole area, widened (or made taller) to match the map's shape */
+let homeCam = null;
+function homeVB(x, y) {
+  const svg = $('homeSvg'); if (!svg) return;
+  const w = svg.clientWidth || 1, h = svg.clientHeight || 1, ar = w / h;
+  const vw = ar >= 1 ? 300 * ar : 300, vh = ar >= 1 ? 300 : 300 / ar;
+  homeCam = [x, y];
+  svg.setAttribute('viewBox', `${x + 150 - vw / 2} ${y + 150 - vh / 2} ${vw} ${vh}`);
+}
+new ResizeObserver(() => homeCam && homeVB(...homeCam)).observe(document.documentElement);
 /* Slide the view to another area */
 function goArea(k) {
   if (AREAS[k].locked) { toast(`${AREAS[k].name} opens in a future update`); return; }
   const svg = $('homeSvg'); if (!svg) return;
-  const [x0, y0] = AREAS[homeArea].at, [x1, y1] = AREAS[k].at, t0 = performance.now(), D = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 450;
+  const [x0, y0] = homeCam || AREAS[homeArea].at, [x1, y1] = AREAS[k].at, t0 = performance.now(), D = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 450;
   homeArea = k; $('homeArea').textContent = AREAS[k].name; $('homeArrows').innerHTML = homeArrows();
+  cancelAnimationFrame(homeAnim);   // a quick second tap takes over from wherever the map is
   const step = now => { const p = Math.min(1, (now - t0) / D), e = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
-    svg.setAttribute('viewBox', `${x0 + (x1 - x0) * e} ${y0 + (y1 - y0) * e} 300 300`); if (p < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+    homeVB(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e); if (p < 1) homeAnim = requestAnimationFrame(step); };
+  homeAnim = requestAnimationFrame(step);
 }
 
 /* ---------- top summary: every bonus you're getting ---------- */
@@ -165,7 +176,7 @@ function rHome() {
   el.innerHTML = `<h2>Homestead <span class="pill dim">Prototype</span></h2>${homeSummary()}
     <div class="harea"><span>📍</span><b id="homeArea">${AREAS[homeArea].name}</b></div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div></div>
     <p class="note" style="text-align:left;margin:10px 2px 0">Tap a building to build or upgrade it. Use the arrows to explore.</p>`;
-  homeJust = '';
+  homeJust = ''; homeVB(...AREAS[homeArea].at);
 }
 function build(id) {
   const b = B(id), c = canBuild(b); if (!c.ok) return;
