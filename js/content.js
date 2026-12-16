@@ -72,6 +72,7 @@ const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', ques
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.8a', notes: ['Fixed: tablets held sideways (like an iPad in Safari) now get the landscape layout with the menu on the side, instead of the phone layout'] },
   { v: '0.1.8', notes: ['Accounts! Sign in with Google or email to save your progress online and play on any device. Find it under the new account button at the top, or in Settings', 'Pick a player name when you sign in (you can change it later)', 'Rankings are live: see the top 50 players in Total level, Gold, Achievement points and every skill, with their titles', 'If you played on the old link, copy your save code from Settings there and paste it here to bring your progress'] },
   { v: '0.1.7b', notes: ['Getting ready for accounts: soon you will be able to sign in and keep your progress safe on any device. For now, keep using the save code in Settings'] },
   { v: '0.1.7a', notes: ['New sound: a whoosh when your attack misses', 'Tapping the quest page of the top banner now expands it (with the step and a hint), just like the skill page'] },
