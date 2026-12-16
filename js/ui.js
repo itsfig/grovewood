@@ -139,14 +139,14 @@ function rScene() {
   const T = swingT() * 1000;
   $('scene').style.setProperty('--D', -(((performance.now() - start) % T + T) % T) / 1000 + 's');
 }
-/* "+10 XP" rises from the end of the banner's bar, so you know you're earning while on another screen.
+/* "+10 XP" rises from the top middle of the banner's bar, so you know you're earning while on another screen.
    Not shown on the skill you're training (the scene shows it there) or with Floating numbers off. */
 function xpDrop(x) {
   if (!S.set.float || (stageView() && vs === S.act.skill) || npPage() !== 0) return;
-  const w = document.querySelector('.nowwrap'), lv = document.querySelector('#now .nlv'); if (!w || !lv) return;
-  const W = w.getBoundingClientRect(), B = lv.getBoundingClientRect(); if (!B.width) return;
+  const w = document.querySelector('.nowwrap'), bar = $('nowFill')?.parentElement; if (!w || !bar) return;
+  const W = w.getBoundingClientRect(), B = bar.getBoundingClientRect(); if (!B.width) return;
   const f = document.createElement('div'); f.className = 'nxpdrop'; f.textContent = `+${fmt(x)} XP`;
-  f.style.left = (B.left + B.width / 2 - W.left) + 'px'; f.style.top = (B.top - W.top - 6) + 'px';   // rises from the level number
+  f.style.left = (B.left + B.width / 2 - W.left) + 'px'; f.style.top = (B.top - W.top - 12) + 'px';   // rises from the top middle of the progress bar
   w.append(f); setTimeout(() => f.remove(), 1250);
 }
 function rTop() {
@@ -310,29 +310,32 @@ function actionRow(a, sk, L, active) {
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
   const dr = a.hp && drainOf(a, vs);
   const info = a.hp ? `<span class="nw">${a.hp} HP</span> · <span class="nw">${a.xp} XP</span> · <span class="nw">${pct(hitChance(a, vs))} hit chance</span>`
-    : a.base != null ? `${a.xp} XP${recipe ? ' each' : ''} · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${pct(p)} ${a.fail ? "won't burn" : 'success'}</span>`
+    : a.base != null ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${pct(p)} ${a.fail ? "won't burn" : 'success'}</span>`
     : recipe ? `${a.xp} XP each · ${(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`
     : `${a.xp} XP · ${(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`;
   /* Everything it can drop, with how many you have */
-  const have = a.hp ? '' : [a.drop, ...(a.extra || []).map(e => e.id)].map(id => `<span class="have" title="You have ${fmt(S.inv[id] || 0)} ${plural(id, 2)}">${itemIcon(id)}<span data-have="${id}">${fmt(S.inv[id] || 0)}</span></span>`).join('');
+  const badge = id => `<span class="icn${S.inv[id] ? '' : ' zero'}" title="You have ${fmt(S.inv[id] || 0)} ${plural(id, 2)}" data-have="${id}">${fmt(S.inv[id] || 0)}</span>`;
+  /* Monsters: a row of what they drop along the bottom, each with how many you have (tap the card for chances) */
+  const loot = a.hp ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
+    return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
   const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span> · ` : '';
   const rate = `${safe}${fmt(per * a.xp * (1 + m.xp))} XP/hr${recipe ? ` · <span data-can="${a.id}">can make ${fmt(can)}</span>` : ''}`;
   const btn = cur ? `<button class="btn ghost" disabled>${sk.verb}</button>`
     : lock ? `<button class="btn ghost" disabled>Lv ${a.lvl}</button>`
     : recipe && can < 1 ? `<button class="btn ghost" disabled>Need more</button>`
     : `<button class="btn" data-act="${a.id}">${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'}</button>`;
-  const icon = recipe ? rIcon(a.drop) : `<div class="ic">${miniTarget(a.look)}</div>`;
+  const icon = recipe ? rIcon(a.drop).replace(/<\/div>$/, badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}</div>` : `<div class="ic">${miniTarget(a.look)}${badge(a.drop)}</div>`;
   return `<div class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}>${icon}
-    <div><b>${a.name}${a.hp ? INFO : ''}<span class="haves">${have}</span></b><small>${lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
-    ${recipe && !lock ? `<span class="ings">${ingHTML(a)}</span>` : ''}
-    ${lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}</div>${btn}</div>`;
+    <div><b>${a.name}${a.hp ? INFO : ''}</b><small>${lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
+    ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
+    ${lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
 }
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
 function liveActions() {
   if (!stageView() || skillTab !== 'actions') return;
   const p = $('p-trees');
-  p.querySelectorAll('[data-have]').forEach(e => e.textContent = fmt(S.inv[e.dataset.have] || 0));
+  p.querySelectorAll('[data-have]').forEach(e => { const n = S.inv[e.dataset.have] || 0; e.textContent = fmt(n); e.classList.toggle('zero', !n); });
   p.querySelectorAll('[data-inv]').forEach(e => { const id = e.dataset.inv, n = S.inv[id] || 0; e.textContent = fmt(n); e.parentElement.classList.toggle('short', n < +e.dataset.q); });
   let flip = false;
   p.querySelectorAll('[data-can]').forEach(e => {
@@ -422,6 +425,7 @@ const sorters = {
 const COIN = '<svg class="coin" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#f2b43c"/><circle cx="8" cy="8" r="4.5" fill="none" stroke="#c98a14" stroke-width="1.5"/></svg>';
 const rar = id => RARITY[ITEMS[id].rarity] || RARITY.common;
 const rIcon = (id, cls = 'ic') => `<div class="${cls} rf" style="--rc:${rar(id).c}">${itemIcon(id)}</div>`;
+const HEART = '<svg class="hrt" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.2 1.6-2 3.2-3.2 5.3-3.2 3.7 0 5.7 3.9 4.3 7.2C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>';
 const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
 /* Where an item comes from, worked out from the game data */
 function usesOf(id) {

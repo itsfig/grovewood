@@ -1317,4 +1317,20 @@ body.calm .seg.seg3 button{font-size:15px}
 .nowpager>.now[hidden]{display:none}   /* no quest: no empty page to swipe to */
 /* "+10 XP" rising from the banner when you're not looking at the skill you're training */
 .nxpdrop{position:absolute;z-index:9;pointer-events:none;transform:translate(-50%,0);font-weight:700;font-size:14px;color:#ffd76a;text-shadow:0 1px 0 rgba(0,0,0,.6),0 0 6px rgba(0,0,0,.4);white-space:nowrap;animation:nxprise 1.2s ease-out forwards}
-@keyframes nxprise{0%{opacity:0;transform:translate(-50%,8px)}15%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-20px)}}
+@keyframes nxprise{0%{opacity:0;transform:translate(-50%,6px)}15%{opacity:1;transform:translate(-50%,0)}70%{opacity:.9}100%{opacity:0;transform:translate(-50%,-14px)}}
+/* Action cards: how many you have, as a badge on the picture */
+.card .ic{position:relative}
+.icn{position:absolute;right:-6px;bottom:-6px;min-width:22px;padding:0 6px;border-radius:99px;background:#1b130b;color:#ffd76a;border:1.5px solid rgba(232,184,74,.75);font:700 12px/18px Fredoka,system-ui,sans-serif;text-align:center;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.4);pointer-events:none}
+.icn.zero{color:#a99a80;border-color:rgba(169,154,128,.45)}
+.card.locked .icn{opacity:.7}
+/* Food: how much it heals */
+.heal{display:inline-flex;align-items:center;gap:3px;color:#ff8a7a;font-weight:700}.heal .hrt{width:14px;height:14px}
+/* Monsters: what they drop, along the bottom of the card */
+.loot{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.lt{position:relative;width:34px;height:34px;border-radius:9px;background:rgba(0,0,0,.22);border:1px solid rgba(232,184,74,.22);display:grid;place-items:center}
+.lt>svg,.lt>.iimg{width:26px;height:26px}
+.lt.rare{border-color:#b98cf0;box-shadow:0 0 8px rgba(185,140,240,.35)}
+.lt .icn{right:-7px;bottom:-7px;min-width:18px;padding:0 4px;font-size:10px;line-height:14px}
+
+.card .succ{white-space:nowrap}
+.ings .heal{padding:0 4px;align-self:center}
