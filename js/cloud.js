@@ -175,22 +175,21 @@ const acctSheetUp = () => !$('sheet').hidden && !!$('sheetBody').querySelector('
 /* The account options in a pop-up (from the chip or the sign-up card) */
 /* ---------- Profile pop-up (the profile button at the top, or Total Lv) ----------
    Who you are at the top, then tabs: Overview (title and skill levels), Combat stats, Records, Account */
-let profTab = 'overview';
+let profTab = 'profile';
 const profUp = () => !$('sheet').hidden && !!$('sheetBody').querySelector('[data-profile]');
 function openProfile(tab) {
-  if (tab) profTab = tab;
-  const signed = CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Adventurer') : 'Guest adventurer';
+  if (tab) profTab = tab === 'overview' || tab === 'account' ? 'profile' : tab;
+  const signed = CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Adventurer') : 'Guest';
   const t = TITLES.find(x => x.id === S.title), c = combatHTML(), y = $('sheetBody').scrollTop;
   const sync = signed ? { saved: 'Saved to your account', pending: 'Saving soon', saving: 'Saving…', error: 'Not saved yet: offline or a problem' }[CLOUD.sync] : 'Progress saves in this browser only';
-  const tabs = [['overview', 'Overview'], ['combat', 'Combat'], ['records', 'Records'], ['account', 'Account']];
+  const tabs = [['profile', 'Profile'], ['combat', 'Combat Stats'], ['records', 'Records']];
   const titles = [{ id: '', name: 'No title' }, ...TITLES.filter(x => x.has())];
   const body = {
-    overview: `<h3 class="sth">Title</h3><p class="phint">Shown beside your name in Rankings</p>
+    profile: `<h3 class="sth">Title</h3><p class="phint">Shown beside your name in Rankings</p>
       <div class="tchips" role="radiogroup" aria-label="Title">${titles.map(x => `<button class="chip2" role="radio" aria-pressed="${(S.title || '') === x.id}" aria-checked="${(S.title || '') === x.id}" data-title="${x.id || 'none'}">${x.c ? `<span class="ttl" style="--tc:${x.c}">${x.name}</span>` : x.name}</button>`).join('')}</div>
-      <h3 class="sth">Skill levels</h3>${c.skills}`,
+      <h3 class="sth">Account</h3>${accountHTML().replace('<h2>Account</h2>', '')}`,
     combat: c.combat,
     records: statsHTML(),
-    account: accountHTML().replace('<h2>Account</h2>', ''),
   }[profTab];
   sheetId = null;
   $('sheetBody').innerHTML = `<i data-profile data-acctsheet hidden></i>
@@ -325,4 +324,4 @@ async function loadBoard(b) {
 document.addEventListener('click', e => { if (e.target.closest('[data-rkreload]')) { rankCache = {}; rRankings(); } });
 
 cloudStart();
-document.getElementById('acctChip').addEventListener('click', () => openProfile(CLOUD.state === 'in' ? 'overview' : 'account'));
+document.getElementById('acctChip').addEventListener('click', () => openProfile('profile'));

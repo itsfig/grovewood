@@ -1011,3 +1011,17 @@ body[data-devmode] .devpill{animation:dvpulse 2s ease-in-out infinite}
 .tchips .chip2 .ttl{color:#fff !important}
 .tchips .chip2[aria-pressed=true]{background:var(--card);color:var(--ink);border:2px solid var(--leaf);padding:0 13px}
 .tchips .chip2[aria-pressed=true]::before{content:"✓";color:var(--leaf);font-weight:800}
+
+.seg.ptabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Combat Stats: a simple list */
+.slist{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:12px}
+.slist>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 16px}
+.slist>div+div{border-top:1px solid var(--line)}
+.slist>div:nth-child(even){background:light-dark(rgba(60,38,20,.035),rgba(255,255,255,.025))}
+.slist span{color:var(--mute);font-size:14px}
+.slist b{font-weight:700;font-size:16px;text-align:right}.slist b small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.pbody>.slist+.note{margin-top:12px !important}
+.pbody .set.col{margin-top:0}
+/* Songs: Main B/G and Combat B/G */
+.sglbl{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:10px 0 -2px}
+.seg.songs.one{grid-template-columns:1fr 1fr}.seg.songs.one button{cursor:default}
