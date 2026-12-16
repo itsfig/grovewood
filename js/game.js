@@ -154,7 +154,8 @@ let panOut = null, panUntil = 0;
 function panFood(i, now) {
   const el = $('panFood'); if (!el) return;
   const a = shown(), raw = a?.inputs && Object.keys(a.inputs)[0];
-  const id = panOut && now < panUntil ? panOut : raw;
+  const cooking = S.on && S.act.skill === vs && !!raw;   // an empty pan unless you're cooking right now
+  const id = !cooking ? null : panOut && now < panUntil ? panOut : raw;
   const src = id && ITEMS[id]?.look?.iconImg || '';
   if (el.getAttribute('href') !== src) el.setAttribute('href', src);
   /* The drumstick's meat sits up and right in its picture, so the picture is nudged left and down to put the meat in the middle of the pan */
