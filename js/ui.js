@@ -103,6 +103,7 @@ function applyLook() {
   document.body.toggleAttribute('data-low', !!S.set.low);
   document.body.toggleAttribute('data-noscene', S.set.scene === false);   // Scenery setting off
   document.body.dataset.text = S.set.text || 'normal';
+  setLook();   // Experimental look setting
 }
 /* Day and night follow the player's clock */
 function phase() {
@@ -617,7 +618,7 @@ function rSettings() {
       <span class="sglbl">Combat B/G</span><div class="seg songs one" role="radiogroup" aria-label="Combat background song"><button role="radio" aria-checked="true" aria-selected="true" data-csong="${COMBAT_SONG.id}">${COMBAT_SONG.name}</button></div></div>
     ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
   ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
-    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}`)}
+    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${sw('newui', 'Experimental look', 'A new design we\'re testing. Tell us what you think in Discord')}`)}
   ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting started'))}
   ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
     <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
@@ -660,6 +661,16 @@ function rGuilds() {
   $('p-guilds').innerHTML = `<h2>Guilds</h2>${soon('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5zm0 4.5L9.5 9 12 15l2.5-6z"/></svg>', 'Guilds arrive with multiplayer', 'Team up with friends, share a guild bank, take on guild quests together and climb the guild rankings.')}`;
 }
 function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, bag: rBag, quests: rQuests, rankings: rRankings, guilds: rGuilds, settings: rSettings })[view](); }
+/* Experimental look: off by default, players turn it on in Settings > Display (S.set.newui).
+   For testing, ?look=calm, ?look=toon (bold painted) or ?look=real (textured) in the address shows that one; ?look=off shows the current look. */
+function setLook() {
+  const q = new URLSearchParams(location.search).get('look');
+  const look = q ? (q === 'off' ? '' : q) : S.set.newui ? 'calm' : '';
+  document.body.classList.toggle('calm', look === 'calm');
+  document.body.classList.toggle('skin', look === 'toon' || look === 'real');
+  document.body.classList.toggle('toon', look === 'toon');
+}
+setLook();
 function rAll() { rTop(); rStatus(); rSegs(); rPanel(); }
 
 function go(v) {
@@ -789,7 +800,7 @@ function onTap(e) {
   if (d.ptab) { openProfile(d.ptab); return; }
   if (d.title) { S.title = d.title === 'none' ? '' : d.title; profUp() ? openProfile() : rSettings(); save(); if (typeof pushRank === 'function') pushRank().catch(() => {}); toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
   if (d.text) { S.set.text = d.text; applyLook(); rSettings(); save(); return; }
-  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'music') audioOn(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
+  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'newui') { setLook(); requestAnimationFrame(fitView); } if (d.set === 'music') audioOn(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
   if (d.reset) {
     if (d.reset === 'ask') confirmReset = true;
     else if (d.reset === 'no') confirmReset = false;

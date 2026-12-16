@@ -1047,3 +1047,266 @@ body[data-devmode] .devpill{animation:dvpulse 2s ease-in-out infinite}
 .now.failed #nowTxt{color:#ff7a6b;animation:failpop .35s ease-out}
 @keyframes failpop{0%{transform:translateX(-3px)}40%{transform:translateX(3px)}100%{transform:none}}
 #now.failed #nowXp{display:none !important}
+
+/* =========================================================
+   NEW LOOK (preview): carved wood, leather, parchment and gold frames.
+   Only on when <body> has class "skin" (the claude.ai preview for now; the GitHub site is unchanged).
+   ========================================================= */
+body.skin{--gold:#e8b84a;--gline:rgba(222,176,82,.55);--gdark:#7a5a22;--ink:#f1e4c8;--mute:#c9b38c;--card:#2a1d12;--bg:#1b120b;--line:rgba(222,176,82,.28);--leaf:#4f8a3c;
+  --pink:#2e2014;--pmute:#6b5236;
+  background:#140d07 url(ui/wood.webp) center/cover fixed;color:var(--ink);color-scheme:dark}
+body.skin .app{background:transparent}
+/* top bar and menus: dark tooled leather, a gold line along the edge */
+body.skin .top,body.skin .tabs{background:#21150c url(ui/leather.webp) center/cover;color:var(--ink)}
+body.skin .top{border-bottom:2px solid var(--gdark);box-shadow:0 2px 0 rgba(232,184,74,.25),0 6px 18px rgba(0,0,0,.45)}
+body.skin .brand{background:linear-gradient(180deg,#fbe39a,#e0a93c 55%,#a8721e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+body.skin .chip{background:rgba(10,6,3,.55);border:1px solid var(--gline);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,220,150,.08)}
+body.skin .verlink{color:#d9c79f}
+/* the progress banner: leather plate, gold rim, a glowing green-to-gold bar */
+body.skin .nowwrap,body.skin .stage{background:transparent}
+body.skin .now{background:linear-gradient(180deg,rgba(58,38,20,.92),rgba(30,19,10,.95)),url(ui/leather.webp) center/cover;border:1.5px solid var(--gdark);box-shadow:inset 0 0 0 1px rgba(232,184,74,.25),inset 0 2px 10px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.5);color:var(--ink)}
+body.skin .nbar{background:#120b05;border:1px solid rgba(222,176,82,.45);height:10px;border-radius:6px;box-shadow:inset 0 1px 3px rgba(0,0,0,.8)}
+body.skin .now.compact .nbar{height:8px}
+body.skin .nbar i{background:linear-gradient(90deg,#1f9a3c,#6fd34a 55%,#d9f070 80%,#ffd45a);box-shadow:0 0 8px rgba(140,230,90,.8),0 0 2px #fff8 inset;border-radius:6px}
+body.skin .now.foehp .nbar i{background:linear-gradient(90deg,#8e1d16,#e0574a 70%,#ff9a6a);box-shadow:0 0 8px rgba(255,90,70,.7)}
+body.skin .qpage .nbar i{background:linear-gradient(90deg,#b07a1e,#f2c14e);box-shadow:0 0 8px rgba(242,193,78,.7)}
+body.skin #nowIcon .si,body.skin .now>.si{box-shadow:0 0 0 1.5px var(--gline)}
+/* the scene: an ornate rune frame laid over its edges */
+body.skin .scene{border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+body.skin .scene::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border:solid transparent;border-width:clamp(22px,4.2vw,40px);border-image:url(ui/frame-scene.webp) 120 / clamp(22px,4.2vw,40px) stretch}
+body.skin .scene .ov{padding:clamp(14px,2.6vw,24px)}
+body.skin .fullbtn{right:clamp(16px,3vw,30px);bottom:clamp(16px,3vw,30px);z-index:4}
+/* section headings: carved gold capitals */
+body.skin main h2{font:800 clamp(17px,2.2vw,21px)/1.1 Cinzel,Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#f2cf7a;text-shadow:0 2px 0 rgba(0,0,0,.7),0 0 10px rgba(232,184,74,.25)}
+/* skill cards: dark wood in a gold-and-wood frame */
+body.skin .sk{background:linear-gradient(180deg,rgba(40,26,14,.55),rgba(20,12,6,.75)),url(ui/panel-bark.webp) center/cover;background-clip:padding-box;color:var(--ink);border:16px solid transparent;border-image:url(ui/frame-card.webp) 110 / 30px / 6px stretch;border-radius:0;padding:4px 6px 6px;box-shadow:0 8px 18px rgba(0,0,0,.5)}
+body.skin .sk .nm{font:700 19px/1.15 Cinzel,Georgia,serif;color:#f6e2b0;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+body.skin .sk .d{color:#cdb68c;font-style:italic}
+body.skin .sk .lv b{color:#fbe8b8;text-shadow:0 2px 0 rgba(0,0,0,.7)}
+body.skin .sk .si{box-shadow:0 0 0 2px var(--gline),0 4px 10px rgba(0,0,0,.5)}
+body.skin .sk.on{box-shadow:0 0 0 2px rgba(255,214,110,.0),0 0 26px rgba(255,200,80,.45),0 8px 18px rgba(0,0,0,.5)}
+body.skin .sk .pill{background:#e8b84a;color:#2e2014}
+body.skin .mini{background:#120b05;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
+body.skin .mini i{background:linear-gradient(90deg,#b07a1e,#f2c14e)}
+/* tabs inside a skill (Trees / Logging gear) and every other switcher: separate wooden plaques */
+body.skin .seg{background:transparent;border:0;padding:0;gap:8px}
+body.skin .seg button{background:linear-gradient(180deg,rgba(60,40,22,.9),rgba(30,19,10,.95)),url(ui/leather.webp) center/cover;color:#d9c49a;border:1.5px solid var(--gdark);box-shadow:inset 0 0 0 1px rgba(232,184,74,.18),0 3px 8px rgba(0,0,0,.45);font-family:Cinzel,Georgia,serif;font-weight:700}
+body.skin .seg button[aria-selected=true]{color:#fbe7b5;border-color:#d9a640;box-shadow:inset 0 0 0 1px rgba(255,220,140,.45),0 0 14px rgba(232,184,74,.35),0 3px 8px rgba(0,0,0,.45);background:linear-gradient(180deg,rgba(92,62,30,.9),rgba(44,28,14,.95)),url(ui/leather.webp) center/cover}
+/* action rows (trees, rocks, recipes, monsters): parchment with gold corner pieces */
+body.skin .card{--ink:var(--pink);--mute:var(--pmute);color:var(--pink);
+  background:url(ui/corner-tl.webp) left top/34px no-repeat,url(ui/corner-tr.webp) right top/34px no-repeat,url(ui/corner-bl.webp) left bottom/34px no-repeat,url(ui/corner-br.webp) right bottom/34px no-repeat,url(ui/parch.webp) center/cover;
+  border:1.5px solid #6b4a1e;border-radius:10px;box-shadow:inset 0 0 0 2px rgba(80,50,18,.35),inset 0 0 18px rgba(90,55,20,.35),0 5px 12px rgba(0,0,0,.5);padding:12px 16px}
+body.skin .card b{color:#2a1a0c;font-family:Cinzel,Georgia,serif;font-weight:800}
+body.skin .card small{color:#5d4428}
+body.skin .card .rate{color:#2f7a2a;font-weight:700}
+body.skin .card.cur{border-color:#d9a640;box-shadow:inset 0 0 0 2px rgba(217,166,64,.6),inset 0 0 18px rgba(90,55,20,.3),0 0 18px rgba(255,200,80,.45),0 5px 12px rgba(0,0,0,.5)}
+body.skin .card.locked{filter:saturate(.75) brightness(.9)}
+body.skin .card .ic{border-radius:50%;background:radial-gradient(circle,#3c2a17,#1d1209);box-shadow:0 0 0 2px #a07a34,0 0 0 4px #3a2610,0 3px 6px rgba(0,0,0,.5)}
+body.skin .card .btn,body.skin .card .btn.ghost{background:linear-gradient(180deg,#3a2614,#1f140a);color:#f4e2b8;border:1.5px solid #7a5a22;box-shadow:inset 0 0 0 1px rgba(232,184,74,.25),0 2px 4px rgba(0,0,0,.5);font-family:Cinzel,Georgia,serif;font-weight:800}
+body.skin .card .btn:not(:disabled):not(.ghost){background:linear-gradient(180deg,#4f8a3c,#2f5e22);border-color:#c9a046}
+body.skin .card .have,body.skin .card .haves span{background:rgba(60,38,18,.14);color:#3a2610}
+body.skin .card .mini,body.skin .card .lockbar{background:rgba(60,38,18,.35)}
+/* menus: leather; on the side, each item is a small framed plaque */
+body.skin .tabs button{color:#cdb68c}
+body.skin .tabs button[aria-selected=true]{color:#ffd77a;text-shadow:0 0 10px rgba(255,200,80,.5)}
+@media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){
+  body.skin .tabs{border-right:2px solid var(--gdark);box-shadow:2px 0 0 rgba(232,184,74,.2),6px 0 18px rgba(0,0,0,.45)}
+  body.skin .tabs button{background:linear-gradient(180deg,rgba(54,36,19,.92),rgba(26,16,8,.95));border:1.5px solid var(--gdark);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(232,184,74,.2),0 3px 8px rgba(0,0,0,.5);margin:2px 0}
+  body.skin .tabs button[aria-selected=true]{border-color:#e0ad48;box-shadow:inset 0 0 0 1px rgba(255,220,140,.45),0 0 14px rgba(232,184,74,.45)}
+}
+/* pop-ups: leather with a carved frame */
+body.skin .sbox,body.skin .modal .box{background:linear-gradient(180deg,rgba(44,29,15,.94),rgba(26,16,8,.97)),url(ui/leather.webp) center/cover;background-clip:padding-box;color:var(--ink);border:22px solid transparent;border-image:url(ui/frame-modal.webp) 130 / 38px / 4px stretch;border-radius:0}
+body.skin .sheet,body.skin .modal{background:rgba(6,3,1,.66)}
+/* plain lists and settings rows sit on dark leather */
+body.skin .set,body.skin .sgrp,body.skin .slist,body.skin .tip{background:rgba(24,15,8,.82);border-color:var(--line)}
+body.skin .btn.gold{background:linear-gradient(180deg,#f6cf62,#d39a2b);color:#2e2014;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #7a5212}
+body.skin .card.locked{filter:none}
+body.skin .card.locked>*:not(.btn){opacity:.85}
+body.skin .card small,body.skin .card.locked small{color:#4e3820;opacity:1}
+
+/* ---------- New look, painted version (body.skin.toon): same layout, drawn in the game's cartoon style.
+   Flat painted wood and parchment, bold gold rims and chunky dark outlines like the sprites. No photo textures. ---------- */
+body.skin.toon{--ol:#1c0f06;--gold1:#ffd76a;--gold2:#e0a12f;--gold3:#9a6414;--wood1:#7a4a24;--wood2:#5a3418;--wood3:#3e2210;
+  --plank:repeating-linear-gradient(90deg,rgba(0,0,0,.0) 0 46px,rgba(0,0,0,.22) 46px 49px,rgba(255,255,255,.04) 49px 51px),
+          repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 3px,transparent 3px 11px,rgba(0,0,0,.05) 11px 13px,transparent 13px 23px);
+  --rim:0 0 0 2px var(--ol),0 0 0 5px var(--gold2),0 0 0 7px var(--ol);
+  background:var(--plank),linear-gradient(180deg,#3a2112,#24140a) fixed}
+body.skin.toon .top,body.skin.toon .tabs{background:linear-gradient(180deg,#4a2b15,#33200f)}
+body.skin.toon .top{border-bottom:3px solid var(--ol);box-shadow:0 -3px 0 var(--gold2) inset,0 4px 0 rgba(0,0,0,.35)}
+body.skin.toon .brand{background:linear-gradient(180deg,#fff1b8,#ffcf4d 45%,#e0951c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 var(--ol)) drop-shadow(0 -1px 0 var(--ol)) drop-shadow(2px 0 0 var(--ol)) drop-shadow(-2px 0 0 var(--ol))}
+body.skin.toon .chip{background:#2a170a;border:2px solid var(--gold2);box-shadow:0 0 0 2px var(--ol),inset 0 2px 0 rgba(255,255,255,.08)}
+/* banner */
+body.skin.toon .now{background:linear-gradient(180deg,#5a361a,#3c230f);border:0;border-radius:16px;box-shadow:var(--rim),inset 0 3px 0 rgba(255,255,255,.1),0 7px 0 rgba(0,0,0,.35)}
+body.skin.toon .nbar{background:#1e1008;border:2px solid var(--ol);height:12px;border-radius:8px;box-shadow:inset 0 2px 0 rgba(0,0,0,.5)}
+body.skin.toon .now.compact .nbar{height:11px}
+body.skin.toon .nbar i{background:linear-gradient(180deg,#b6f56a,#4fc63a 55%,#2f9a2a);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 0 8px rgba(140,240,90,.55);border-radius:6px}
+body.skin.toon .now.foehp .nbar i{background:linear-gradient(180deg,#ff9a7a,#e0473a 55%,#a82a20)}
+body.skin.toon .qpage .nbar i{background:linear-gradient(180deg,#ffe08a,#f0b43a 55%,#c07e16)}
+/* scene: chunky painted wood frame with gold trim and gold corner caps */
+body.skin.toon .scene{border-radius:14px;box-shadow:0 0 0 3px var(--ol),0 0 0 11px var(--wood1),0 0 0 13px var(--ol),0 0 0 16px var(--gold2),0 0 0 18px var(--ol),0 10px 0 18px rgba(0,0,0,.3);margin-block:18px}
+body.skin.toon .scene::after{border:0;border-image:none;inset:-18px;border-radius:24px;
+  background:radial-gradient(circle at 0 0,var(--gold1) 0 9px,var(--gold3) 9px 12px,var(--ol) 12px 14px,transparent 14px),radial-gradient(circle at 100% 0,var(--gold1) 0 9px,var(--gold3) 9px 12px,var(--ol) 12px 14px,transparent 14px),
+             radial-gradient(circle at 0 100%,var(--gold1) 0 9px,var(--gold3) 9px 12px,var(--ol) 12px 14px,transparent 14px),radial-gradient(circle at 100% 100%,var(--gold1) 0 9px,var(--gold3) 9px 12px,var(--ol) 12px 14px,transparent 14px)}
+body.skin.toon .scene .ov{padding:8px}
+body.skin.toon .fullbtn{right:10px;bottom:10px}
+@media (orientation:portrait){body.skin.toon .scene{width:calc(100% - 36px)}}
+/* headings */
+body.skin.toon main h2{color:#ffd76a;text-shadow:0 2px 0 var(--ol),0 -1px 0 var(--ol),2px 0 0 var(--ol),-2px 0 0 var(--ol),0 4px 0 rgba(0,0,0,.4)}
+/* skill cards: painted plank board, gold rim, gold rivets in the corners */
+body.skin.toon .sk{border:0;border-image:none;border-radius:16px;padding:14px;
+  background:radial-gradient(circle at 12px 12px,var(--gold1) 0 3px,var(--ol) 3px 4.5px,transparent 5px),radial-gradient(circle at calc(100% - 12px) 12px,var(--gold1) 0 3px,var(--ol) 3px 4.5px,transparent 5px),
+             radial-gradient(circle at 12px calc(100% - 12px),var(--gold1) 0 3px,var(--ol) 3px 4.5px,transparent 5px),radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),var(--gold1) 0 3px,var(--ol) 3px 4.5px,transparent 5px),
+             var(--plank),linear-gradient(180deg,var(--wood1),var(--wood2) 60%,var(--wood3));
+  box-shadow:var(--rim),inset 0 3px 0 rgba(255,255,255,.12),inset 0 -4px 0 rgba(0,0,0,.25),0 9px 0 rgba(0,0,0,.35)}
+body.skin.toon .grid{gap:20px;padding:8px}
+body.skin.toon .sk .nm{color:#fff1c8;text-shadow:0 2px 0 var(--ol)}
+body.skin.toon .sk .d{color:#f0d9a8;font-style:normal}
+body.skin.toon .sk .lv b,body.skin.toon .sk .lv small{color:#fff1c8;text-shadow:0 2px 0 var(--ol)}
+body.skin.toon .sk .si{box-shadow:0 0 0 2px var(--ol),0 0 0 4px var(--gold2),0 0 0 6px var(--ol),0 4px 0 6px rgba(0,0,0,.25)}
+body.skin.toon .sk.on{box-shadow:0 0 0 2px var(--ol),0 0 0 6px var(--gold1),0 0 0 8px var(--ol),0 0 22px 8px rgba(255,210,90,.55),0 9px 0 rgba(0,0,0,.35)}
+body.skin.toon .sk .pill{background:var(--gold1);color:var(--ol);box-shadow:0 0 0 2px var(--ol)}
+body.skin.toon .mini{background:#1e1008;border:2px solid var(--ol);height:9px}
+body.skin.toon .mini i{background:linear-gradient(180deg,#ffe08a,#f0b43a 55%,#c07e16)}
+/* plaques for tabs and switchers */
+body.skin.toon .seg{gap:12px;padding:4px}
+body.skin.toon .seg button{background:linear-gradient(180deg,var(--wood1),var(--wood2));color:#f5dfae;border:0;border-radius:12px;box-shadow:0 0 0 2px var(--ol),0 0 0 4px var(--gold3),0 0 0 6px var(--ol),inset 0 2px 0 rgba(255,255,255,.14),0 5px 0 6px rgba(0,0,0,.0);text-shadow:0 2px 0 var(--ol)}
+body.skin.toon .seg button[aria-selected=true]{color:#fff6d2;background:linear-gradient(180deg,#9a5e2c,var(--wood1));box-shadow:0 0 0 2px var(--ol),0 0 0 5px var(--gold1),0 0 0 7px var(--ol),0 0 16px 6px rgba(255,210,90,.4),inset 0 2px 0 rgba(255,255,255,.2)}
+/* parchment rows: painted scroll paper with a dark outline and gold corner diamonds */
+body.skin.toon .card{border:0;border-radius:14px;padding:12px 16px;
+  background:linear-gradient(135deg,var(--gold1) 0 7px,var(--ol) 7px 9px,transparent 9px) top left/22px 22px no-repeat,
+             linear-gradient(225deg,var(--gold1) 0 7px,var(--ol) 7px 9px,transparent 9px) top right/22px 22px no-repeat,
+             linear-gradient(45deg,var(--gold1) 0 7px,var(--ol) 7px 9px,transparent 9px) bottom left/22px 22px no-repeat,
+             linear-gradient(315deg,var(--gold1) 0 7px,var(--ol) 7px 9px,transparent 9px) bottom right/22px 22px no-repeat,
+             radial-gradient(ellipse at 50% 40%,#fbe9bf,#f0d39a 60%,#dcb574);
+  box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 3px rgba(160,110,40,.35),inset 0 -5px 0 rgba(150,100,40,.25),0 7px 0 rgba(0,0,0,.35)}
+body.skin.toon .list{gap:16px;padding:6px}
+body.skin.toon .card.cur{box-shadow:0 0 0 2.5px var(--ol),0 0 0 6px var(--gold1),0 0 0 8px var(--ol),0 0 20px 8px rgba(255,210,90,.45),inset 0 -5px 0 rgba(150,100,40,.25)}
+body.skin.toon .card .ic{background:radial-gradient(circle at 50% 40%,#6a4424,#3a2210);box-shadow:0 0 0 2px var(--ol),0 0 0 4.5px var(--gold2),0 0 0 6.5px var(--ol)}
+body.skin.toon .card .btn,body.skin.toon .card .btn.ghost{background:linear-gradient(180deg,var(--wood1),var(--wood2));color:#fff1c8;border:0;box-shadow:0 0 0 2px var(--ol),inset 0 2px 0 rgba(255,255,255,.18),0 4px 0 var(--ol);text-shadow:0 2px 0 var(--ol)}
+body.skin.toon .card .btn:not(:disabled):not(.ghost){background:linear-gradient(180deg,#78c255,#3f8a2e);border:0}
+body.skin.toon .card .mini,body.skin.toon .card .lockbar{background:rgba(90,55,20,.3);border:2px solid rgba(60,35,12,.6)}
+/* side menu plaques */
+@media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){
+  body.skin.toon .tabs{border-right:3px solid var(--ol);box-shadow:inset -3px 0 0 var(--gold2)}
+  body.skin.toon .tabs button{background:linear-gradient(180deg,var(--wood1),var(--wood2));border:0;border-radius:12px;box-shadow:0 0 0 2px var(--ol),0 0 0 4px var(--gold3),0 0 0 6px var(--ol),inset 0 2px 0 rgba(255,255,255,.14);margin:6px 0;color:#f5dfae}
+  body.skin.toon .tabs button[aria-selected=true]{box-shadow:0 0 0 2px var(--ol),0 0 0 5px var(--gold1),0 0 0 7px var(--ol),0 0 14px 6px rgba(255,210,90,.45);color:#fff6d2}
+}
+/* pop-ups: painted board with a gold rim */
+body.skin.toon .sbox,body.skin.toon .modal .box{border:0;border-image:none;border-radius:20px;background:linear-gradient(180deg,#4a2b15,#33200f);box-shadow:0 0 0 3px var(--ol),0 0 0 7px var(--gold2),0 0 0 9px var(--ol),0 12px 30px rgba(0,0,0,.6)}
+body.skin.toon .set,body.skin.toon .sgrp,body.skin.toon .slist,body.skin.toon .tip{background:#2e1a0c;border:2px solid var(--ol)}
+/* rims drawn inside the edge where the box sits in a clipped strip (banner, side menu) */
+body.skin.toon .now{box-shadow:inset 0 0 0 2px var(--ol),inset 0 0 0 5px var(--gold2),inset 0 0 0 7px var(--ol),inset 0 10px 0 rgba(255,255,255,.06);padding-left:16px;padding-right:18px}
+@media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){
+  body.skin.toon .tabs button{box-shadow:inset 0 0 0 2px var(--ol),inset 0 0 0 4px var(--gold3),inset 0 0 0 6px var(--ol),inset 0 8px 0 rgba(255,255,255,.08)}
+  body.skin.toon .tabs button[aria-selected=true]{box-shadow:inset 0 0 0 2px var(--ol),inset 0 0 0 5px var(--gold1),inset 0 0 0 7px var(--ol),0 0 14px 2px rgba(255,210,90,.5)}
+}
+body.skin.toon .sk .pill,body.skin.toon .pill{text-shadow:none}
+@media (orientation:portrait){
+  body.skin.toon .stage{padding-inline:22px;overflow:visible}
+  body.skin.toon .scene{width:100%;margin:20px auto}
+}
+/* ---------- Painted look for Bag, Journal, Rankings and Settings ---------- */
+/* chips: small wood plaques, the picked one glows gold */
+body.skin.toon .cats{gap:10px;padding-block:6px 10px}
+body.skin.toon .chip2{background:linear-gradient(180deg,var(--wood1),var(--wood2));color:#f5dfae;border:0;border-radius:99px;box-shadow:0 0 0 2px var(--ol),0 0 0 4px var(--gold3),0 0 0 6px var(--ol),inset 0 2px 0 rgba(255,255,255,.14);text-shadow:0 2px 0 var(--ol);font-weight:700;margin:6px 4px}
+body.skin.toon .chip2 span{background:#2a170a;color:var(--gold1);border-radius:99px;padding:0 7px;box-shadow:0 0 0 1.5px var(--ol);text-shadow:none}
+body.skin.toon .chip2[aria-pressed=true]{color:#fff6d2;background:linear-gradient(180deg,#9a5e2c,var(--wood1));box-shadow:0 0 0 2px var(--ol),0 0 0 5px var(--gold1),0 0 0 7px var(--ol),0 0 14px 5px rgba(255,210,90,.4),inset 0 2px 0 rgba(255,255,255,.2)}
+/* search box and Sort menu: parchment wells with a dark outline */
+body.skin.toon #bagSearch,body.skin.toon .sortby select,body.skin.toon .set textarea{background:linear-gradient(180deg,#f3dca8,#fbecc6);color:#2a1a0c;border:0;box-shadow:0 0 0 2.5px var(--ol),inset 0 3px 0 rgba(120,80,30,.25);border-radius:12px}
+body.skin.toon #bagSearch::placeholder,body.skin.toon .set textarea::placeholder{color:#8a6a40}
+body.skin.toon .sortby{color:#f0d9a8;font-weight:700;text-shadow:0 2px 0 var(--ol);margin-top:4px}
+body.skin.toon .sortby select{text-shadow:none;font-weight:700}
+body.skin.toon .bagbar{gap:12px;margin-bottom:8px}
+/* fold headers: a wood banner with the gold count badge */
+body.skin.toon .fold{margin:0 0 16px}
+body.skin.toon .fold>summary{background:linear-gradient(180deg,#5a361a,#3c230f);border-radius:12px;padding:9px 14px;margin:4px 3px 10px;box-shadow:0 0 0 2px var(--ol),0 0 0 4px var(--gold3),0 0 0 6px var(--ol),inset 0 2px 0 rgba(255,255,255,.1),0 5px 0 6px rgba(0,0,0,.0);color:#ffd76a}
+body.skin.toon .fold>summary::before{opacity:1;color:var(--gold1)}
+body.skin.toon .fold .fname{color:#fff1c8;text-shadow:0 2px 0 var(--ol)}
+body.skin.toon .achcount{background:var(--gold1);color:var(--ol);box-shadow:0 0 0 2px var(--ol)}
+body.skin.toon .qstory{background:linear-gradient(180deg,#78c255,#3f8a2e);box-shadow:0 0 0 2px var(--ol);text-shadow:0 1px 0 var(--ol)}
+body.skin.toon .empty,body.skin.toon .note{color:#f0d9a8;text-shadow:0 2px 0 var(--ol)}
+/* pills on parchment rows */
+body.skin.toon .card .pill{background:var(--gold1);color:var(--ol);box-shadow:0 0 0 1.5px var(--ol);font-weight:700}
+body.skin.toon .card .pill.new{background:#4aa3f0;color:#fff;text-shadow:0 1px 0 var(--ol)}
+body.skin.toon .card .pill.ok{background:linear-gradient(180deg,#78c255,#3f8a2e);color:#fff;text-shadow:0 1px 0 var(--ol)}
+body.skin.toon .card .gv{color:#8a5a0c}
+body.skin.toon .card .chev{color:#6a4424}
+/* Journal: step coins, points badges, points header */
+body.skin.toon .quest .qnum{background:radial-gradient(circle at 50% 40%,#6a4424,#3a2210);color:var(--gold1);box-shadow:0 0 0 2px var(--ol),inset 0 0 0 1.5px var(--gold3),0 3px 0 var(--ol);text-shadow:0 1px 0 var(--ol)}
+body.skin.toon .quest.cur .qnum{background:radial-gradient(circle at 40% 35%,#fff1b8,var(--gold1) 50%,var(--gold2));color:var(--ol);text-shadow:none}
+body.skin.toon .card.got{filter:saturate(.8)}
+body.skin.toon .ptsb{background:rgba(90,55,20,.18);color:#6a4424;box-shadow:0 0 0 1.5px rgba(60,35,12,.5)}
+body.skin.toon .ptsb.on{background:var(--gold1);color:var(--ol);box-shadow:0 0 0 1.5px var(--ol)}
+body.skin.toon .card.ach .si{box-shadow:0 0 0 2px var(--ol),0 0 0 4px var(--gold2),0 0 0 6px var(--ol)}
+body.skin.toon .aphead{gap:16px;margin:10px 4px 14px}
+body.skin.toon .aphead>div{background:var(--plank),linear-gradient(180deg,var(--wood1),var(--wood2) 60%,var(--wood3));border:0;box-shadow:var(--rim),inset 0 3px 0 rgba(255,255,255,.12),0 7px 0 rgba(0,0,0,.35)}
+body.skin.toon .aphead b{color:#ffd76a;text-shadow:0 2px 0 var(--ol),0 -1px 0 var(--ol),2px 0 0 var(--ol),-2px 0 0 var(--ol)}
+body.skin.toon .aphead small{color:#f0d9a8}
+/* coming-soon boxes */
+body.skin.toon .soonbox{background:radial-gradient(ellipse at 50% 40%,#fbe9bf,#f0d39a 60%,#dcb574);border:0;color:#5d4428;box-shadow:0 0 0 2.5px var(--ol),0 0 0 6px var(--gold2),0 0 0 8px var(--ol),0 9px 0 rgba(0,0,0,.35);margin:10px 8px}
+body.skin.toon .soonbox b{color:#2a1a0c}
+body.skin.toon .soonbox svg{color:#b8862f;filter:drop-shadow(0 2px 0 var(--ol))}
+/* Rankings: parchment rows with painted medals */
+body.skin.toon .board{gap:16px;padding:6px}
+body.skin.toon .brow{background:radial-gradient(ellipse at 50% 40%,#fbe9bf,#f0d39a 60%,#dcb574);border:0;color:#2a1a0c;--mute:#5d4428;box-shadow:0 0 0 2.5px var(--ol),inset 0 -5px 0 rgba(150,100,40,.25),0 7px 0 rgba(0,0,0,.35)}
+body.skin.toon .brow.me{box-shadow:0 0 0 2.5px var(--ol),0 0 0 6px var(--gold1),0 0 0 8px var(--ol),0 0 20px 8px rgba(255,210,90,.4),inset 0 -5px 0 rgba(150,100,40,.25)}
+body.skin.toon .brow .who b,body.skin.toon .brow .val{color:#2a1a0c}
+body.skin.toon .medal{box-shadow:0 0 0 2px var(--ol),inset 0 3px 0 rgba(255,255,255,.5),0 3px 0 var(--ol);text-shadow:0 1px 0 rgba(255,255,255,.5)}
+body.skin.toon .medal:not(.m1):not(.m2):not(.m3){background:radial-gradient(circle at 50% 40%,#6a4424,#3a2210);color:var(--gold1);text-shadow:0 1px 0 var(--ol)}
+body.skin.toon .who .si{box-shadow:0 0 0 2px var(--ol)}
+body.skin.toon .ttl{box-shadow:0 0 0 1.5px var(--ol);text-shadow:0 1px 0 rgba(0,0,0,.5)}
+/* Settings: wood boards with gold rims, labels on banners, chunky switches */
+body.skin.toon .sgh{color:#ffd76a;text-shadow:0 2px 0 var(--ol);margin:22px 6px 12px}
+body.skin.toon .sgrp{background:var(--plank),linear-gradient(180deg,#4a2b15,#33200f);border:0;border-radius:16px;box-shadow:var(--rim),0 8px 0 rgba(0,0,0,.35);margin:0 7px}
+body.skin.toon .sgrp>.set{background:none;border:0;color:#fff1c8}
+body.skin.toon .sgrp>.set+.set{border-top:2px solid rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,220,150,.08)}
+body.skin.toon .set b{color:#fff1c8;text-shadow:0 2px 0 var(--ol)}
+body.skin.toon .set small,body.skin.toon .sglbl{color:#e8cf9c}
+body.skin.toon .set.profrow{background:linear-gradient(180deg,#5a361a,#3c230f);border:0;border-radius:16px;box-shadow:var(--rim),inset 0 3px 0 rgba(255,255,255,.1),0 7px 0 rgba(0,0,0,.35);margin:10px 7px 8px;width:calc(100% - 14px)}
+body.skin.toon .pav{box-shadow:0 0 0 2px var(--ol),0 0 0 4px var(--gold2),0 0 0 6px var(--ol);background:radial-gradient(circle at 40% 35%,#fff1b8,var(--gold1) 50%,var(--gold2));color:var(--ol)}
+body.skin.toon .set .chev{color:var(--gold1)}
+body.skin.toon .sw{background:#1e1008;box-shadow:0 0 0 2px var(--ol),inset 0 3px 0 rgba(0,0,0,.5)}
+body.skin.toon .sw::after{background:radial-gradient(circle at 40% 35%,#fff1b8,var(--gold1) 55%,var(--gold2));box-shadow:0 0 0 2px var(--ol),0 2px 0 var(--ol)}
+body.skin.toon .set[aria-checked=true] .sw{background:linear-gradient(180deg,#78c255,#3f8a2e);box-shadow:0 0 0 2px var(--ol),inset 0 2px 0 rgba(255,255,255,.3)}
+body.skin.toon .set input[type=range]{accent-color:var(--gold1)}
+body.skin.toon .set .btn,body.skin.toon .set .btn.ghost{background:linear-gradient(180deg,var(--wood1),var(--wood2));color:#fff1c8;border:0;border-radius:12px;box-shadow:0 0 0 2px var(--ol),0 0 0 4px var(--gold3),0 0 0 6px var(--ol),inset 0 2px 0 rgba(255,255,255,.16);text-shadow:0 2px 0 var(--ol);margin:6px}
+body.skin.toon .set .btn:not(.ghost){background:linear-gradient(180deg,#78c255,#3f8a2e)}
+body.skin.toon .set .btn.red{background:linear-gradient(180deg,#ff7a5e,#c0392b)}
+body.skin.toon .set .btn.redtxt{color:#ffb4a0}
+body.skin.toon .set .seg{padding:6px}
+body.skin.toon .ver{color:#f0d9a8;text-shadow:0 2px 0 var(--ol)}
+
+/* ---------- Calm look (body.calm, the preview's default): the live dark design plus one thin gold line on each panel.
+   Gold rim and glow only on what's selected. The scene gets a slim frame. ?look=toon shows the bold painted version. ---------- */
+:root:has(body.calm){color-scheme:dark}
+body.calm{--gl:rgba(226,178,84,.34);--gsel:#e8b84a;--glow:0 0 14px rgba(232,184,74,.32)}
+body.calm .top{border-bottom:1px solid var(--gl)}
+body.calm .tabs{border-top:1px solid var(--gl)}
+body.calm .chip{box-shadow:inset 0 0 0 1px var(--gl)}
+body.calm h2{color:#f2cf7a;font-family:Fredoka,system-ui,sans-serif;font-weight:600;letter-spacing:0}
+/* panels: one thin gold line, a faint top highlight, a soft drop shadow */
+body.calm .now,body.calm .card,body.calm .sk,body.calm .sgrp,body.calm .set.profrow,body.calm .brow,body.calm .aphead>div,body.calm .soonbox,body.calm .tip{border:1px solid var(--gl);box-shadow:inset 0 1px 0 rgba(255,230,170,.06),0 4px 12px rgba(0,0,0,.3)}
+body.calm .sgrp>.set{border:0;box-shadow:none}
+body.calm .sgrp>.set+.set{border-top:1px solid rgba(226,178,84,.16)}
+body.calm .card .ic{box-shadow:0 0 0 1.5px var(--gl)}
+body.calm .sk .si{box-shadow:0 0 0 1.5px var(--gl)}
+/* selected: the only place with a full gold rim and glow */
+body.calm .card.cur,body.calm .sk.on,body.calm .brow.me{border-color:var(--gsel);box-shadow:inset 0 0 0 1px var(--gsel),var(--glow)}
+/* switchers: dark buttons with a thin line; the picked one goes gold-tinted */
+body.calm .seg{background:transparent;padding:0;gap:8px}
+body.calm .seg button{background:#231910;color:#d9c49a;border:1px solid var(--gl)}
+body.calm .seg button[aria-selected=true]{background:linear-gradient(180deg,#6b5428,#4c3b1b);color:#fff2cc;border-color:var(--gsel);box-shadow:var(--glow)}
+body.calm .chip2{border-color:var(--gl);background:#231910}
+body.calm .chip2[aria-pressed=true]{background:linear-gradient(180deg,#6b5428,#4c3b1b);color:#fff2cc;border-color:var(--gsel);box-shadow:var(--glow)}
+body.calm .fold>summary{border-bottom:1px solid rgba(226,178,84,.2);margin-bottom:8px}
+/* scene: slim gold line with a dark edge (portrait stays edge to edge, with lines top and bottom) */
+body.calm .scene{box-shadow:0 0 0 1.5px var(--gsel),0 0 0 3.5px #150c05,0 8px 20px rgba(0,0,0,.45)}
+@media (orientation:portrait){body.calm .scene{box-shadow:0 1.5px 0 var(--gsel),0 -1.5px 0 var(--gsel)}}
+/* side menu (tablets sideways): small dark buttons, the current one gold */
+@media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){
+  body.calm .tabs{border-top:0;border-right:1px solid var(--gl)}
+  body.calm .tabs button{background:#231910;border:1px solid var(--gl);border-radius:12px;margin:4px 0}
+  body.calm .tabs button[aria-selected=true]{background:linear-gradient(180deg,#6b5428,#4c3b1b);border-color:var(--gsel);box-shadow:var(--glow)}
+}
+body.calm .seg button{padding-inline:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.calm .seg.seg3 button{font-size:15px}

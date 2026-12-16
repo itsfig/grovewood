@@ -7,7 +7,7 @@
 
 /* GAME VERSION: bump the last number with every update you publish.
    Pre-Alpha 0.0.x → Alpha 0.1.0 when it's ready for testers. */
-const GAME_VERSION = 'Alpha 0.1.10c';
+const GAME_VERSION = 'Alpha 0.1.11';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -79,14 +79,14 @@ const ITEMS = {
   bones:       { name: 'Bones', pl: 'Bones', future: 'Faith (coming soon): offer them for blessings', type: 'resource', value: 3, desc: 'Sturdy bones from bigger creatures. Worth a few coins, and useful later.', look: { iconImg: 'art/icons/bones.webp' } },
   small_bones: { name: 'Small bones', pl: 'Small bones', future: 'Faith (coming soon): offer them for blessings', type: 'resource', value: 1,  desc: 'Left behind by small creatures. Worth a coin each, and useful later.', look: { iconImg: 'art/icons/small-bones.webp' } },
   slime_gel:   { name: 'Slime gel',   type: 'resource', value: 8,  desc: 'Sticky gel. Alchemy will use it for potions.', look: { icon: 'gel' } },
-  raw_chicken:    { name: 'Raw chicken', pl: 'Raw chicken',    type: 'resource', value: 3, desc: 'Cook it to make Cooked chicken.', look: { icon: 'rawchicken' } },
-  raw_beef:       { name: 'Raw beef', pl: 'Raw beef',       type: 'resource', value: 5, desc: 'Cook it to make Cooked beef (Cooking Lv 5).', look: { icon: 'rawbeef' } },
-  cooked_chicken: { name: 'Cooked chicken', pl: 'Cooked chicken', short: 'Chicken', type: 'resource', value: 8,  heal: 10, desc: 'Heals 10 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { icon: 'cookedchicken' } },
-  cooked_beef:    { name: 'Cooked beef', pl: 'Cooked beef', short: 'Beef',    type: 'resource', value: 12, heal: 15, desc: 'Heals 15 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { icon: 'cookedbeef' } },
-  burnt_chicken:  { name: 'Burnt chicken', pl: 'Burnt chicken',  type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { icon: 'burntchicken' } },
-  burnt_beef:     { name: 'Burnt beef', pl: 'Burnt beef',     type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { icon: 'burntbeef' } },
-  feather:     { name: 'Feather',     type: 'resource', value: 2,  desc: 'A soft white feather. Fletching will use these for arrows.', look: { icon: 'feather' } },
-  cowhide:     { name: 'Cowhide', pl: 'Cowhides',     type: 'resource', value: 12, desc: 'A sturdy hide. Crafting will turn it into leather gear.', look: { icon: 'hide' } },
+  raw_chicken:    { name: 'Raw chicken', pl: 'Raw chicken',    type: 'resource', value: 3, desc: 'Cook it to make Cooked chicken.', look: { iconImg: 'art/icons/raw-chicken.webp', icon: 'rawchicken' } },
+  raw_beef:       { name: 'Raw beef', pl: 'Raw beef',       type: 'resource', value: 5, desc: 'Cook it to make Cooked beef (Cooking Lv 5).', look: { iconImg: 'art/icons/raw-beef.webp', icon: 'rawbeef' } },
+  cooked_chicken: { name: 'Cooked chicken', pl: 'Cooked chicken', short: 'Chicken', type: 'resource', value: 8,  heal: 10, desc: 'Heals 10 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-chicken.webp', icon: 'cookedchicken' } },
+  cooked_beef:    { name: 'Cooked beef', pl: 'Cooked beef', short: 'Beef',    type: 'resource', value: 12, heal: 15, desc: 'Heals 15 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-beef.webp', icon: 'cookedbeef' } },
+  burnt_chicken:  { name: 'Burnt chicken', pl: 'Burnt chicken',  type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-chicken.webp', icon: 'burntchicken' } },
+  burnt_beef:     { name: 'Burnt beef', pl: 'Burnt beef',     type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-beef.webp', icon: 'burntbeef' } },
+  feather:     { name: 'Feather',     type: 'resource', value: 2,  desc: 'A soft white feather. Fletching will use these for arrows.', look: { iconImg: 'art/icons/feather.webp', icon: 'feather' } },
+  cowhide:     { name: 'Cowhide', pl: 'Cowhides',     type: 'resource', value: 12, desc: 'A sturdy hide. Crafting will turn it into leather gear.', look: { iconImg: 'art/icons/cowhide.webp', icon: 'hide' } },
   wolf_pelt:   { name: 'Wolf pelt',   type: 'resource', value: 30, desc: 'A thick pelt. Crafting will turn it into leather gear.', look: { icon: 'pelt' } },
   /* Ores (Mining) */
   ore_copper: { name: 'Copper ore',     type: 'resource', value: 3,  desc: 'Soft reddish ore. Smelt it with tin to make bronze.',           look: { iconImg: 'art/icons/ore-copper.webp', ore: '#c8743e' } },

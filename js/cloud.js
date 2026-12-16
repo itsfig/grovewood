@@ -68,7 +68,7 @@ function useCloud(cs, d) {
   S = cs; hits = 0; vs = S.act.skill; S.set.dev = !!CLOUD.admin; devPill();   // a save never turns the Dev Menu on; only an admin account does
   _localSave(); offline();   // what your character did since that save, on any device
   CLOUD.last = d.updated?.toMillis?.() || Date.now();
-  restart(); rScene(); rAll(); if (view === 'settings') rSettings();
+  restart(); applyLook(); rScene(); rAll(); if (view === 'settings') rSettings();
   toast('Loaded your saved progress');
 }
 /* Pick between this browser's save and the account's */
