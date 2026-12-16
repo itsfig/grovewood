@@ -117,7 +117,8 @@ function readCode(code) {
   } catch (e) { return null; }
 }
 let S = loadSave();
-function save() { S.seen = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+let DEVSNAP = null;   // Dev Mode: the real progress, kept while you test. Nothing is saved until it's put back
+function save() { if (DEVSNAP) return; S.seen = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ---------- levels ---------- */
 const need = L => Math.floor(40 * L ** 1.6);            // XP from level L to L+1

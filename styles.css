@@ -949,3 +949,26 @@ body:not([data-noscene]) .status{display:none}
 .updbox small{color:var(--mute);font-size:12px}
 /* Phones and tablets: keep text at the sizes set here (Safari otherwise enlarges some text when turned sideways) */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* ---------- Developer panel (tidy) + Dev Mode ---------- */
+.devbox .shead{margin-bottom:12px}
+.set.dvmode{width:100%;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 14px;background:var(--bg)}
+.set.dvmode.live{border-color:#c0392b;background:rgba(192,57,43,.12)}.set.dvmode.live .sw{background:#c0392b}
+.dvgrid{display:grid;grid-template-columns:1fr;gap:10px;transition:opacity .2s}
+.dvgrid.dvlock{opacity:.4;pointer-events:none;filter:grayscale(.6)}
+@media (min-width:640px){.dvgrid{grid-template-columns:1fr 1fr}}
+.dvcard{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.devbox .dvcard h3{margin:0;font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.devbox .dvcard h3 .dim{font-size:13px}
+.dvcard label{font-size:13px;color:var(--mute)}
+.dvseg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.dvseg button{flex:1;min-height:38px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;font-weight:600;font-size:14px;padding:0}
+.dvseg button.on{background:var(--leaf);color:#fff}
+.dvbtns{display:flex;flex-wrap:wrap;gap:6px}.dvbtns .btn{flex:1 1 auto;min-height:40px;padding:0 12px;font-size:14px}
+.dvrow{display:flex;gap:6px}.dvrow select{flex:1;min-width:0}.devbox .dvrow input{width:76px}
+.devbox select,.devbox input{min-height:40px}
+/* Dev Mode on: a red edge round the screen so you always know it's a test */
+body[data-devmode]::after{content:"";position:fixed;inset:0;border:3px solid #c0392b;pointer-events:none;z-index:9999}
+body[data-devmode] .devpill{animation:dvpulse 2s ease-in-out infinite}
+@keyframes dvpulse{50%{box-shadow:0 0 0 4px rgba(192,57,43,.35)}}
+.shead .ic.devic{background:#c0392b !important;color:#fff !important;font-size:18px}

@@ -4,12 +4,13 @@
    is signed in, on any device. Everyone else never sees it.
    ========================================================= */
 
-let devSpeed = 1, devXp = 1;
-/* The DEV MENU button beside the title (it shows the current speed and XP boost) */
+let devSpeed = 1, devXp = 1, devAt = 0;
+/* The DEV button beside the title: shows when Dev Mode is on, and any boosts */
 function devPill() {
-  const on = !!S.set.dev, tags = [devSpeed > 1 && `×${devSpeed} speed`, devXp > 1 && `×${devXp} XP`].filter(Boolean);
+  const on = !!S.set.dev, tags = [devSpeed > 1 && `×${devSpeed}`, devXp > 1 && `×${devXp} XP`].filter(Boolean);
   document.body.toggleAttribute('data-dev', on);
-  $('devPill').textContent = 'DEV MENU' + (tags.length ? ' · ' + tags.join(' · ') : '');
+  document.body.toggleAttribute('data-devmode', !!DEVSNAP);
+  $('devPill').textContent = (DEVSNAP ? 'DEV MODE ON' : 'DEV MENU') + (tags.length ? ' · ' + tags.join(' · ') : '');
 }
 $('devPill').addEventListener('click', openDev);
 
@@ -19,45 +20,69 @@ let devSk = 'logging', devItem = Object.keys(ITEMS)[0];
 function openDev() { rDev(); $('dev').hidden = false; }
 function closeDev() { $('dev').hidden = true; }
 
+/* ---------- Dev Mode: test freely, then everything goes back ----------
+   Turning it on saves your real progress first and keeps a copy. While it's on, nothing is saved to this
+   device, your account or the Rankings. Turning it off (or refreshing the page) puts the copy back. */
+function devModeOn() {
+  save(); if (typeof cloudPush === 'function' && CLOUD.user) { CLOUD.dirty = true; cloudPush(); }   // your real progress is safe first
+  DEVSNAP = JSON.stringify(S); devAt = Date.now(); devPill(); rDev();
+  toast('Dev Mode on. Nothing you do now is kept');
+}
+function devModeOff(quiet) {
+  if (!DEVSNAP) return;
+  const real = mergeSave(JSON.parse(DEVSNAP));
+  DEVSNAP = null; devSpeed = devXp = 1;
+  S = real; S.seen = Date.now(); hits = 0; vs = S.act.skill;
+  save(); restart(); rScene(); rAll(); rDots(); devPill();
+  if (!$('dev').hidden) rDev();
+  if (!quiet) toast('Dev Mode off. Your progress is back to how it was');
+}
+
 function rDev() {
-  const opt = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
+  const on = !!DEVSNAP, opt = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
+  const seg = (k, list, cur) => `<div class="dvseg">${list.map(x => `<button class="${cur === x ? 'on' : ''}" data-dev="${k}:${x}">×${x}</button>`).join('')}</div>`;
+  const when = on ? new Date(devAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   $('devBody').innerHTML = `
-  <div class="shead"><span class="ic devic">DEV</span><div><b>Developer panel</b><small>${GAME_VERSION} · Changes are saved like normal play.</small></div><button class="btn ghost" data-dev="close">Close</button></div>
+  <div class="shead"><span class="ic devic">DEV</span><div><b>Developer panel</b><small>${GAME_VERSION}</small></div><button class="btn ghost" data-dev="close">Close</button></div>
 
-  <h3>Game speed</h3>
-  <div class="row2">${[1, 5, 20, 100].map(x => `<button class="btn${devSpeed === x ? '' : ' ghost'}" data-dev="speed:${x}">×${x}</button>`).join('')}</div>
+  <button class="set dvmode${on ? ' live' : ''}" role="switch" aria-checked="${on}" data-dev="mode">
+    <span><b>Dev Mode</b><small>${on ? `On since ${when}. Turn it off or refresh the page to put your progress back.` : 'Turn on to use the tools below. Your progress is copied first and put back afterwards, so nothing you test is kept.'}</small></span><span class="sw"></span></button>
 
-  <h3>XP multiplier</h3>
-  <div class="row2">${[1, 2, 5, 20, 100].map(x => `<button class="btn${devXp === x ? '' : ' ghost'}" data-dev="xp:${x}">×${x}</button>`).join('')}</div>
+  <div class="dvgrid${on ? '' : ' dvlock'}"${on ? '' : ' inert'}>
+    <section class="dvcard"><h3>Boosts</h3>
+      <label>Game speed</label>${seg('speed', [1, 5, 20, 100], devSpeed)}
+      <label>XP</label>${seg('xp', [1, 2, 5, 20, 100], devXp)}</section>
 
-  <h3>Coins <span class="dim">(${fmt(S.coins)})</span></h3>
-  <div class="row2">${[100, 1000, 10000, 100000].map(x => `<button class="btn ghost" data-dev="coins:${x}">+${fmt(x)}</button>`).join('')}<button class="btn ghost" data-dev="coins:0">Set 0</button></div>
+    <section class="dvcard"><h3>Coins <span class="dim">${fmt(S.coins)}</span></h3>
+      <div class="dvbtns">${[100, 1000, 10000, 100000].map(x => `<button class="btn ghost" data-dev="coins:${x}">+${x >= 1000 ? x / 1000 + 'k' : x}</button>`).join('')}<button class="btn ghost" data-dev="coins:0">Set 0</button></div></section>
 
-  <h3>Skill level</h3>
-  <div class="row2"><select id="devSk">${opt(devSkills().map(s => [s.id, `${s.name} (Lv ${lvl(s.id).L})${s.soon ? ' · locked' : ''}`]), devSk)}</select>
-    <input id="devLv" type="number" min="1" max="${MAX_LVL}" value="${lvl(devSk).L}" aria-label="Level">
-    <button class="btn" data-dev="setlvl">Set level</button><button class="btn ghost" data-dev="lvlup">+1 level</button></div>
+    <section class="dvcard"><h3>Skill level</h3>
+      <div class="dvrow"><select id="devSk" aria-label="Skill">${opt(devSkills().map(s => [s.id, `${s.name} · Lv ${lvl(s.id).L}${s.soon ? ' (locked)' : ''}`]), devSk)}</select>
+        <input id="devLv" type="number" min="1" max="${MAX_LVL}" value="${lvl(devSk).L}" aria-label="Level"></div>
+      <div class="dvbtns"><button class="btn" data-dev="setlvl">Set level</button><button class="btn ghost" data-dev="lvlup">+1 level</button></div></section>
 
-  <h3>Give items</h3>
-  <div class="row2"><select id="devItem">${opt(Object.keys(ITEMS).map(id => [id, ITEMS[id].name]), devItem)}</select>
-    <input id="devQty" type="number" min="1" value="${ITEMS[devItem].slot ? 1 : 100}" aria-label="Amount">
-    <button class="btn" data-dev="give">Give</button></div>
-  <div class="row2"><button class="btn ghost" data-dev="allgear">Give all gear</button><button class="btn ghost" data-dev="allres">+100 of every resource</button></div>
+    <section class="dvcard"><h3>Items</h3>
+      <div class="dvrow"><select id="devItem" aria-label="Item">${opt(Object.keys(ITEMS).map(id => [id, ITEMS[id].name]), devItem)}</select>
+        <input id="devQty" type="number" min="1" value="${ITEMS[devItem].slot ? 1 : 100}" aria-label="Amount"></div>
+      <div class="dvbtns"><button class="btn" data-dev="give">Give</button><button class="btn ghost" data-dev="allgear">All gear</button><button class="btn ghost" data-dev="allres">+100 resources</button></div></section>
 
-  <h3>Time skip <span class="dim">(tests away progress)</span></h3>
-  <div class="row2">${[['10 min', 600], ['1 hour', 3600], ['8 hours', 28800]].map(([t, s]) => `<button class="btn ghost" data-dev="skip:${s}">${t}</button>`).join('')}</div>
+    <section class="dvcard"><h3>Time skip <span class="dim">tests away progress</span></h3>
+      <div class="dvbtns">${[['10 min', 600], ['1 hour', 3600], ['8 hours', 28800]].map(([t, s]) => `<button class="btn ghost" data-dev="skip:${s}">${t}</button>`).join('')}</div></section>
 
-  <h3>Reset flags</h3>
-  <div class="row2"><button class="btn ghost" data-dev="tip">Show welcome tip again</button><button class="btn ghost" data-dev="flags">Clear New, seen and lock marks</button><button class="btn ghost" data-dev="celebrate">Test level-up</button><button class="btn ghost" data-dev="quests">Restart quests</button></div>`;
+    <section class="dvcard"><h3>Test and reset</h3>
+      <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button></div></section>
+  </div>`;
 }
 
 function devRefresh() { restart(); rScene(); rAll(); rDots(); save(); rDev(); }
 
 $('dev').addEventListener('click', e => {
   if (e.target.id === 'dev') { closeDev(); return; }
-  const b = e.target.closest('button[data-dev]'); if (!b) return;   // only the panel's buttons (the page itself carries data-dev once unlocked)
+  const b = e.target.closest('[data-dev]'); if (!b || b === document.body) return;   // only the panel's controls (the page itself carries data-dev)
   const [a, v] = b.dataset.dev.split(':');
   if (a === 'close') { closeDev(); return; }
+  if (a === 'mode') { DEVSNAP ? devModeOff() : devModeOn(); return; }
+  if (!DEVSNAP) return;   // every tool needs Dev Mode, so your real progress can't be changed by accident
   if (a === 'speed') { devSpeed = +v; devPill(); devRefresh(); return; }
   if (a === 'xp') { devXp = +v; devPill(); rDev(); return; }
   if (a === 'coins') { S.coins = +v ? S.coins + +v : 0; }

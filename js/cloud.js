@@ -7,8 +7,8 @@ const CLOUD = { state: 'loading', user: null, last: 0, dirty: false, err: '', pe
 let fbAuth = null, fbDb = null, cloudTimer = 0, acEmail = '', acPass = '';
 
 /* The Dev Menu is for admin accounts only: off until an admin signs in (so it's never left on for anyone else) */
-function setDev(on) { const was = !!S.set.dev; S.set.dev = !!on; devPill(); if (was !== S.set.dev) { _saveLocal(); if (stageView()) rSkill(); if (view === 'settings') rSettings(); } }   // always redraws the button, whatever the save said
-const _saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+function setDev(on) { if (!on && DEVSNAP) devModeOff(true); const was = !!S.set.dev; S.set.dev = !!on; devPill(); if (was !== S.set.dev) { _saveLocal(); if (stageView()) rSkill(); if (view === 'settings') rSettings(); } }   // always redraws the button, whatever the save said
+const _saveLocal = () => { if (DEVSNAP) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 S.set.dev = false; devPill();
 /* ---------- starting up ---------- */
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); }); }
@@ -28,11 +28,11 @@ async function cloudStart() {
 /* Every normal save also marks the account copy as out of date; it's sent at most every 20 seconds,
    and right away when you leave or hide the game. */
 const _localSave = save;
-save = function () { _localSave(); if (CLOUD.user && !CLOUD.pending) { CLOUD.dirty = true; if (CLOUD.sync !== 'error') setSync('pending'); if (!cloudTimer) cloudTimer = setTimeout(cloudPush, 20000); } };
+save = function () { if (DEVSNAP) return; _localSave(); if (CLOUD.user && !CLOUD.pending) { CLOUD.dirty = true; if (CLOUD.sync !== 'error') setSync('pending'); if (!cloudTimer) cloudTimer = setTimeout(cloudPush, 20000); } };
 function setSync(s) { if (CLOUD.sync === s) return; CLOUD.sync = s; cloudChip(); }
 async function cloudPush() {
   clearTimeout(cloudTimer); cloudTimer = 0;
-  if (!CLOUD.user || CLOUD.pending || !CLOUD.dirty) return;
+  if (!CLOUD.user || CLOUD.pending || !CLOUD.dirty || DEVSNAP) return;   // Dev Mode changes never reach your account
   CLOUD.dirty = false; setSync('saving');
   try {
     if (CLOUD.name) pushRank().catch(() => {});   // your row in the Rankings (doesn't hold up the save)
@@ -64,7 +64,7 @@ async function cloudPull() {
   } catch (e) { cloudErr(e); }
 }
 function useCloud(cs, d) {
-  CLOUD.pending = null;
+  CLOUD.pending = null; if (DEVSNAP) { DEVSNAP = null; devSpeed = devXp = 1; document.body.removeAttribute('data-devmode'); }
   S = cs; hits = 0; vs = S.act.skill; S.set.dev = !!CLOUD.admin; devPill();   // a save never turns the Dev Menu on; only an admin account does
   _localSave(); offline();   // what your character did since that save, on any device
   CLOUD.last = d.updated?.toMillis?.() || Date.now();
@@ -246,7 +246,7 @@ function rankDoc(name) {
   return d;
 }
 async function pushRank() {
-  if (!CLOUD.user || !CLOUD.name) return;
+  if (!CLOUD.user || !CLOUD.name || DEVSNAP) return;
   const ref = fbDb.collection('ranks').doc(CLOUD.user.uid), d = rankDoc(CLOUD.name);
   try { await ref.set(d, { merge: true }); }
   catch (e) { if (d.title === 'founder') { d.title = ''; await ref.set(d, { merge: true }); } else throw e; }   // Founder needs an admin mark in Firebase
