@@ -1,16 +1,11 @@
 /* =========================================================
    DEVELOPER PANEL (for testing; players won't find it)
-   Open it by tapping the Grovewood title 5 times quickly and entering the developer code.
+   Only for admin accounts (marked admin in Firebase): the DEV MENU button shows beside the title whenever one
+   is signed in, on any device. Everyone else never sees it.
    ========================================================= */
 
-let devSpeed = 1, devXp = 1, devTaps = [];
-
-$('brand').addEventListener('click', () => {
-  const now = Date.now();
-  devTaps = devTaps.filter(t => now - t < 2000).concat(now);
-  if (devTaps.length >= 5) { devTaps = []; S.set.dev ? openDev() : askDevCode(); }   // the Dev Menu needs the developer code the first time
-});
-/* Once unlocked, a DEV MENU button sits beside the title (it shows the current speed and XP boost) */
+let devSpeed = 1, devXp = 1;
+/* The DEV MENU button beside the title (it shows the current speed and XP boost) */
 function devPill() {
   const on = !!S.set.dev, tags = [devSpeed > 1 && `×${devSpeed} speed`, devXp > 1 && `×${devXp} XP`].filter(Boolean);
   document.body.toggleAttribute('data-dev', on);
@@ -53,7 +48,7 @@ function rDev() {
   <div class="row2">${[['10 min', 600], ['1 hour', 3600], ['8 hours', 28800]].map(([t, s]) => `<button class="btn ghost" data-dev="skip:${s}">${t}</button>`).join('')}</div>
 
   <h3>Reset flags</h3>
-  <div class="row2"><button class="btn ghost" data-dev="hide">Hide the DEV MENU button</button><button class="btn ghost" data-dev="tip">Show welcome tip again</button><button class="btn ghost" data-dev="flags">Clear New, seen and lock marks</button><button class="btn ghost" data-dev="celebrate">Test level-up</button><button class="btn ghost" data-dev="quests">Restart quests</button></div>`;
+  <div class="row2"><button class="btn ghost" data-dev="tip">Show welcome tip again</button><button class="btn ghost" data-dev="flags">Clear New, seen and lock marks</button><button class="btn ghost" data-dev="celebrate">Test level-up</button><button class="btn ghost" data-dev="quests">Restart quests</button></div>`;
 }
 
 function devRefresh() { restart(); rScene(); rAll(); rDots(); save(); rDev(); }
@@ -65,7 +60,6 @@ $('dev').addEventListener('click', e => {
   if (a === 'close') { closeDev(); return; }
   if (a === 'speed') { devSpeed = +v; devPill(); devRefresh(); return; }
   if (a === 'xp') { devXp = +v; devPill(); rDev(); return; }
-  if (a === 'hide') { S.set.dev = false; save(); devPill(); closeDev(); toast('Tap the title 5 times and enter the code to bring it back'); return; }
   if (a === 'coins') { S.coins = +v ? S.coins + +v : 0; }
   if (a === 'setlvl' || a === 'lvlup') {
     const sk = $('devSk').value, L = a === 'lvlup' ? Math.min(MAX_LVL, lvl(sk).L + 1) : Math.max(1, Math.min(MAX_LVL, +$('devLv').value || 1));

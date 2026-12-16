@@ -751,7 +751,6 @@ function onTap(e) {
   if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
   if (b.disabled) return; const d = b.dataset;
   if (d.close) { closeSheet(); return; }
-  if (d.devcode) { if (($('devCode').value || '').trim() === DEV_CODE) { S.set.dev = true; save(); devPill(); closeSheet(); openDev(); } else toast('That code is not right'); return; }
   if (d.autoeat) { S.set.autoEat = d.autoeat === 'on'; save(); openFood(); rSegs(); return; }
   if (d.eatat) { S.set.eatAt = +d.eatat; save(); openFood(); rSegs(); return; }
   if (d.pickfood) { S.set.food = d.pickfood; save(); openFood(); rSegs(); return; }
@@ -874,14 +873,6 @@ function openMon(id) {
     <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}</div>
     <p class="note">Counts start from version 0.0.88.</p>
     ${lvl(sk).L >= a.lvl ? (S.on && S.act.skill === sk && S.act.action === id ? `<button class="btn ghost wide" disabled>Fighting</button>` : `<button class="btn wide" data-act="${id}" data-close-after="1">Fight</button>`) : `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`}`;
-  $('sheet').hidden = false;
-}
-/* Developer code: the Dev Menu only unlocks with it (tap the title 5 times to ask for it) */
-const DEV_CODE = 'grovewood-dev';
-function askDevCode() {
-  sheetId = null;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic devic">DEV</span><div><b>Developer access</b><small>Enter the developer code</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <div class="row2" style="margin-top:12px"><input id="devCode" type="password" autocomplete="off" placeholder="Code" aria-label="Developer code" style="flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button class="btn" data-devcode="1">Unlock</button></div>`;
   $('sheet').hidden = false;
 }
 /* Food menu (from the Food button on the battlefield) */

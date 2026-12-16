@@ -6,6 +6,10 @@ const FB_VER = '10.12.2', SITE_URL = window.GROVEWOOD_SITE || '';
 const CLOUD = { state: 'loading', user: null, last: 0, dirty: false, err: '', pending: null, mode: 'signin', name: null, sync: 'saved', acctOpen: false };
 let fbAuth = null, fbDb = null, cloudTimer = 0, acEmail = '', acPass = '';
 
+/* The Dev Menu is for admin accounts only: off until an admin signs in (so it's never left on for anyone else) */
+function setDev(on) { on = !!on; if (!!S.set.dev === on) return; S.set.dev = on; _saveLocal(); devPill(); if (stageView()) rSkill(); if (view === 'settings') rSettings(); }
+const _saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+S.set.dev = false; devPill();
 /* ---------- starting up ---------- */
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); }); }
 async function cloudStart() {
@@ -16,7 +20,7 @@ async function cloudStart() {
     firebase.initializeApp(cfg);
     fbAuth = firebase.auth(); fbDb = firebase.firestore();
     try { await fbAuth.getRedirectResult(); } catch (e) { cloudErr(e); }   // coming back from a Google sign-in page
-    fbAuth.onAuthStateChanged(async u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; CLOUD.name = null; CLOUD.admin = false; cloudUI(); if (u) { await cloudPull(); await loadProfile(); } });
+    fbAuth.onAuthStateChanged(async u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; CLOUD.name = null; CLOUD.admin = false; if (!u) setDev(false); cloudUI(); if (u) { await cloudPull(); await loadProfile(); } });
   } catch (e) { CLOUD.state = 'blocked'; cloudUI(); }   // this host doesn't allow Firebase (the claude.ai preview)
 }
 
@@ -187,6 +191,7 @@ async function loadProfile() {
     CLOUD.name = r.exists ? r.data().name || null : null;
     /* Accounts marked admin in Firebase (admins/<their id>) get the Founder title on any device */
     try { CLOUD.admin = (await fbDb.collection('admins').doc(CLOUD.user.uid).get()).exists; } catch (e) { CLOUD.admin = false; }
+    setDev(CLOUD.admin);
     if (CLOUD.admin && !S.mig?.founder) { S.title = 'founder'; S.mig = { ...S.mig, founder: 1 }; save(); }   // switched on once; change it freely after
     cloudUI();
     if (!CLOUD.name && !CLOUD.pending) openName(true);
