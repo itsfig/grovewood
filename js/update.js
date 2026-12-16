@@ -1,0 +1,37 @@
+/* UPDATE CHECK: version.json on the site names the latest version. When it differs from this copy's GAME_VERSION,
+   play stops behind an "Update available" screen until you update. Updating saves first (to your account too),
+   then loads the page fresh with the new version in the address, so no cached files are used.
+   Checked when the game opens, every 2 minutes, and whenever you come back to it. Offline: no check, keep playing. */
+const MY_VER = GAME_VERSION.split(' ').pop();
+let updWanted = '';
+async function checkUpdate() {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const latest = String((await r.json()).v || '');
+    if (latest && latest !== MY_VER) showUpdate(latest);
+  } catch (e) {}   // offline or no version file: keep playing
+}
+function showUpdate(latest) {
+  updWanted = latest;
+  let el = document.getElementById('updWall');
+  if (!el) { el = document.createElement('div'); el.id = 'updWall'; el.className = 'updwall'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el); }
+  /* Came back from an update but still got the old files (the site can take a minute to update everywhere) */
+  const tried = new URLSearchParams(location.search).get('v') === latest;
+  el.innerHTML = `<div class="updbox"><span class="ic notesic">${TROPHY}</span><b>${tried ? 'Almost ready' : 'Update available'}</b>
+    <p>${tried ? `Grovewood ${esc(latest)} is still on its way to your device. Wait a minute, then try again.` : `Grovewood ${esc(latest)} is out! Update to keep playing. Your progress is saved first.`}</p>
+    <button class="btn gold" id="updGo">${tried ? 'Try again' : 'Update now'}</button><small>You have ${esc(MY_VER)}</small></div>`;
+  document.getElementById('updGo').onclick = doUpdate;
+}
+async function doUpdate() {
+  const b = document.getElementById('updGo'); if (b) { b.disabled = true; b.textContent = 'Saving…'; }
+  try { save(); } catch (e) {}
+  try { if (typeof cloudPush === 'function' && CLOUD.user) { CLOUD.dirty = true; await Promise.race([cloudPush(), new Promise(r => setTimeout(r, 4000))]); } } catch (e) {}
+  const u = new URL(location.href); u.searchParams.set('v', updWanted || Date.now());
+  location.replace(u.toString());
+}
+/* After a good update, tidy the address (only on the game's own site; the claude.ai page keeps its own) */
+if (/github\.io$/.test(location.hostname) && new URLSearchParams(location.search).get('v') === MY_VER) history.replaceState(null, '', location.pathname + location.hash);
+checkUpdate();
+setInterval(checkUpdate, 120000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });

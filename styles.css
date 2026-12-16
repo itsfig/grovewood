@@ -940,3 +940,10 @@ body:not([data-noscene]) .status{display:none}
 .medal.m3{background:radial-gradient(circle at 35% 30%,#ffd9b3,#d38b52 60%,#9c5c2c);color:#4a2a10}
 .medal:not(.m1):not(.m2):not(.m3){background:light-dark(#efe2c6,#33271b);color:var(--mute);font-size:14px}
 .bgap{text-align:center;color:var(--mute);letter-spacing:.3em;padding:2px 0}
+/* Update available: covers the game until you update */
+.updwall{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:rgba(20,12,6,.82);backdrop-filter:blur(3px)}
+.updbox{display:grid;justify-items:center;gap:10px;max-width:360px;text-align:center;background:var(--card);color:var(--ink);border:1.5px solid var(--gold);border-radius:22px;padding:24px 22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.updbox b{font:700 22px/1.2 Cinzel,Georgia,serif}
+.updbox p{margin:0;color:var(--mute)}
+.updbox .btn{min-width:180px}
+.updbox small{color:var(--mute);font-size:12px}
