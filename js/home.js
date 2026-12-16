@@ -117,6 +117,13 @@ function homeArrows() {
 }
 /* The part of the land on screen: the whole area, widened (or made taller) to match the map's shape */
 let homeCam = null;
+function homeFit() {
+  const sc = document.querySelector('.homescene'); if (!sc || $('p-home').hidden) return;
+  const tabs = document.querySelector('.tabs'), tr = tabs?.getBoundingClientRect(), bottomBar = tr && tr.top > innerHeight / 2 ? innerHeight - tr.top : 0;
+  const top = sc.getBoundingClientRect().top + (document.scrollingElement.scrollTop || 0) + ($('main').scrollTop || 0);
+  const avail = Math.max(320, innerHeight - top - bottomBar), w = sc.clientWidth;
+  sc.style.height = (w >= avail ? avail : w) + 'px';   // wider than the space left: fill it; otherwise a square
+}
 function homeVB(x, y) {
   const svg = $('homeSvg'); if (!svg) return;
   const w = svg.clientWidth || 1, h = svg.clientHeight || 1, ar = w / h;
@@ -124,7 +131,7 @@ function homeVB(x, y) {
   homeCam = [x, y];
   svg.setAttribute('viewBox', `${x + 150 - vw / 2} ${y + 150 - vh / 2} ${vw} ${vh}`);
 }
-new ResizeObserver(() => homeCam && homeVB(...homeCam)).observe(document.documentElement);
+new ResizeObserver(() => { homeFit(); homeCam && homeVB(...homeCam); }).observe(document.documentElement);
 /* Slide the view to another area */
 function goArea(k) {
   if (AREAS[k].locked) { toast(`${AREAS[k].name} opens in a future update`); return; }
@@ -174,7 +181,7 @@ function rHome() {
   el.innerHTML = `<h2>Homestead <span class="pill dim">Prototype</span></h2>${homeSummary()}
     <div class="harea"><span>📍</span><b id="homeArea">${AREAS[homeArea].name}</b></div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div></div>
     <p class="note" style="text-align:left;margin:10px 2px 0">Tap a building to build or upgrade it. Use the arrows to explore.</p>`;
-  homeJust = ''; homeVB(...AREAS[homeArea].at);
+  homeJust = ''; homeFit(); homeVB(...AREAS[homeArea].at);
 }
 function build(id) {
   const b = B(id), c = canBuild(b); if (!c.ok) return;

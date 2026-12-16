@@ -1445,7 +1445,7 @@ body.calm .modal .box{border:1.5px solid var(--gsel);box-shadow:inset 0 0 0 1px 
 @media (prefers-reduced-motion:reduce){.hb.just>*,.flick,.smoke{animation:none!important}}
 /* Homestead map: edge to edge, as tall as the screen allows */
 #p-home h2{margin-bottom:8px}
-.homescene{max-width:none;margin:0;border-radius:0;border-inline:0;width:100%;aspect-ratio:1;max-height:max(320px,calc(100dvh - 300px))}
+.homescene{max-width:none;margin:0;border-radius:0;border:0;width:100%;height:auto}
 /* The Home screen uses the full width: the map runs edge to edge, the text keeps its usual margins */
 body[data-view=home] main{max-width:none;padding-inline:0!important}
 #p-home>h2,#p-home>.hsum,#p-home>.harea{padding-inline:16px}
@@ -1457,5 +1457,5 @@ body[data-view=home] main{max-width:none;padding-inline:0!important}
 .fog2{opacity:.45;animation:fogB 55s ease-in-out infinite alternate}
 @keyframes fogA{from{transform:translate(-6px,-3px)}to{transform:translate(6px,4px)}}
 @keyframes fogB{from{transform:translate(8px,5px) scale(1.02)}to{transform:translate(-8px,-4px) scale(1.02)}}
-.hfog{fill:#3a4650;opacity:1;paint-order:stroke;stroke:#e6ecee;stroke-width:3px}.hfog.sm{fill:#4a5660;opacity:.9}
+.hfog{fill:#e8e0cc;opacity:1;paint-order:stroke;stroke:#141a20;stroke-width:3px}.hfog.sm{fill:#c9c0aa;opacity:.9}
 @media (prefers-reduced-motion:reduce){.fog1,.fog2{animation:none}}
