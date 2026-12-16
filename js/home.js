@@ -96,13 +96,11 @@ function plaque(b) {
 /* The ground for every area: grass, paths, river, hills, trees */
 function landSVG() {
   const g = [];
-  g.push(`<rect x="0" y="0" width="900" height="900" fill="#7cbf5e"/>`);
-  /* Paths run on into the areas that aren't open yet, under the fog */
-  g.push(`<path d="M0 450H300M450 600V900" stroke="#c49a5e" stroke-width="30"/><path d="M0 450H300M450 600V900" stroke="#d9b47a" stroke-width="24"/>`);
-  /* Your painted areas */
-  [['center', 300, 300], ['north', 300, 0], ['east', 600, 300]].forEach(([k, x, y]) => g.push(`<image href="art/home/tile-${k}.webp" x="${x}" y="${y}" width="301" height="301" preserveAspectRatio="none"/>`));
-  /* Not explored yet: fog over the locked areas and corners */
-  [[0, 0], [600, 0], [0, 600], [600, 600], [0, 300], [300, 600]].forEach(([x, y]) => g.push(`<rect x="${x}" y="${y}" width="300" height="300" fill="#1c2a20" opacity=".72"/>`));
+  /* Your painted land: a 3 x 3 grid of areas */
+  [['nw', 0, 0], ['north', 300, 0], ['ne', 600, 0], ['west', 0, 300], ['center', 300, 300], ['east', 600, 300], ['sw', 0, 600], ['south', 300, 600], ['se', 600, 600]]
+    .forEach(([k, x, y]) => g.push(`<image href="art/home/tile-${k}.webp" x="${x}" y="${y}" width="301" height="301" preserveAspectRatio="none"/>`));
+  /* Fog of war over the areas you haven't opened yet: two cloud layers drifting slowly past each other */
+  g.push(`<image href="art/home/fog.webp" x="0" y="0" width="900" height="900" class="fog1" preserveAspectRatio="none"/><image href="art/home/fog.webp" x="0" y="0" width="900" height="900" class="fog2" preserveAspectRatio="none"/>`);
   [['west', 150, 380], ['south', 450, 700]].forEach(([k, x, y]) => g.push(`<text x="${x}" y="${y}" text-anchor="middle" class="hfog">${AREAS[k].name}</text><text x="${x}" y="${y + 16}" text-anchor="middle" class="hfog sm">Explore in a future update</text>`));
   return g.join('');
 }

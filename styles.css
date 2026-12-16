@@ -1452,3 +1452,10 @@ body[data-view=home] main{max-width:none;padding-inline:0!important}
 .homesvg{width:100%;height:100%;aspect-ratio:auto}
 .harea{margin-bottom:6px}
 #p-home>.note{display:none}
+/* Fog of war: two layers of the same clouds drifting slowly in opposite directions */
+.fog1{animation:fogA 40s ease-in-out infinite alternate}
+.fog2{opacity:.45;animation:fogB 55s ease-in-out infinite alternate}
+@keyframes fogA{from{transform:translate(-6px,-3px)}to{transform:translate(6px,4px)}}
+@keyframes fogB{from{transform:translate(8px,5px) scale(1.02)}to{transform:translate(-8px,-4px) scale(1.02)}}
+.hfog{fill:#3a4650;opacity:1;paint-order:stroke;stroke:#e6ecee;stroke-width:3px}.hfog.sm{fill:#4a5660;opacity:.9}
+@media (prefers-reduced-motion:reduce){.fog1,.fog2{animation:none}}
