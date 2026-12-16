@@ -85,7 +85,7 @@ function cloudAsk() {
 function accountHTML() {
   const head = '<h2>Account</h2>';
   if (CLOUD.state === 'loading') return head + '<div class="set col"><span><b>Connecting…</b></span></div>';
-  if (CLOUD.state === 'off' || CLOUD.state === 'blocked') return head + `<div class="set col"><span><b>Accounts aren't available here</b><small>${CLOUD.state === 'blocked' ? 'This preview can\'t connect to accounts. ' : ''}Your progress saves in this browser only. Use the save code under Backup to move it.${SITE_URL ? ' To save to an account, play on the Grovewood site.' : ''}</small></span>${SITE_URL ? `<a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the Grovewood site</a>` : ''}</div>`;
+  if (CLOUD.state === 'off' || CLOUD.state === 'blocked') return head + `<div class="set col"><span><b>Accounts aren't available here</b><small>${CLOUD.state === 'blocked' ? 'This preview can\'t connect to accounts. ' : ''}Your progress saves in this browser only. Use the save code under Save data in Settings to move it.${SITE_URL ? ' To save to an account, play on the Grovewood site.' : ''}</small></span>${SITE_URL ? `<a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the Grovewood site</a>` : ''}</div>`;
   const err = CLOUD.err ? `<p class="acerr" role="alert">${esc(CLOUD.err)}</p>` : '';
   if (CLOUD.state === 'in') {
     const u = CLOUD.user, ago = CLOUD.last ? (Date.now() - CLOUD.last < 60e3 ? 'just now' : `${dur((Date.now() - CLOUD.last) / 1000)} ago`) : 'not yet';
@@ -181,7 +181,7 @@ function openProfile(tab) {
   if (tab) profTab = tab === 'overview' || tab === 'account' ? 'profile' : tab;
   const signed = CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Adventurer') : 'Guest';
   const t = TITLES.find(x => x.id === S.title), c = combatHTML(), y = $('sheetBody').scrollTop;
-  const sync = signed ? { saved: 'Saved to your account', pending: 'Saving soon', saving: 'Saving…', error: 'Not saved yet: offline or a problem' }[CLOUD.sync] : 'Progress saves in this browser only';
+  const sync = signed ? { saved: 'Saved to your account', pending: 'Saving soon', saving: 'Saving…', error: 'Not saved yet' }[CLOUD.sync] : 'Saved on this device';
   const tabs = [['profile', 'Profile'], ['combat', 'Combat Stats'], ['records', 'Records']];
   const titles = [{ id: '', name: 'No title' }, ...TITLES.filter(x => x.has())];
   const body = {
@@ -195,7 +195,7 @@ function openProfile(tab) {
   $('sheetBody').innerHTML = `<i data-profile data-acctsheet hidden></i>
     <div class="phead"><span class="pav big">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span>
       <div><b>${esc(nm)}${t ? ` <span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''}</b><small>Total level ${totalLvl()} · ${dur(S.stats.played || 0)} played</small><small class="psync ${signed ? CLOUD.sync : 'local'}">${sync}</small></div>
-      <button class="btn ghost" data-close="1">Close</button></div>
+      <a class="btn ghost pfb" href="${FEEDBACK_URL}" target="_blank" rel="noopener" aria-label="Send feedback on Discord"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm3 5v2h10V9zm0 4v2h7v-2z"/></svg><span>Feedback</span></a><button class="btn ghost pclose" data-close="1" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
     <div class="seg ptabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-ptab="${k}" aria-selected="${profTab === k}">${n}</button>`).join('')}</div>
     <div class="pbody">${body}</div>`;
   $('sheet').hidden = false;

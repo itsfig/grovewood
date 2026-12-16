@@ -1093,7 +1093,7 @@ $('fullBtn').addEventListener('click', () => setFull(!S.set.full));
 phonePortrait.addEventListener('change', () => setFull(S.set.full));   // rotating the phone turns full screen off/on
 $('verLink').textContent = `${GAME_VERSION} · What's new`;
 $('verLink').addEventListener('click', () => openNotes());
-$('lvlChip').addEventListener('click', openStats);
+
 $('ok').addEventListener('click', () => { $('modal').hidden = true; rep = null; save(); });
 
 $('foodBtn').addEventListener('click', openFood);

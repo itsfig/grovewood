@@ -1025,3 +1025,20 @@ body[data-devmode] .devpill{animation:dvpulse 2s ease-in-out infinite}
 /* Songs: Main B/G and Combat B/G */
 .sglbl{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:10px 0 -2px}
 .seg.songs.one{grid-template-columns:1fr 1fr}.seg.songs.one button{cursor:default}
+
+/* Total Level at the top is just a label now */
+.chip.lvchip{cursor:default;pointer-events:none}
+/* Feedback (Discord) lives in the Profile, left of Close */
+.btn.pfb{display:inline-flex;align-items:center;gap:6px;color:#fff;background:#5865f2;border-color:#5865f2;text-decoration:none}
+@media (max-width:480px){.btn.pfb span{display:none}.btn.pfb{padding:0 12px}}
+.phead .btn{flex:none}
+
+.tabs button[hidden]{display:none !important}
+.phead .btn.pfb,.phead .btn.pclose{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:14px;padding:0 14px}
+.btn.pclose svg{display:none}
+@media (max-width:480px){
+  .phead{gap:10px}.phead .pav.big{width:48px;height:48px;font-size:21px}.phead .pav.big svg{width:26px;height:26px}
+  .phead .btn.pfb,.phead .btn.pclose{width:44px;padding:0}
+  .btn.pclose span{display:none}.btn.pclose svg{display:block}
+  .phead b{font-size:18px}
+}
