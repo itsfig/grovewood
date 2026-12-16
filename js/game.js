@@ -148,6 +148,15 @@ function monFrame(now) {
   box.classList.toggle('gone', gone);
 }
 
+/* Combat: the top banner's bar is the enemy's health. It empties as you hit, and says when it died */
+let foeKey = '';
+function foeBar() {
+  const a = action(), hp = downAt ? 0 : foe == null ? a.hp : Math.max(0, Math.ceil(foe));
+  const key = a.id + ':' + hp + ':' + !!downAt; if (key === foeKey) return; foeKey = key;
+  $('nowFill').style.width = (hp / a.hp * 100) + '%';
+  $('now').classList.add('foehp'); $('now').classList.toggle('dead', !!downAt);
+  $('nowTxt').textContent = downAt ? `The ${a.name} died!` : `${a.name} · ${hp} / ${a.hp} HP`;
+}
 function frame(now) {
   const gap = lastNow ? (now - lastNow) / 1000 : 0; lastNow = now;
   if (S.on && isCombat(S.act.skill)) {
@@ -163,7 +172,7 @@ function frame(now) {
           while (S.on && now >= mNext) { mNext += monSpdMs(); struck(action(), w); }
         }
       }
-      const a = action(); $('nowFill').style.width = (foe == null ? 0 : (a.hp - foe) / a.hp * 100) + '%';
+      foeBar();
     }
   } else if (S.on) {
     const T = swingT() * 1000, n = Math.floor((now - start) / T - IMPACT) + 1;

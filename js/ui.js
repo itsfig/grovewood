@@ -184,6 +184,8 @@ function rNow() {
   pb.disabled = broke; pb.classList.toggle('play', !S.on);
   $('now').dataset.skill = sk.id;
   if (!S.on) $('nowFill').style.width = '0%';
+  foeKey = ''; $('now').classList.remove('foehp', 'dead');
+  if (S.on && isCombat(sk.id) && !broke) foeBar();   // fighting: the bar is the enemy's health
   rNowTab();
 }
 /* The menu tab for what you're training: its icon and name. Tap it to go there.

@@ -972,3 +972,13 @@ body[data-devmode]::after{content:"";position:fixed;inset:0;border:3px solid #c0
 body[data-devmode] .devpill{animation:dvpulse 2s ease-in-out infinite}
 @keyframes dvpulse{50%{box-shadow:0 0 0 4px rgba(192,57,43,.35)}}
 .shead .ic.devic{background:#c0392b !important;color:#fff !important;font-size:18px}
+
+/* Combat: the banner bar is the enemy's health (red), and it says when the enemy died */
+.now.foehp .nbar i{background:#e0574a;transition:width .15s}
+.now.foehp.dead #nowTxt{color:var(--gold)}
+/* Landscape: the Welcome back pop-up is as wide as the other pop-ups, with the loot side by side */
+@media (orientation:landscape) and (min-width:700px){
+  .modal .box{width:min(820px,calc(100vw - 80px));max-width:none}
+  .modal .gains{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .modal .box .btn{max-width:360px;margin:0 auto;display:block}
+}
