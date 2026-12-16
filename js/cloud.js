@@ -106,7 +106,7 @@ function cloudUI() {
   if (view === 'settings') rSettings();
   if (view === 'skills') rSkills();
   if (view === 'rankings') rRankings();
-  cloudChip(); if (acctSheetUp()) openAccount();
+  cloudChip(); if (acctSheetUp()) openProfile();
   const n = document.querySelector('main > .note');
   if (n) n.textContent = CLOUD.state === 'in' ? 'Progress saves to your account.' : 'Progress saves in this browser. Sign in under Settings to keep it safe.';
 }
@@ -122,7 +122,7 @@ function cloudErr(e) {
   };
   CLOUD.err = c in m ? m[c] : 'Something went wrong. Please try again.';
   if (view === 'settings') rSettings();
-  if (acctSheetUp()) openAccount();
+  if (acctSheetUp()) openProfile();
 }
 async function acctAction(a) {
   CLOUD.err = '';
@@ -173,11 +173,36 @@ function cloudChip() {
 }
 const acctSheetUp = () => !$('sheet').hidden && !!$('sheetBody').querySelector('[data-acctsheet]');   // the account pop-up is the one showing
 /* The account options in a pop-up (from the chip or the sign-up card) */
-function openAccount() {
+/* ---------- Profile pop-up (the profile button at the top, or Total Lv) ----------
+   Who you are at the top, then tabs: Overview (title and skill levels), Combat stats, Records, Account */
+let profTab = 'overview';
+const profUp = () => !$('sheet').hidden && !!$('sheetBody').querySelector('[data-profile]');
+function openProfile(tab) {
+  if (tab) profTab = tab;
+  const signed = CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Adventurer') : 'Guest adventurer';
+  const t = TITLES.find(x => x.id === S.title), c = combatHTML(), y = $('sheetBody').scrollTop;
+  const sync = signed ? { saved: 'Saved to your account', pending: 'Saving soon', saving: 'Saving…', error: 'Not saved yet: offline or a problem' }[CLOUD.sync] : 'Progress saves in this browser only';
+  const tabs = [['overview', 'Overview'], ['combat', 'Combat'], ['records', 'Records'], ['account', 'Account']];
+  const titles = [{ id: '', name: 'No title' }, ...TITLES.filter(x => x.has())];
+  const body = {
+    overview: `<h3 class="sth">Title</h3><p class="phint">Shown beside your name in Rankings</p>
+      <div class="tchips" role="radiogroup" aria-label="Title">${titles.map(x => `<button class="chip2" role="radio" aria-pressed="${(S.title || '') === x.id}" aria-checked="${(S.title || '') === x.id}" data-title="${x.id || 'none'}">${x.c ? `<span class="ttl" style="--tc:${x.c}">${x.name}</span>` : x.name}</button>`).join('')}</div>
+      <h3 class="sth">Skill levels</h3>${c.skills}`,
+    combat: c.combat,
+    records: statsHTML(),
+    account: accountHTML().replace('<h2>Account</h2>', ''),
+  }[profTab];
   sheetId = null;
-  $('sheetBody').innerHTML = `<i data-acctsheet hidden></i><div class="shead"><span class="ic notesic">${PERSON}</span><div><b>Your account</b><small>${CLOUD.state === 'in' ? 'Progress saves automatically' : 'Keep your progress safe'}</small></div><button class="btn ghost" data-close="1">Close</button></div>${accountHTML().replace('<h2>Account</h2>', '')}`;
+  $('sheetBody').innerHTML = `<i data-profile data-acctsheet hidden></i>
+    <div class="phead"><span class="pav big">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span>
+      <div><b>${esc(nm)}${t ? ` <span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''}</b><small>Total level ${totalLvl()} · ${dur(S.stats.played || 0)} played</small><small class="psync ${signed ? CLOUD.sync : 'local'}">${sync}</small></div>
+      <button class="btn ghost" data-close="1">Close</button></div>
+    <div class="seg ptabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-ptab="${k}" aria-selected="${profTab === k}">${n}</button>`).join('')}</div>
+    <div class="pbody">${body}</div>`;
   $('sheet').hidden = false;
+  if (!tab) $('sheetBody').scrollTop = y;   // a refresh keeps your place
 }
+function openAccount() { openProfile('account'); }
 /* One gentle nudge on the Skills screen, after a few quest steps, until you sign up or say Not now */
 function acctPromptHTML() {
   if (CLOUD.state !== 'out' || S.set.acctAsk || (S.qstep || 0) < 3) return '';
@@ -300,4 +325,4 @@ async function loadBoard(b) {
 document.addEventListener('click', e => { if (e.target.closest('[data-rkreload]')) { rankCache = {}; rRankings(); } });
 
 cloudStart();
-document.getElementById('acctChip').addEventListener('click', () => openAccount());
+document.getElementById('acctChip').addEventListener('click', () => openProfile(CLOUD.state === 'in' ? 'overview' : 'account'));

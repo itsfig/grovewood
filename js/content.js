@@ -72,6 +72,7 @@ const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', ques
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.10', notes: ['New Profile: tap your profile picture (or Total Lv) for your title, skill levels, combat stats, records and account', 'Settings tidied into Sound, Display, Help and Save data'] },
   { v: '0.1.9g', notes: ['In combat, the top bar now shows the enemy\'s health and says when it dies', 'The Welcome back pop-up is wider in landscape'] },
   { v: '0.1.9f', notes: ['Developer panel tidied up', 'New Dev Mode for testing: your progress is put back when you turn it off or refresh'] },
   { v: '0.1.9e', notes: ['Fixed: the developer menu could stay hidden for the developer after signing in'] },

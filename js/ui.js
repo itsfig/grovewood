@@ -229,8 +229,7 @@ function rSegs() {
 const swingFor = sk => swingT(sk);
 /* Your stats: opens from Total Lv at the top, on any screen. Combat stats for your fighting style
    (against the monster you're fighting, or last fought), then every skill's level. */
-function openStats() {
-  sheetId = null;
+function combatHTML() {
   const sk = S.style || 'strength', a = S.act.skill === sk ? action() : lastFor(sk) || MONSTERS.find(m => !m.dev);
   const d = avgDmg(sk), t = weaponSpd(sk), st = stats(sk), p = hitChance(a, sk);
   const cells = [['Style', `${SKILL[sk].name} · Lv ${lvl(sk).L}`], ['Health', `${Math.ceil(S.hp)} / ${hpMax()}`],
@@ -242,11 +241,9 @@ function openStats() {
     ['Defense', `${defenseOf(sk)} <small>(${lvlBonus(sk)} level + ${st.def} gear)</small>`], ['Damage taken', `-${+(dmgCut(sk) * 100).toFixed(2)}%`], ['Food', foodHp() ? `${fmt(foods().reduce((t, id) => t + S.inv[id], 0))} <small>(${fmt(foodHp())} health)</small>` : 'None']];
   const skills = SKILLS.filter(s => s.actions && !s.soon).map(s => { const l = lvl(s.id); return [s.name, `Lv ${l.L} <small>${l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP`}</small>`]; });
   const grid = list => `<div class="stg">${list.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic notesic">${TROPHY}</span><div><b>Your stats</b><small>Total level ${totalLvl()}</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <h3 class="sth">Skill levels</h3>${grid(skills)}
-    <h3 class="sth">Combat stats</h3>${grid(cells)}<p class="note" style="text-align:left;margin:10px 0 0">${fightNote(a, sk)} Health comes back 0.75% a second while fighting and 5% a second while resting. Below 20% health you eat your best food.</p>`;
-  $('sheet').hidden = false;
+  return { skills: grid(skills), combat: `${grid(cells)}<p class="note" style="text-align:left;margin:10px 0 0">${fightNote(a, sk)} Health comes back 0.75% a second while fighting and 5% a second while resting. Below 20% health you eat your best food.</p>` };
 }
+function openStats() { openProfile('overview'); }
 /* Can you fight this monster forever, or how long will you last? */
 function fightNote(a, sk) {
   const dr = drainOf(a, sk);
@@ -603,20 +600,27 @@ function backupAction(a) {
 }
 function rSettings() {
   const sw = (k, t, d) => `<button class="set" role="switch" aria-checked="${!!S.set[k]}" data-set="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`;
-  $('p-settings').innerHTML = `${typeof accountHTML === 'function' ? accountHTML() : ''}<h2 style="margin-top:22px">Settings</h2><div class="list">${sw('music', 'Music', `“${(SONGS.find(x => x.id === S.set.song) || SONGS[0]).name}” by Fig · combat plays “${COMBAT_SONG.name}”`)}<label class="set"><span><b>Music volume</b><small>${Math.round((S.set.vol ?? .5) * 100)}%</small></span><input type="range" id="vol" min="0" max="100" value="${Math.round((S.set.vol ?? .5) * 100)}" aria-label="Music volume"></label>${SONGS.map(x => `<button class="set" role="radio" aria-checked="${(S.set.song || 'lanterns') === x.id}" data-song="${x.id}"><span><b>${x.name}</b><small>Song by Fig</small></span><span class="radio"></span></button>`).join('')}${sw('sfx', 'Sound effects', 'Chopping and other action sounds')}<label class="set"><span><b>Effects volume</b><small>${Math.round((S.set.sfxVol ?? .7) * 100)}%</small></span><input type="range" id="sfxVol" min="0" max="100" value="${Math.round((S.set.sfxVol ?? .7) * 100)}" aria-label="Effects volume"></label>${sw('float', 'Floating numbers', 'Show items, XP and damage as you earn them')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('guide', 'Quest guide', 'Shows what to tap next, why, and your progress during Getting started')}${sw('scene', 'Scenery', 'The picture of your character at work. Turn it off for a simpler screen; your character keeps working')}${sw('low', 'Battery saver', 'Stops birds, leaves and effects and updates the screen less often. You still earn the same.')}</div>
-  <h2 style="margin-top:22px">Title</h2>
-  <div class="list" role="radiogroup" aria-label="Title">${[{ id: '', name: 'No title' }, ...TITLES.filter(t => t.has())].map(t => `<button class="set" role="radio" aria-checked="${(S.title || '') === t.id}" data-title="${t.id || 'none'}"><span><b>${t.c ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : t.name}</b><small>${t.c ? 'Shown beside your name in Rankings' : 'Show only your name'}</small></span><span class="radio"></span></button>`).join('')}</div>
-  <h2 style="margin-top:22px">Text size</h2>
-  <div class="seg tsz" role="radiogroup" aria-label="Text size">${[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${(S.set.text || 'normal') === k}" aria-selected="${(S.set.text || 'normal') === k}">${t}</button>`).join('')}</div>
-  <h2 style="margin-top:22px">Statistics</h2>${statsHTML()}
-  <h2 style="margin-top:22px">Backup</h2>
-  <div class="set col"><span><b>Save code</b><small>${typeof CLOUD !== 'undefined' && CLOUD.state === 'in' ? 'Your progress is saved to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Copy this code somewhere safe, then paste it below on any device to get your progress back.</small></span>
+  const slider = (id, t, v) => `<label class="set"><span><b>${t}</b><small>${Math.round(v * 100)}%</small></span><input type="range" id="${id}" min="0" max="100" value="${Math.round(v * 100)}" aria-label="${t}"></label>`;
+  const grp = (t, body) => `<section class="sgw"><h3 class="sgh">${t}</h3><div class="sgrp">${body}</div></section>`;
+  const song = S.set.song || 'lanterns', txt = S.set.text || 'normal';
+  const signed = typeof CLOUD !== 'undefined' && CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Signed in') : 'Guest adventurer';
+  $('p-settings').innerHTML = `<h2>Settings</h2>
+  <button class="set profrow" data-prof="overview"><span class="pav">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span><span><b>${esc(nm)}</b><small>${signed ? 'Profile, stats, title and account' : 'Profile and stats · Sign in to save your progress'}</small></span><span class="chev">›</span></button>
+  <div class="sgrid">
+  ${grp('Sound', `${sw('music', 'Music', `Combat plays “${COMBAT_SONG.name}”`)}${slider('vol', 'Music volume', S.set.vol ?? .5)}
+    <div class="set col"><span><b>Song</b><small>By Fig</small></span><div class="seg songs" role="radiogroup" aria-label="Song">${SONGS.map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div></div>
+    ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
+  ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
+    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}`)}
+  ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting started'))}
+  ${grp('Save data', `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
     <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
     ${showCode ? `<textarea id="saveOut" readonly rows="3">${saveCode()}</textarea>` : ''}</div>
-  <div class="set col"><span><b>Restore from a code</b><small>This replaces your current progress.</small></span>
+    <div class="set col"><span><b>Restore from a code</b><small>This replaces your current progress.</small></span>
     <textarea id="saveIn" rows="3" placeholder="Paste a save code">${restoreText.replace(/</g, '&lt;')}</textarea>
-    <span class="row2">${confirmRestore ? '<span class="warn">Replace your current progress?</span><button class="btn ghost" data-backup="cancel">Cancel</button><button class="btn red" data-backup="restore2">Restore</button>' : '<button class="btn" data-backup="restore">Restore</button>'}</span></div>
-  <h2 style="margin-top:22px">Progress</h2><div class="set"><span><b>${confirmReset ? 'Erase everything?' : 'Reset progress'}</b><small>${confirmReset ? 'This cannot be undone.' : 'Start over from level 1 with no coins or items'}</small></span><span style="display:flex;gap:8px">${confirmReset ? '<button class="btn ghost" data-reset="no">Cancel</button><button class="btn red" data-reset="yes">Erase</button>' : '<button class="btn red" data-reset="ask">Reset</button>'}</span></div>
+    <span class="row2">${confirmRestore ? '<span class="warn">Replace your current progress?</span><button class="btn ghost" data-backup="cancel">Cancel</button><button class="btn red" data-backup="restore2">Restore</button>' : '<button class="btn ghost" data-backup="restore">Restore</button>'}</span></div>
+    <div class="set"><span><b>${confirmReset ? 'Erase everything?' : 'Reset progress'}</b><small>${confirmReset ? 'This cannot be undone.' : 'Start over from level 1 with no coins or items'}</small></span><span style="display:flex;gap:8px">${confirmReset ? '<button class="btn ghost" data-reset="no">Cancel</button><button class="btn red" data-reset="yes">Erase</button>' : '<button class="btn ghost redtxt" data-reset="ask">Reset</button>'}</span></div>`)}
+  </div>
   <button class="ver" data-notes="1">Grovewood · ${GAME_VERSION} · What's new</button>`;
 }
 
@@ -775,7 +779,9 @@ function onTap(e) {
   if (d.sub) { skillTab = d.sub; rSkill(); return; }
   if (d.slot) { gearSlot = d.slot; rSkill(); return; }
   if (d.song) { S.set.song = d.song; setSong(); rSettings(); save(); return; }
-  if (d.title) { S.title = d.title === 'none' ? '' : d.title; rSettings(); save(); toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
+  if (d.prof) { openProfile(d.prof); return; }
+  if (d.ptab) { openProfile(d.ptab); return; }
+  if (d.title) { S.title = d.title === 'none' ? '' : d.title; profUp() ? openProfile() : rSettings(); save(); if (typeof pushRank === 'function') pushRank().catch(() => {}); toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
   if (d.text) { S.set.text = d.text; applyLook(); rSettings(); save(); return; }
   if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'music') audioOn(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
   if (d.reset) {
