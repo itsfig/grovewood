@@ -1,7 +1,7 @@
 /* UPDATE CHECK: version.json on the site names the latest version. When it differs from this copy's GAME_VERSION,
    play stops behind an "Update available" screen until you update. Updating saves first (to your account too),
    then loads the page fresh with the new version in the address, so no cached files are used.
-   Checked when the game opens, every 2 minutes, and whenever you come back to it. Offline: no check, keep playing. */
+   Checked when the game opens, every minute, when you switch screens and whenever you come back to it. Offline: no check, keep playing. */
 const MY_VER = GAME_VERSION.split(' ').pop();
 let updWanted = '';
 async function checkUpdate() {
@@ -32,6 +32,10 @@ async function doUpdate() {
 }
 /* After a good update, tidy the address (only on the game's own site; the claude.ai page keeps its own) */
 if (/github\.io$/.test(location.hostname) && new URLSearchParams(location.search).get('v') === MY_VER) history.replaceState(null, '', location.pathname + location.hash);
-checkUpdate();
-setInterval(checkUpdate, 120000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+let updLast = 0;
+const checkSoon = () => { if (Date.now() - updLast > 20000) { updLast = Date.now(); checkUpdate(); } };   // at most every 20 seconds
+checkUpdate(); updLast = Date.now();
+setInterval(() => { updLast = Date.now(); checkUpdate(); }, 60000);   // every minute while open
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkSoon(); });   // coming back to the game
+addEventListener('pageshow', checkSoon); addEventListener('focus', checkSoon);
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', checkSoon));   // switching screens
