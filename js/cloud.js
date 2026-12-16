@@ -3,7 +3,7 @@
    outside connections, like the claude.ai preview), the Account section says so and the game keeps saving in this
    browser exactly as before. One document per player: saves/<their account id>, which only they can read or write. */
 const FB_VER = '10.12.2', SITE_URL = window.GROVEWOOD_SITE || '';
-const CLOUD = { state: 'loading', user: null, last: 0, dirty: false, err: '', pending: null, mode: 'signin' };
+const CLOUD = { state: 'loading', user: null, last: 0, dirty: false, err: '', pending: null, mode: 'signin', name: null, sync: 'saved', acctOpen: false };
 let fbAuth = null, fbDb = null, cloudTimer = 0, acEmail = '', acPass = '';
 
 /* ---------- starting up ---------- */
@@ -16,7 +16,7 @@ async function cloudStart() {
     firebase.initializeApp(cfg);
     fbAuth = firebase.auth(); fbDb = firebase.firestore();
     try { await fbAuth.getRedirectResult(); } catch (e) { cloudErr(e); }   // coming back from a Google sign-in page
-    fbAuth.onAuthStateChanged(u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; cloudUI(); if (u) cloudPull(); });
+    fbAuth.onAuthStateChanged(async u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; CLOUD.name = null; cloudUI(); if (u) { await cloudPull(); await loadProfile(); } });
   } catch (e) { CLOUD.state = 'blocked'; cloudUI(); }   // this host doesn't allow Firebase (the claude.ai preview)
 }
 
@@ -24,18 +24,20 @@ async function cloudStart() {
 /* Every normal save also marks the account copy as out of date; it's sent at most every 20 seconds,
    and right away when you leave or hide the game. */
 const _localSave = save;
-save = function () { _localSave(); if (CLOUD.user && !CLOUD.pending) { CLOUD.dirty = true; if (!cloudTimer) cloudTimer = setTimeout(cloudPush, 20000); } };
+save = function () { _localSave(); if (CLOUD.user && !CLOUD.pending) { CLOUD.dirty = true; if (CLOUD.sync !== 'error') setSync('pending'); if (!cloudTimer) cloudTimer = setTimeout(cloudPush, 20000); } };
+function setSync(s) { if (CLOUD.sync === s) return; CLOUD.sync = s; cloudChip(); }
 async function cloudPush() {
   clearTimeout(cloudTimer); cloudTimer = 0;
   if (!CLOUD.user || CLOUD.pending || !CLOUD.dirty) return;
-  CLOUD.dirty = false;
+  CLOUD.dirty = false; setSync('saving');
   try {
+    if (CLOUD.name) pushRank().catch(() => {});   // your row in the Rankings (doesn't hold up the save)
     await fbDb.collection('saves').doc(CLOUD.user.uid).set({
       save: JSON.stringify(S), total: totalLvl(), played: Math.floor(S.stats.played || 0), ver: GAME_VERSION,
       updated: firebase.firestore.FieldValue.serverTimestamp(),
     });
-    CLOUD.last = Date.now(); CLOUD.err = ''; if (view === 'settings') rSettings();
-  } catch (e) { CLOUD.dirty = true; cloudErr(e); }
+    CLOUD.last = Date.now(); CLOUD.err = ''; setSync(CLOUD.dirty ? 'pending' : 'saved'); if (view === 'settings') rSettings();
+  } catch (e) { CLOUD.dirty = true; setSync('error'); cloudErr(e); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudPush(); });
 addEventListener('pagehide', () => cloudPush());
@@ -83,8 +85,8 @@ function accountHTML() {
   const err = CLOUD.err ? `<p class="acerr" role="alert">${esc(CLOUD.err)}</p>` : '';
   if (CLOUD.state === 'in') {
     const u = CLOUD.user, ago = CLOUD.last ? (Date.now() - CLOUD.last < 60e3 ? 'just now' : `${dur((Date.now() - CLOUD.last) / 1000)} ago`) : 'not yet';
-    return head + `<div class="set col"><span><b>Signed in</b><small>${esc(u.email || u.displayName || 'Your account')} · Last saved ${ago}</small><small>Your progress saves to your account automatically and loads on any device you sign in on.</small></span>${err}
-      <span class="row2"><button class="btn" data-acct="push">Save now</button><button class="btn ghost" data-acct="out">Sign out</button></span></div>`;
+    return head + `<div class="set col"><span><b>${CLOUD.name ? esc(CLOUD.name) : 'Signed in'}</b><small>${esc(u.email || u.displayName || 'Your account')} · Last saved ${ago}</small><small>Your progress saves to your account automatically and loads on any device you sign in on.</small></span>${err}
+      <span class="row2"><button class="btn" data-acct="push">Save now</button><button class="btn ghost" data-acct="name">${CLOUD.name ? 'Change name' : 'Pick a name'}</button><button class="btn ghost" data-acct="out">Sign out</button></span></div>`;
   }
   const up = CLOUD.mode === 'signup';
   return head + `<div class="set col acbox"><span><b>${up ? 'Create an account' : 'Sign in to save your progress'}</b><small>Keep your progress safe and play on any device. Your current progress comes with you.</small></span>
@@ -98,6 +100,9 @@ function accountHTML() {
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function cloudUI() {
   if (view === 'settings') rSettings();
+  if (view === 'skills') rSkills();
+  if (view === 'rankings') rRankings();
+  cloudChip(); if (acctSheetUp()) openAccount();
   const n = document.querySelector('main > .note');
   if (n) n.textContent = CLOUD.state === 'in' ? 'Progress saves to your account.' : 'Progress saves in this browser. Sign in under Settings to keep it safe.';
 }
@@ -113,6 +118,7 @@ function cloudErr(e) {
   };
   CLOUD.err = c in m ? m[c] : 'Something went wrong. Please try again.';
   if (view === 'settings') rSettings();
+  if (acctSheetUp()) openAccount();
 }
 async function acctAction(a) {
   CLOUD.err = '';
@@ -128,7 +134,11 @@ async function acctAction(a) {
       await fbAuth.sendPasswordResetEmail(acEmail); toast('Password reset email sent');
     }
     else if (a === 'push') { CLOUD.dirty = true; await cloudPush(); if (!CLOUD.err) toast('Saved to your account'); }
-    else if (a === 'out') { CLOUD.dirty = true; await cloudPush(); await fbAuth.signOut(); toast('Signed out. Your progress stays on this device too'); }
+    else if (a === 'out') { CLOUD.dirty = true; await cloudPush(); await fbAuth.signOut(); closeSheet(); toast('Signed out. Your progress stays on this device too'); }
+    else if (a === 'name') openName();
+    else if (a === 'open') openAccount();
+    else if (a === 'later') { S.set.acctAsk = 1; save(); rSkills(); }
+    else if (a === 'signup') { CLOUD.mode = 'signup'; openAccount(); }
     else if (a === 'cloud' && CLOUD.pending) { closeSheet(); useCloud(CLOUD.pending.cs, CLOUD.pending.d); }
     else if (a === 'local' && CLOUD.pending) { closeSheet(); CLOUD.pending = null; CLOUD.dirty = true; await cloudPush(); toast('Kept this device\'s progress'); }
   } catch (e) { cloudErr(e); }
@@ -145,4 +155,141 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-acct]'); if (b) { e.preventDefault(); e.stopPropagation(); acctAction(b.dataset.acct); } }, true);
 setInterval(() => { if (view === 'settings' && CLOUD.state === 'in' && !document.querySelector('#p-settings :focus')) rSettings(); }, 30000);   // keep "last saved" fresh
+
+/* ---------- account chip in the top bar: who you are and whether your progress is saved ---------- */
+const PERSON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>';
+function cloudChip() {
+  const c = $('acctChip'); if (!c) return;
+  const on = CLOUD.state === 'in' || CLOUD.state === 'out';
+  c.hidden = !on; if (!on) return;
+  const n = CLOUD.name || CLOUD.user?.displayName || CLOUD.user?.email || '';
+  c.innerHTML = CLOUD.state === 'in' ? `<span class="acav">${esc((n[0] || '?').toUpperCase())}</span><i class="acsync ${CLOUD.sync}"></i>` : `${PERSON}<b>Sign in</b>`;
+  c.classList.toggle('in', CLOUD.state === 'in');
+  c.setAttribute('aria-label', CLOUD.state === 'in' ? `Account: ${n}. ${{ saved: 'Progress saved', pending: 'Saving soon', saving: 'Saving', error: 'Not saved: offline or a problem' }[CLOUD.sync]}` : 'Sign in to save your progress');
+}
+const acctSheetUp = () => !$('sheet').hidden && !!$('sheetBody').querySelector('[data-acctsheet]');   // the account pop-up is the one showing
+/* The account options in a pop-up (from the chip or the sign-up card) */
+function openAccount() {
+  sheetId = null;
+  $('sheetBody').innerHTML = `<i data-acctsheet hidden></i><div class="shead"><span class="ic notesic">${PERSON}</span><div><b>Your account</b><small>${CLOUD.state === 'in' ? 'Progress saves automatically' : 'Keep your progress safe'}</small></div><button class="btn ghost" data-close="1">Close</button></div>${accountHTML().replace('<h2>Account</h2>', '')}`;
+  $('sheet').hidden = false;
+}
+/* One gentle nudge on the Skills screen, after a few quest steps, until you sign up or say Not now */
+function acctPromptHTML() {
+  if (CLOUD.state !== 'out' || S.set.acctAsk || (S.qstep || 0) < 3) return '';
+  return `<div class="tip acask"><b>Keep your progress safe</b><span>Create a free account to save your progress online, play on any device and show up in the Rankings.</span><span class="row2"><button class="btn gold" data-acct="signup">Create account</button><button class="btn ghost" data-acct="later">Not now</button></span></div>`;
+}
+
+/* ---------- player name (shown in Rankings): unique, 3 to 16 letters, numbers, spaces, - or _ ---------- */
+async function loadProfile() {
+  try {
+    const r = await fbDb.collection('ranks').doc(CLOUD.user.uid).get();
+    CLOUD.name = r.exists ? r.data().name || null : null;
+    cloudUI();
+    if (!CLOUD.name && !CLOUD.pending) openName(true);
+    else pushRank().catch(() => {});
+  } catch (e) { cloudErr(e); }
+}
+let nameErr = '', nameVal = '';
+const cleanName = t => t.replace(/\s+/g, ' ').trim();
+function nameProblem(n) {
+  if (n.length < 3) return 'Use at least 3 characters.';
+  if (n.length > 16) return 'Use 16 characters or fewer.';
+  if (!/^[A-Za-z0-9 _-]+$/.test(n)) return 'Use only letters, numbers, spaces, - and _.';
+  return '';
+}
+function openName(first) {
+  sheetId = null; nameVal = nameVal || CLOUD.name || '';
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic notesic">${PERSON}</span><div><b>${first ? 'Pick your player name' : 'Change your name'}</b><small>Shown to other players in the Rankings</small></div>${first ? '' : '<button class="btn ghost" data-close="1">Close</button>'}</div>
+    <form class="acform" id="nameForm"><input id="nameIn" maxlength="16" autocomplete="nickname" autocapitalize="words" placeholder="Player name" value="${esc(nameVal)}" required>
+      <small class="acnote">3 to 16 letters, numbers, spaces, - or _. Each name can only be used by one player.</small>
+      ${nameErr ? `<p class="acerr" role="alert">${esc(nameErr)}</p>` : ''}<button class="btn gold" type="submit">Save name</button>${first ? '<button class="linkbtn" type="button" data-close="1">Later</button>' : ''}</form>`;
+  $('sheet').hidden = false;
+  requestAnimationFrame(() => $('nameIn')?.focus());
+}
+document.addEventListener('input', e => { if (e.target.id === 'nameIn') nameVal = e.target.value; });
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'nameForm') return;
+  e.preventDefault();
+  const n = cleanName(nameVal), bad = nameProblem(n);
+  if (bad) { nameErr = bad; return openName(!CLOUD.name); }
+  const uid = CLOUD.user.uid, key = n.toLowerCase(), old = CLOUD.name?.toLowerCase();
+  try {
+    await fbDb.runTransaction(async t => {
+      const ref = fbDb.collection('names').doc(key), snap = await t.get(ref);
+      if (snap.exists && snap.data().uid !== uid) throw { code: 'name-taken' };
+      if (!snap.exists) t.set(ref, { uid });
+      if (old && old !== key) t.delete(fbDb.collection('names').doc(old));
+      t.set(fbDb.collection('ranks').doc(uid), rankDoc(n), { merge: true });
+    });
+    CLOUD.name = n; nameErr = ''; nameVal = ''; closeSheet(); cloudUI(); rankCache = {}; toast(`Hello, ${n}!`);
+  } catch (er) {
+    nameErr = er.code === 'name-taken' ? 'That name is taken. Try another.' : er.code === 'permission-denied' ? "That name couldn't be saved. Try another." : 'Something went wrong. Please try again.';
+    openName(!CLOUD.name);
+  }
+});
+
+/* ---------- your row in the Rankings ---------- */
+const LIVE_SKILLS = () => SKILLS.filter(s => s.actions && !s.soon);
+function rankDoc(name) {
+  const t = TITLES.find(x => x.id === S.title && x.has()), tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), tl = totalLvl();
+  const d = { name, title: t ? t.id : '', tl, tx, score: tl * 1e9 + Math.min(tx, 999999999), gold: S.coins, ap: achPoints(), updated: firebase.firestore.FieldValue.serverTimestamp() };
+  LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0);
+  return d;
+}
+async function pushRank() {
+  if (!CLOUD.user || !CLOUD.name) return;
+  const ref = fbDb.collection('ranks').doc(CLOUD.user.uid), d = rankDoc(CLOUD.name);
+  try { await ref.set(d, { merge: true }); }
+  catch (e) { if (d.title === 'founder') { d.title = ''; await ref.set(d, { merge: true }); } else throw e; }   // Founder needs an admin mark in Firebase
+}
+
+/* ---------- Rankings screen (live): top 50 of every board, you highlighted ---------- */
+let rankCache = {}, rankBusy = '';
+const BOARDS = () => [
+  { id: 'total', name: 'Total level', field: 'score', show: d => `Lv ${fmt(d.tl || 0)}`, sub: d => `${fmt(d.tx || 0)} XP`, mine: () => ({ tl: totalLvl(), tx: LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0) }) },
+  { id: 'gold', name: 'Gold', field: 'gold', coin: true, show: d => fmt(d.gold || 0), mine: () => ({ gold: S.coins }) },
+  { id: 'ach', name: 'Achievement points', field: 'ap', show: d => `${fmt(d.ap || 0)} pts`, mine: () => ({ ap: achPoints() }) },
+  ...[...LIVE_SKILLS()].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => ({ id: s.id, name: s.name, icon: s, field: 'x_' + s.id, show: d => `Lv ${lvlFrom(d['x_' + s.id] || 0).L}`, sub: d => `${fmt(d['x_' + s.id] || 0)} XP`, mine: () => ({ ['x_' + s.id]: S.skills[s.id]?.xp || 0 }) })),
+];
+const _localRankings = rRankings;
+rRankings = function () {
+  if (CLOUD.state === 'off' || CLOUD.state === 'blocked') return _localRankings();   // no accounts here: the old one-player board
+  const list = BOARDS(), b = list.find(x => x.id === rankBy) || list[0];
+  const chips = list.map(x => `<button class="chip2" data-rank="${x.id}" aria-pressed="${x.id === b.id}">${x.name}</button>`).join('');
+  const c = rankCache[b.id], me = CLOUD.user?.uid, x0 = document.querySelector('#p-rankings .cats')?.scrollLeft || 0;
+  if ((!c || Date.now() - c.t > 60e3) && rankBusy !== b.id && CLOUD.state !== 'loading') loadBoard(b);
+  const medal = i => i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : `<span class="medal">#${i + 1}</span>`;
+  const ttl = d => { const t = TITLES.find(x => x.id === d.title); return t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''; };
+  const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}">${i == null ? '<span class="medal">You</span>' : medal(i)}<span class="who">${b.icon ? skillIcon(b.icon) : ''}<b>${esc(d.name || 'Adventurer')}</b>${ttl(d)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span><small>${b.sub ? b.sub(d) : '&nbsp;'}</small></span></div>`;
+  let body;
+  if (c?.err) body = `<p class="note">The Rankings couldn't load. Check your connection.</p><button class="btn ghost" data-rkreload="1">Try again</button>`;
+  else if (!c) body = '<p class="note">Loading the Rankings…</p>';
+  else if (!c.rows.length) body = '<p class="note">No one is ranked here yet. Be the first!</p>';
+  else {
+    body = c.rows.map((d, i) => row(d, i, d.id === me)).join('');
+    if (me && CLOUD.name && !c.rows.some(d => d.id === me)) body += `<div class="bgap">⋯</div>` + row({ name: CLOUD.name, title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', ...b.mine() }, null, true);
+  }
+  const foot = CLOUD.state === 'out' ? `<div class="tip acask"><b>Want to be on the board?</b><span>Sign in and pick a player name to appear in the Rankings.</span><button class="btn gold" data-acct="open">Sign in</button></div>`
+    : CLOUD.state === 'in' && !CLOUD.name ? `<div class="tip acask"><b>Pick a player name</b><span>You need a name to appear in the Rankings.</span><button class="btn gold" data-acct="name">Pick a name</button></div>`
+    : `<p class="note" style="text-align:left">Top 50 players. Your place updates when your progress saves.${c ? ` Updated ${dur(Math.max(1, (Date.now() - c.t) / 1000))} ago.` : ''}</p>`;
+  $('p-rankings').innerHTML = `<div class="rkhead"><h2>Rankings</h2><button class="btn ghost rkre" data-rkreload="1" aria-label="Refresh">↻</button></div><div class="cats" role="group" aria-label="Rank by">${chips}</div><div class="board">${body}</div>${foot}`;
+  const rw = document.querySelector('#p-rankings .cats'), sel = rw.querySelector('[aria-pressed=true]');
+  rw.scrollLeft = x0;
+  const l = sel.offsetLeft - rw.offsetLeft, r = l + sel.offsetWidth;
+  if (l < rw.scrollLeft || r > rw.scrollLeft + rw.clientWidth) rw.scrollLeft = l - 16;
+};
+async function loadBoard(b) {
+  rankBusy = b.id;
+  try {
+    if (CLOUD.user && CLOUD.name) await pushRank().catch(() => {});   // so your newest numbers are on it
+    const q = await fbDb.collection('ranks').orderBy(b.field, 'desc').limit(50).get();
+    rankCache[b.id] = { t: Date.now(), rows: q.docs.map(x => ({ id: x.id, ...x.data() })) };
+  } catch (e) { rankCache[b.id] = { t: Date.now(), rows: [], err: true }; }
+  rankBusy = '';
+  if (view === 'rankings') rRankings();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-rkreload]')) { rankCache = {}; rRankings(); } });
+
 cloudStart();
+document.getElementById('acctChip').addEventListener('click', () => openAccount());

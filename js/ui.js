@@ -274,7 +274,7 @@ function rSkills() {
   /* Current quest, one line: the full card with hints lives in the Journal */
   const q = curQuest(), qi = S.qstep || 0, qp = q ? Math.min(q.goal, qProg(q)) : 0;
   const qc = q ? `<button class="qbar" data-qgo="${q.go}"><span class="qlbl">Current quest</span><b>${q.name}</b><small>${QUEST_CHAIN} · Step ${qi + 1} · ${q.desc}${q.goal > 1 ? ` (${fmt(qp)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${qp / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
-  $('p-skills').innerHTML = tip + qc + (() => {   /* live skills by type, then everything not out yet in its own section */
+  $('p-skills').innerHTML = tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + qc + (() => {   /* live skills by type, then everything not out yet in its own section */
     const live = s => s.actions && !s.soon, soon = SKILLS.filter(s => !live(s)).sort((a, b) => (b.group === 'combat') - (a.group === 'combat'));   // combat styles first, like above
     return `<h2>Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group === 'combat'))}<h2 style="margin-top:22px">Non-Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group !== 'combat'))}`
       + (soon.length ? `<h2 style="margin-top:22px">Coming in a Future Update</h2>${skillCards(soon)}` : '');

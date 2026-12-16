@@ -7,7 +7,7 @@
 
 /* GAME VERSION: bump the last number with every update you publish.
    Pre-Alpha 0.0.x → Alpha 0.1.0 when it's ready for testers. */
-const GAME_VERSION = 'Alpha 0.1.7b';
+const GAME_VERSION = 'Alpha 0.1.8';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
