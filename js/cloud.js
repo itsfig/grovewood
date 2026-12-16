@@ -7,7 +7,7 @@ const CLOUD = { state: 'loading', user: null, last: 0, dirty: false, err: '', pe
 let fbAuth = null, fbDb = null, cloudTimer = 0, acEmail = '', acPass = '';
 
 /* The Dev Menu is for admin accounts only: off until an admin signs in (so it's never left on for anyone else) */
-function setDev(on) { on = !!on; if (!!S.set.dev === on) return; S.set.dev = on; _saveLocal(); devPill(); if (stageView()) rSkill(); if (view === 'settings') rSettings(); }
+function setDev(on) { const was = !!S.set.dev; S.set.dev = !!on; devPill(); if (was !== S.set.dev) { _saveLocal(); if (stageView()) rSkill(); if (view === 'settings') rSettings(); } }   // always redraws the button, whatever the save said
 const _saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 S.set.dev = false; devPill();
 /* ---------- starting up ---------- */
@@ -65,7 +65,7 @@ async function cloudPull() {
 }
 function useCloud(cs, d) {
   CLOUD.pending = null;
-  S = cs; hits = 0; vs = S.act.skill;
+  S = cs; hits = 0; vs = S.act.skill; S.set.dev = !!CLOUD.admin; devPill();   // a save never turns the Dev Menu on; only an admin account does
   _localSave(); offline();   // what your character did since that save, on any device
   CLOUD.last = d.updated?.toMillis?.() || Date.now();
   restart(); rScene(); rAll(); if (view === 'settings') rSettings();
