@@ -9,7 +9,7 @@ const BUILDINGS = [
     { name: 'Campfire', lvl: 5, coins: 100, cost: { log_normal: 60 } },
     { name: 'Cooking pot', lvl: 15, coins: 800, cost: { bar_bronze: 15, cooked_chicken: 20 } },
     { name: 'Kitchen', lvl: 30, coins: 4000, cost: { log_oak: 120, bar_iron: 20, cooked_beef: 40 } }] },
-  { id: 'forge', name: 'Forge', skill: 'smithing', at: [354, 158], stages: [
+  { id: 'forge', name: 'Forge', skill: 'smithing', at: [378, 538], stages: [
     { name: 'Anvil', lvl: 5, coins: 150, cost: { bar_bronze: 10, log_normal: 40 } },
     { name: 'Forge', lvl: 20, coins: 1200, cost: { bar_iron: 20, coal: 40 } },
     { name: 'Smithy', lvl: 35, coins: 6000, cost: { bar_steel: 30, log_oak: 150 } }] },
@@ -17,7 +17,7 @@ const BUILDINGS = [
     { name: 'Tent' },   // you start with it
     { name: 'Log cabin', lvl: 40, coins: 1000, cost: { log_normal: 150, log_oak: 50 } },
     { name: 'Cottage', lvl: 100, coins: 8000, cost: { log_oak: 200, log_willow: 100, bar_iron: 20 } }] },
-  { id: 'woodshed', name: 'Woodshed', skill: 'logging', at: [378, 538], stages: [
+  { id: 'woodshed', name: 'Woodshed', skill: 'logging', at: [356, 112], stages: [
     { name: 'Log pile', lvl: 5, coins: 100, cost: { log_normal: 50 } },
     { name: 'Woodshed', lvl: 20, coins: 1000, cost: { log_oak: 100, bar_bronze: 10 } },
     { name: 'Lumber shed', lvl: 35, coins: 5000, cost: { log_willow: 150, bar_iron: 25 } }] },
@@ -99,15 +99,16 @@ function plaque(b) {
 /* Scenery: buildings that are just there to make the village feel lived in (not tappable).
    The Farmhouse and the Blacksmith wait under the fog in the Farmlands and the Old Woods. [x, y] is where the bottom middle stands. */
 const DECOR = [
-  { id: 'chapel', at: [538, 268], w: 64 },
-  { id: 'cottage', at: [524, 572], w: 72 },
+  { id: 'chapel', at: [524, 576], w: 64 },
+  { id: 'cottage', at: [538, 266], w: 72, flip: true },
   { id: 'tavern', at: [692, 572], w: 88 },
   { id: 'farmhouse', at: [372, 770], w: 104 },
   { id: 'blacksmith', at: [150, 540], w: 92 },
 ];
 const DECOR_H = { cottage: 687, blacksmith: 528, tavern: 560, farmhouse: 471, chapel: 787 };   // picture heights (all 640 wide)
 const decorSVG = () => DECOR.map(d => { const h = d.w * DECOR_H[d.id] / 640;
-  return `<image href="art/home/deco/${d.id}.webp?v=${HOME_V}" x="${d.at[0] - d.w / 2}" y="${d.at[1] - h}" width="${d.w}" height="${h}" class="hdeco"/>`; }).join('');
+  const img = `<image href="art/home/deco/${d.id}.webp?v=${HOME_V}" x="${d.at[0] - d.w / 2}" y="${d.at[1] - h}" width="${d.w}" height="${h}" class="hdeco"/>`;
+  return d.flip ? `<g transform="translate(${2 * d.at[0]} 0) scale(-1 1)">${img}</g>` : img; }).join('');
 /* The ground for every area: grass, paths, river, hills, trees */
 function landSVG() {
   const g = [];
@@ -175,26 +176,34 @@ function homeSummary() {
   return `<div class="hsum">${chips.join('')}${can ? `<span class="hchip go">${can} ready to build</span>` : ''}</div>`;
 }
 
-/* ---------- a building's pop-up ---------- */
-function openBuilding(id) {
+/* ---------- a building's pop-up: every stage can be looked at, the next one can be built ---------- */
+function openBuilding(id, sel) {
   const b = B(id), st = stageOf(id), c = canBuild(b), max = b.stages.length;
-  let body;
-  if (b.soon) body = `<p class="note" style="margin:6px 0 14px">${b.name} arrives with the ${b.soon} skill in a future update.</p>`;
-  else {
-    const dots = b.stages.map((_, i) => `<i class="${i < st ? 'on' : ''}"></i>`).join('');
-    const ing = c.done ? '' : Object.entries(c.next.cost || {}).map(([it, q]) => `<span class="ing${(S.inv[it] || 0) < q ? ' short' : ''}" title="${ITEMS[it].name}">${itemIcon(it)}<b>${fmt(S.inv[it] || 0)}</b><small>/ ${fmt(q)}</small></span>`).join('')
-      + (c.next.coins ? `<span class="ing${c.coinOk ? '' : ' short'}">${COIN}<b>${fmt(c.next.coins)}</b></span>` : '');
-    body = `<div class="hpop-st"><span class="hdots">${dots}</span><small>Stage ${st} of ${max}</small></div>
-      <p class="hnow${st ? '' : ' no'}">${st ? bonusText(b, st) : 'Not built yet'}</p>
-      ${c.done ? `<span class="pill ok">✓ Fully built</span>` : `<div class="hnextbox"><small>Next: <b>${c.next.name}</b></small><p>${bonusText(b, st + 1)}</p><span class="ings hings">${ing}</span>
-        ${c.lvOk ? '' : `<small class="hreq">Needs ${reqName(b)} ${c.next.lvl}</small>`}
-        <button class="btn wide${c.ok ? '' : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${st ? `Upgrade to ${c.next.name}` : `Build ${c.next.name}`}</button></div>`}`;
-  }
   const icon = b.skill ? skillIcon(SKILL[b.skill]) : `<span class="si" style="--c:#8a5a2e"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg></span>`;
-  const preview = !st && !b.soon;   // an empty plot shows a faded look at what you'd build
-  const art = `<svg viewBox="-56 -82 112 100" class="hpop-art"${preview ? ' style="opacity:.45"' : ''}>${buildingArt(b, preview ? 1 : st)}</svg>`;
-  $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b><small>${b.soon ? 'Coming soon' : st ? b.stages[st - 1].name : 'Empty plot'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <div class="hpop">${art}${body}</div>`;
+  let body;
+  if (b.soon) body = `<svg viewBox="-56 -82 112 100" class="hpop-art">${buildingArt(b, 0)}</svg><p class="note" style="margin:6px 0 14px">${b.name} arrives with the ${b.soon} skill in a future update.</p>`;
+  else {
+    const t = sel ?? Math.min(max, st || 1);   // the stage on show: the one you have, or the first if the plot is empty
+    const tabs = b.stages.map((x, i) => { const n = i + 1, tag = n <= st ? '✓ Built' : n === st + 1 ? 'Next' : `${reqName(b) === 'Total level' ? 'Total' : 'Lv'} ${x.lvl}`;
+      return `<button class="htier${n === t ? ' sel' : ''}${n <= st ? ' built' : n === st + 1 ? ' next' : ' later'}" data-htier="${id}:${n}" aria-label="${x.name}">
+        <svg viewBox="-56 -82 112 100">${buildingArt(b, n)}</svg><b>${x.name}</b><small>${tag}</small></button>`; }).join('');
+    const x = b.stages[t - 1];
+    let detail;
+    if (t <= st) detail = `<span class="pill ok">✓ Built</span>`;
+    else {
+      const ing = Object.entries(x.cost || {}).map(([it, q]) => `<span class="ing${(S.inv[it] || 0) < q ? ' short' : ''}" title="${ITEMS[it].name}">${itemIcon(it)}<b>${fmt(S.inv[it] || 0)}</b><small>/ ${fmt(q)}</small></span>`).join('')
+        + (x.coins ? `<span class="ing${S.coins >= x.coins ? '' : ' short'}">${COIN}<b>${fmt(x.coins)}</b></span>` : '');
+      const lvShort = reqLvl(b) < x.lvl;
+      detail = `<span class="ings hings">${ing}</span>${lvShort ? `<small class="hreq">Needs ${reqName(b)} ${x.lvl}</small>` : ''}
+        ${t === st + 1 ? `<button class="btn wide${c.ok ? '' : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${st ? `Upgrade to ${x.name}` : `Build ${x.name}`}</button>`
+          : `<small class="hreq dim">Build the ${b.stages[t - 2].name} first</small>`}`;
+    }
+    body = `<svg viewBox="-56 -82 112 100" class="hpop-art${t > st ? ' ahead' : ''}">${buildingArt(b, t)}</svg>
+      <div class="htiers">${tabs}</div>
+      <div class="hnextbox"><small>Stage ${t} of ${max}: <b>${x.name}</b></small><p class="hgive">${bonusText(b, t)}</p>${detail}</div>`;
+  }
+  $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b><small>${b.soon ? 'Coming soon' : st ? b.stages[st - 1].name : 'Empty plot'}${b.soon ? '' : ` · ${st ? bonusText(b, st) : 'no bonus yet'}`}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <div class="hpop">${body}</div>`;
   $('sheet').hidden = false; homeOpen = id;
 }
 let homeOpen = '';
@@ -216,6 +225,7 @@ function build(id) {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-build]'); if (t && !t.disabled) { build(t.dataset.build); return; }
   const ar = e.target.closest('[data-go-area]'); if (ar) { goArea(ar.dataset.goArea); return; }
+  const ht = e.target.closest('[data-htier]'); if (ht) { const [bid, n] = ht.dataset.htier.split(':'); openBuilding(bid, +n); return; }
   const hb = e.target.closest('[data-hb]'); if (hb) openBuilding(hb.dataset.hb);
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-hb]')) { e.preventDefault(); openBuilding(e.target.closest('[data-hb]').dataset.hb); } });

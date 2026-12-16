@@ -72,6 +72,7 @@ const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', ques
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.13i', notes: ['Pinch and double-tap no longer zoom the game', 'More polish for the upcoming feature'] },
   { v: '0.1.13h', notes: ['More artwork for the upcoming feature'] },
   { v: '0.1.13g', notes: ['More polish for the upcoming feature'] },
   { v: '0.1.13f', notes: ['Behind the scenes: fresh artwork loads after every update'] },

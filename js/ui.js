@@ -1185,3 +1185,7 @@ function catsFade(el) { if (!el) return; const more = el.scrollWidth - el.client
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('cats')) catsFade(e.target); }, true);
 new MutationObserver(() => document.querySelectorAll('.cats').forEach(catsFade)).observe(document.body, { childList: true, subtree: true });
 addEventListener('resize', () => document.querySelectorAll('.cats').forEach(catsFade));
+
+/* No zooming: Safari ignores the page's "no zoom" setting, so pinches are stopped here too (double-tap zoom is off in styles.css) */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
