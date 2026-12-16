@@ -1,0 +1,16 @@
+{
+  "name": "Grovewood",
+  "short_name": "Grovewood",
+  "description": "A cosy idle fantasy RPG: chop, mine, smith, cook and fight while you're away.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1b120b",
+  "theme_color": "#2e1d10",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

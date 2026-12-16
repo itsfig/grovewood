@@ -25,8 +25,12 @@ function showUpdate(latest) {
 }
 async function doUpdate() {
   const b = document.getElementById('updGo'); if (b) { b.disabled = true; b.textContent = 'Saving…'; }
+  /* The loading screen comes up and fills partway while your progress saves, then the new version loads */
+  const sp = document.getElementById('splash'), t0 = Date.now();
+  if (sp) { document.getElementById('spMsg').textContent = 'Saving your progress…'; sp.hidden = false; sp.classList.add('saving'); document.getElementById('updWall')?.remove(); }
   try { save(); } catch (e) {}
   try { if (typeof cloudPush === 'function' && CLOUD.user) { CLOUD.dirty = true; await Promise.race([cloudPush(), new Promise(r => setTimeout(r, 4000))]); } } catch (e) {}
+  if (sp) { document.getElementById('spMsg').textContent = `Updating to Alpha ${updWanted}…`; await new Promise(r => setTimeout(r, Math.max(0, 1100 - (Date.now() - t0)))); }   // let the bar fill a little
   const u = new URL(location.href); u.searchParams.set('v', updWanted || Date.now());
   location.replace(u.toString());
 }

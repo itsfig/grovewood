@@ -5,11 +5,30 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Grovewood</title>
 <meta name="claude:search" content="A mobile-first idle RPG prototype where an animated woodcutter chops trees on their own to earn logs, XP and coins. Players pick which tree to chop, sell logs from a bag, and buy axes and outfits that change how the character looks and give bonuses. It opens on a skills menu with big level numbers, an idle combat screen where the character fights monsters with a sword, bow or staff,, Logging plus upcoming skills like Fletching, Mining, Smithing and Jewelcrafting, and a Journal with achievements and events, placeholder Rankings and Guilds, tabs for combat with health and a stats overlay, item details, level-up celebrations, background music, a day and night cycle that follows the real clock, a statistics page, achievements, a full-screen scene mode, a bag, quests and settings, and Logging shows a cartoon forest scene with a simple tabbed menu that rearranges for phones held upright, phones turned sideways and desktop screens, similar to idle skilling games.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="theme-color" content="#2e1d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Grovewood">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="styles.css?v=0.1.11e">
+<link rel="stylesheet" href="styles.css?v=0.1.12">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Cinzel+Decorative:wght@900&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
 </head>
 <body data-view="skills">
+<!-- Loading screen: shown while an update saves and loads (the address has ?v= after an update) -->
+<div class="splash" id="splash" hidden><div class="spin"><img src="art/logging/tree-yew.webp" alt="" class="sptree"><div class="sptitle">Grovewood</div>
+  <div class="spbar"><i id="spFill"></i></div><small id="spMsg">Loading the grove…</small></div></div>
+<script>
+(function () {
+  var v = new URLSearchParams(location.search).get('v'); if (!v) return;
+  var el = document.getElementById('splash'); el.hidden = false; window.SPLASH_AT = Date.now();
+  document.getElementById('spMsg').textContent = 'Updating to Alpha ' + v + '…';
+  setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.hidden = true; }, 600); }, 10000);   // never stuck
+})();
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="plaid" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#b8322a"/><rect width="8" height="3" fill="#7d1f1a" opacity=".7"/><rect width="3" height="8" fill="#7d1f1a" opacity=".5"/><rect x="5" width="1" height="8" fill="#000" opacity=".25"/></pattern></defs></svg>
 <div class="app">
 
@@ -92,16 +111,16 @@
 <div class="salepop" id="salePop" hidden role="status"></div>
 <div class="modal" id="modal" hidden><div class="box"><h2>Welcome back</h2><div id="away"></div><button class="btn gold" id="ok">Collect</button></div></div>
 
-<script src="js/data.js?v=0.1.11e"></script>
-<script src="js/state.js?v=0.1.11e"></script>
-<script src="js/content.js?v=0.1.11e"></script>
-<script src="js/draw.js?v=0.1.11e"></script>
-<script src="js/ui.js?v=0.1.11e"></script>
-<script src="js/guide.js?v=0.1.11e"></script>
-<script src="js/dev.js?v=0.1.11e"></script>
-<script src="js/game.js?v=0.1.11e"></script>
-<script src="js/firebase-config.js?v=0.1.11e"></script>
-<script src="js/cloud.js?v=0.1.11e"></script>
-<script src="js/update.js?v=0.1.11e"></script>
+<script src="js/data.js?v=0.1.12"></script>
+<script src="js/state.js?v=0.1.12"></script>
+<script src="js/content.js?v=0.1.12"></script>
+<script src="js/draw.js?v=0.1.12"></script>
+<script src="js/ui.js?v=0.1.12"></script>
+<script src="js/guide.js?v=0.1.12"></script>
+<script src="js/dev.js?v=0.1.12"></script>
+<script src="js/game.js?v=0.1.12"></script>
+<script src="js/firebase-config.js?v=0.1.12"></script>
+<script src="js/cloud.js?v=0.1.12"></script>
+<script src="js/update.js?v=0.1.12"></script>
 </body>
 </html>

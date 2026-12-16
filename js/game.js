@@ -290,6 +290,12 @@ rScene();
 rAll();
 setCompact(false);
 requestAnimationFrame(frame);
+/* Loading screen (after an update): fill the bar, say it's ready, then fade into the game */
+(function () {
+  const sp = $('splash'); if (!sp || sp.hidden) return;
+  const wait = Math.max(0, 1300 - (Date.now() - (window.SPLASH_AT || Date.now())));
+  setTimeout(() => { sp.classList.add('done'); $('spMsg').textContent = 'Ready!'; setTimeout(() => { sp.classList.add('out'); setTimeout(() => { sp.hidden = true; }, 600); }, 450); }, wait);
+})();
 
 /* Effects that replay whenever an element is shown again (like the hurt flash after switching
    screens) are taken off as soon as they finish */

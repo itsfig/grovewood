@@ -72,6 +72,7 @@ const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', ques
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.12', notes: ['Updates now show a loading screen while your progress saves and the new version loads', 'Grovewood can now go on your Home Screen like an app. iPhone and iPad: tap Share, then Add to Home Screen. Android: tap the menu, then Add to Home screen or Install app'] },
   { v: '0.1.11e', notes: ['Your damage on the top bar now shows with a minus, like -18', 'Loot that pops up on the top bar is grouped closer together'] },
   { v: '0.1.11d', notes: ['"The Chicken died!" on the top bar is now red, like a miss', 'Fighting on another screen: your hits, crits and misses now pop up on the top bar too', 'Each item and the XP now float up on their own, from slightly different spots'] },
   { v: '0.1.11c', notes: ['The "+XP" on the top bar now shows the items you got too', 'Cooking recipes show "+10 HP", and no longer say how many you can make', 'Run out of materials and a pop-up tells you what you need, with a button to go get more (like Fight Chickens or Mine Tin)'] },
