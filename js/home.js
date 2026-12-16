@@ -68,10 +68,12 @@ const house = (w, h, roof, roof2, opt = {}) => `<rect x="${-w / 2}" y="${-h * .3
   ${opt.win ? `<rect x="${-w / 2 + 5}" y="${-h * .28}" width="8" height="7" fill="#ffd77a" ${OL}/><rect x="${w / 2 - 13}" y="${-h * .28}" width="8" height="7" fill="#ffd77a" ${OL}/>` : ''}
   ${opt.chim ? `<rect x="${w / 4}" y="${-h - 6}" width="7" height="12" fill="${C.stone}" ${OL}/><circle cx="${w / 4 + 4}" cy="${-h - 12}" r="4" fill="#ddd" opacity=".6" class="smoke"/>` : ''}`;
 const fire = (x, y) => `<g transform="translate(${x} ${y})">${[0, 60, 120, 180, 240, 300].map(a => `<circle cx="${Math.cos(a / 57.3) * 9}" cy="${Math.sin(a / 57.3) * 6}" r="3.2" fill="${C.rock}" ${OL}/>`).join('')}<path d="M0 2q-7-4-3-12q1 4 3 4q1-5-1-8q8 6 4 16z" fill="#ff8a3a" class="flick"/></g>`;
+const BS = 104;   // a building picture's size on the map (the pictures are 512 x 512, standing on a line 455 down)
 function buildingArt(b, st) {
   if (b.soon) return `<rect x="-26" y="-22" width="52" height="30" rx="4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="4 3"/><text y="-3" text-anchor="middle" class="hsoon">Soon</text>`;
   if (!st) return `<rect x="-24" y="-24" width="48" height="30" rx="4" fill="${C.path}" fill-opacity=".45" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M0 -15v12M-6 -9h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`;
-  const art = {
+  return `<image href="art/home/b/${b.id}-${st}.webp?v=${HOME_V}" x="${-BS / 2}" y="${12 - BS * 455 / 512}" width="${BS}" height="${BS}"/>`;
+  const art = {   // the old placeholder shapes, kept in case a picture is ever missing
     home: [`<ellipse cx="0" cy="2" rx="22" ry="5" fill="#000" opacity=".15"/><path d="M-20 0L0-30L20 0z" fill="#efe2c2" ${OL}/><path d="M0-30L-5 0h10z" fill="#5a4a30" ${OL}/>`,
       house(48, 40, C.roof, C.roof2, { win: 1 }), house(60, 48, C.thatch, C.thatch2, { win: 1, chim: 1 })],
     kitchen: [fire(0, -6), `${fire(-8, -4)}<path d="M-20-24v26M4-24v26M-22-24h28" stroke="${C.wood2}" stroke-width="3"/><circle cx="-8" cy="-12" r="7" fill="#333" ${OL}/>`,
@@ -94,12 +96,25 @@ function plaque(b) {
   return `<g transform="translate(0 14)"><rect x="${-w / 2}" y="0" width="${w}" height="15" rx="4" fill="#5a3418" stroke="#2a1608" stroke-width="1.4"/><rect x="${-w / 2 + 1.5}" y="1.5" width="${w - 3}" height="12" rx="3" fill="none" stroke="#a06a34" stroke-width=".8"/>
     <text y="10.6" text-anchor="middle" class="hpl">${label}</text>${c.ok ? `<circle cx="${w / 2 - 1}" cy="1" r="3.6" fill="#e0473a" stroke="#fff" stroke-width="1"/>` : ''}</g>`;
 }
+/* Scenery: buildings that are just there to make the village feel lived in (not tappable).
+   The Farmhouse and the Blacksmith wait under the fog in the Farmlands and the Old Woods. [x, y] is where the bottom middle stands. */
+const DECOR = [
+  { id: 'chapel', at: [538, 268], w: 64 },
+  { id: 'cottage', at: [524, 572], w: 72 },
+  { id: 'tavern', at: [692, 572], w: 88 },
+  { id: 'farmhouse', at: [372, 770], w: 104 },
+  { id: 'blacksmith', at: [150, 540], w: 92 },
+];
+const DECOR_H = { cottage: 687, blacksmith: 528, tavern: 560, farmhouse: 471, chapel: 787 };   // picture heights (all 640 wide)
+const decorSVG = () => DECOR.map(d => { const h = d.w * DECOR_H[d.id] / 640;
+  return `<image href="art/home/deco/${d.id}.webp?v=${HOME_V}" x="${d.at[0] - d.w / 2}" y="${d.at[1] - h}" width="${d.w}" height="${h}" class="hdeco"/>`; }).join('');
 /* The ground for every area: grass, paths, river, hills, trees */
 function landSVG() {
   const g = [];
   /* Your painted land: a 3 x 3 grid of areas */
   [['nw', 0, 0], ['north', 300, 0], ['ne', 600, 0], ['west', 0, 300], ['center', 300, 300], ['east', 600, 300], ['sw', 0, 600], ['south', 300, 600], ['se', 600, 600]]
     .forEach(([k, x, y]) => g.push(`<image href="art/home/tile-${k}.webp?v=${HOME_V}" x="${x}" y="${y}" width="301" height="301" preserveAspectRatio="none"/>`));
+  g.push(decorSVG());
   /* Fog of war over the areas you haven't opened yet: two cloud layers drifting slowly past each other */
   g.push(`<image href="art/home/fog.webp?v=${HOME_V}" x="0" y="0" width="900" height="900" class="fog1" preserveAspectRatio="none"/><image href="art/home/fog.webp?v=${HOME_V}" x="0" y="0" width="900" height="900" class="fog2" preserveAspectRatio="none"/>`);
   [['west', 150, 380], ['south', 450, 700]].forEach(([k, x, y]) => g.push(`<text x="${x}" y="${y}" text-anchor="middle" class="hfog">${AREAS[k].name}</text><text x="${x}" y="${y + 16}" text-anchor="middle" class="hfog sm">Explore in a future update</text>`));
@@ -107,7 +122,7 @@ function landSVG() {
 }
 function homeScene() {
   const blds = BUILDINGS.map(b => `<g transform="translate(${b.at[0]} ${b.at[1]})" class="hb${homeJust === b.id ? ' just' : ''}" data-hb="${b.id}" role="button" tabindex="0" aria-label="${b.name}">
-    <rect x="-34" y="-50" width="68" height="80" fill="transparent"/>${buildingArt(b, stageOf(b.id))}${plaque(b)}</g>`).join('');
+    <rect x="-44" y="-78" width="88" height="108" fill="transparent"/>${buildingArt(b, stageOf(b.id))}${plaque(b)}</g>`).join('');
   const [x, y] = AREAS[homeArea].at;
   return `<svg viewBox="${x} ${y} 300 300" class="homesvg" id="homeSvg" aria-label="Your homestead: ${AREAS[homeArea].name}">${landSVG()}${blds}</svg>`;
 }
@@ -136,7 +151,8 @@ function homeVB(x, y) {
   const w = svg.clientWidth || 1, h = svg.clientHeight || 1, ar = w / h;
   const vw = ar >= 1 ? 300 * ar : 300, vh = ar >= 1 ? 300 : 300 / ar;
   homeCam = [x, y];
-  svg.setAttribute('viewBox', `${x + 150 - vw / 2} ${y + 150 - vh / 2} ${vw} ${vh}`);
+  const cl = (v, size) => size >= 900 ? (900 - size) / 2 : Math.max(0, Math.min(900 - size, v));   // never show past the edge of the land
+  svg.setAttribute('viewBox', `${cl(x + 150 - vw / 2, vw)} ${cl(y + 150 - vh / 2, vh)} ${vw} ${vh}`);
 }
 new ResizeObserver(() => { homeFit(); homeCam && homeVB(...homeCam); }).observe(document.documentElement);
 /* Slide the view to another area */
@@ -175,7 +191,8 @@ function openBuilding(id) {
         <button class="btn wide${c.ok ? '' : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${st ? `Upgrade to ${c.next.name}` : `Build ${c.next.name}`}</button></div>`}`;
   }
   const icon = b.skill ? skillIcon(SKILL[b.skill]) : `<span class="si" style="--c:#8a5a2e"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg></span>`;
-  const art = `<svg viewBox="-40 -56 80 76" class="hpop-art">${buildingArt(b, st)}</svg>`;
+  const preview = !st && !b.soon;   // an empty plot shows a faded look at what you'd build
+  const art = `<svg viewBox="-56 -82 112 100" class="hpop-art"${preview ? ' style="opacity:.45"' : ''}>${buildingArt(b, preview ? 1 : st)}</svg>`;
   $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b><small>${b.soon ? 'Coming soon' : st ? b.stages[st - 1].name : 'Empty plot'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="hpop">${art}${body}</div>`;
   $('sheet').hidden = false; homeOpen = id;
