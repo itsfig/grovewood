@@ -7,7 +7,7 @@
 
 /* GAME VERSION: bump the last number with every update you publish.
    Pre-Alpha 0.0.x → Alpha 0.1.0 when it's ready for testers. */
-const GAME_VERSION = 'Alpha 0.1.12e';
+const GAME_VERSION = 'Alpha 0.1.12f';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -263,12 +263,12 @@ const SKILLS = [
     icon: '<path d="M3 8h20q5 0 6 5h-9v4h-3l2 6h5v4H8v-4h5l2-6h-3v-4H6q-3 0-3-5z"/>' },
   { id: 'fishing', name: 'Fishing', d: 'Catch fish to cook into healing food', c: '#2f7fb0',
     icon: '<path d="M3 16q9-10 19 0q-10 10-19 0z"/><path d="M21 16l8-6v12z"/><circle cx="9" cy="15" r="1.6" fill="#2f7fb0"/>' },
-  { id: 'cooking', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [83, 40.6, 176.4], pan: true,   // this sheet's figure is drawn smaller (room for the hat), so it's shown bigger slots: ['head', 'body'], bareBody: true, scene: 'meadow', fx: 'ember', actionsLabel: 'Recipes',
+  { id: 'cooking', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [83, 40.6, 176.4] /* figure drawn smaller in its frames (room for the hat), so shown bigger */, pan: true, slots: ['head', 'body'], bareBody: true, scene: 'forge', indoor: true, fx: 'ember', actionsLabel: 'Recipes',
     /* Each recipe: base chance not to burn at its unlock level, +1% a level, and always max from level maxAt.
        A burnt attempt uses the raw food and gives the `fail` item instead. */
     actions: [
-      { id: 'c_chicken', name: 'Cooked chicken', doing: 'Cooking chicken', lvl: 1, base: .60, max: 1, maxAt: 40, swings: 3, xp: 15, drop: 'cooked_chicken', fail: 'burnt_chicken', inputs: { raw_chicken: 1 }, look: { fire: true, pan: true, food: '#d9a066' } },
-      { id: 'c_beef',    name: 'Cooked beef', doing: 'Cooking beef',    lvl: 5, base: .60, max: 1, maxAt: 45, swings: 3, xp: 28, drop: 'cooked_beef',    fail: 'burnt_beef',    inputs: { raw_beef: 1 },    look: { fire: true, pan: true, food: '#9a4a3a' } },
+      { id: 'c_chicken', name: 'Cooked chicken', doing: 'Cooking chicken', lvl: 1, base: .60, max: 1, maxAt: 40, swings: 3, xp: 15, drop: 'cooked_chicken', fail: 'burnt_chicken', inputs: { raw_chicken: 1 }, look: { fire: true, pan: true, food: '#d9a066', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_beef',    name: 'Cooked beef', doing: 'Cooking beef',    lvl: 5, base: .60, max: 1, maxAt: 45, swings: 3, xp: 28, drop: 'cooked_beef',    fail: 'burnt_beef',    inputs: { raw_beef: 1 },    look: { fire: true, pan: true, food: '#9a4a3a', bg: 'art/cooking/bg-kitchen.webp' } },
     ],
     icon: '<rect x="3" y="12" width="26" height="3" rx="1.5"/><path d="M5 15h22v2q0 10-11 10T5 17z"/><path d="M11 3q2 3 0 6M16 2q2 3 0 6M21 3q2 3 0 6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>' },
   { id: 'foraging', name: 'Foraging', d: 'Gather herbs and mushrooms for potions', c: '#9a6a2a',

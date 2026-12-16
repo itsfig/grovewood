@@ -101,7 +101,7 @@ function impact() {
     /* the full set of swings is done: one roll decides whether the log comes off */
     if (Math.random() >= successFor(a)) {   // failed: a recipe loses its materials
       if (a.inputs) { spend(a, 1); liveActions(); }
-      if (w) { float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss', '16%', 0); rSegs(); }
+      if (w) { float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss', a.look?.pan ? '50%' : '16%', 0, a.look?.pan ? px(206) : undefined); rSegs(); }
       if (a.fail) { panOut = a.fail; panUntil = performance.now() + 700; }   // the burnt food shows in the pan
       failNote(a);   // the top banner says so too, on any screen
       if (a.inputs && canMake(a) < 1) outOf(a);
@@ -111,10 +111,11 @@ function impact() {
     if (r.none) { outOf(a); return; }
     if (a.inputs && a.look?.pan) { panOut = a.drop; panUntil = performance.now() + 700; }   // the cooked food shows in the pan
     if (w) {
-      dropItem(a.drop);
+      const pan = a.look?.pan;   // pan cooking: no item dropping out (the pan shows it), and the numbers rise from the pan
+      if (!pan) dropItem(a.drop);
       if (fight) killFx();
-      float(`+${r.n} ${plural(a.drop, r.n)}`, '', '16%', 0);
-      float(`+${r.x} XP`, 'xp', '27%', 250);
+      float(`+${r.n} ${plural(a.drop, r.n)}`, '', pan ? '50%' : '16%', 0, pan ? px(206) : undefined);
+      float(`+${r.x} XP`, 'xp', pan ? '58%' : '27%', 250, pan ? px(206) : undefined);
     }
     after(r);
     if (a.inputs && canMake(a) < 1) outOf(a);
@@ -156,9 +157,11 @@ function panFood(i, now) {
   const id = panOut && now < panUntil ? panOut : raw;
   const src = id && ITEMS[id]?.look?.iconImg || '';
   if (el.getAttribute('href') !== src) el.setAttribute('href', src);
-  const [x, y, tilt] = PAN_AT[i], up = i === 2 ? 25 : 0, spin = i === 2 ? 160 : 0;   // tossed up and flipped on frame 3
-  el.setAttribute('x', x - 31); el.setAttribute('y', y - 37 - up);
-  el.setAttribute('transform', `rotate(${spin - tilt} ${x} ${y - 6 - up})`);   // tilts with the pan
+  /* The drumstick's meat sits up and right in its picture, so the picture is nudged left and down to put the meat in the middle of the pan */
+  const [x, y, tilt] = PAN_AT[i], up = [0, 4, 26, 8, 0][i], spin = [0, 0, 150, 320, 0][i];   // flies up and flips on the toss, lands on the way down
+  const cx = x - 4, cy = y - 4 - up;
+  el.setAttribute('x', cx - 27 - 5); el.setAttribute('y', cy - 27 + 3);
+  el.setAttribute('transform', `rotate(${spin - tilt} ${cx} ${cy})`);   // tilts with the pan
 }
 
 /* Painted monster: idle on frame 1, plays its attack sheet when it strikes, and its death sheet when beaten */

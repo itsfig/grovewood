@@ -1405,3 +1405,7 @@ body.calm .modal .box{border:1.5px solid var(--gsel);box-shadow:inset 0 0 0 1px 
 /* Bottom menu: buttons spread evenly across, however many are showing (Guilds is hidden) */
 @media (orientation:portrait),(orientation:landscape) and (max-height:540px) and (max-width:699px){.tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
 .awloot{margin-bottom:16px}
+/* Cooking campfire: a gentle flicker */
+.pfire{transform-box:fill-box;transform-origin:50% 92%;animation:pfire 1.6s ease-in-out infinite}
+@keyframes pfire{0%,100%{transform:scale(1,1);filter:brightness(1)}30%{transform:scale(1.02,1.05);filter:brightness(1.08)}60%{transform:scale(.99,.97);filter:brightness(.96)}}
+@media (prefers-reduced-motion:reduce){.pfire{animation:none}}

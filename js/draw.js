@@ -187,10 +187,7 @@ function anvilSVG(k) {
 }
 /* Cooking: a campfire with food roasting on a spit */
 /* Pan cooking: a small campfire right under the frying pan (the food itself rides in the pan, see heroFrame) */
-const panFireSVG = () => `<ellipse cx="208" cy="205" rx="26" ry="4.5" fill="#000" opacity=".22"/>
-  <g fill="#8a8478"><ellipse cx="188" cy="202" rx="6" ry="4.2"/><ellipse cx="228" cy="202" rx="6" ry="4.2"/><ellipse cx="200" cy="205" rx="5" ry="3.4"/><ellipse cx="217" cy="205" rx="5" ry="3.4"/></g>
-  <rect x="186" y="195" width="44" height="7" rx="3.5" fill="#6b4423" transform="rotate(-14 208 198)"/><rect x="186" y="195" width="44" height="7" rx="3.5" fill="#7a5030" transform="rotate(14 208 198)"/>
-  <g class="flames"><path class="flame f1" d="M208 198q-17-8-10-28q3 10 8 11q2-12-3-22q20 12 15 39z" fill="#ff7a2a"/><path class="flame f2" d="M209 198q-9-5-5-17q3 6 6 6q1-7-2-12q11 8 8 23z" fill="#ffd27a"/></g>`;
+const panFireSVG = () => `<ellipse cx="206" cy="207" rx="28" ry="4" fill="#000" opacity=".25"/><image class="pfire" href="art/cooking/fire.webp" x="174" y="148.5" width="64" height="64"/>`;   // your campfire, right under the pan
 const fireSVG = k => k.pan ? panFireSVG() : `<ellipse cx="256" cy="205" rx="34" ry="5" fill="#000" opacity=".2"/>
   <g fill="#8a8478"><ellipse cx="228" cy="201" rx="7" ry="5"/><ellipse cx="284" cy="201" rx="7" ry="5"/><ellipse cx="244" cy="204" rx="6" ry="4"/><ellipse cx="270" cy="204" rx="6" ry="4"/></g>
   <rect x="230" y="192" width="52" height="8" rx="4" fill="#6b4423" transform="rotate(-14 256 196)"/><rect x="230" y="192" width="52" height="8" rx="4" fill="#7a5030" transform="rotate(14 256 196)"/>
@@ -291,7 +288,7 @@ function heroSVG(sk) {
   if (skill?.heroBase) {
     const lay = slot => ITEMS[ld[slot]]?.look?.layer;
     const h = layerHero([skill.heroBase, lay('body'), lay('head'), lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect);   // heroRect: where that base's figure sits
-    return skill.pan ? h.replace(/<\/svg>$/, '<image id="panFood" width="62" height="62" href="" preserveAspectRatio="xMidYMid meet"/></svg>') : h;   // food in the frying pan
+    return skill.pan ? h.replace(/<\/svg>$/, '<image id="panFood" width="54" height="54" href="" preserveAspectRatio="xMidYMid meet"/></svg>') : h;   // food in the frying pan
   }
   if (tool.full) { const lay = slot => ITEMS[ld[slot]]?.look?.layer; return layerHero([tool.full, lay('body'), lay('head')].filter(Boolean), [97, 64, 155.4]); }   // a whole character drawn with its tool (512 frames, figure a little smaller)
   if (tool.sprite) return spriteHero(tool.sprite);
