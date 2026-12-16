@@ -142,15 +142,27 @@ function rScene() {
 /* "+10 XP" rises from the top middle of the banner's bar, so you know you're earning while on another screen.
    Not shown on the skill you're training (the scene shows it there) or with Floating numbers off. */
 function xpDrop(r) {
-  const x = r.x; if (!x) return;
-  if (!S.set.float || (stageView() && vs === S.act.skill) || npPage() !== 0) return;
+  if (!r.x) return;
+  const a = action(), got = [[a.drop, r.n], ...(r.extra || []).map(e => [e.id, e.n])].filter(([id, n]) => n && ITEMS[id]);   // what came with it
+  barPops([...got.map(([id, n]) => ({ html: `${itemIcon(id)}+${fmt(n)}` })), { html: `+${fmt(r.x)} XP`, cls: 'xp' }]);
+}
+/* Your hits in a fight while you're on another screen: the damage (bigger and orange on a crit), or Miss */
+function hitPop(d, crit) { barPops([d ? { html: `${crit ? 'Crit ' : ''}${fmt(d)}`, cls: 'hit' + (crit ? ' crit' : '') } : { html: 'Miss', cls: 'miss' }], .25); }
+/* Each pop rises on its own: spread across the bar, a moment apart, each drifting a little differently */
+function barPops(list, at = .5) {   // at: where along the bar they start (hits sit left of the loot)
+  if (!S.set.float || (stageView() && vs === S.act.skill) || npPage() !== 0 || !list.length) return;
   const w = document.querySelector('.nowwrap'), bar = $('nowFill')?.parentElement; if (!w || !bar) return;
   const W = w.getBoundingClientRect(), B = bar.getBoundingClientRect(); if (!B.width) return;
-  const f = document.createElement('div'); f.className = 'nxpdrop';
-  const a = action(), got = [[a.drop, r.n], ...(r.extra || []).map(e => [e.id, e.n])].filter(([id, n]) => n && ITEMS[id]);   // what came with it
-  f.innerHTML = got.map(([id, n]) => `<span class="xi">${itemIcon(id)}+${fmt(n)}</span>`).join('') + `<span>+${fmt(x)} XP</span>`;
-  f.style.left = (B.left + B.width / 2 - W.left) + 'px'; f.style.top = (B.top - W.top - 12) + 'px';   // rises from the top middle of the progress bar
-  w.append(f); setTimeout(() => f.remove(), 1250);
+  const gap = Math.min(64, B.width / (list.length + 1)), mid = B.left + B.width * at - W.left;
+  list.forEach((p, i) => {
+    const f = document.createElement('div'); f.className = 'nxpdrop' + (p.cls ? ' ' + p.cls : ''); f.innerHTML = p.html;
+    f.style.left = (mid + (i - (list.length - 1) / 2) * gap + (Math.random() * 10 - 5)) + 'px';
+    f.style.top = (B.top - W.top - 12 + (Math.random() * 6 - 3)) + 'px';
+    f.style.setProperty('--dx', (Math.random() * 16 - 8).toFixed(1) + 'px');
+    f.style.setProperty('--rise', (14 + Math.random() * 10).toFixed(1) + 'px');
+    f.style.animationDelay = (i * 120) + 'ms';
+    w.append(f); setTimeout(() => f.remove(), 1300 + i * 120);
+  });
 }
 function rTop() {
   $('coins').textContent = fmt(S.coins);

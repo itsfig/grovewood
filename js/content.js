@@ -72,6 +72,7 @@ const QUEST_LINES = [{ id: 'main1', name: QUEST_CHAIN, kind: 'Main quests', ques
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.11d', notes: ['"The Chicken died!" on the top bar is now red, like a miss', 'Fighting on another screen: your hits, crits and misses now pop up on the top bar too', 'Each item and the XP now float up on their own, from slightly different spots'] },
   { v: '0.1.11c', notes: ['The "+XP" on the top bar now shows the items you got too', 'Cooking recipes show "+10 HP", and no longer say how many you can make', 'Run out of materials and a pop-up tells you what you need, with a button to go get more (like Fight Chickens or Mine Tin)'] },
   { v: '0.1.11b', notes: ['How many you have now shows as a badge on each tree, rock and recipe picture', 'Cooking recipes show how much health the food heals', 'Monster cards show what they drop along the bottom, with how many you have (tap a monster for the drop chances)', 'The "+XP" on the top bar now rises from the middle of the progress bar'] },
   { v: '0.1.11a', notes: ['The XP numbers stay on the top bar when a try fails or burns', 'On other screens, a little "+XP" now rises from the top bar each time you earn XP', 'No more empty page to swipe to on the top bar once your quests are done', 'Even spacing above and below the top bar'] },

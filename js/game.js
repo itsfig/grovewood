@@ -27,8 +27,8 @@ function after(r, quiet) {   // quiet: a catch-up; its report shows any level up
 /* One attack in combat: roll to hit, then see if the monster is beaten */
 function attack(a, w) {
   if (foe == null || foe <= 0) foe = a.hp;
-  if (Math.random() < hitChance(a)) { let d = rollHit(); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit() * .9); sfx(skill().hitSfx); shake(); } }
-  else if (w) { float('Miss', 'miss mmiss', '30%', 0, px(259)); sfx('miss'); }
+  if (Math.random() < hitChance(a)) { let d = rollHit(); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit() * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
+  else if (w) { float('Miss', 'miss mmiss', '30%', 0, px(259)); sfx('miss'); } else hitPop(0);
   if (foe <= 0) {
     foe = null; downAt = performance.now();   // beaten: it falls, then comes back after RESPAWN
     const r = grant(a, 1);

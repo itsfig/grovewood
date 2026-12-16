@@ -1317,7 +1317,7 @@ body.calm .seg.seg3 button{font-size:15px}
 .nowpager>.now[hidden]{display:none}   /* no quest: no empty page to swipe to */
 /* "+10 XP" rising from the banner when you're not looking at the skill you're training */
 .nxpdrop{position:absolute;z-index:9;pointer-events:none;transform:translate(-50%,0);font-weight:700;font-size:14px;color:#ffd76a;text-shadow:0 1px 0 rgba(0,0,0,.6),0 0 6px rgba(0,0,0,.4);white-space:nowrap;animation:nxprise 1.2s ease-out forwards}
-@keyframes nxprise{0%{opacity:0;transform:translate(-50%,6px)}15%{opacity:1;transform:translate(-50%,0)}70%{opacity:.9}100%{opacity:0;transform:translate(-50%,-14px)}}
+@keyframes nxprise{0%{opacity:0;transform:translate(-50%,6px)}15%{opacity:1;transform:translate(-50%,0)}70%{opacity:.9}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),calc(var(--rise,14px) * -1))}}
 /* Action cards: how many you have, as a badge on the picture */
 .card .ic{position:relative}
 .icn{position:absolute;right:-6px;bottom:-6px;min-width:22px;padding:0 6px;border-radius:99px;background:#1b130b;color:#ffd76a;border:1.5px solid rgba(232,184,74,.75);font:700 12px/18px Fredoka,system-ui,sans-serif;text-align:center;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.4);pointer-events:none}
@@ -1336,10 +1336,15 @@ body.calm .seg.seg3 button{font-size:15px}
 .ings .heal{padding:0 4px;align-self:center}
 
 /* "+XP" drop: the items you got come with it */
-.nxpdrop{display:flex;align-items:center;gap:8px}
+.nxpdrop{display:flex;align-items:center;gap:1px;animation-fill-mode:both}
+.nxpdrop>svg,.nxpdrop>.iimg{width:20px;height:20px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.nxpdrop.hp{color:#ff8a7a}
 .nxpdrop .xi{display:inline-flex;align-items:center;gap:1px}.nxpdrop .xi>svg,.nxpdrop .xi>.iimg{width:20px;height:20px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
 /* Out of materials pop-up */
 .outbox{display:grid;justify-items:center;gap:6px;width:min(320px,calc(100vw - 48px))}
 .outbox .ic{width:64px;height:64px;border-radius:16px}.outbox .ic>svg,.outbox .ic>.iimg{width:52px;height:52px}
 .outbox h2{margin:6px 0 0}.outbox p{margin:0 0 10px;color:var(--mute)}
 .outbox .btn{width:100%;min-height:46px}
+
+.now.foehp.dead #nowTxt{color:#ff7a6b}   /* "The Chicken died!" in red, like a miss */
+.nxpdrop.hit{color:#fff4e0}.nxpdrop.crit{color:#ffa94d;font-size:16px}.nxpdrop.miss{color:#c9b89a;font-weight:600}
