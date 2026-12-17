@@ -38,11 +38,21 @@ function devModeOff(quiet) {
   if (!quiet) toast('Dev Mode off. Your progress is back to how it was');
 }
 
+/* Admin restore: who you searched for and their backups (kept while the panel redraws) */
+let admWho = '', admList = '', admUid = '';
+const bkRow = (x, act, who) => `<div class="dvbkrow"><span><b>Before ${x.ver}</b><small>${new Date(x.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · Total level ${x.total}</small></span><button class="btn ghost" data-dev="${act}:${x.k}" data-ver="${x.ver}"${who ? ` data-who="${who}"` : ''}>Restore</button></div>`;
 async function devBackups() {
   const el = $('devBk'); if (!el || typeof cloudBackups !== 'function' || !CLOUD.user) return;
   try { const list = await cloudBackups();
-    el.innerHTML = list.length ? list.map(x => `<div class="dvbkrow"><span><b>Before ${x.ver}</b><small>${new Date(x.at).toLocaleString()} · Total level ${x.total}</small></span><button class="btn ghost" data-dev="bkrestore:${x.k}" data-ver="${x.ver}">Restore</button></div>`).join('') : '<small class="dim">No backups yet. One is made each time you update.</small>';
+    el.innerHTML = list.length ? list.map(x => bkRow(x, 'bkrestore')).join('') : '<small class="dim">No backups yet. One is made each time you update.</small>';
   } catch (e) { el.innerHTML = '<small class="dim">Couldn\'t load backups</small>'; }
+}
+async function admFind() {
+  const el = $('admBk'); if (el) el.innerHTML = '<small class="dim">Looking…</small>';
+  try { const r = await adminFind(admWho); admUid = r.uid; const who = r.name || 'this player';
+    admList = `<small class="dim">${r.name ? `${r.name} · ` : ''}ID ${r.uid}</small>` + (r.list.length ? r.list.map(x => bkRow(x, 'admrestore', who.replace(/"/g, ''))).join('') : '<small class="dim">No backups for this player yet. They get one each time they update.</small>');
+  } catch (e) { admUid = ''; admList = `<small class="dim">${e.code === 'permission-denied' ? 'Not allowed: check the admin rules in Firebase' : e.message}</small>`; }
+  if ($('admBk')) $('admBk').innerHTML = admList;
 }
 function rDev() {
   const on = !!DEVSNAP, opt = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
@@ -81,11 +91,17 @@ function rDev() {
     <section class="dvcard"><h3>Homestead <span class="dim">${homeOn() ? 'unlocked' : 'locked'}</span></h3>
       <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div></section>
 
-    <section class="dvcard"><h3>Update backups <span class="dim">real, not Dev Mode</span></h3>
-      <div id="devBk" class="dvbk"><small class="dim">${typeof CLOUD !== 'undefined' && CLOUD.user ? 'Loading…' : 'Sign in to an account to see its backups'}</small></div></section>
-
     <section class="dvcard"><h3>Test and reset</h3>
       <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
+  </div>
+
+  <h4 class="dvreal">Account tools <span>Real changes · these don't need Dev Mode and aren't undone by it</span></h4>
+  <div class="dvgrid dvone">
+    <section class="dvcard real"><h3>Your update backups<span class="dim">One is saved each time you update</span></h3>
+      <div id="devBk" class="dvbk"><small class="dim">${typeof CLOUD !== 'undefined' && CLOUD.user ? 'Loading…' : 'Sign in to an account to see its backups'}</small></div></section>
+    ${typeof CLOUD !== 'undefined' && CLOUD.admin ? `<section class="dvcard real"><h3>Restore a player's save<span class="dim">Admins only · find them by Rankings name or account ID</span></h3>
+      <div class="dvrow"><input id="admWho" type="text" placeholder="Player name or ID" autocomplete="off" autocapitalize="off" spellcheck="false" value="${admWho.replace(/"/g, '&quot;')}"><button class="btn" data-dev="admfind">Find</button></div>
+      <div id="admBk" class="dvbk">${admList}</div></section>` : ''}
   </div>`;
   devBackups();
 }
@@ -98,6 +114,8 @@ $('dev').addEventListener('click', e => {
   const [a, v] = b.dataset.dev.split(':');
   if (a === 'close') { closeDev(); return; }
   if (a === 'mode') { DEVSNAP ? devModeOff() : devModeOn(); return; }
+  if (a === 'admfind') { admWho = $('admWho').value; admFind(); return; }
+  if (a === 'admrestore') { const who = b.dataset.who; if (confirm(`Replace ${who}'s progress with their save from before ${b.dataset.ver}? Their game picks it up the next time it opens (or within a minute if it's open). This can't be undone.`)) adminRestore(admUid, v).then(() => { toast(`Restored ${who}'s save`); }).catch(e => toast('Restore failed: ' + (e.code || e.message))); return; }
   if (a === 'bkrestore') { if (confirm(`Replace your current progress with the save from before ${b.dataset.ver}? This can't be undone.`)) { closeDev(); restoreBackup(v); } return; }   // real: changes your account
   if (!DEVSNAP) return;   // every tool needs Dev Mode, so your real progress can't be changed by accident
   if (a === 'speed') { devSpeed = +v; devPill(); devRefresh(); return; }
@@ -130,6 +148,7 @@ $('dev').addEventListener('click', e => {
   if (a === 'celebrate') { closeDev(); celebrate(S.act.skill, lvl().L - 1, lvl().L); return; }
   devRefresh();
 });
+$('dev').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'admWho') { admWho = e.target.value; admFind(); } });
 $('dev').addEventListener('change', e => {
   if (e.target.id === 'devSk') { devSk = e.target.value; $('devLv').value = lvl(devSk).L; }
   if (e.target.id === 'devItem') { devItem = e.target.value; $('devQty').value = ITEMS[devItem].slot ? 1 : 100; }

@@ -35,6 +35,11 @@ async function cloudPush() {
   if (!CLOUD.user || CLOUD.pending || !CLOUD.dirty || DEVSNAP) return;   // Dev Mode changes never reach your account
   CLOUD.dirty = false; setSync('saving');
   try {
+    if (Date.now() - (CLOUD.rsCheck || 0) > 60000) {   // an admin may have restored this account since: take that instead of saving over it
+      CLOUD.rsCheck = Date.now();
+      const snap = await fbDb.collection('saves').doc(CLOUD.user.uid).get(), d = snap.data();
+      if (d && adminRestored(d)) { const cs = mergeSave(JSON.parse(d.save)); takeRestore(cs, d); return; }
+    }
     if (CLOUD.name) pushRank().catch(() => {});   // your row in the Rankings (doesn't hold up the save)
     await fbDb.collection('saves').doc(CLOUD.user.uid).set({
       save: JSON.stringify(S), total: totalLvl(), played: Math.floor(S.stats.played || 0), ver: GAME_VERSION,
@@ -61,8 +66,31 @@ async function cloudBackups() {
 }
 async function restoreBackup(k) {
   const b = (await cloudBackups()).find(x => x.k === k); if (!b) return;
-  const cs = mergeSave(JSON.parse(b.save)); useCloud(cs, { updated: null }); CLOUD.dirty = true; await cloudPush();
+  const cs = mergeSave(JSON.parse(b.save)); cs.seen = Date.now(); useCloud(cs, { updated: null }); CLOUD.dirty = true; await cloudPush();
   toast(`Restored the save from before ${b.ver}`);
+}
+/* ---------- Admin: put back a player's backup ----------
+   Finds the player by Rankings name (or account ID), lists their backups, and writes the one you pick over their save.
+   The save is marked restoredAt, so their game takes it next time it checks (opening the game, or within a minute if it's open),
+   even though their device's save is further along. Needs the admin rules: admins may read backups and write saves. */
+const adminRestored = d => { const t = d.restoredAt?.toMillis?.() || 0; return t > (S.restoredSeen || 0); };
+function takeRestore(cs, d) {
+  cs.restoredSeen = d.restoredAt.toMillis(); cs.seen = Date.now(); useCloud(cs, d);   // no away catch-up on top of a restore S.restoredSeen = cs.restoredSeen; _localSave(); CLOUD.dirty = false; setSync('saved');
+  toast('Your save was restored by the Grovewood team');
+}
+async function adminFind(q) {
+  q = q.trim(); if (!q) throw new Error('Type a player name or account ID');
+  let uid = q, name = '';
+  const n = await fbDb.collection('names').doc(q.toLowerCase()).get();
+  if (n.exists) { uid = n.data().uid; name = q; }
+  const qs = await fbDb.collection('backups').doc(uid).collection('versions').orderBy('atMs', 'desc').limit(10).get();
+  return { uid, name, list: qs.docs.map(x => ({ k: x.id, ...x.data(), at: x.data().at?.toMillis?.() || x.data().atMs })) };
+}
+async function adminRestore(uid, k) {
+  const b = await fbDb.collection('backups').doc(uid).collection('versions').doc(k).get(); if (!b.exists) throw new Error('That backup is gone');
+  const d = b.data(); let played = 0; try { played = Math.floor(JSON.parse(d.save).stats?.played || 0); } catch (e) {}
+  await fbDb.collection('saves').doc(uid).set({ save: d.save, total: d.total || 0, played, ver: d.ver, updated: firebase.firestore.FieldValue.serverTimestamp(),
+    restoredAt: firebase.firestore.FieldValue.serverTimestamp(), restoredBy: CLOUD.user.uid, restoredFrom: k }, { merge: true });
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudPush(); });
 addEventListener('pagehide', () => cloudPush());
@@ -78,6 +106,7 @@ async function cloudPull() {
     if (!snap.exists) { CLOUD.dirty = true; return cloudPush(); }   // first sign-in: this browser's progress becomes the account's
     const d = snap.data(), cs = (() => { try { return mergeSave(JSON.parse(d.save)); } catch (e) { return null; } })();
     if (!cs) return;
+    if (adminRestored(d)) return takeRestore(cs, d);   // an admin put back one of your backups: it wins over this device's save
     const lt = totalLvl(), lp = S.stats.played || 0, ct = d.total || 0, cp = d.played || 0;
     if (fresh0(S) || (ct >= lt && cp >= lp)) return useCloud(cs, d);
     if (lt >= ct && lp >= cp) { CLOUD.dirty = true; return cloudPush(); }

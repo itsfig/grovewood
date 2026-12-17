@@ -1880,3 +1880,13 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
 @media (min-width:600px){.crashbar{left:auto;right:16px;width:380px}}
 .dvbk{display:grid;gap:6px}.dvbkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
 .dvbkrow span{display:grid;gap:2px;min-width:0}.dvbkrow small{color:var(--mute);font-size:12px}.dvbkrow .btn{min-height:36px;flex:none}
+
+/* 0.1.38: tidier Dev Menu. Headings stack their note under the title; real account tools sit apart, never locked */
+.devbox .dvcard h3{display:grid;justify-content:start;gap:1px;align-items:start}
+.devbox .dvcard h3 .dim{font-size:12px;font-weight:500;line-height:1.3}
+.dvreal{margin:18px 2px 8px;font-size:15px;font-weight:700;color:#ffb3a6;display:grid;gap:2px}.dvreal span{font-size:12px;font-weight:500;color:var(--mute)}
+.dvcard.real{border-color:rgba(229,110,90,.45)}
+.dvbkrow{flex-wrap:nowrap}.dvbkrow span{min-width:0}.dvbkrow b,.dvbkrow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dvbkrow .btn{padding:0 14px}
+.devbox #admWho{flex:1;width:auto;min-width:0}
+.dvgrid.dvone{grid-template-columns:1fr}

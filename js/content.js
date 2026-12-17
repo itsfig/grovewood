@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.38', notes: ['Admins can now restore a player\'s save from one of their update backups, right from the Dev Menu.', 'If your save is restored by the team, your game picks it up the next time it opens (or within a minute) and tells you.', 'Dev Menu tidied up: notes sit under each heading, and real account tools have their own section that works without Dev Mode.'] },
   { v: '0.1.37b', notes: ['A small test update to check that save backups work. Nothing in the game changed.'] },
   { v: '0.1.37a', notes: ['Update backups are now write-once: once made, nobody can change or delete them, so there is always a clean save to roll back to.'] },
   { v: '0.1.37', notes: ['If something in the game breaks, a message now says so, with a Reload button and a Copy details button to send us on Discord.', 'Signed-in players: each time you update, a backup of your save is stored with your account first (the last 5 are kept), so a bad update can be rolled back.', 'Welcome back: if you were gone longer than your character keeps working, it now tells you, and how to raise the limit.'] },
