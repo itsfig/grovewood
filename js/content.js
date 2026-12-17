@@ -90,6 +90,8 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.16a', notes: ['NEW: The Shop tab (opening soon)', 'Rankings and Settings moved into the new More menu (☰) to make room',
+    'Tap your coins and Platinum at the top to see how to earn them and what they\'re for'] },
   { v: '0.1.16', notes: ['NEW: Platinum, a rare new currency, shown next to your coins. It will be spent in the Shop, coming soon',
     'Earn it from achievements and finished quest stories, or find it by luck while skilling and fighting',
     'Platinum for the achievements and quest stories you\'ve already finished has been added to your account'] },

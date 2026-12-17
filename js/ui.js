@@ -238,7 +238,7 @@ function rNowTab() {
 }
 /* Which tab is lit: the training tab on the screen of the skill you're training, Skills on any other skill */
 function rTabSel() {
-  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : view;
+  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : ['rankings', 'settings', 'guilds'].includes(view) ? 'more' : view;   // pages in the More menu light up More
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
 }
 /* Under the scene: one line saying what unlocks next (health and food here when Scenery is off) */
@@ -711,7 +711,7 @@ function rRankings() {
 function rGuilds() {
   $('p-guilds').innerHTML = `<h2>Guilds</h2>${soon('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5zm0 4.5L9.5 9 12 15l2.5-6z"/></svg>', 'Guilds arrive with multiplayer', 'Team up with friends, share a guild bank, take on guild quests together and climb the guild rankings.')}`;
 }
-function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHome, bag: rBag, quests: rQuests, rankings: rRankings, guilds: rGuilds, settings: rSettings })[view](); }
+function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHome, shop: rShop, bag: rBag, quests: rQuests, rankings: rRankings, guilds: rGuilds, settings: rSettings })[view](); }
 /* Experimental look: off by default, players turn it on in Settings > Display (S.set.newui).
    For testing, ?look=calm, ?look=toon (bold painted) or ?look=real (textured) in the address shows that one; ?look=off shows the current look. */
 function setLook() {
@@ -732,7 +732,8 @@ function go(v) {
   document.body.dataset.view = v;
   document.body.toggleAttribute('data-stage', stageView());
   const panel = stageView() ? 'trees' : v, tab = v === 'skill' ? 'skills' : v;
-  ['skills', 'trees', 'home', 'bag', 'quests', 'rankings', 'guilds', 'settings'].forEach(p => { const el = $('p-' + p); if (el) el.hidden = p !== panel; });
+  closeMore();
+  ['skills', 'trees', 'home', 'shop', 'bag', 'quests', 'rankings', 'guilds', 'settings'].forEach(p => { const el = $('p-' + p); if (el) el.hidden = p !== panel; });
   if (v === 'combat') { if (vs !== S.style) { skillTab = 'actions'; gearSlot = slotsOf(S.style)[0].id; } vs = S.style; }
   rTabSel();
   if (stageView()) { rScene(); rStatus(); rSegs(); rTop(); requestAnimationFrame(fitView); } else document.body.removeAttribute('data-other');
@@ -1157,7 +1158,58 @@ document.querySelectorAll('.tabs button').forEach(b => {
   const t = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
   if (t) { const sp = document.createElement('span'); sp.className = 'lbl'; sp.textContent = t.textContent.trim(); t.replaceWith(sp); b.title = sp.textContent; b.setAttribute('aria-label', sp.textContent); }
 });
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => b.dataset.tab === 'now' ? (S.on && openSkill(S.act.skill)) : go(b.dataset.tab)));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', e => b.dataset.tab === 'now' ? (S.on && openSkill(S.act.skill)) : b.dataset.tab === 'more' ? (e.stopPropagation(), toggleMore(b)) : go(b.dataset.tab)));
+/* ---------- More menu (☰): Rankings and Settings, in a small pop-up beside the button ---------- */
+const MORE = [['rankings', 'Rankings'], ['settings', 'Settings']];
+function toggleMore(btn) {
+  let m = $('moreMenu'); if (m && !m.hidden) { closeMore(); return; }
+  if (!m) { m = document.createElement('div'); m.id = 'moreMenu'; m.className = 'moremenu'; m.setAttribute('role', 'menu'); document.body.append(m);
+    m.addEventListener('click', e => { const t = e.target.closest('[data-more]'); if (t) { closeMore(); go(t.dataset.more); } }); }
+  m.innerHTML = MORE.map(([id, name]) => { const src = document.querySelector(`.tabs [data-tab=${id}] svg`);
+    return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span></button>`; }).join('');
+  m.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  /* place it next to the button: above a bottom bar, below a top bar, to the right of a side bar */
+  const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.left = m.style.top = '';
+  const nav = btn.closest('.tabs').getBoundingClientRect();
+  if (nav.height > nav.width) { m.style.left = (nav.right + 8) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, r.bottom - mh)) + 'px'; }   // side bar: open to its right
+  else if (r.top > innerHeight / 2) { m.style.top = (r.top - mh - 8) + 'px'; m.style.left = Math.min(innerWidth - mw - 8, Math.max(8, r.right - mw)) + 'px'; }
+  else { m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.min(innerWidth - mw - 8, Math.max(8, r.left)) + 'px'; }
+}
+function closeMore() { const m = $('moreMenu'); if (m) m.hidden = true; document.querySelector('.tabs [data-tab=more]')?.setAttribute('aria-expanded', 'false'); }
+document.addEventListener('click', e => { if (!e.target.closest('#moreMenu,[data-tab=more]')) closeMore(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMore(); });
+
+/* ---------- Shop (coming soon) ---------- */
+const SHOP_IC = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16l1.5 5a3 3 0 0 1-5.25 2A3 3 0 0 1 12 12a3 3 0 0 1-4.25-1A3 3 0 0 1 2.5 9zM4.5 13.4a4.6 4.6 0 0 0 3.3-.6A4.7 4.7 0 0 0 12 14a4.7 4.7 0 0 0 4.2-1.2 4.6 4.6 0 0 0 3.3.6V20H14v-4h-4v4H4.5z"/></svg>';
+function rShop() {
+  $('p-shop').innerHTML = `<h2>Shop</h2><div class="shopbal"><button class="shopcur" data-money="1">${COIN}<b>${fmt(S.coins)}</b><small>Coins</small></button><button class="shopcur plat" data-money="1">${PLAT}<b>${fmt(S.plat || 0)}</b><small>Platinum</small></button></div>
+    ${soon(SHOP_IC, 'The Shop is coming soon', 'Spend your Platinum and coins on special items here. Keep collecting Platinum from achievements, quest stories and lucky finds so you\'re ready when it opens.')}`;
+}
+
+/* ---------- Coins and Platinum: tap them for how to earn them and what they're for ---------- */
+function openMoney() {
+  const row = (ic, t) => `<li><span class="mic">${ic}</span><span>${t}</span></li>`;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="si moneyic">${COIN}</span><div><b>Your money</b><small>How to earn it and what it's for</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <div class="money">
+      <section><h3>${COIN}Coins <b>${fmt(S.coins)}</b></h3>
+        <p class="mh">How to earn</p><ul>${row('🎒', 'Sell items from your Bag')}${row('📜', 'Finish quests')}</ul>
+        <p class="mh">What they're for</p><ul>${row('🪓', 'Buying tools and gear in each skill')}${row('🏠', 'Building on your Homestead')}</ul>
+        <button class="btn ghost" data-money-go="bag">Open Bag to sell</button></section>
+      <section class="pt"><h3>${PLAT}Platinum <b>${fmt(S.plat || 0)}</b></h3>
+        <p class="mh">How to earn</p><ul>${row('🏆', 'Achievements: 1 Platinum for every 5 achievement points')}${row('📖', `Finishing a quest story: ${PLAT_STORY} Platinum`)}${row('✨', 'Lucky finds: a rare chance every time you gather, make or defeat something')}</ul>
+        <p class="mh">What it's for</p><ul>${row(SHOP_IC, 'Special items in the Shop, coming soon')}</ul>
+        <button class="btn ghost" data-money-go="ach">See achievements</button></section>
+    </div>`;
+  $('sheet').hidden = false;
+}
+$('moneyChip').addEventListener('click', openMoney);
+$('moneyChip').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMoney(); } });
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-money]')) { openMoney(); return; }
+  const g = e.target.closest('[data-money-go]'); if (!g) return;
+  closeSheet(); if (g.dataset.moneyGo === 'ach') { questTab = 'ach'; go('quests'); } else go('bag');
+});
 nowTabKey = ''; rNowTab();   // labels are wrapped now, so fill the training tab in
 $('now').addEventListener('click', e => { if (e.target.closest('#nowPause')) return; S.set.bigBanner = !S.set.bigBanner; setCompact(); save(); requestAnimationFrame(fitView); });
 $('now').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === $('now')) { e.preventDefault(); $('now').click(); } });
