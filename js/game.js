@@ -144,17 +144,17 @@ const FRAME_AT = [0, .30, .48, .62, .82];
 /* When each frame starts in a longer sheet, by frame count.
    7 (fishing): hold, wind back, cast, splash, wait (two frames), then pull back as the catch lands (IMPACT .7) */
 const FRAME_AT_N = {};
-/* Fishing with a rod: one cast for each catch, not one per swing. Frames 1-4 play (wind up and cast),
-   frame 5 (the float in the water) waits, then 4, 3, 2 play backwards to reel in just as the catch lands */
-const CAST_MS = 300;   // each moving frame
+/* Fishing with a rod: one cast for each catch, not one per swing. Frame 1 is standing still (not fishing);
+   each catch plays frames 2-5 (wind up, cast, splash), waits on 5 (the float in the water), then 4 and 3 to reel in as the catch or miss lands */
+const CAST_MS = 170;   // each moving frame
 const castMode = () => !!ITEMS[loadout(S.act.skill).mainHand]?.look?.cast && S.act.skill === vs;
 function castFrame(now) {
   if (!S.on || !watching() || downAt) return 0;
   const T = swingT() * 1000, sw = swingsFor(action());
   const catchAt = start + (done + (sw - hits) - 1 + IMPACT) * T, from = Math.max(start, catchAt - sw * T);
   const d = Math.min(CAST_MS, (catchAt - from) / 7), t = now - from, rem = catchAt - now;
-  if (t < 4 * d) return Math.max(0, Math.floor(t / d));
-  if (rem <= 3 * d) return [3, 2, 1][Math.min(2, Math.max(0, Math.floor((3 * d - rem) / d)))];
+  if (t < 4 * d) return [1, 2, 3, 4][Math.max(0, Math.floor(t / d))];
+  if (rem <= 2 * d) return [3, 2][Math.min(1, Math.max(0, Math.floor((2 * d - rem) / d)))];
   return 4;
 }
 function heroFrame(now) {
