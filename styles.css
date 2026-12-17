@@ -1771,3 +1771,6 @@ details.nvpre>details.nv{margin-left:12px}
 
 #shopSearch{display:block;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:44px;width:100%;margin:2px 0 4px}
 .stile .sic>.icn{width:auto;height:auto}
+/* Shop: room under the sign, and white prices */
+.shopsign{margin-bottom:14px}
+.stile small{color:#fff}
