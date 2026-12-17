@@ -1641,3 +1641,8 @@ details.nvpre>details.nv{margin-left:12px}
 .slot.dot.up::after{content:"▲";width:16px;height:16px;padding:0;border-radius:50%;text-align:center;line-height:16px}
 .hup text{font:800 5.6px Fredoka,system-ui,sans-serif;fill:#3a2410;letter-spacing:.2px}
 .sk.dot::after{top:58px;left:10px}
+/* Building pop-up: a little more room, the Home's own picture as its icon, a halo that sits behind the building (0.1.25e) */
+.hpop .htrack{margin-top:10px}
+.hicon{background:radial-gradient(circle at 50% 70%,#4a6a34,#2a1d12 75%);border:1px solid rgba(232,184,74,.35);overflow:hidden}
+.hicon svg{width:100%;height:100%}
+.hpop-art,.hstage .hpop-art{background:radial-gradient(ellipse 42% 30% at 50% 74%,rgba(124,191,94,.32),transparent 100%);border-radius:0}

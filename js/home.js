@@ -178,7 +178,7 @@ const costChips = x => Object.entries(x.cost || {}).map(([it, q]) => { const sho
   + (x.coins ? (S.coins >= x.coins ? `<span class="ing">${COIN}<b>${fmt(x.coins)}</b></span>` : `<button class="ing short" data-getmore="coins">${COIN}<b>${fmt(x.coins)}</b><i>›</i></button>`) : '');
 function openBuilding(id, sel) {
   const b = B(id), st = stageOf(id), c = canBuild(b), max = b.stages.length;
-  const icon = b.skill ? skillIcon(SKILL[b.skill]) : `<span class="si" style="--c:#8a5a2e"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg></span>`;
+  const icon = b.skill ? skillIcon(SKILL[b.skill]) : `<span class="si hicon"><svg viewBox="-31 -44 62 58">${buildingArt(b, Math.max(1, st))}</svg></span>`;   // the Home: a picture of your own home
   const what = b.home ? 'Boosts how long you work while away' : b.skill ? `Boosts ${SKILL[b.skill].name} XP` : '';
   /* The bonus as a short headline: "+6%" or "10h", with what it's for underneath */
   const big = n => b.home ? `${8 + (n - 1) * 2}h` : `+${Math.round(n * HOME_XP * 100)}%`;

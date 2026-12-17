@@ -9,7 +9,15 @@ const $ = id => document.getElementById(id);
 /* Numbers: 1,234 below 10k, then 12.3k, 123k, 1.2M */
 /* The real screen height, kept in --appH. iPhones launched from the Home Screen can report a short 100dvh until you rotate,
    which leaves a gap under the menu; measuring the window ourselves (and again a moment after launch) avoids it */
-function fitHeight() { document.documentElement.style.setProperty('--appH', innerHeight + 'px'); }
+function fitHeight() {
+  let h = innerHeight;
+  /* From the Home Screen an iPhone fills the whole screen, but can report a shorter window at launch: trust the screen's own size then */
+  if ((navigator.standalone || matchMedia('(display-mode: standalone)').matches) && /iPhone|iPod/.test(navigator.userAgent)) {
+    const portrait = innerHeight >= innerWidth, full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    if (Math.abs(full - h) < 140) h = Math.max(h, full);
+  }
+  document.documentElement.style.setProperty('--appH', h + 'px');
+}
 fitHeight();
 ['resize', 'orientationchange', 'pageshow'].forEach(ev => addEventListener(ev, () => { fitHeight(); setTimeout(fitHeight, 300); }));
 visualViewport?.addEventListener('resize', fitHeight);
@@ -44,7 +52,7 @@ const canUpgrade = (sk, slot) => Object.keys(ITEMS).some(id => { const it = ITEM
   return it.skill === sk && (!slot || it.slot === slot) && !(S.inv[id] > 0) && !S.seenUp[id] && it.cost > 0 && lvl(sk).L >= it.req && S.coins >= it.cost; });
 function rDots() {
   const any = combat => SKILLS.some(s => s.actions && !s.soon && (s.group === 'combat') === combat && canUpgrade(s.id));
-  { const t = document.querySelector('.tabs [data-tab=skills]'), u = any(false) || any(true); t.classList.toggle('dot', u); t.classList.toggle('up', u); }   // combat lives on the Skills screen now
+  { const t = document.querySelector('.tabs [data-tab=skills]'), u = any(false) || any(true); t.classList.toggle('dot', u); }   // combat lives on the Skills screen now
   document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.keys(S.newItems).length > 0 || gearUpgrades().some(id => !S.upSeen?.[id]));   // new items, or better gear you haven't looked at yet
   /* Journal: a red number for quests finished and achievements earned since you last looked */
   const jt = document.querySelector('.tabs [data-tab=quests]'), jn = S.jNew || 0;
@@ -307,7 +315,7 @@ function tooHurt(sk) {
 function skillCards(list) {
   return `<div class="grid">${list.map(s => {
     const live = !!s.actions && !s.soon, l = lvl(s.id), active = live && S.on && S.act.skill === s.id;
-    return `<button class="sk${live ? (active ? ' on' : '') : ' soon'}${live && canUpgrade(s.id) ? ' dot up' : ''}" ${live ? `data-skill="${s.id}"` : 'disabled'}>
+    return `<button class="sk${live ? (active ? ' on' : '') : ' soon'}${live && canUpgrade(s.id) ? ' dot' : ''}" ${live ? `data-skill="${s.id}"` : 'disabled'}>
       <span class="row">${skillIcon(s)}${live ? `<span class="lv"><small>Level</small><b>${l.L}</b></span>` : `<span class="lock">${LOCK}</span>`}</span>
       <span><span class="nm">${s.name}${live && active ? '<span class="pill">Active</span>' : ''}</span><small class="d">${s.d}</small></span>
       ${live ? '' : '<span class="soonlbl">Coming soon</span>'}<span${live ? '' : ' hidden'}><span class="mini"><i style="width:${l.into / l.next * 100}%"></i></span>${live ? `<span class="xpl">${l.max ? '<span>Max level</span>' : `<span>${fmt(l.into)} / ${fmt(l.next)} XP</span><span>Lv ${l.L + 1}</span>`}</span>` : ''}</span>
@@ -423,13 +431,13 @@ const metalOf = a => (Object.keys(a.inputs || {}).find(id => id.startsWith('bar_
 function gearHTML(sk) {
   /* Looking at a slot's list counts as seeing its new upgrades */
   Object.keys(ITEMS).forEach(id => { const it = ITEMS[id]; if (it.skill === sk && it.slot === gearSlot && it.cost > 0 && lvl(sk).L >= it.req && S.coins >= it.cost) S.seenUp[id] = 1; });
-  setTimeout(() => { rDots(); const g = document.querySelector('[data-sub=gear]'); if (g) { g.classList.toggle('dot', canUpgrade(sk)); g.classList.toggle('up', canUpgrade(sk)); } }, 0);
+  setTimeout(() => { rDots(); const g = document.querySelector('[data-sub=gear]'); if (g) g.classList.toggle('dot', canUpgrade(sk)); }, 0);
   const auto = !!SKILL[sk].gear; if (auto) gearSlot = 'mainHand';   // Logging, Mining, Fishing: just the tools, put on for you
   const ld = loadout(sk), L = lvl(sk).L, combat = isCombat(sk);
   const slotName = sl => sl.id === 'mainHand' && combat ? 'Weapon' : sl.name;
   const slots = slotsOf(sk).map(sl => {
     const id = ld[sl.id];
-    return `<button class="slot${id ? '' : ' empty'}${sl.id === gearSlot ? ' sel' : ''}${canUpgrade(sk, sl.id) ? ' dot up' : ''}" data-slot="${sl.id}" aria-pressed="${sl.id === gearSlot}"><small>${slotName(sl)}</small><span class="ic">${id ? itemIcon(id) : ''}</span><b>${id ? ITEMS[id].name : 'Empty'}</b></button>`;
+    return `<button class="slot${id ? '' : ' empty'}${sl.id === gearSlot ? ' sel' : ''}${canUpgrade(sk, sl.id) ? ' dot' : ''}" data-slot="${sl.id}" aria-pressed="${sl.id === gearSlot}"><small>${slotName(sl)}</small><span class="ic">${id ? itemIcon(id) : ''}</span><b>${id ? ITEMS[id].name : 'Empty'}</b></button>`;
   }).join('');
   const row = id => {
     const it = ITEMS[id], own = S.inv[id] > 0, eq = ld[it.slot] === id, lock = L < it.req;
