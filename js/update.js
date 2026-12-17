@@ -33,7 +33,7 @@ async function doUpdate() {
   try { save(); } catch (e) {}
   try { if (typeof cloudPush === 'function' && CLOUD.user) { CLOUD.dirty = true; await Promise.race([cloudPush(), new Promise(r => setTimeout(r, 4000))]); } } catch (e) {}
   if (sp) { document.getElementById('spMsg').textContent = `Updating to Alpha ${updWanted}…`; await new Promise(r => setTimeout(r, Math.max(0, 1100 - (Date.now() - t0)))); }   // let the bar fill a little
-  const u = new URL(location.href); u.searchParams.set('v', updWanted || Date.now());
+  const u = new URL(location.href); u.searchParams.set('v', updWanted || Date.now()); u.searchParams.set('t', Date.now());   // t: a new address every try, so a copy saved before the update reached the site is never reused
   location.replace(u.toString());
 }
 /* After a good update, tidy the address (only on the game's own site; the claude.ai page keeps its own) */
