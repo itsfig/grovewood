@@ -104,6 +104,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.20a', notes: ['What\'s new is tidier: smaller follow-up updates are grouped under their main update, with lines between updates and the latest one highlighted'] },
   { v: '0.1.20', notes: ['NEW EVENT: Yuletide! Every day until December 31, start 2 hours of double XP in every skill whenever you like. It keeps going while you\'re away. Find it in Journal > Events',
     'A 2× XP tag under the title shows when your double XP is ready or running, with a countdown',
     'The daily reward now also lives in Journal > Events, so you can check your streak and what\'s next'] },

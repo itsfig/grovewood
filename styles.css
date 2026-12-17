@@ -1474,3 +1474,19 @@ img.coin,img.plat{width:16px;height:16px;object-fit:contain;flex:none;vertical-a
 .boostpill{font:inherit;font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px;border:0;background:linear-gradient(135deg,#2f8a4a,#1d6b36);color:#fff;cursor:pointer;white-space:nowrap;min-height:0;box-shadow:0 0 0 1px rgba(255,215,122,.5);font-variant-numeric:tabular-nums}
 .boostpill.ready{background:linear-gradient(135deg,#b8862f,#8a5a1e);animation:bpulse 2s ease-in-out infinite}
 @keyframes bpulse{50%{box-shadow:0 0 0 1px rgba(255,215,122,.5),0 0 12px rgba(255,215,122,.6)}}
+
+/* What's new: one block per main update, divided by lines; the latest stands out */
+.notes{gap:0!important}
+.notes .nv{padding:14px 2px;border-top:1px solid var(--line)}
+.notes .nv:first-child{border-top:0}
+.notes .nv.cur{padding:14px 14px;margin:6px 0 10px;border:1.5px solid var(--gold)!important;border-radius:16px;background:linear-gradient(160deg,rgba(232,184,74,.12),rgba(0,0,0,.1));box-shadow:0 0 16px rgba(232,184,74,.15)}
+.notes .nv.cur+.nv{border-top:0}
+.notes .nv.cur h3{font-size:19px;color:var(--gold)}
+.notes h3{margin:0 0 6px!important}
+.nsubs{margin-top:10px;padding-left:12px;border-left:2px solid var(--line)}
+.nsubs>summary{cursor:pointer;color:var(--gold);font-weight:700;font-size:13.5px;list-style:none}.nsubs>summary::-webkit-details-marker{display:none}
+.nsubs>summary::before{content:"▸ ";}.nsubs[open]>summary::before{content:"▾ "}
+.nsub{margin-top:8px}.nsub h4{margin:0 0 2px;font-size:13.5px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.nsub ul{padding-left:18px}.nsub li{font-size:14px!important;color:var(--mute)}
+.nsub.here h4{color:var(--gold)}.nsub.here li{color:var(--ink)}
+.nsub .pill,.notes h3 .pill{font-size:11px}

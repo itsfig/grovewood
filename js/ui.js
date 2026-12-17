@@ -949,13 +949,27 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && sheetId) closeSheet
 /* 0.0.72 < 0.0.72a < 0.0.72b < 0.0.73: small fixes get a letter instead of a new number */
 const verNum = v => { const [, a = 0, b = 0, c = 0, l = ''] = (v || '').match(/(\d+)\.(\d+)\.(\d+)([a-z]?)/) || []; return ((+a * 1000 + +b) * 1000 + +c) * 27 + (l ? l.charCodeAt(0) - 96 : 0); };
 let notesShown = false;
+/* What's new: updates grouped by their main number (0.1.19), with its smaller follow-ups (0.1.19a, 0.1.19b) listed under it.
+   The group you're on is highlighted and its follow-ups are open; older groups keep theirs folded. */
+function notesHTML(list, cur) {
+  const groups = [];
+  list.forEach(c => { const k = c.v.replace(/[a-z]+$/, ''); let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, main: null, subs: [] }); c.v === k ? g.main = c : g.subs.push(c); });
+  const ul = c => `<ul>${c.notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
+  return groups.map(g => {
+    const isCur = g.k === cur.replace(/[a-z]+$/, '');
+    const subs = g.subs.map(c => `<div class="nsub${c.v === cur ? ' here' : ''}"><h4>${c.v}${c.v === cur ? ' <span class="pill">You\'re here</span>' : ''}</h4>${ul(c)}</div>`).join('');
+    const subBlock = !g.subs.length ? '' : isCur || !g.main ? `<div class="nsubs">${subs}</div>`
+      : `<details class="nsubs"><summary>${g.subs.length} smaller update${g.subs.length > 1 ? 's' : ''}</summary>${subs}</details>`;
+    return `<section class="nv${isCur ? ' cur' : ''}"><h3>${g.k}${isCur ? ' <span class="pill">Latest</span>' : ''}</h3>${g.main ? ul(g.main) : ''}${subBlock}</section>`;
+  }).join('');
+}
 function openNotes(onlyNew) {
   const cur = GAME_VERSION.split(' ').pop(), since = verNum(S.lastVer);
   let list = onlyNew ? CHANGELOG.filter(c => verNum(c.v) > since) : CHANGELOG;
   if (!list.length) list = CHANGELOG.filter(c => c.v === cur);
   sheetId = null; notesShown = notesShown || !!onlyNew;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic notesic">${SCROLL}</span><div><b>${onlyNew ? (list.length > 1 ? `${list.length} updates since you last played` : `New in ${cur}`) : "What's new"}</b><small>${GAME_VERSION}</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <div class="notes">${list.map(c => `<div><h3>${c.v}${c.v === cur ? ' <span class="pill">Latest</span>' : ''}</h3><ul>${c.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>`).join('')}</div>
+    <div class="notes">${notesHTML(list, cur)}</div>
     ${onlyNew ? '<button class="btn ghost" data-notes="1" style="width:100%;margin-top:16px">See all updates</button>' : ''}`;
   $('sheet').hidden = false;
 }
