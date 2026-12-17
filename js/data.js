@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.39c';
+const GAME_VERSION = 'Alpha 0.1.40';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -34,6 +34,8 @@ const rareDrops = sk => Object.keys(ITEMS).filter(id => ITEMS[id].drop && ITEMS[
 
 /* Background songs players can pick in Settings */
 const SONGS = [
+  { id: 'whimsical',   name: 'Whimsical Realm',       src: 'music/whimsical-realm.m4a' },
+  { id: 'cozy',        name: 'Cozy Village',          src: 'music/cozy-village.m4a' },
   { id: 'lanterns',    name: 'Lanterns in the Pines', src: 'music/lanterns-in-the-pines.mp3' },
   { id: 'hearthstone', name: 'Hearthstone Trail',     src: 'music/hearthstone-trail.mp3' },
 ];

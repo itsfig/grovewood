@@ -27,7 +27,7 @@ function fresh() {
     act: { skill: 'logging', action: 'normal' },     // what the character is doing
     on: true,
     seen: 0,
-    set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'lanterns', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
+    set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'whimsical', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
     seenUp: {},
     everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, fish_net: 1, knife_bronze: 1, },
     newItems: {},                                     // items obtained for the first time, not yet seen in the Bag
@@ -108,6 +108,7 @@ function mergeSave(d) {
     n.load.smithing.body = null; n.load.smithing.head = null;
     n.mig = { ...n.mig, rare61: 1 };
   }
+  if (!n.set.song2) { if (!n.set.song || n.set.song === 'lanterns') n.set.song = 'whimsical'; n.set.song2 = 1; }   // 0.1.40: Whimsical Realm is the new default (Lanterns was the old one, so it moves over once; picks of other songs stay)
   return n;
 }
 function loadSave() {
