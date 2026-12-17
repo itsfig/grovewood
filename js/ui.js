@@ -733,7 +733,7 @@ function rSettings() {
       <span class="sglbl">Combat B/G</span><div class="seg songs one" role="radiogroup" aria-label="Combat background song"><button role="radio" aria-checked="true" aria-selected="true" data-csong="${COMBAT_SONG.id}">${COMBAT_SONG.name}</button></div></div>
     ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
   ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
-    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character')}${sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
+    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
   ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting started'))}
   ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
     <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
@@ -1386,11 +1386,20 @@ function scrollToList() {
   lastTouch = Date.now();
 }
 let lastTouch = Date.now(), autoScrolling = 0;
-['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, () => lastTouch = Date.now(), { passive: true, capture: true }));
+['pointerdown', 'touchstart', 'wheel', 'keydown', 'mousemove'].forEach(ev => addEventListener(ev, () => lastTouch = Date.now(), { passive: true, capture: true }));
+/* With a mouse (computers) the screen never glides back by itself: you may be reading the list without touching anything */
+const mouseFirst = matchMedia('(hover: hover) and (pointer: fine)');
+/* Computers: Page Down, arrows, Space, Home and End scroll the list (it sits in its own scrolling box) */
+addEventListener('keydown', e => {
+  const box = $('scroller'); if (!box || box.scrollHeight <= box.clientHeight || e.target.closest?.('input,select,textarea,[contenteditable]') || !$('sheet').hidden) return;
+  const page = box.clientHeight * .85, by = { PageDown: page, PageUp: -page, ArrowDown: 60, ArrowUp: -60, ' ': e.shiftKey ? -page : page }[e.key];
+  if (e.key === 'Home' || e.key === 'End') { box.scrollTo({ top: e.key === 'Home' ? 0 : box.scrollHeight, behavior: 'smooth' }); e.preventDefault(); return; }
+  if (by && !e.target.closest?.('button')) { box.scrollBy({ top: by, behavior: 'smooth' }); e.preventDefault(); }
+});
 $('scroller').addEventListener('scroll', () => { if (Date.now() - autoScrolling > 900) lastTouch = Date.now(); }, { passive: true });   // your own scrolling counts as activity
 setInterval(() => {
   const box = stackBox();
-  if (!box || S.set.autoBack === false || !stageView() || document.hidden || box.scrollTop < 30) return;
+  if (!box || S.set.autoBack === false || mouseFirst.matches || !stageView() || document.hidden || box.scrollTop < 30) return;
   if (!$('sheet').hidden || !$('modal').hidden || document.querySelector('.modal:not([hidden]),#moreMenu:not([hidden])')) { lastTouch = Date.now(); return; }   // a pop-up is open: wait
   if (Date.now() - lastTouch < 5000) return;
   autoScrolling = Date.now(); box.scrollTo({ top: 0, behavior: 'smooth' });

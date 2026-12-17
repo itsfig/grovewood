@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.24d', notes: ['Computers: the list in a skill no longer glides back up to the scene after 5 seconds, so you can read it with the mouse still. Phones and tablets keep it', 'Computers: Page Down, Page Up, the arrow keys, Space, Home and End now scroll the list'] },
   { v: '0.1.24c', notes: ['Tapping a tree, rock or fishing spot now opens its own details: a description, the level it needs, your success chance, time per try, XP per hour, the tool it needs and everything it can drop', 'Every card in a skill has a little (i) to show you can tap it for details'] },
   { v: '0.1.24b', notes: ['Tap any card in a skill to see the details of what it gives you: trees, rocks and fishing spots now open their log, ore or fish, like recipes already did', 'Tap an ingredient on a recipe to see its details too'] },
   { v: '0.1.24a', notes: ['Item details: How to acquire now reads like "Logging: Normal tree (Level 1)" with a Go there button that takes you straight to it', 'The slider is back for picking how many to sell, alongside the − and + buttons', 'Item detail boxes are a darker, neutral colour, and the how-many badges are white'] },
