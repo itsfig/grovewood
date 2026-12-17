@@ -12,15 +12,17 @@ async function checkUpdate() {
     if (latest && latest !== MY_VER) showUpdate(latest);
   } catch (e) {}   // offline or no version file: keep playing
 }
+/* Kept free of the rest of the game's code, so the update screen still works if a broken version can't start */
+const updEsc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 function showUpdate(latest) {
   updWanted = latest;
   let el = document.getElementById('updWall');
   if (!el) { el = document.createElement('div'); el.id = 'updWall'; el.className = 'updwall'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el); }
   /* Came back from an update but still got the old files (the site can take a minute to update everywhere) */
   const tried = new URLSearchParams(location.search).get('v') === latest;
-  el.innerHTML = `<div class="updbox"><span class="ic notesic">${SCROLL}</span><b>${tried ? 'Almost ready' : 'Update available'}</b>
-    <p>${tried ? `${GAME_NAME} ${esc(latest)} is still on its way to your device. Wait a minute, then try again.` : `${GAME_NAME} ${esc(latest)} is out! Update to keep playing. Your progress is saved first.`}</p>
-    <button class="btn gold" id="updGo">${tried ? 'Try again' : 'Update now'}</button><small>You have ${esc(MY_VER)}</small></div>`;
+  el.innerHTML = `<div class="updbox"><span class="ic notesic"><span class="si"><img class="siimg" src="art/icons/whats-new.webp" alt="" draggable="false"></span></span><b>${tried ? 'Almost ready' : 'Update available'}</b>
+    <p>${tried ? `${GAME_NAME} ${updEsc(latest)} is still on its way to your device. Wait a minute, then try again.` : `${GAME_NAME} ${updEsc(latest)} is out! Update to keep playing. Your progress is saved first.`}</p>
+    <button class="btn gold" id="updGo">${tried ? 'Try again' : 'Update now'}</button><small>You have ${updEsc(MY_VER)}</small></div>`;
   document.getElementById('updGo').onclick = doUpdate;
 }
 async function doUpdate() {

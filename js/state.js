@@ -108,7 +108,7 @@ function mergeSave(d) {
     n.load.smithing.body = null; n.load.smithing.head = null;
     n.mig = { ...n.mig, rare61: 1 };
   }
-  autoEquip(n);   // 0.1.22: gear outside combat is put on for you
+  try { autoEquip(n); } catch (e) { console.error(e); }   // 0.1.22: gear outside combat is put on for you (never allowed to stop a save loading)
   return n;
 }
 function loadSave() {
