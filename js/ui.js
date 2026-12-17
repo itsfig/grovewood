@@ -137,6 +137,14 @@ function rTime() {
   $('tint').innerHTML = t ? `<rect x="${XL}" width="${XW}" height="240" fill=""${t[0]}" opacity="${t[1]}"/>${dark ? STARS : ''}${p === 'night' ? MOON : ''}` : '';
   $('scene').classList.toggle('night', dark);
 }
+/* Skill name, level and XP to the next level, over the top-left of the scene */
+function skovLive() {
+  if (!vs || !$('skov')) return;
+  const l = lvl(vs);
+  $('skovLv').textContent = `Lv. ${l.L}`;
+  $('skovFill').style.width = (l.max ? 100 : l.into / l.next * 100) + '%';
+  $('skovNext').textContent = l.max ? 'Max level' : `${Math.ceil(l.next - l.into).toLocaleString('en-US')} XP to ${l.L + 1}`;
+}
 function rScene() {
   const tool = ITEMS[loadout(vs).mainHand]?.look?.tool, scene = SKILL[vs].scene || 'meadow';
   const art = shown().look.bg, bgKey = art || scene;
@@ -146,6 +154,7 @@ function rScene() {
   preloadArt(vs);
   $('tree').innerHTML = targetSVG(shown().look, shown().id);
   $('hero').innerHTML = heroSVG(vs);
+  $('skovName').textContent = SKILL[vs].name; skovLive();
   $('scene').style.setProperty('--T', swingT() + 's');
   $('scene').classList.toggle('paused', !(S.on && watching()));
   $('scene').classList.toggle('aim', tool === 'bow' || tool === 'staff');
@@ -380,6 +389,7 @@ function actionRow(a, sk, L, active) {
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
 function liveActions() {
+  skovLive();
   if (!stageView() || skillTab !== 'actions') return;
   const p = $('p-trees');
   p.querySelectorAll('[data-have]').forEach(e => { const n = S.inv[e.dataset.have] || 0; e.textContent = fmt(n); e.classList.toggle('zero', !n); });
