@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.30a', notes: ['Shop: a search bar, item counts in the same style as your Inventory, and no more duplicate coin and Platinum counts (they\'re in the top bar).'] },
   { v: '0.1.30', notes: ['New: Sinew and Bow strings. In Fletching\'s new Strings tab, turn Raw beef into Sinew, then Sinew into Bow strings.', 'Every bow now needs a Bow string as well as its logs.', 'The Shop has a fresh look: a painted Shop sign, gold Buy buttons, how many you own on each item, and a slimmer coins bar.'] },
   { v: '0.1.29e', notes: ['Fletching: five new bows to make, so every wood now has a shortbow and a longbow. Longbow (Lv 5), Oak longbow (Lv 20), Willow shortbow (Lv 25), Maple shortbow (Lv 40) and Yew shortbow (Lv 55).'] },
   { v: '0.1.29d', notes: ['New painted pictures for all five bows.', 'Item names in pop-ups are now white (the rarity underneath keeps its colour).', 'Arrows are now named the same everywhere: Arrow shafts, Headless arrows, Bronze arrows, Iron arrows and Steel arrows.'] },

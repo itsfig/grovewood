@@ -1768,3 +1768,6 @@ details.nvpre>details.nv{margin-left:12px}
 .platsoon{display:flex;align-items:center;gap:10px;margin:16px 0 4px;padding:10px 14px;border-radius:12px;border:1px dashed var(--line);color:var(--mute);font-size:13px}
 .platsoon>:first-child{width:22px;height:22px;flex:none}.platsoon b{color:var(--ink)}
 .stile .sic>.sown{width:auto;height:24px}
+
+#shopSearch{display:block;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:44px;width:100%;margin:2px 0 4px}
+.stile .sic>.icn{width:auto;height:auto}
