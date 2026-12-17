@@ -90,6 +90,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.15a', notes: ['Out of materials for a recipe? The button now says Get more and takes you straight to where you get them'] },
   { v: '0.1.15', notes: ['NEW quest story: "Into the Hills". Finish it to open Rocky Hills on your Homestead, home of the Mine and the Woodshed',
     'Each area of the Homestead now opens with its own quest story, and its fog lifts when you do',
     'A locked Homestead now shows your land under fog, with what to do to claim it'] },

@@ -1534,3 +1534,4 @@ body[data-view=home] main{padding-top:0!important}
 .hlockover .hlock{margin:0;max-width:440px;width:100%;background:rgba(24,16,8,.72);border:1.5px solid rgba(232,184,74,.5);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);color:#f6e2b0;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .hlockover .hlock p{color:#d9c7a0}.hlockic{font-size:34px;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
 @media (prefers-reduced-motion:reduce){.hfogt{animation:none}.hfogt.lift{opacity:0}}
+.btn.getmore{border-color:rgba(232,184,74,.6);color:var(--gold);white-space:nowrap}

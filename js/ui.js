@@ -341,7 +341,7 @@ function actionRow(a, sk, L, active) {
   /* Play to start, pause while it's the one you're doing (tap to pause) */
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : lock ? `<button class="btn ghost lkbtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}Lv ${a.lvl}</button>`
-    : recipe && can < 1 ? `<button class="btn ghost" disabled>Need more</button>`
+    : recipe && can < 1 ? `<button class="btn ghost getmore" data-getmore="${Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)[0]}" aria-label="Get more ${ITEMS[Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)[0]].name}">Get more</button>`   // takes you to where you get the missing material
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
