@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.36a', notes: ['Dev Menu: Dev Mode now follows the Inventory limit like normal play (its Give buttons still always fit). New: Fill to the limit, and an Inventory full pop-up test button.'] },
   { v: '0.1.36', notes: ['Fixed icons blinking every time the progress bar filled.', 'Inventory full: a pop-up now tells you, with buttons to buy more space or go sell items. It shows once each time you fill up.', 'While you\'re away, you keep everything you earn even past your Inventory space. Back in the game you can be over, but new kinds of items can\'t be picked up until you make room. The Welcome back report tells you when that happens.', 'Rare drops now get a big celebration like levelling up, with the item\'s picture. Tap it to see the item.'] },
   { v: '0.1.35b', notes: ['Shop: the Inventory space tile is now the same height as the other tiles.', 'Dev Menu: add or remove Inventory space upgrades, and show the rare drop message to test it.'] },
   { v: '0.1.35a', notes: ['Inventory: the space bar turns from green to yellow, orange and red as it fills, with a "left" badge when you\'re nearly full and Full when you are.', 'The + button\'s plus is now centered.', 'Shop: the Inventory space tile shows how full you are and the +25 as badges on its icon.'] },

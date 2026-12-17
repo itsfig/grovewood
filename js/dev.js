@@ -67,7 +67,7 @@ function rDev() {
       <div class="dvbtns"><button class="btn" data-dev="give">Give</button><button class="btn ghost" data-dev="allgear">All gear</button><button class="btn ghost" data-dev="allres">+100 resources</button></div></section>
 
     <section class="dvcard"><h3>Inventory space <span class="dim">${fmt(bagCap())} spaces · ${(bagCap() - BAG_CAP) / SLOT_UP.add} upgrade${(bagCap() - BAG_CAP) / SLOT_UP.add === 1 ? '' : 's'}</span></h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="slots:1">+1 upgrade</button><button class="btn ghost" data-dev="slots:-1">−1 upgrade</button><button class="btn ghost" data-dev="slots:0">Remove all</button></div></section>
+      <div class="dvbtns"><button class="btn ghost" data-dev="slots:1">+1 upgrade</button><button class="btn ghost" data-dev="slots:-1">−1 upgrade</button><button class="btn ghost" data-dev="slots:0">Remove all</button><button class="btn ghost" data-dev="fill">Fill to the limit</button></div></section>
 
     <section class="dvcard"><h3>Time skip <span class="dim">tests away progress</span></h3>
       <div class="dvbtns">${[['10 min', 600], ['1 hour', 3600], ['8 hours', 28800]].map(([t, s]) => `<button class="btn ghost" data-dev="skip:${s}">${t}</button>`).join('')}</div></section>
@@ -76,7 +76,7 @@ function rDev() {
       <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div></section>
 
     <section class="dvcard"><h3>Test and reset</h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
+      <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
   </div>`;
 }
 
@@ -96,9 +96,9 @@ $('dev').addEventListener('click', e => {
     const sk = $('devSk').value, L = a === 'lvlup' ? Math.min(MAX_LVL, lvl(sk).L + 1) : Math.max(1, Math.min(MAX_LVL, +$('devLv').value || 1));
     S.skills[sk].xp = xpTo(L); toast(`${SKILL[sk].name} is now level ${L}`);
   }
-  if (a === 'give') { const id = $('devItem').value, n = Math.max(1, +$('devQty').value || 1); addItem(id, ITEMS[id].slot ? 1 : n); toast(`Gave ${ITEMS[id].name}`); }
-  if (a === 'allgear') Object.keys(ITEMS).filter(id => ITEMS[id].slot).forEach(id => { if (!(S.inv[id] > 0)) addItem(id, 1); });
-  if (a === 'allres') Object.keys(ITEMS).filter(id => ITEMS[id].type === 'resource').forEach(id => addItem(id, 100));
+  if (a === 'give') { const id = $('devItem').value, n = Math.max(1, +$('devQty').value || 1); addItem(id, ITEMS[id].slot ? 1 : n, true); toast(`Gave ${ITEMS[id].name}`); }
+  if (a === 'allgear') Object.keys(ITEMS).filter(id => ITEMS[id].slot).forEach(id => { if (!(S.inv[id] > 0)) addItem(id, 1, true); });
+  if (a === 'allres') Object.keys(ITEMS).filter(id => ITEMS[id].type === 'resource').forEach(id => addItem(id, 100, true));
   if (a === 'skip') { S.seen = Date.now() - +v * 1000; closeDev(); offline(); }
   if (a === 'tip') S.tipDone = false;
   if (a === 'quests') { S.qstep = 0; S.qbase = {}; toast('Quests restarted'); }
@@ -111,7 +111,10 @@ $('dev').addEventListener('click', e => {
   if (a === 'dailynext') { const y = new Date(); y.setDate(y.getDate() - 1); S.daily = { ...S.daily, last: dayKey(y) }; closeDev(); setTimeout(openDaily, 300); return; }
   if (a === 'dailyreset') { S.daily = {}; toast('Daily streak reset'); }
   if (a === 'flags') { S.newItems = {}; S.seenUp = {}; S.locked = {}; }
+  /* Fill to the limit leaves out what you're gathering now, so its next drop shows the pop-up */
+  if (a === 'fill') { const skip = [action().drop, ...(action().extra || []).map(e => e.id)], free = Object.keys(ITEMS).filter(id => ITEMS[id].type === 'resource' && !(S.inv[id] > 0) && !skip.includes(id)); free.slice(0, Math.max(0, bagCap() - bagUsed())).forEach(id => addItem(id, 1, true)); bagFullShown = false; toast(`Inventory filled: ${bagUsed()} / ${bagCap()}. Gather something new to see the pop-up`); }
   if (a === 'slots') { const n = Math.round((bagCap() - BAG_CAP) / SLOT_UP.add), k = +v === 0 ? 0 : Math.max(0, n + +v); S.bagCap = BAG_CAP + k * SLOT_UP.add; if (view === 'bag') rBag(); if (view === 'shop') rShop(); }
+  if (a === 'fullpop') { closeDev(); bagFullShown = false; setTimeout(() => bagFull('feather'), 250); return; }   // shows it only
   if (a === 'rare') { closeDev(); const r = Object.keys(ITEMS).filter(id => ITEMS[id].drop || ITEMS[id].rarity === 'legendary'); setTimeout(() => rareFound(r[Math.floor(Math.random() * r.length)] || 'body_flannel'), 250); return; }   // shows it only: nothing is added
   if (a === 'celebrate') { closeDev(); celebrate(S.act.skill, lvl().L - 1, lvl().L); return; }
   devRefresh();
