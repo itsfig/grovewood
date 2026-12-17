@@ -116,6 +116,8 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.25b', notes: ['Total Level: your Rank now shows your real place on the live Total level board (it showed #1 for everyone). Sign in and pick a player name to be ranked',
+    'Homestead buildings: a tidier pop-up without the extra description and current-tier bar. The Home\'s bonus now reads as AFK time while you\'re away'] },
   { v: '0.1.25a', notes: ['Homestead buildings have a clearer pop-up: your current tier and bonus at the top, a row of tier steps (built, next, later) you can tap, and the bonus each tier gives in big numbers, with what it goes up from',
     'Every material, coins and the level a tier needs are listed one per line with what you have, and a Get more (or Train) button for anything you\'re short of',
     'Fixed the NEW tag on the Homestead tab overlapping the red dot'] },

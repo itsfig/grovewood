@@ -44,7 +44,7 @@ const awayHours = () => 8 + (stageOf('home') - 1) * 2;   // Tent 8h, Log cabin 1
 /* The level a stage needs: skill buildings use their skill's level, the Home your Total level */
 const reqLvl = b => b.skill ? lvl(b.skill).L : totalLvl();
 const reqName = b => b.skill ? SKILL[b.skill].name : 'Total level';
-const bonusText = (b, st) => b.home ? `Works up to ${8 + (st - 1) * 2}h while you're away` : `+${Math.round(st * HOME_XP * 100)}% ${SKILL[b.skill].name} XP`;
+const bonusText = (b, st) => b.home ? `${8 + (st - 1) * 2}h AFK time while you're away` : `+${Math.round(st * HOME_XP * 100)}% ${SKILL[b.skill].name} XP`;
 function canBuild(b) {
   if (b.soon) return { soon: true };
   if (!bOpen(b)) return { locked: true };
@@ -182,7 +182,7 @@ function openBuilding(id, sel) {
   const what = b.home ? 'Boosts how long you work while away' : b.skill ? `Boosts ${SKILL[b.skill].name} XP` : '';
   /* The bonus as a short headline: "+6%" or "10h", with what it's for underneath */
   const big = n => b.home ? `${8 + (n - 1) * 2}h` : `+${Math.round(n * HOME_XP * 100)}%`;
-  const bigFor = b.home ? 'working while you\'re away' : b.skill ? `${SKILL[b.skill].name} XP` : '';
+  const bigFor = b.home ? 'AFK time while you\'re away' : b.skill ? `${SKILL[b.skill].name} XP` : '';
   let body;
   if (b.soon) body = `<svg viewBox="-56 -82 112 100" class="hpop-art">${buildingArt(b, 0)}</svg><p class="note" style="margin:6px 0 14px">${b.name} comes with ${b.soonText || `the ${b.soon} skill`} in a future update.</p>`;
   else {
@@ -213,10 +213,10 @@ function openBuilding(id, sel) {
           : `<small class="hreq dim">Build Tier ${n - 1} (${b.stages[n - 2].name}) first</small>`); };
     /* every tier's box is drawn in the same spot (only the one on show is visible), so the pop-up never changes height */
     const boxes = b.stages.map((_, k) => `<div class="hnextbox${k + 1 === t ? '' : ' ghostbox'}"${k + 1 === t ? '' : ' aria-hidden="true"'}>${detailOf(k + 1)}</div>`).join('');
-    body = now + track + `<div class="hstage">${side(t - 1, -1)}<svg viewBox="-56 -82 112 100" class="hpop-art${t > st ? ' ahead' : ''}">${buildingArt(b, t)}</svg>${side(t + 1, 1)}</div>
+    body = track + `<div class="hstage">${side(t - 1, -1)}<svg viewBox="-56 -82 112 100" class="hpop-art${t > st ? ' ahead' : ''}">${buildingArt(b, t)}</svg>${side(t + 1, 1)}</div>
       <div class="hboxes">${boxes}</div>`;
   }
-  $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b><small>${b.soon ? 'Coming soon' : what}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b>${b.soon ? '<small>Coming soon</small>' : ''}</div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="hpop">${body}</div>`;
   $('sheet').hidden = false; homeOpen = id;
 }

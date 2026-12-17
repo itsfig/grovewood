@@ -1323,13 +1323,27 @@ function openLevels() {
   const max = SKILLS.length * MAX_LVL, medal = ['🥇', '🥈', '🥉'];
   $('sheetBody').innerHTML = `<div class="shead">${TROPHY}<div><b>Total Level</b><small>All your skills added together</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="tlv">
-      <div class="tlvnums"><div><small>Level</small><b>${fmt(totalLvl())}</b><span>of ${fmt(max)}</span></div><div><small>Total XP</small><b>${fmt(xp)}</b><span>in every skill</span></div><button class="tlvrank" data-tlv-rank="1" aria-label="Your rank. Open Rankings"><small>Rank</small><b>#1</b><span>See Rankings ›</span></button></div>
+      <div class="tlvnums"><div><small>Level</small><b>${fmt(totalLvl())}</b><span>of ${fmt(max)}</span></div><div><small>Total XP</small><b>${fmt(xp)}</b><span>in every skill</span></div><button class="tlvrank" data-tlv-rank="1" aria-label="Your rank. Open Rankings"><small>Rank</small><b id="tlvRank">${myRank().v}</b><span id="tlvRankSub">${myRank().sub}</span></button></div>
       <h3>Your top skills</h3>
       ${top.length ? '' : '<p class="note" style="text-align:left;margin:0">Train a skill to see it here.</p>'}<div class="list">${top.map((sk, i) => `<button class="card tlvsk" data-tlv-skill="${sk.id}">${skillIcon(sk)}<div><b>${medal[i]} ${sk.name}</b><small>${fmt(S.skills[sk.id]?.xp || 0)} XP</small></div><span class="lvb">Lv ${lvl(sk.id).L}</span></button>`).join('')}</div>
       <h3>How it works</h3>
       <ul class="tlvhow"><li>Every skill's level is added up, so training anything raises it</li><li>Each skill goes up to level ${MAX_LVL}. Skills still on the way count as level 1 until they arrive</li><li>It's the main way adventurers are compared on the Rankings</li></ul>
     </div>`;
   $('sheet').hidden = false;
+  /* Fetch the live board if it's missing or old, then fill in your real place */
+  if (typeof loadBoard === 'function' && myRank().load) loadBoard(BOARDS()[0]).then(() => { const r = myRank(); if ($('tlvRank')) { $('tlvRank').textContent = r.v; $('tlvRankSub').textContent = r.sub; } });
+}
+/* Your place on the Total level board, worked out from the live Rankings (the top 50 players) */
+function myRank() {
+  if (typeof CLOUD === 'undefined' || CLOUD.state === 'off' || CLOUD.state === 'blocked') return { v: '#1', sub: 'See Rankings ›' };   // no accounts here: just you
+  if (!CLOUD.user || !CLOUD.name) return { v: '—', sub: 'Sign in to rank ›' };
+  const c = rankCache.total, stale = !c || Date.now() - c.t > 60e3;
+  if (!c) return { v: '…', sub: 'See Rankings ›', load: true };
+  if (c.err) return { v: '?', sub: 'Couldn\'t load ›', load: true };
+  const tx = LIVE_SKILLS().reduce((a, sk) => a + (S.skills[sk.id]?.xp || 0), 0), mine = totalLvl() * 1e9 + Math.min(tx, 999999999);
+  const others = c.rows.filter(d => d.id !== CLOUD.user.uid), ahead = others.filter(d => (d.score || 0) > mine).length;
+  const full = c.rows.length >= 50 && ahead >= others.length;
+  return { v: full ? '50+' : `#${ahead + 1}`, sub: `of ${fmt(Math.max(c.rows.length, ahead + 1))} · See Rankings ›`, load: stale };
 }
 $('lvlChip').setAttribute('role', 'button'); $('lvlChip').tabIndex = 0;
 $('lvlChip').addEventListener('click', openLevels);
