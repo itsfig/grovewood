@@ -90,6 +90,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.17a', notes: ['Landscape on phones and small tablets: a much slimmer top, the scene sits right under it, and the side menu fits every button with full names'] },
   { v: '0.1.17', notes: ['The gold-rimmed look is now the game\'s official look for everyone. Thanks to everyone who tried it and shared feedback',
     'Faster loading: the game only downloads art for what you\'ve unlocked, and the Homestead map is lighter',
     'Behind the scenes: tidied up old code and pictures'] },
