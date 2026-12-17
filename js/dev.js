@@ -73,7 +73,7 @@ function rDev() {
       <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div></section>
 
     <section class="dvcard"><h3>Test and reset</h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button></div></section>
+      <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
   </div>`;
 }
 
@@ -104,6 +104,9 @@ $('dev').addEventListener('click', e => {
   if (a === 'homequest') { S.qstep = HOME_LINE().start; S.qbase = {}; homeTab(); toast(`Started ${HOME_LINE().name}`); }
   if (a === 'hillsunlock') { const L = QUEST_LINES.find(x => x.id === 'home2'); S.qstep = Math.max(S.qstep || 0, L.start + L.quests.length); S.qbase = {}; homeTab(); toast('Rocky Hills unlocked'); }
   if (a === 'homeunlock') { const L = HOME_LINE(); S.qstep = L.start + L.quests.length; S.qbase = {}; homeTab(); toast('Homestead unlocked'); }
+  /* Daily reward: pretend a day has passed (streak kept), or start over */
+  if (a === 'dailynext') { const y = new Date(); y.setDate(y.getDate() - 1); S.daily = { ...S.daily, last: dayKey(y) }; closeDev(); setTimeout(openDaily, 300); return; }
+  if (a === 'dailyreset') { S.daily = {}; toast('Daily streak reset'); }
   if (a === 'flags') { S.newItems = {}; S.seenUp = {}; S.locked = {}; }
   if (a === 'celebrate') { closeDev(); celebrate(S.act.skill, lvl().L - 1, lvl().L); return; }
   devRefresh();

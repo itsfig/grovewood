@@ -12,7 +12,7 @@ const combatKills = () => SKILLS.filter(s => s.group === 'combat').reduce((t, s)
 const gearOwned = () => Object.keys(S.inv).filter(id => ITEMS[id]?.slot && S.inv[id] > 0).length;
 const ACH_CATS = [
   { id: 'logging', name: 'Logging' }, { id: 'mining', name: 'Mining' }, { id: 'smithing', name: 'Smithing' },
-  { id: 'combat', name: 'Combat' }, { id: 'wealth', name: 'Wealth' }, { id: 'collection', name: 'Collection' }, { id: 'general', name: 'General' },
+  { id: 'combat', name: 'Combat' }, { id: 'homestead', name: 'Homestead' }, { id: 'wealth', name: 'Wealth' }, { id: 'collection', name: 'Collection' }, { id: 'general', name: 'General' },
 ];
 const achPoints = () => ACHIEVEMENTS.filter(a => S.ach[a.id]).reduce((t, a) => t + a.pts, 0);
 const ACHIEVEMENTS = [
@@ -46,6 +46,19 @@ const ACHIEVEMENTS = [
   { cat: 'general', id: 'total50',    icon: 'trophy',   name: 'Adventurer',         desc: 'Reach total level 50',          goal: 50,     pts: 50,  progress: totalLvl },
   { cat: 'general', id: 'hour',       icon: 'trophy',   name: 'Settling in',        desc: 'Play for 1 hour',               goal: 3600,   pts: 10,   progress: () => st().played, fmtv: v => dur(v) },
   { cat: 'general', id: 'idle24',     icon: 'trophy',   name: 'Idle hands',         desc: 'Spend 24 hours away while your character works', goal: 86400, pts: 25, progress: () => st().away, fmtv: v => dur(v) },
+  /* Homestead (img: a picture shown instead of a skill icon) */
+  { cat: 'homestead', id: 'h_claim',  img: 'art/home/b/home-1.webp',   name: 'A place of my own',  desc: 'Unlock your Homestead',          goal: 1,  pts: 10,  progress: () => typeof homeOn === 'function' && homeOn() ? 1 : 0 },
+  { cat: 'homestead', id: 'h_first',  img: 'art/home/b/kitchen-1.webp', name: 'Groundbreaking',    desc: 'Build your first building',      goal: 1,  pts: 10,  progress: () => typeof homeBuilt === 'function' ? homeBuilt() : 0 },
+  { cat: 'homestead', id: 'h_five',   img: 'art/home/b/woodshed-2.webp', name: 'Busy builder',     desc: 'Build or upgrade 5 times',       goal: 5,  pts: 25,  progress: () => typeof homeBuilt === 'function' ? homeBuilt() : 0 },
+  { cat: 'homestead', id: 'h_hills',  img: 'art/home/b/mine-3.webp',    name: 'Into the hills',    desc: 'Unlock Rocky Hills',             goal: 1,  pts: 25,  progress: () => typeof areaOpen === 'function' && areaOpen('north') ? 1 : 0 },
+  { cat: 'homestead', id: 'h_max',    img: 'art/home/b/forge-3.webp',   name: 'Master builder',    desc: 'Fully upgrade a building',       goal: 1,  pts: 25,  progress: () => typeof BUILDINGS !== 'undefined' && BUILDINGS.some(b => !b.soon && stageOf(b.id) >= b.stages.length) ? 1 : 0 },
+  { cat: 'homestead', id: 'h_all',    img: 'art/home/b/home-3.webp',    name: 'Grand estate',      desc: 'Fully upgrade every building',   goal: 1,  pts: 100, progress: () => typeof BUILDINGS !== 'undefined' && BUILDINGS.every(b => b.soon || stageOf(b.id) >= b.stages.length) ? 1 : 0 },
+  /* Platinum and coming back every day */
+  { cat: 'wealth', id: 'p_lucky',     img: 'art/icons/platinum.webp', name: 'Lucky find',      desc: 'Find Platinum while skilling or fighting', goal: 1, pts: 10, progress: () => st().plat || 0 },
+  { cat: 'wealth', id: 'p_100',       img: 'art/icons/platinum.webp', name: 'Platinum hoard',  desc: 'Have 100 Platinum',              goal: 100, pts: 25, progress: () => S.plat || 0 },
+  { cat: 'wealth', id: 'd_3',         img: 'art/icons/wealth.webp',   name: 'Regular',         desc: 'Claim the daily reward 3 days in a row',  goal: 3,  pts: 10,  progress: () => S.daily?.best || 0 },
+  { cat: 'wealth', id: 'd_7',         img: 'art/icons/wealth.webp',   name: 'Faithful',        desc: 'Claim the daily reward 7 days in a row',  goal: 7,  pts: 25,  progress: () => S.daily?.best || 0 },
+  { cat: 'wealth', id: 'd_30',        img: 'art/icons/wealth.webp',   name: 'Devoted',         desc: 'Claim the daily reward 30 days in a row', goal: 30, pts: 100, progress: () => S.daily?.best || 0 },
 ];
 
 /* QUEST CHAINS: quests done one after another. Progress counts from when a quest starts
@@ -90,6 +103,9 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.19', notes: ['NEW: Daily reward! Come back each day for coins and Platinum. Keep your streak going for bigger gifts, with 5 Platinum on day 7',
+    'NEW achievements: a Homestead set (unlocking it, building, upgrading and Rocky Hills), plus Lucky find, Platinum hoard and daily streaks of 3, 7 and 30 days',
+    'Achievements you\'ve already earned are added automatically, Platinum included'] },
   { v: '0.1.18b', notes: ['New painted pictures for achievements and quest rewards (a trophy), What\'s new and updates (a scroll), and the Wealth pop-up (a coin bag)'] },
   { v: '0.1.18a', notes: ['New painted icons for Logging, Mining, Smithing, Cooking and Strength, plus new gold and Platinum coins', 'Slime gel is now Slime juice, with a new picture', 'The quest bar now says Current quest, with a new journal picture'] },
   { v: '0.1.18', notes: ['Landscape now works like portrait: the scene fills the screen and the list is underneath it. Prefer the old side-by-side view? Turn on Settings > Display > Side by side in landscape',

@@ -1420,3 +1420,19 @@ img.coin,img.plat{width:16px;height:16px;object-fit:contain;flex:none;vertical-a
 .shead>.si>img{width:72%;height:72%;object-fit:contain}
 .si.moneyic,.si.platic{background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.1),rgba(0,0,0,.3))!important;box-shadow:inset 0 0 0 1px rgba(232,184,74,.35)}
 .si.platic img.plat{width:72%;height:72%}
+/* Daily reward */
+.dailybox{display:grid;justify-items:center;gap:10px;text-align:center;max-width:440px!important}
+.dailybox>.si{width:72px;height:72px;border-radius:18px}.dailybox>.si .siimg{width:80%;height:80%}
+.dailybox h2{margin:0}.dailybox p{margin:0;color:var(--mute)}
+.ddays{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;margin:4px 0 6px}
+.dday{position:relative;display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.dday:last-child{grid-column:span 2;background:linear-gradient(160deg,rgba(150,170,190,.18),rgba(0,0,0,.2));border-color:rgba(200,214,228,.45)}
+.dday small{font-size:11px;color:var(--mute);font-weight:700}
+.dgift{display:inline-flex;align-items:center;gap:4px;font-size:14px}.dgift img{width:22px;height:22px}
+.dday:last-child .dgift img{width:28px;height:28px}.dday:last-child .dgift{font-size:17px}
+.dday.got{opacity:.5}.dday.got i{position:absolute;top:4px;right:6px;font-style:normal;color:#7ccf66;font-weight:800}
+.dday.today{border-color:var(--gold);background:rgba(232,184,74,.16);box-shadow:0 0 0 2px rgba(232,184,74,.3),0 0 14px rgba(232,184,74,.25)}
+.dday.today small{color:var(--gold)}
+.dday.claimed{animation:dclaim .7s cubic-bezier(.2,1.4,.4,1)}
+@keyframes dclaim{40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.dailybox .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%}.dailybox .btn img{width:20px;height:20px}

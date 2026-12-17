@@ -541,7 +541,7 @@ const picIcon = src => `<span class="si"><img class="siimg" src="${src}" alt="" 
 const TROPHY = picIcon('art/icons/trophy.webp');
 const SCROLL = picIcon('art/icons/whats-new.webp');   // What's new and updates
 const WEALTH = picIcon('art/icons/wealth.webp');
-const achIcon = a => a.icon === 'trophy' ? TROPHY : skillIcon(SKILL[a.icon]);
+const achIcon = a => a.img ? picIcon(a.img) : a.icon === 'trophy' ? TROPHY : skillIcon(SKILL[a.icon]);
 /* Mark newly finished achievements and announce them */
 /* Platinum for older saves: what their achievements and finished quest stories would have given */
 function platInit() {
