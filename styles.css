@@ -1561,3 +1561,16 @@ details.nvpre>details.nv{margin-left:12px}
 .btile .bvl img.coin{width:10px;height:10px}
 .btile .icn{z-index:1}
 .btile .blk{top:auto;bottom:-4px;left:-5px;right:auto}
+/* Item details (0.1.24): value and owned under the name, flavour text, slim selling */
+.shmeta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13px;color:var(--mute)}
+.shmeta>span{display:inline-flex;align-items:center;gap:4px}.shmeta b{color:var(--ink);font-weight:700}.shmeta img.coin{width:14px;height:14px}
+.flav{font-style:italic;color:var(--ink);opacity:.9;margin:12px 0 12px;line-height:1.45}
+.sellbox{display:grid;gap:8px;width:100%}
+.qrow2{display:grid;grid-template-columns:40px minmax(56px,1fr) 40px auto auto;gap:6px;align-items:center}
+.qrow2 .qb{height:40px;min-height:40px;padding:0;border-radius:10px;font-size:20px}
+.qrow2 #qty{height:40px;min-height:40px;text-align:center;font-size:16px;font-weight:700;padding:0 4px}
+.qrow2 .qs{height:40px;min-height:40px;padding:0 10px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:13px;font-weight:700;white-space:nowrap}
+.srow{display:flex;gap:8px}.srow .sellq{flex:1;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.srow .sellq img.coin{width:16px;height:16px}.srow .lockb{flex:none;min-height:46px;padding:0 14px}
+.sact .btn img.coin{width:15px;height:15px;vertical-align:-2px}
+.shead .shmeta b{display:inline;font-size:14px;font-weight:700;line-height:1.3;color:var(--ink)}
