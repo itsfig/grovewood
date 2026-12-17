@@ -1729,7 +1729,6 @@ details.nvpre>details.nv{margin-left:12px}
 .stile .sbtn{margin-top:6px;width:100%;min-height:36px;padding:6px;font-size:14px;pointer-events:none}
 .buybox{display:grid;gap:8px;width:100%;padding-bottom:12px;margin-bottom:4px;border-bottom:1px solid var(--line)}
 .buybox .bbh,.sellbox::before{font-size:13px;color:var(--mute);font-weight:700}
-.sheet:has(.buybox) .sellbox::before{content:'Sell'}
 .buybox #bqty{height:40px;min-height:40px;text-align:center;font-size:16px;font-weight:700;padding:0 4px}
 .buybox .sellq{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:5px}.buybox .sellq img.coin{width:16px;height:16px}
 .buybox .sellq[disabled]{opacity:.5}
@@ -1740,3 +1739,11 @@ details.nvpre>details.nv{margin-left:12px}
 .shead{margin-bottom:12px}
 #bqty{-moz-appearance:textfield;appearance:textfield}#bqty::-webkit-inner-spin-button,#bqty::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 #bqty{font:inherit;font-size:16px;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;width:100%}
+
+/* Shop pop-up: a Buy | Sell switch, then the amount, its slider and the button */
+.bstabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--bg);border:1px solid var(--line);width:100%;margin-bottom:4px}
+.bstabs button{min-height:40px;border-radius:10px;background:none;border:0;color:var(--mute);font:inherit;font-weight:700;font-size:15px}
+.bstabs button[aria-selected=true]{background:var(--gold);color:#2a1a08}
+.bstabs button[disabled]{opacity:.45}
+.buybox{border-bottom:0;padding-bottom:0}
+.buybox #bqtyR{width:100%;accent-color:var(--gold);height:26px;margin:0}

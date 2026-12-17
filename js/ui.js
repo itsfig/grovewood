@@ -1222,7 +1222,8 @@ function rSheet() {
     kind = cat.one || cat.name;
     const q = qtyNow();
     /* Selling: a slim amount row and one Sell button, with Lock beside it */
-    acts = (sheetShop && shopEntry(id) ? buyBoxHTML(id) : '') + (own && S.locked[id] && !sheetShop ? `<p class="note" style="text-align:left;margin:0 0 8px;width:100%">Locked, so it can't be sold.</p>${lockBtn}`
+    if (sheetShop && shopEntry(id) && (shopMode === 'buy' || !own)) { shopMode = 'buy'; acts = shopSwitch(own) + buyBoxHTML(id); }
+    else acts = (sheetShop && shopEntry(id) ? shopSwitch(own) : '') + (own && S.locked[id] && !sheetShop ? `<p class="note" style="text-align:left;margin:0 0 8px;width:100%">Locked, so it can't be sold.</p>${lockBtn}`
       : own ? `<div class="sellbox"><div class="qrow2"><button class="qb" data-q="-1" aria-label="Less">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="${own}" value="${q}" aria-label="Amount to sell"><button class="qb" data-q="1" aria-label="More">+</button>
           ${own > 1 ? '<button class="qs" data-qs="keep1">All but 1</button>' : ''}<button class="qs" data-qs="all">All</button></div>
         ${own > 1 ? `<input type="range" id="qtyR" min="1" max="${own}" value="${q}" aria-label="Amount to sell">` : ''}
@@ -1403,30 +1404,34 @@ function rShop() {
 $('p-shop').addEventListener('click', e => { const t = e.target.closest('[data-shopitem]'); if (t) openShopSheet(t.dataset.shopitem); });
 /* The item pop-up from the Shop: what it is and what it's for, with buying and selling (no lock here) */
 let sheetShop = false, buyQ = 1;
-function openShopSheet(id) { openSheet(id); sheetShop = true; buyQ = 1; rSheet(); }
+function openShopSheet(id) { openSheet(id); sheetShop = true; buyQ = 1; shopMode = 'buy'; rSheet(); }
 const buyNow = () => { const e = shopEntry(sheetId); return Math.max(1, Math.min(buyQ, Math.max(1, shopMax(e)))); };
 function buyBoxHTML(id) {
-  const e = shopEntry(id), max = shopMax(e), q = buyNow(), unit = e.pack > 1 ? 'packs' : '';
-  return `<div class="buybox"><b class="bbh">Buy${e.pack > 1 ? ` · packs of ${e.pack}` : ''}</b>
-    <div class="qrow2"><button class="qb" data-bq="-1" aria-label="Less">−</button><input id="bqty" type="number" inputmode="numeric" min="1" max="${Math.max(1, max)}" value="${q}" aria-label="Amount to buy"><button class="qb" data-bq="1" aria-label="More">+</button>
+  const e = shopEntry(id), max = shopMax(e), q = buyNow();
+  return `<div class="buybox"><div class="qrow2"><button class="qb" data-bq="-1" aria-label="Less">−</button><input id="bqty" type="number" inputmode="numeric" min="1" max="${Math.max(1, max)}" value="${q}" aria-label="Amount to buy"><button class="qb" data-bq="1" aria-label="More">+</button>
       <button class="qs" data-bqs="10">+10</button><button class="qs" data-bqs="max">Max</button></div>
-    ${e.daily ? `<span class="slimit">${fmt(Math.max(0, shopLeft(e)))} / ${fmt(e.daily)} left today · resets at midnight</span>` : ''}
+    ${max > 1 ? `<input type="range" id="bqtyR" min="1" max="${max}" value="${q}" aria-label="Amount to buy">` : ''}
+    ${e.daily ? `<span class="slimit">${e.pack > 1 ? `Packs of ${e.pack} · ` : ''}${fmt(Math.max(0, shopLeft(e)))} / ${fmt(e.daily)} left today · resets at midnight</span>` : ''}
     <button class="btn gold sellq" id="buyQ" data-shopbuyq="${id}"${max < 1 ? ' disabled' : ''}>${max < 1 ? (S.coins < e.price ? 'Not enough coins' : 'Sold out for today') : buyLabel(e, q)}</button></div>`;
 }
+let shopMode = 'buy';   // the Shop pop-up shows Buy or Sell
+const shopSwitch = own => `<div class="bstabs" role="tablist"><button role="tab" data-smode="buy" aria-selected="${shopMode === 'buy'}">Buy</button><button role="tab" data-smode="sell" aria-selected="${shopMode === 'sell'}"${own ? '' : ' disabled'}>Sell${own ? '' : ' (none)'}</button></div>`;
 const buyLabel = (e, q) => `Buy ${fmt(q * e.pack)}${e.pack > 1 ? ` (${fmt(q)} pack${q > 1 ? 's' : ''})` : ''} for ${COIN}${fmt(q * e.price)}`;
 function setBuyQ(n, from) {
   const e = shopEntry(sheetId); buyQ = Math.max(1, Math.min(Math.max(1, shopMax(e)), n || 1));
   if ($('bqty') && from !== 'bqty') $('bqty').value = buyQ;
+  if ($('bqtyR') && from !== 'bqtyR') $('bqtyR').value = buyQ;
   if ($('buyQ') && shopMax(e) > 0) $('buyQ').innerHTML = buyLabel(e, buyQ);
 }
 $('sheet').addEventListener('click', e => {
   if (!sheetShop) return;
-  const d = e.target.closest('[data-bq],[data-bqs],[data-shopbuyq]')?.dataset; if (!d) return;
+  const d = e.target.closest('[data-bq],[data-bqs],[data-shopbuyq],[data-smode]')?.dataset; if (!d) return;
+  if (d.smode) { shopMode = d.smode; rSheet(); return; }
   if (d.bq) setBuyQ(buyNow() + +d.bq);
   if (d.bqs) setBuyQ(d.bqs === 'max' ? shopMax(shopEntry(sheetId)) : buyNow() + 10);
   if (d.shopbuyq) { shopBuy(d.shopbuyq, buyNow()); buyQ = 1; rSheet(); }
 });
-$('sheet').addEventListener('input', e => { if (e.target.id === 'bqty') setBuyQ(+e.target.value, 'bqty'); });
+$('sheet').addEventListener('input', e => { if (e.target.id === 'bqty' || e.target.id === 'bqtyR') setBuyQ(+e.target.value, e.target.id); });
 
 /* ---------- Coins and Platinum: tap them for how to earn them and what they're for ---------- */
 function openMoney() {
@@ -1582,3 +1587,19 @@ addEventListener('resize', () => document.querySelectorAll('.cats').forEach(cats
 /* No zooming: Safari ignores the page's "no zoom" setting, so pinches are stopped here too (double-tap zoom is off in styles.css) */
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+
+/* Live counts: when what you own (or your coins) changes, by any route, the Inventory, the Shop and
+   any open pop-up update by themselves. A pop-up you're typing an amount into waits until you're done. */
+let invSig = '';
+setInterval(() => {
+  const sig = JSON.stringify(S.inv) + '|' + S.coins; if (sig === invSig) return; invSig = sig;
+  if (view === 'bag') rBag(true);
+  if (view === 'shop') rShop();
+  if ($('sheet').hidden) return;
+  if (document.activeElement && $('sheet').contains(document.activeElement) && document.activeElement.matches('input')) { invSig = ''; return; }
+  const y = $('sheetBody').scrollTop;
+  if (typeof homeOpen !== 'undefined' && homeOpen && $('sheetBody').querySelector('.hpop')) openBuilding(homeOpen, homeSel);
+  else if (sheetShop && sheetId) rSheet();
+  else if (sheetId) sheetLive();
+  $('sheetBody').scrollTop = y;
+}, 600);

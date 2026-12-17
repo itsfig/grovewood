@@ -186,7 +186,8 @@ function openBuilding(id, sel) {
   let body;
   if (b.soon) body = `<svg viewBox="-56 -82 112 100" class="hpop-art">${buildingArt(b, 0)}</svg><p class="note" style="margin:6px 0 14px">${b.name} comes with ${b.soonText || `the ${b.soon} skill`} in a future update.</p>`;
   else {
-    const t = sel ?? Math.min(max, st + 1), x = b.stages[t - 1];   // opens on the next tier to build (or the last one when it's all built)
+    const t = sel ?? Math.min(max, st + 1), x = b.stages[t - 1];   
+    homeSel = t;   // opens on the next tier to build (or the last one when it's all built)
     /* Where you are: today's tier and bonus */
     const now = `<div class="hnow2"><div><small>Current</small><b>${st ? `Tier ${st} · ${b.stages[st - 1].name}` : 'Not built yet'}</b></div><div class="hnowb${st ? '' : ' none'}"><b>${st ? big(st) : '—'}</b><small>${st ? bigFor : 'No bonus yet'}</small></div></div>`;
     /* Every tier as a step: built, next, or locked. Tap one to look at it */
@@ -231,7 +232,7 @@ function getMore(id) {
   if (src.a.inputs && canMake(src.a) < 1) outPop(src.a);   // short of what it's made from too: say where to get that
   else startAction(src.sk, src.a.id);
 }
-let homeOpen = '';
+let homeOpen = '', homeSel;
 
 /* ---------- the panel ---------- */
 let homeLift = [];   // areas whose fog is lifting right now (just opened)
