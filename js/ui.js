@@ -328,7 +328,7 @@ function rSkill() {
     + (skillTab === 'actions' ? actionsHTML() : gearHTML(vs));
 }
 /* A recipe's ingredients: icon, amount needed, and how many you have */
-const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => `<span class="ing${(S.inv[id] || 0) < q ? ' short' : ''}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>`).join('');   // have / need
+const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => `<span class="ing${(S.inv[id] || 0) < q ? ' short' : ''}" data-item="${id}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>`).join('');   // have / need
 function actionRow(a, sk, L, active) {
   const lock = L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
@@ -355,7 +355,7 @@ function actionRow(a, sk, L, active) {
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
-  return `<div data-card="${a.id}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}>${icon}
+  return `<div data-card="${a.id}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${!a.hp ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}>${icon}
     <div><b>${a.name}${a.hp ? INFO : ''}</b><small>${lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
     ${lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
