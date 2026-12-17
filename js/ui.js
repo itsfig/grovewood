@@ -928,7 +928,7 @@ headRO.observe(document.querySelector('.top'));
 
 /* ---------- effects ---------- */
 const fx = () => $('fx');
-function bits(color, n, dxMin, dxMax) { if (S.set.low) return; for (let i = 0; i < n; i++) { const p = document.createElement('i'); p.className = 'p'; p.style.background = color; p.style.left = px(228); p.style.top = py('51%'); p.style.setProperty('--dx', (dxMin + Math.random() * (dxMax - dxMin)) + 'px'); p.style.setProperty('--dy', (Math.random() * 44 - 26) + 'px'); fx().append(p); setTimeout(() => p.remove(), 700); } }
+function bits(color, n, dxMin, dxMax, at = { x: 228, y: '51%' }) { if (S.set.low) return; for (let i = 0; i < n; i++) { const p = document.createElement('i'); p.className = 'p'; p.style.background = color; p.style.left = px(at.x); p.style.top = py(at.y); p.style.setProperty('--dx', (dxMin + Math.random() * (dxMax - dxMin)) + 'px'); p.style.setProperty('--dy', (Math.random() * 44 - 26) + 'px'); fx().append(p); setTimeout(() => p.remove(), 700); } }
 /* ---------- sound effects ----------
    Short clips played through Web Audio so they land right on the hit.
    Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
@@ -956,6 +956,7 @@ function chips(kind) {
   if (kind === 'stone') bits('#b8b2a4', 6, -40, 14);
   else if (kind === 'splash') { bits('#d6f0fb', 6, -34, 8); bits('#7cc0e0', 3, -24, 18); }
   else if (kind === 'sparks') { bits('#ffd27a', 5, -30, 30); bits('#ff8a3d', 4, -20, 40); }
+  else if (kind === 'shave' && SKILL[vs]?.hold) bits('#e8c98e', 4, -10, 24, { x: 192, y: '60%' });   // wood shavings off the knife, at the fist
   else bits('#f3d9a8', 5, -38, 12);
 }
 function shake() { if (!S.set.fx || S.set.low) return; const g = $('tree'); g.classList.remove('hit'); g.getBoundingClientRect(); g.classList.add('hit'); }

@@ -120,7 +120,8 @@ function impact() {
     if (w) {
       const pan = a.look?.pan;   // pan cooking: no item dropping out (the pan shows it), and the numbers rise from the pan
       const anv = a.look?.anvil;   // smithing: what you made appears on the anvil instead of dropping
-      if (anv) anvilItem('made', a.drop); else if (!pan) dropItem(a.drop);
+      const hold = SKILL[S.act.skill]?.hold && holdPt();   // fletching: what you made falls out of the log in your hand
+      if (anv) anvilItem('made', a.drop); else if (hold) dropItem(a.drop, { x: hold.x, y: hold.y / 2.4 + '%', fall: (204 - hold.y) / 2.4 - 6 }); else if (!pan) dropItem(a.drop);
       if (fight) killFx();
       const fishy = !pan && $('scene').classList.contains('fish');   // fishing: the numbers come off the fish once it's up in the air
       if (fishy) { float(`+${r.n} ${plural(a.drop, r.n)}`, '', FISH_END.y, 560, px(FISH_END.x)); float(`+${r.x} XP`, 'xp', (parseFloat(FISH_END.y) + 9) + '%', 760, px(FISH_END.x)); }
@@ -129,6 +130,7 @@ function impact() {
       float(`+${r.n} ${plural(a.drop, r.n)}`, '', '50%', 0, px(206));
       float(`+${r.x} XP`, 'xp', '58%', 250, px(206));
       }
+      else if (hold) { const y = 204 / 2.4 - 8; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 480, px(hold.x)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 640, px(hold.x)); }   // rising from where it landed
       else { const l = LAND(); float(`+${r.n} ${plural(a.drop, r.n)}`, '', l.y, 480, px(l.x)); float(`+${r.x} XP`, 'xp', (parseFloat(l.y) + 9) + '%', 640, px(l.x)); }   // rising from the log or ore where it lands
     }
     after(r);
@@ -182,7 +184,7 @@ function heroFrame(now) {
     const f = el.dataset.mode === 'cast' ? castFrame(now) : p ? at.filter(x => p >= x).length - 1 : 0; if (n === 5 && !el.dataset.mode) i = f;
     if (el.dataset.f != f) { el.dataset.f = f; el.setAttribute('x', -(+el.dataset.w || 453) * f); }
   });
-  panFood(i, now);
+  panFood(i, now); holdItem(i);
 }
 /* Cooking: the raw food sits in the frying pan and follows it each frame, flips up on the toss,
    then shows what came out (cooked or burnt) for a moment after each cook */
@@ -200,6 +202,25 @@ function panFood(i, now) {
   const cx = x - 4, cy = y - 4 - up;
   el.setAttribute('x', cx - 27 - 5); el.setAttribute('y', cy - 27 + 3);
   el.setAttribute('transform', `rotate(${spin - tilt} ${cx} ${cy})`);   // tilts with the pan
+}
+
+/* Fletching: the log (or whatever the recipe uses) is held in the empty fist and moves with it each frame */
+const HOLD_AT = [[349, 276], [347, 275], [345, 276], [342, 278], [351, 276]];   // the empty fist's middle in each 512 x 512 frame
+const HOLD_OFF = [34, -16];   // the log's middle sits up and right of the fist, so the fist grips its end
+function holdPt() { const r = SKILL.fletching.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + (349 + HOLD_OFF[0]) * k, y: r[1] + (276 + HOLD_OFF[1]) * k }; }   // in scene units
+const holdSrc = id => ITEMS[id]?.look?.iconImg || ITEMS[id]?.look?.img || '';
+function holdItem(i) {
+  const g = $('holdItem'); if (!g) return;
+  const a = shown(), ins = a?.inputs ? Object.keys(a.inputs) : [];
+  const id = S.on && S.act.skill === vs ? ins.find(x => x.startsWith('log_')) || ins[0] : null;
+  if (g.dataset.id !== (id || '')) {
+    g.dataset.id = id || '';
+    const log = id && !ITEMS[id]?.look?.iconImg;   // a log picture (long, cut end on the left): flipped so the cut end faces out
+    g.innerHTML = !id ? '' : log ? `<image href="${holdSrc(id)}" x="-50" y="-24" width="100" height="48" transform="translate(${HOLD_OFF[0]} ${HOLD_OFF[1]}) rotate(-30) scale(-1 1)"/>`
+      : `<image href="${holdSrc(id)}" x="-32" y="-32" width="64" height="64" transform="translate(${HOLD_OFF[0] - 8} ${HOLD_OFF[1] - 4}) rotate(-15)"/>`;
+  }
+  const [x, y] = HOLD_AT[i] || HOLD_AT[0];
+  g.setAttribute('transform', `translate(${x} ${y})`);
 }
 
 /* Painted monster: idle on frame 1, plays its attack sheet when it strikes, and its death sheet when beaten */

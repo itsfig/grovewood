@@ -216,7 +216,7 @@ const benchSVG = k => `<ellipse cx="214" cy="206" rx="30" ry="4" fill="#000" opa
   <ellipse cx="214" cy="172" rx="20" ry="5" fill="#c79a62"/><ellipse cx="214" cy="172" rx="12" ry="3" fill="none" stroke="#9a7044" stroke-width="1.2"/><ellipse cx="214" cy="172" rx="5" ry="1.4" fill="none" stroke="#9a7044"/>
   <rect x="196" y="163" width="40" height="5" rx="2.5" fill="${k.bench}" stroke="#3a2416" stroke-width="1" transform="rotate(-6 216 165)"/>
   <g fill="#e8c89a"><path d="M240 204q4-3 8 0q-4 2-8 0z"/><path d="M186 205q3-3 7 0q-3 2-7 0z"/></g>`;
-const targetSVG = (k, id) => k.spot ? spotSVG(k) : k.bench ? benchSVG(k) : k.attack ? monImg(k, id) : k.fire ? fireSVG(k) : k.monster ? MONSTER_ART[k.monster] : k.rock ? rockSVG(k) : k.anvil ? anvilSVG(k) : treeSVG(k);
+const targetSVG = (k, id) => k.whittle ? '' : k.spot ? spotSVG(k) : k.bench ? benchSVG(k) : k.attack ? monImg(k, id) : k.fire ? fireSVG(k) : k.monster ? MONSTER_ART[k.monster] : k.rock ? rockSVG(k) : k.anvil ? anvilSVG(k) : treeSVG(k);
 const miniTarget = k => k.attack ? `<svg viewBox="60 200 400 290"${k.tint ? ` style="filter:${k.tint}"` : ''}><svg width="512" height="512" viewBox="0 0 512 512" overflow="hidden"><image href="${k.attack}" width="2560" height="512" preserveAspectRatio="none"/></svg></svg>` : k.img && !k.monster && !k.anvil ? miniTree(k) : k.anvil && k.img ? `<svg viewBox="0 0 100 100"><image href="${k.img}" x="2" y="29" width="96" height="42" preserveAspectRatio="xMidYMid meet"/><rect x="10" y="26" width="26" height="5" rx="2" fill="${k.glow}" style="filter:drop-shadow(0 0 3px ${k.glow})"/></svg>` : k.monster ? `<svg viewBox="214 96 100 112">${MONSTER_ART[k.monster]}</svg>`
   : k.spot ? `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#4f97c4"/><ellipse cx="50" cy="66" rx="30" ry="8" fill="none" stroke="#e8f6ff" stroke-width="2" opacity=".6"/><image href="${k.icon}" x="10" y="14" width="80" height="70"/></svg>`
   : k.rock || k.anvil ? `<svg viewBox="${k.anvil ? '176 96 140 112' : '196 96 120 112'}">${targetSVG(k)}</svg>` : miniTree(k);
@@ -324,6 +324,7 @@ function heroSVG(sk) {
   if (skill?.heroBase) {
     const lay = slot => ITEMS[ld[slot]]?.look?.layer;
     const h = layerHero([skill.heroBase, lay('body'), lay('head'), lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect);   // heroRect: where that base's figure sits
+    if (skill.hold) return h.replace('<image class="frames"', '<g id="holdItem"></g><image class="frames"');   // Fletching: what you're working on sits in the empty hand, behind the fist
     return skill.pan ? h.replace(/<\/svg>$/, '<image id="panFood" width="54" height="54" href="" preserveAspectRatio="xMidYMid meet"/></svg>') : h;   // food in the frying pan
   }
   if (tool.full) { const lay = slot => ITEMS[ld[slot]]?.look?.layer; return layerHero([tool.full, lay('body'), lay('head')].filter(Boolean), [97, 64, 155.4], tool.frames || 5, tool.frameW || 512, tool.cast ? 'cast' : ''); }   // a whole character drawn with its tool (512 frames, figure a little smaller)
