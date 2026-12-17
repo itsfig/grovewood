@@ -1785,3 +1785,9 @@ details.nvpre>details.nv{margin-left:12px}
 .gclip{position:fixed;overflow:hidden;pointer-events:none}
 #guide.off .gclip{display:none}
 .gclip .gring{position:absolute}
+/* Long names: Inventory tiles wrap to two lines instead of cutting off */
+.btile small{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;min-height:2.4em;word-break:break-word}
+/* One-line labels that don't fit slide sideways to show the rest (pause, slide, pause, back), only when they're cut off */
+.mq{text-overflow:clip!important;animation:mq var(--mqd,6s) linear infinite}
+@keyframes mq{0%,18%{text-indent:0}72%,100%{text-indent:var(--mq,0)}}
+@media (prefers-reduced-motion:reduce){.mq{animation:none;text-overflow:ellipsis!important}}
