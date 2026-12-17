@@ -1410,17 +1410,21 @@ function rShop(listOnly) {
       <b>${ITEMS[e.id].name}</b><small>${COIN}${fmt(e.price)}${e.pack > 1 ? ` · pack of ${e.pack}` : ''}</small>
       ${e.daily ? `<em>${fmt(Math.max(0, shopLeft(e)))} left today</em>` : ''}<span class="btn gold sbtn">Buy</span></button>`; };
   const q = shopQuery.trim().toLowerCase(), list = SHOP.filter(e => !q || ITEMS[e.id].name.toLowerCase().includes(q));
-  if ((listOnly || document.activeElement?.id === 'shopSearch') && $('shopList')) { $('shopList').innerHTML = shopListHTML(list, tile); return; }   // typing: leave the search box alone
+  if ((listOnly || document.activeElement?.id === 'shopSearch') && $('shopList')) { $('shopList').innerHTML = shopListHTML(list, tile); matchTiles(); return; }   // typing: leave the search box alone
   $('p-shop').innerHTML = `<div class="shopsign"><img src="art/shop-sign.webp" alt="Shop" draggable="false"></div>
     <input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
     <div id="shopList">${shopListHTML(list, tile)}</div>
     <h3 class="shoph">Upgrades</h3>
     <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IC}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><span class="btn gold sbtn">Buy</span></button></div>`;
+  requestAnimationFrame(matchTiles);
 }
 /* Platinum upgrade: more Inventory space, +25 for 50 Platinum, as many times as you like */
 const SLOT_UP = { plat: 50, add: 25 };
 const bagUsedN = () => bagUsed();
 const BAG_IC = '<svg class="bagic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 7V6a4 4 0 0 1 8 0v1h3l1 14H4L5 7zm2 0h4V6a2 2 0 0 0-4 0z"/></svg>';
+/* The upgrade tile sits in its own row: make it as tall as the Supplies tiles so the Shop looks even */
+function matchTiles() { const t = document.querySelector('#p-shop .ptile'); if (!t) return; t.style.minHeight = ''; const h = Math.max(0, ...[...document.querySelectorAll('#shopList .stile')].map(x => x.offsetHeight)); if (h) t.style.minHeight = h + 'px'; }
+addEventListener('resize', () => { if (view === 'shop') matchTiles(); });
 function openSlots() { sheetShop = false; sheetId = null; monId = null; nodeId = null; rSlots(); $('sheet').hidden = false; }
 function rSlots(done) {
   const cap = bagCap(), have = S.plat || 0, ok = have >= SLOT_UP.plat;
