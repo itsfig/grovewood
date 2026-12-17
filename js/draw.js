@@ -73,11 +73,11 @@ const SCENES = {
     ${hill(row(90, [178, 174, 180, 176, 182, 176, 180, 177, 179, 182, 176, 180, 178]), '#7fb36c')}
     <rect x="${XL}" y="182" width="${XW}" height="58" fill="url(#watR)"/>
     <g class="shim" stroke="#e8f6ff" stroke-width="1.6" stroke-linecap="round" opacity=".55">${[[-300, 190], [-200, 222], [-90, 198], [230, 192], [300, 218], [380, 200], [470, 228], [560, 196], [650, 214]].map(([x, y], i) => `<path style="animation-delay:-${i * .9}s" d="M${x} ${y}h${14 + (i * 7) % 12}"/>`).join('')}</g>
-    <path d="M${XL} 240V198Q-200 196 -60 200Q60 203 150 199Q196 197 214 206Q226 216 224 240Z" fill="#6a9e52"/>
-    <path d="M${XL} 198Q-200 196 -60 200Q60 203 150 199Q196 197 214 206" stroke="#86ba66" stroke-width="4" fill="none"/>
-    <path d="M150 199Q196 197 214 206Q226 216 224 240" stroke="#8a6a44" stroke-width="3" fill="none" opacity=".6"/>
-    <g stroke="#4f7f3a" stroke-width="2.2" stroke-linecap="round" fill="none">${[198, 204, 209, 480, 486, 492, 600, 606].map((x, i) => `<path d="M${x} ${i < 3 ? 214 : 206}q${i % 2 ? 3 : -3}-12 ${i % 2 ? 1 : -1}-${18 + (i * 5) % 8}"/>`).join('')}</g>
-    <g fill="#7a4a2a">${[204, 486, 604].map(x => `<rect x="${x - 2}" y="188" width="4" height="9" rx="2"/>`).join('')}</g>
+    <path d="M${XL} 240V198Q-200 196 -60 200Q60 203 140 199Q186 197 202 206Q212 216 210 240Z" fill="#6a9e52"/>
+    <path d="M${XL} 198Q-200 196 -60 200Q60 203 140 199Q186 197 202 206" stroke="#86ba66" stroke-width="4" fill="none"/>
+    <path d="M140 199Q186 197 202 206Q212 216 210 240" stroke="#8a6a44" stroke-width="3" fill="none" opacity=".6"/>
+    <g stroke="#4f7f3a" stroke-width="2.2" stroke-linecap="round" fill="none">${[182, 188, 193, 480, 486, 492, 600, 606].map((x, i) => `<path d="M${x} ${i < 3 ? 214 : 206}q${i % 2 ? 3 : -3}-12 ${i % 2 ? 1 : -1}-${18 + (i * 5) % 8}"/>`).join('')}</g>
+    <g fill="#7a4a2a">${[188, 486, 604].map(x => `<rect x="${x - 2}" y="188" width="4" height="9" rx="2"/>`).join('')}</g>
     <g fill="#5e8f4a">${[[-300, 200], [-140, 203], [20, 205], [110, 202]].map(([x, y]) => `<path d="M${x} ${y + 4}q4-12 9-13q-3 7-4 13zM${x + 8} ${y + 4}q2-10 9-11q-4 6-5 11z"/>`).join('')}</g>`,
   /* Mining: a lantern-lit mine with timber supports and a cart track */
   cave: `<defs><linearGradient id="skyC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2723"/><stop offset="1" stop-color="#4a4239"/></linearGradient>
@@ -210,8 +210,8 @@ const fireSVG = k => k.pan ? panFireSVG() : `<ellipse cx="256" cy="205" rx="34" 
   <rect x="214" y="146" width="4" height="58" rx="2" fill="#5a3a22"/><rect x="294" y="146" width="4" height="58" rx="2" fill="#5a3a22"/><rect x="208" y="146" width="96" height="3" rx="1.5" fill="#6b5a4a"/>
   <ellipse cx="256" cy="150" rx="15" ry="9" fill="${k.food}" stroke="#3a2416" stroke-width="1.2"/><path d="M247 146q6-3 13 0" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 /* Fishing: the spot you cast into, with rings on the water and a fish's shadow (your line and float are in the rod, see TOOLS) */
-const spotSVG = k => `<g class="spot"><ellipse class="ring r1" cx="266" cy="204" rx="16" ry="4" fill="none" stroke="#e8f6ff" stroke-width="1.4"/><ellipse class="ring r2" cx="266" cy="204" rx="16" ry="4" fill="none" stroke="#e8f6ff" stroke-width="1.4"/>
-  <g class="fshadow"><path d="M240 222q14-7 30 0q-16 7-30 0zM270 222l8-5v10z" fill="${k.spot}" opacity=".55"/></g></g>`;
+const spotSVG = k => `<g class="spot"><ellipse class="ring r1" cx="236" cy="207" rx="16" ry="4" fill="none" stroke="#e8f6ff" stroke-width="1.4"/><ellipse class="ring r2" cx="236" cy="207" rx="16" ry="4" fill="none" stroke="#e8f6ff" stroke-width="1.4"/>
+  <g class="fshadow"><path d="M226 224q14-7 30 0q-16 7-30 0zM256 224l8-5v10z" fill="${k.spot}" opacity=".55"/></g></g>`;
 /* Fletching: a tree stump to work on, with the piece being made lying on it */
 const benchSVG = k => `<ellipse cx="214" cy="206" rx="30" ry="4" fill="#000" opacity=".2"/><path d="M194 172h40l3 34h-46z" fill="#7a4e2c"/><path d="M198 178v26M210 176v30M224 178v26" stroke="#5e3a20" stroke-width="1.6"/>
   <ellipse cx="214" cy="172" rx="20" ry="5" fill="#c79a62"/><ellipse cx="214" cy="172" rx="12" ry="3" fill="none" stroke="#9a7044" stroke-width="1.2"/><ellipse cx="214" cy="172" rx="5" ry="1.4" fill="none" stroke="#9a7044"/>
