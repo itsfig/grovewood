@@ -141,7 +141,9 @@ function bulk(k) {
 /* The hand-drawn character's frame comes straight from the swing clock, so the strike frame
    is always on screen when the hit lands (IMPACT sits inside the strike frame, 62-82%). */
 const FRAME_AT = [0, .30, .48, .62, .82];
-const FRAME_AT_N = {};   // when each frame starts in a longer sheet, by frame count (filled in when its art arrives)
+/* When each frame starts in a longer sheet, by frame count.
+   7 (fishing): hold, wind back, cast, splash, wait (two frames), then pull back as the catch lands (IMPACT .7) */
+const FRAME_AT_N = { 7: [0, .07, .14, .22, .30, .50, .70] };
 function heroFrame(now) {
   const els = document.querySelectorAll('#hero .frames'); if (!els.length) return;
   const p = S.on && watching() && !downAt ? (((now - start) / (swingT() * 1000)) % 1 + 1) % 1 : 0;

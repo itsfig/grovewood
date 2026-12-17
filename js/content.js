@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.25h', notes: ['Fishing animation is now 7 frames: your feet stay planted while you cast, you wait with the float in the water, then pull the line back with a splash as the catch lands'] },
   { v: '0.1.25g', notes: ['Fishing: your character now has a real painted animation when using a fishing pole or reinforced fishing pole: winding up, casting the line and watching the float'] },
   { v: '0.1.25f', notes: ['Cooking: the Chef\'s hat now sits on your head instead of floating above it, and the hat and the Chef\'s apron lean forward with you as you cook'] },
   { v: '0.1.25e', notes: ['Skill cards and the Skills menu say NEW again for gear you can buy (in the new spot under the picture). ▲ UPGRADE is just for the Homestead',

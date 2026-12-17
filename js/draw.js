@@ -210,8 +210,8 @@ const fireSVG = k => k.pan ? panFireSVG() : `<ellipse cx="256" cy="205" rx="34" 
   <rect x="214" y="146" width="4" height="58" rx="2" fill="#5a3a22"/><rect x="294" y="146" width="4" height="58" rx="2" fill="#5a3a22"/><rect x="208" y="146" width="96" height="3" rx="1.5" fill="#6b5a4a"/>
   <ellipse cx="256" cy="150" rx="15" ry="9" fill="${k.food}" stroke="#3a2416" stroke-width="1.2"/><path d="M247 146q6-3 13 0" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 /* Fishing: the spot you cast into, with rings on the water and a fish's shadow (your line and float are in the rod, see TOOLS) */
-const spotSVG = k => `<g class="spot"><ellipse class="ring r1" cx="236" cy="207" rx="16" ry="4" fill="none" stroke="#e8f6ff" stroke-width="1.4"/><ellipse class="ring r2" cx="236" cy="207" rx="16" ry="4" fill="none" stroke="#e8f6ff" stroke-width="1.4"/>
-  <g class="fshadow"><path d="M226 224q14-7 30 0q-16 7-30 0zM256 224l8-5v10z" fill="${k.spot}" opacity=".55"/></g></g>`;
+const spotSVG = k => `<g class="spot"><ellipse class="ring r1" cx="249" cy="207" rx="16" ry="4" fill="none" stroke="#e8f6ff" stroke-width="1.4"/><ellipse class="ring r2" cx="249" cy="207" rx="16" ry="4" fill="none" stroke="#e8f6ff" stroke-width="1.4"/>
+  <g class="fshadow"><path d="M238 224q14-7 30 0q-16 7-30 0zM268 224l8-5v10z" fill="${k.spot}" opacity=".55"/></g></g>`;
 /* Fletching: a tree stump to work on, with the piece being made lying on it */
 const benchSVG = k => `<ellipse cx="214" cy="206" rx="30" ry="4" fill="#000" opacity=".2"/><path d="M194 172h40l3 34h-46z" fill="#7a4e2c"/><path d="M198 178v26M210 176v30M224 178v26" stroke="#5e3a20" stroke-width="1.6"/>
   <ellipse cx="214" cy="172" rx="20" ry="5" fill="#c79a62"/><ellipse cx="214" cy="172" rx="12" ry="3" fill="none" stroke="#9a7044" stroke-width="1.2"/><ellipse cx="214" cy="172" rx="5" ry="1.4" fill="none" stroke="#9a7044"/>
@@ -313,9 +313,9 @@ const spriteHero = src => `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000"
   <svg x="107" y="67.5" width="126" height="141" viewBox="0 0 453 506" overflow="hidden"><image class="frames" href="${src}" width="2265" height="506" preserveAspectRatio="none"/></svg>`;
 /* Layered character: the skill's base sheet (no tool) with outfit, hat and tool sheets stacked on top.
    Every layer is a 5-frame sheet on the same 512 x 512 grid, so they all move together. */
-/* n: frames in the sheet (5 unless the art says otherwise, e.g. a 7-frame fishing sheet) */
-const layerHero = (srcs, [x, y, s] = [98, 67, 144.5], n = 5) => `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000" opacity=".18"/>
-  <svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 512 512" overflow="hidden">${srcs.map(s => `<image class="frames" data-w="512" data-n="${n}" href="${s}" width="${512 * n}" height="512" preserveAspectRatio="none"/>`).join('')}</svg>`;
+/* n: frames in the sheet, fw: each frame's width (5 frames of 512 unless the art says otherwise; the fishing sheet is 7 frames of 600, wider for the cast) */
+const layerHero = (srcs, [x, y, s] = [98, 67, 144.5], n = 5, fw = 512) => `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000" opacity=".18"/>
+  <svg x="${x}" y="${y}" width="${s * fw / 512}" height="${s}" viewBox="0 0 ${fw} 512" overflow="hidden">${srcs.map(s => `<image class="frames" data-w="${fw}" data-n="${n}" href="${s}" width="${fw * n}" height="512" preserveAspectRatio="none"/>`).join('')}</svg>`;
 function heroSVG(sk) {
   const ld = loadout(sk);
   const tool = ITEMS[ld.mainHand]?.look || {};
@@ -325,7 +325,7 @@ function heroSVG(sk) {
     const h = layerHero([skill.heroBase, lay('body'), lay('head'), lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect);   // heroRect: where that base's figure sits
     return skill.pan ? h.replace(/<\/svg>$/, '<image id="panFood" width="54" height="54" href="" preserveAspectRatio="xMidYMid meet"/></svg>') : h;   // food in the frying pan
   }
-  if (tool.full) { const lay = slot => ITEMS[ld[slot]]?.look?.layer; return layerHero([tool.full, lay('body'), lay('head')].filter(Boolean), [97, 64, 155.4], tool.frames || 5); }   // a whole character drawn with its tool (512 frames, figure a little smaller)
+  if (tool.full) { const lay = slot => ITEMS[ld[slot]]?.look?.layer; return layerHero([tool.full, lay('body'), lay('head')].filter(Boolean), [97, 64, 155.4], tool.frames || 5, tool.frameW || 512); }   // a whole character drawn with its tool (512 frames, figure a little smaller)
   if (tool.sprite) return spriteHero(tool.sprite);
   const body = ITEMS[ld.body]?.look || { shirt: '#9a8f80', pants: '#4a3b2e' };
   const hat = ld.head ? ITEMS[ld.head]?.look?.hat : null;
