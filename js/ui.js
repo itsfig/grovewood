@@ -168,7 +168,8 @@ function barPops(list, at = .5) {   // at: where along the bar they start (hits 
 }
 function rTop() {
   if (typeof homeTab === 'function') homeTab();   // the Home tab shows only while the homestead is on
-  $('coins').textContent = fmt(S.coins);
+  if (S.plat == null) platInit();
+  $('coins').textContent = fmt(S.coins); $('plat').textContent = fmt(S.plat);
   $('lvl').textContent = totalLvl();
   rNow(); rDots(); rQTrack();
 }
@@ -442,6 +443,7 @@ const sorters = {
   name: (a, b) => ITEMS[a].name.localeCompare(ITEMS[b].name),
   level: (a, b) => (ITEMS[b].req || 0) - (ITEMS[a].req || 0),
 };
+const PLAT = '<svg class="plat" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#d5dee8"/><circle cx="8" cy="8" r="7" fill="none" stroke="#8a9aab" stroke-width="1.2"/><circle cx="8" cy="8" r="4.6" fill="none" stroke="#a9b7c5" stroke-width="1"/><path d="M8 4.6l2.4 3.4L8 11.4 5.6 8z" fill="#fff" stroke="#7d8fa2" stroke-width=".8"/></svg>';
 const COIN = '<svg class="coin" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#f2b43c"/><circle cx="8" cy="8" r="4.5" fill="none" stroke="#c98a14" stroke-width="1.5"/></svg>';
 const rar = id => RARITY[ITEMS[id].rarity] || RARITY.common;
 const rIcon = (id, cls = 'ic') => `<div class="${cls} rf" style="--rc:${rar(id).c}">${itemIcon(id)}</div>`;
@@ -523,11 +525,18 @@ function rBag(live) {
 const TROPHY = '<span class="si" style="--c:#b8862f"><svg viewBox="0 0 32 32" fill="#fff"><path d="M9 4h14v4h5v3a6 6 0 0 1-6 6h-.5A7 7 0 0 1 17 21v3h4v4H11v-4h4v-3a7 7 0 0 1-4.5-4H10a6 6 0 0 1-6-6V8h5zm-2 7a3 3 0 0 0 2.6 3V11zm18 0h-2.6v3a3 3 0 0 0 2.6-3z"/></svg></span>';
 const achIcon = a => a.icon === 'trophy' ? TROPHY : skillIcon(SKILL[a.icon]);
 /* Mark newly finished achievements and announce them */
+/* Platinum for older saves: what their achievements and finished quest stories would have given */
+function platInit() {
+  S.plat = ACHIEVEMENTS.filter(a => S.ach?.[a.id]).reduce((t, a) => t + platOf(a), 0)
+    + QUEST_LINES.filter(L => (S.qstep || 0) >= L.start + L.quests.length).length * PLAT_STORY;
+}
+/* A lucky find while skilling */
+function platFound(n) { bigPop('Lucky find!', `${n > 1 ? n + ' ' : ''}Platinum${n > 1 ? ' coins' : ' coin'}`, `+${n} Platinum`, `<span class="si platic">${PLAT}</span>`, 'A rare, shiny find. Platinum will be spent in the Shop, coming soon.'); rTop(); }
 function checkAch(quiet) {
   checkQuest(quiet);
   let any = false;
   ACHIEVEMENTS.forEach(a => { if (S.ach[a.id] === 'done') S.ach[a.id] = 'claimed';   // older saves: unclaimed ones count as earned
-    if (!S.ach[a.id] && a.progress() >= a.goal) { S.ach[a.id] = 'claimed'; any = true; S.jNew = (S.jNew || 0) + 1; if (!quiet) bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points`, achIcon(a), a.desc, 'ach:' + a.id); } });
+    if (!S.ach[a.id] && a.progress() >= a.goal) { S.ach[a.id] = 'claimed'; S.plat = (S.plat || 0) + platOf(a); any = true; S.jNew = (S.jNew || 0) + 1; if (!quiet) bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points · ${PLAT}+${platOf(a)} Platinum`, achIcon(a), a.desc, 'ach:' + a.id); } });
   if (any) rDots();
   if (any) { rDots(); if (view === 'quests') rQuests(); }
 }
@@ -557,9 +566,10 @@ function checkQuest(quiet) {
   if (!n) return;
   rDots();
   const next = curQuest(), L = lineOf(last), ended = !next || lineOf(next) !== L;
+  let rw = `+${fmt(coins)} coins`; if (ended) { S.plat = (S.plat || 0) + PLAT_STORY; rw += ` · ${PLAT}+${PLAT_STORY} Platinum`; }   // a whole story done: some Platinum too
   if (!quiet) {
-    if (ended && L.area) { const a = AREAS[L.area]; bigPop('Quest story complete', L.area === 'center' ? 'Homestead unlocked!' : `${a.name} unlocked!`, `+${fmt(coins)} coins`, TROPHY, L.area === 'center' ? 'Your land is ready. Tap to start building.' : `New land to build on. Tap to go there.`, 'home'); homeTab(); }
-    else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, `+${fmt(coins)} coins`, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way
+    if (ended && L.area) { const a = AREAS[L.area]; bigPop('Quest story complete', L.area === 'center' ? 'Homestead unlocked!' : `${a.name} unlocked!`, rw, TROPHY, L.area === 'center' ? 'Your land is ready. Tap to start building.' : `New land to build on. Tap to go there.`, 'home'); homeTab(); }
+    else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, rw, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way
   }
   rTop(); if (view === 'skills') rSkills(); if (view === 'quests') rQuests(); save();
 }
@@ -606,7 +616,7 @@ function rQuests() {
     const got = list.filter(a => S.ach[a.id]), pts = got.reduce((t, a) => t + a.pts, 0), all = list.reduce((t, a) => t + a.pts, 0);
     const rows = [...list].sort((a, b) => !!S.ach[a.id] - !!S.ach[b.id]).map(a => {
       const has = !!S.ach[a.id], p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
-      return `<div class="card ach${has ? ' got' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}</b><small>${a.desc}</small>${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span></div>`;
+      return `<div class="card ach${has ? ' got' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}</b><small>${a.desc}</small>${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small></span></div>`;
     }).join('');
     return `<details class="fold" data-fold="a:${c.id}"${S.aClosed?.[c.id] ? '' : ' open'}><summary><span class="fname">${c.name}</span><span class="achcount">${got.length} / ${list.length} · ${pts} / ${all} pts</span></summary><div class="list">${rows}</div></details>`;
   }).join('');

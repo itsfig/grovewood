@@ -7,7 +7,12 @@
 
 /* GAME VERSION: bump the last number with every update you publish.
    Pre-Alpha 0.0.x → Alpha 0.1.0 when it's ready for testers. */
-const GAME_VERSION = 'Alpha 0.1.15a';
+/* PLATINUM: the premium currency. For now it's only earned: from achievements, quest stories,
+   and a very small chance with every successful action (chopping, mining, smithing, cooking, beating a monster) */
+const PLAT_P = 1 / 2500;          // chance per successful action
+const PLAT_STORY = 10;            // for finishing a quest story
+const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement: 5 pts = 1, 100 pts = 20
+const GAME_VERSION = 'Alpha 0.1.16';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).

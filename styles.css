@@ -1535,3 +1535,11 @@ body[data-view=home] main{padding-top:0!important}
 .hlockover .hlock p{color:#d9c7a0}.hlockic{font-size:34px;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
 @media (prefers-reduced-motion:reduce){.hfogt{animation:none}.hfogt.lift{opacity:0}}
 .btn.getmore{border-color:rgba(232,184,74,.6);color:var(--gold);white-space:nowrap}
+/* Platinum */
+svg.plat{width:16px;height:16px;flex:none;vertical-align:-3px}
+.chip.platchip b{color:#e4ecf4}
+.si.platic{--c:#5d6b7a;background:linear-gradient(145deg,#7f8fa0,#4d5a68)!important}.si.platic svg.plat{width:70%;height:70%}
+.achrw{display:grid;justify-items:end;gap:3px}.achplat{display:inline-flex;align-items:center;gap:3px;font-weight:700;color:var(--mute);font-size:12px}.achplat.on{color:#dfe7ef}.achplat svg.plat{width:13px;height:13px}
+.awt.plat svg.plat{width:30px;height:30px}
+.chip.coin .csep{width:1px;align-self:stretch;margin:3px 2px;background:currentColor;opacity:.25}
+.chip.coin .pl{display:inline-flex;align-items:center;gap:inherit}.chip.coin .pl b{color:#e4ecf4}

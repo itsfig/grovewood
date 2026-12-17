@@ -18,6 +18,7 @@ const monSpdMs = () => isCombat(S.act.skill) ? action().spd * 1000 / devK() : 0;
 function after(r, quiet) {   // quiet: a catch-up; its report shows any level up
   rTop(); rStatus(); sheetLive(); checkAch(); liveActions();
   if (!quiet && r.x) xpDrop(r);   // "+10 XP" on the banner when you're on another screen
+  if (r.plat && !quiet) platFound(r.plat);
   if (r.up && !quiet) { celebrate(S.act.skill, r.from, r.up); rPanel(); }
   else if (r.up) rPanel();
   else if (view === 'bag') rBag(true);
@@ -253,6 +254,7 @@ function report(o) {
   const sk = SKILL[S.act.skill];
   if (!rep || rep.a.id !== o.a.id) rep = { a: o.a, sk, sec: 0, done: 0, failed: 0, xp: 0, loot: {}, from: lvl(sk.id).L, up: 0 };
   rep.sec += o.sec; rep.done += o.done || 0; rep.failed += o.failed || 0;
+  if (o.r?.plat) rep.plat = (rep.plat || 0) + o.r.plat;
   if (o.r) { rep.xp += o.r.x; rep.from = Math.min(rep.from, o.r.from); if (o.r.up) rep.up = o.r.up; }
   loot.forEach(e => rep.loot[e.id] = (rep.loot[e.id] || 0) + e.n);
   if (o.died) { rep.died = true; rep.tDie = o.tDie; }
@@ -284,7 +286,7 @@ function rAway() {
   ].filter(Boolean).join('');
   $('away').innerHTML = `<p class="awaysub">Away for <b>${dur(R.sec)}</b> · your character kept ${what}.</p>
     ${lvCard}
-    ${got.length || eaten.length ? `<div class="awloot">${got.map(([id, n]) => tile(id, n)).join('')}${eaten.map(([id, n]) => tile(id, n, true)).join('')}</div>` : ''}
+    ${got.length || eaten.length || R.plat ? `<div class="awloot">${R.plat ? `<span class="awt plat" title="Platinum">${PLAT}<b>+${fmt(R.plat)}</b></span>` : ''}${got.map(([id, n]) => tile(id, n)).join('')}${eaten.map(([id, n]) => tile(id, n, true)).join('')}</div>` : ''}
     ${worth ? `<p class="awworth">${COIN}Worth ${fmt(worth)} coins</p>` : ''}
     ${notes.length ? `<p class="awnote">${notes.join(' · ')}</p>` : ''}${bad}
     ${typeof stageOf === 'function' && stageOf('home') > 1 && R.sec > 8 * 3600 ? `<p class="awnote awhome">🏠 Your ${B('home').stages[stageOf('home') - 1].name} let you keep working up to ${awayHours()}h</p>` : ''}`;

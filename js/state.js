@@ -281,6 +281,8 @@ function grant(a, times) {
     const L = (S.stats.loot ||= {})[a.id] ||= {};
     L[a.drop] = (L[a.drop] || 0) + n; extra.forEach(e => L[e.id] = (L[e.id] || 0) + e.n);
   }
+  const plat = rolls(times, PLAT_P);   // a lucky Platinum find
+  if (plat) { if (S.plat == null && typeof platInit === 'function') platInit(); S.plat = (S.plat || 0) + plat; S.stats.plat = (S.stats.plat || 0) + plat; }
   const L1 = lvl(sk).L;
-  return { n, x, up: L1 > L0 ? L1 : 0, from: L0, extra };
+  return { n, x, up: L1 > L0 ? L1 : 0, from: L0, extra, plat };
 }
