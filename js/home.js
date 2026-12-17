@@ -248,7 +248,7 @@ function rHome() {
   el.innerHTML = `<div class="hbar"><b class="hbarea" id="homeArea">${AREAS[homeArea].name}</b>${homeSummary()}<button class="hhelp" data-htut="0" aria-label="How the Homestead works">?</button></div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div>${reveal ? `<div class="hreveal"><p><small>${reveal[0]}</small><b>${reveal[1]}</b></p></div>` : ''}</div>`;
   homeJust = ''; homeFit(); homeVB(...AREAS[homeArea].at);
   if (homeTutAt !== null) homeTut(homeTutAt);
-  if (!S.homeTut) { S.homeTut = 1; save(); setTimeout(() => { if (view === 'home') homeTut(0); }, fresh.includes('center') ? 2600 : 300); }   // first visit: how it works
+  if (!S.homeTut && homeTutAt === null && !homeTutSoon) { homeTutSoon = 1; setTimeout(() => { homeTutSoon = 0; if (view === 'home' && !S.homeTut) homeTut(0); }, fresh.includes('center') ? 2600 : 300); }   // first visit: how it works (until you finish it)
   if (fresh.length) { const lifted = homeLift; setTimeout(() => { if (homeLift === lifted) homeLift = []; }, 3500); }   // once it has lifted, later redraws leave the fog off
 }
 /* Before it's open: what to do to unlock it, over the fogged map */
@@ -311,10 +311,10 @@ const HOME_TUT = [
   ['✨', 'Bonuses for your journey', 'Buildings give your skills more XP, like the Woodshed for Logging and the Mine for Mining. Your home lets your character keep working longer while you\'re away. Your bonuses show in the bar at the top.'],
   ['🗺️', 'Explore more land', 'The fog hides more of your land. Finish quest stories to clear it and open new areas to build in.'],
 ];
-let homeTutAt = null;   // the open card, kept when the map redraws
+let homeTutAt = null, homeTutSoon = 0;   // the open card, kept when the map redraws
 function homeTut(i) {
   document.querySelector('.htut')?.remove();
-  if (i >= HOME_TUT.length) { homeTutAt = null; return; }
+  if (i >= HOME_TUT.length) { homeTutAt = null; if (!S.homeTut) { S.homeTut = 1; save(); homeTab(); } return; }   // finished or skipped: the tab stops glowing
   homeTutAt = i;
   const [ic, t, p] = HOME_TUT[i], box = document.querySelector('#p-home .homescene'); if (!box) return;
   const d = document.createElement('div'); d.className = 'htut';
@@ -326,5 +326,5 @@ function homeTut(i) {
 function homeTab() {
   const t = document.querySelector('.tabs [data-tab=home]'); if (!t) return;
   const on = homeOn(); t.hidden = false; t.classList.toggle('tablock', !on); t.classList.toggle('dot', on && !homeBuild && BUILDINGS.some(b => canBuild(b).ok));
-  t.classList.toggle('hnew', on && !(S.hAreas || []).includes('center'));   // just unlocked: the tab glows until you open it
+  t.classList.toggle('hnew', on && !S.homeTut);   // just unlocked: the tab glows until you finish the Homestead guide
 }

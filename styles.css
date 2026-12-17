@@ -1588,7 +1588,7 @@ details.nvpre>details.nv{margin-left:12px}
 /* Homestead: tab glow when just unlocked, the ? button and the tutorial cards (0.1.25) */
 .tabs [data-tab=home].hnew{color:#ffd77a;animation:hnewGlow 1.6s ease-in-out infinite;border-radius:12px}
 .tabs [data-tab=home].hnew::before{content:"NEW";position:absolute;z-index:2;top:2px;left:50%;margin-left:6px;padding:0 5px;border-radius:6px;background:#e5483a;color:#fff;font-size:9px;font-weight:800;line-height:14px;letter-spacing:.03em;box-shadow:0 0 0 2px var(--forest)}
-.tabs [data-tab=home].hnew.dot::after{display:none}
+
 .tabs [data-tab=home]{position:relative}
 @keyframes hnewGlow{0%,100%{box-shadow:0 0 0 0 rgba(232,184,74,0);background:transparent}50%{box-shadow:0 0 14px 2px rgba(232,184,74,.55);background:rgba(232,184,74,.18)}}
 .hhelp{flex:none;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;background:rgba(0,0,0,.28);border:1px solid rgba(232,184,74,.45);color:#ffd77a;font-weight:800;font-size:14px;line-height:1}
@@ -1625,3 +1625,12 @@ details.nvpre>details.nv{margin-left:12px}
 .hnget{min-height:30px;padding:0 10px;border-radius:8px;background:var(--bg);border:1px solid rgba(232,184,74,.5);color:var(--gold);font-size:12px;font-weight:700;white-space:nowrap}
 .hnextbox{gap:8px}
 .hboxes>.hnextbox{align-content:start}
+
+/* Every notification dot is now a red NEW tag (0.1.25c) */
+.dot::after{content:"NEW";top:-7px;right:10px;width:auto;height:auto;padding:0 5px;border-radius:6px;color:#fff;font-size:9px;font-weight:800;line-height:14px;letter-spacing:.03em;z-index:2;box-shadow:0 0 0 2px rgba(20,13,7,.9)}
+.tabs .dot::after,.tabs [data-tab=home].hnew::before{top:2px;right:auto;left:50%;margin-left:6px;box-shadow:0 0 0 2px var(--forest)}
+@media (min-width:1024px) and (min-height:600px){.tabs .dot::after{left:auto;right:2px;margin-left:0}}
+.seg .dot::after,.slot.dot::after{top:-7px;right:6px}
+.tabs [data-tab=home].hnew.dot::after{display:none}
+.seg .dot::after{top:3px;right:6px;box-shadow:none}
+.sk.dot::after{top:8px;right:auto;left:70px}
