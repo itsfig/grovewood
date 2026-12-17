@@ -116,6 +116,11 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.23', notes: ['You choose your gear again: put on axes, pickaxes, outfits, hats and other gear from the Bag, or take them off',
+    'The game points out better gear you own but aren\'t using: a message when you get it, a red dot on the Bag, and a gold ▲ on the item until you equip it',
+    'Logging and Mining: equip axes and pickaxes from the Axes and Pickaxes tabs too. Buying one puts it straight on. Taking one off goes back to your bronze starter',
+    'Fishing still picks up the right tool for each spot',
+    'Cooking has Meat and Fish tabs'] },
   { v: '0.1.22b', notes: ['The Update screen now always shows, even if a broken version can\'t start, so you can always get the fix'] },
   { v: '0.1.22a', notes: ['Fixed the game not starting for saved games after 0.1.22'] },
   { v: '0.1.22', notes: ['Gear outside of combat now goes on by itself. You always use the best tool you own, and rare outfits, hats and the like are put on as soon as you find them',

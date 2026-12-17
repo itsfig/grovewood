@@ -108,7 +108,6 @@ function mergeSave(d) {
     n.load.smithing.body = null; n.load.smithing.head = null;
     n.mig = { ...n.mig, rare61: 1 };
   }
-  try { autoEquip(n); } catch (e) { console.error(e); }   // 0.1.22: gear outside combat is put on for you (never allowed to stop a save loading)
   return n;
 }
 function loadSave() {
@@ -162,8 +161,10 @@ function stats(sk = S.act.skill) {
 
 const meetsReq = id => lvl(ITEMS[id].skill).L >= ITEMS[id].req;
 function equip(id) { if (!(S.inv[id] > 0) || !meetsReq(id)) return false; const it = ITEMS[id]; loadout(it.skill)[it.slot] = id; return true; }
-const removable = (slot, sk) => slot !== 'mainHand' && (slot !== 'body' || !!SKILL[sk]?.bareBody);
-function unequip(sk, slot) { if (!removable(slot, sk)) return false; loadout(sk)[slot] = null; return true; } // tool and body always worn
+/* Tools and bodies are always worn. Logging and Mining tools can be taken off, which puts the starter one back */
+const starterTool = sk => fresh().load[sk]?.mainHand;
+const removable = (slot, sk) => slot === 'mainHand' ? SKILL[sk]?.gear === 'list' && !SKILL[sk].actions.some(a => a.tool) && loadout(sk).mainHand !== starterTool(sk) : slot !== 'body' || !!SKILL[sk]?.bareBody;
+function unequip(sk, slot) { if (!removable(slot, sk)) return false; loadout(sk)[slot] = slot === 'mainHand' ? starterTool(sk) : null; return true; }
 function buy(id) { const it = ITEMS[id]; if (S.inv[id] > 0 || S.coins < it.cost || !meetsReq(id)) return false; S.coins -= it.cost; S.inv[id] = 1; gotNew(id); return true; }
 /* Gear sells for half its shop price; free starter gear and anything you're wearing can't be sold */
 const sellValue = id => ITEMS[id].noSell ? 0 : ITEMS[id].type === 'resource' ? ITEMS[id].value : Math.floor((ITEMS[id].cost || 0) / 2);
@@ -171,22 +172,20 @@ function sellGear(id) {
   if (!(S.inv[id] > 0) || isEquipped(id) || !sellValue(id) || S.locked[id]) return false;
   const v = sellValue(id); S.inv[id] -= 1; S.coins += v; S.stats.coins += v; S.stats.sold += 1; return true;
 }
-function gotNew(id) { if (!S.everHad[id]) { S.everHad[id] = 1; S.newItems[id] = 1; } if (ITEMS[id]?.slot) autoEquip(S); }
-/* Put on the best gear you own wherever the game picks it for you (see autoGear): rare finds first, then the highest level */
-function gearScore(it) { return (it.rarity === 'legendary' ? 1e6 : 0) + (it.req || 1) * 1000 + (it.cost || 0) / 100; }
-function autoEquip(st) {
-  for (const sk of SKILLS) {
-    if (!sk.gear) continue;
-    /* level worked out here, not with lvlFrom: this also runs while a save is loading, before the level helpers further down exist */
-    let x = st.skills?.[sk.id]?.xp || 0, L = 1; while (L < 90 && x >= Math.floor(40 * L ** 1.6)) { x -= Math.floor(40 * L ** 1.6); L++; }
-    for (const sl of slotsOf(sk.id)) {
-      if (sl.id === 'mainHand' && sk.actions?.some(a => a.tool)) continue;   // Fishing: each spot picks its own tool
-      const best = Object.keys(ITEMS).filter(id => { const it = ITEMS[id]; return it.skill === sk.id && it.slot === sl.id && st.inv[id] > 0 && (it.req || 1) <= L; })
-        .sort((a, b) => gearScore(ITEMS[b]) - gearScore(ITEMS[a]))[0];
-      if (best) (st.load[sk.id] ||= {})[sl.id] = best;
-    }
-  }
+function gotNew(id) {
+  if (!S.everHad[id]) { S.everHad[id] = 1; S.newItems[id] = 1; }
+  if (betterGear(id) && typeof toast === 'function') toast(`${ITEMS[id].name} is better than what you're using. Equip it in the Bag`);
 }
+/* Gear upgrades: outside combat you choose what to wear in the Bag, and the game points out anything better you own */
+function gearScore(it) { return (it.rarity === 'legendary' ? 1e6 : 0) + (it.req || 1) * 1000 + (it.cost || 0) / 100; }
+const bySpot = it => it.slot === 'mainHand' && !!SKILL[it.skill]?.actions?.some(a => a.tool);   // Fishing tools: each spot picks its own
+function betterGear(id) {
+  const it = ITEMS[id];
+  if (!it?.slot || !SKILL[it.skill]?.gear || bySpot(it) || !(S.inv[id] > 0) || !meetsReq(id) || isEquipped(id)) return false;
+  const cur = ITEMS[loadout(it.skill)[it.slot]];
+  return !cur || gearScore(it) > gearScore(cur);
+}
+const gearUpgrades = () => Object.keys(S.inv).filter(betterGear);
 /* Bag space: each different item takes one space; more of something you already have always fits */
 const bagCap = () => S.bagCap || BAG_CAP;
 const bagUsed = () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]).length;

@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.22b';
+const GAME_VERSION = 'Alpha 0.1.23';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -51,11 +51,10 @@ const SLOTS = [
   { id: 'waist',    name: 'Waist' },
 ];
 /* Slots each skill shows; a skill can list its own (Logging has a belt instead of a hat) */
-/* How a skill's gear is handled (SKILLS[].gear). Either way the game puts on the best you own for you:
+/* How a skill's gear screen works (SKILLS[].gear). Outside combat, gear is put on from the Bag, which points out upgrades:
    'none'  no gear tab (production skills)
-   'list'  the gear tab lists the skill's tools to see and buy (Logging, Mining, Fishing; Fishing picks the tool each spot needs)
-   unset   you pick everything yourself (combat) */
-const autoGear = it => !!SKILL[it.skill]?.gear;
+   'list'  the gear tab lists just the skill's tools to see, buy and use (Logging, Mining, Fishing; Fishing picks the tool each spot needs)
+   unset   the full gear screen with a button per slot (combat) */
 const slotsOf = sk => (SKILL[sk]?.slots || ['mainHand', 'body', 'head']).map(id => SLOTS.find(s => s.id === id));
 
 /* ITEMS: one format for everything.
@@ -362,24 +361,24 @@ const SKILLS = [
       { id: 'f_shark', name: 'Shark', lvl: 80, tool: 'fish_harpoon2', base: 0.25, max: 0.55, swings: 10, xp: 190, drop: 'raw_shark', look: { spot: '#7d8a96', icon: 'art/icons/raw-shark.webp' } },
     ],
     icon: '<path d="M3 16q9-10 19 0q-10 10-19 0z"/><path d="M21 16l8-6v12z"/><circle cx="9" cy="15" r="1.6" fill="#2f7fb0"/>' },
-  { id: 'cooking', gear: 'none', iconImg: 'art/icons/skill-cooking.webp', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [83, 40.6, 176.4] /* figure drawn smaller in its frames (room for the hat), so shown bigger */, pan: true, slots: ['head', 'body'], bareBody: true, scene: 'forge', indoor: true, fx: 'ember', actionsLabel: 'Recipes',
+  { id: 'cooking', groupOrder: ['Meat', 'Fish'], gear: 'none', iconImg: 'art/icons/skill-cooking.webp', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [83, 40.6, 176.4] /* figure drawn smaller in its frames (room for the hat), so shown bigger */, pan: true, slots: ['head', 'body'], bareBody: true, scene: 'forge', indoor: true, fx: 'ember', actionsLabel: 'Recipes',
     /* Each recipe: base chance not to burn at its unlock level, +1% a level, and always max from level maxAt.
        A burnt attempt uses the raw food and gives the `fail` item instead. */
     actions: [
-      { id: 'c_chicken', name: 'Cooked chicken', doing: 'Cooking chicken', lvl: 1, base: .60, max: 1, maxAt: 40, swings: 3, xp: 15, drop: 'cooked_chicken', fail: 'burnt_chicken', inputs: { raw_chicken: 1 }, look: { fire: true, pan: true, food: '#d9a066', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_beef',    name: 'Cooked beef', doing: 'Cooking beef',    lvl: 5, base: .60, max: 1, maxAt: 45, swings: 3, xp: 28, drop: 'cooked_beef',    fail: 'burnt_beef',    inputs: { raw_beef: 1 },    look: { fire: true, pan: true, food: '#9a4a3a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_crawfish', name: 'Cooked crawfish', doing: 'Cooking crawfish', lvl: 1, base: .60, max: 1, maxAt: 36, swings: 3, xp: 10, drop: 'cooked_crawfish', fail: 'burnt_crawfish', inputs: { raw_crawfish: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_shrimp', name: 'Cooked shrimp', doing: 'Cooking shrimp', lvl: 5, base: .60, max: 1, maxAt: 40, swings: 3, xp: 14, drop: 'cooked_shrimp', fail: 'burnt_shrimp', inputs: { raw_shrimp: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_herring', name: 'Cooked herring', doing: 'Cooking herring', lvl: 10, base: .60, max: 1, maxAt: 45, swings: 3, xp: 20, drop: 'cooked_herring', fail: 'burnt_herring', inputs: { raw_herring: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_trout', name: 'Cooked trout', doing: 'Cooking trout', lvl: 15, base: .60, max: 1, maxAt: 50, swings: 3, xp: 28, drop: 'cooked_trout', fail: 'burnt_trout', inputs: { raw_trout: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_pike', name: 'Cooked pike', doing: 'Cooking pike', lvl: 20, base: .60, max: 1, maxAt: 55, swings: 3, xp: 36, drop: 'cooked_pike', fail: 'burnt_pike', inputs: { raw_pike: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_salmon', name: 'Cooked salmon', doing: 'Cooking salmon', lvl: 25, base: .60, max: 1, maxAt: 60, swings: 3, xp: 45, drop: 'cooked_salmon', fail: 'burnt_salmon', inputs: { raw_salmon: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_bass', name: 'Cooked bass', doing: 'Cooking bass', lvl: 30, base: .60, max: 1, maxAt: 65, swings: 3, xp: 55, drop: 'cooked_bass', fail: 'burnt_bass', inputs: { raw_bass: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_ray', name: 'Cooked ray', doing: 'Cooking ray', lvl: 40, base: .60, max: 1, maxAt: 75, swings: 3, xp: 75, drop: 'cooked_ray', fail: 'burnt_ray', inputs: { raw_ray: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_tuna', name: 'Cooked tuna', doing: 'Cooking tuna', lvl: 50, base: .60, max: 1, maxAt: 85, swings: 3, xp: 95, drop: 'cooked_tuna', fail: 'burnt_tuna', inputs: { raw_tuna: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_swordfish', name: 'Cooked swordfish', doing: 'Cooking swordfish', lvl: 60, base: .60, max: 1, maxAt: 95, swings: 3, xp: 120, drop: 'cooked_swordfish', fail: 'burnt_swordfish', inputs: { raw_swordfish: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_marlin', name: 'Cooked marlin', doing: 'Cooking marlin', lvl: 70, base: .60, max: 1, maxAt: 105, swings: 3, xp: 150, drop: 'cooked_marlin', fail: 'burnt_marlin', inputs: { raw_marlin: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
-      { id: 'c_shark', name: 'Cooked shark', doing: 'Cooking shark', lvl: 80, base: .50, max: .60, maxAt: 90, swings: 3, xp: 185, drop: 'cooked_shark', fail: 'burnt_shark', inputs: { raw_shark: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_chicken', group: 'Meat', name: 'Cooked chicken', doing: 'Cooking chicken', lvl: 1, base: .60, max: 1, maxAt: 40, swings: 3, xp: 15, drop: 'cooked_chicken', fail: 'burnt_chicken', inputs: { raw_chicken: 1 }, look: { fire: true, pan: true, food: '#d9a066', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_beef', group: 'Meat',    name: 'Cooked beef', doing: 'Cooking beef',    lvl: 5, base: .60, max: 1, maxAt: 45, swings: 3, xp: 28, drop: 'cooked_beef',    fail: 'burnt_beef',    inputs: { raw_beef: 1 },    look: { fire: true, pan: true, food: '#9a4a3a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_crawfish', group: 'Fish', name: 'Cooked crawfish', doing: 'Cooking crawfish', lvl: 1, base: .60, max: 1, maxAt: 36, swings: 3, xp: 10, drop: 'cooked_crawfish', fail: 'burnt_crawfish', inputs: { raw_crawfish: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_shrimp', group: 'Fish', name: 'Cooked shrimp', doing: 'Cooking shrimp', lvl: 5, base: .60, max: 1, maxAt: 40, swings: 3, xp: 14, drop: 'cooked_shrimp', fail: 'burnt_shrimp', inputs: { raw_shrimp: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_herring', group: 'Fish', name: 'Cooked herring', doing: 'Cooking herring', lvl: 10, base: .60, max: 1, maxAt: 45, swings: 3, xp: 20, drop: 'cooked_herring', fail: 'burnt_herring', inputs: { raw_herring: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_trout', group: 'Fish', name: 'Cooked trout', doing: 'Cooking trout', lvl: 15, base: .60, max: 1, maxAt: 50, swings: 3, xp: 28, drop: 'cooked_trout', fail: 'burnt_trout', inputs: { raw_trout: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_pike', group: 'Fish', name: 'Cooked pike', doing: 'Cooking pike', lvl: 20, base: .60, max: 1, maxAt: 55, swings: 3, xp: 36, drop: 'cooked_pike', fail: 'burnt_pike', inputs: { raw_pike: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_salmon', group: 'Fish', name: 'Cooked salmon', doing: 'Cooking salmon', lvl: 25, base: .60, max: 1, maxAt: 60, swings: 3, xp: 45, drop: 'cooked_salmon', fail: 'burnt_salmon', inputs: { raw_salmon: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_bass', group: 'Fish', name: 'Cooked bass', doing: 'Cooking bass', lvl: 30, base: .60, max: 1, maxAt: 65, swings: 3, xp: 55, drop: 'cooked_bass', fail: 'burnt_bass', inputs: { raw_bass: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_ray', group: 'Fish', name: 'Cooked ray', doing: 'Cooking ray', lvl: 40, base: .60, max: 1, maxAt: 75, swings: 3, xp: 75, drop: 'cooked_ray', fail: 'burnt_ray', inputs: { raw_ray: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_tuna', group: 'Fish', name: 'Cooked tuna', doing: 'Cooking tuna', lvl: 50, base: .60, max: 1, maxAt: 85, swings: 3, xp: 95, drop: 'cooked_tuna', fail: 'burnt_tuna', inputs: { raw_tuna: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_swordfish', group: 'Fish', name: 'Cooked swordfish', doing: 'Cooking swordfish', lvl: 60, base: .60, max: 1, maxAt: 95, swings: 3, xp: 120, drop: 'cooked_swordfish', fail: 'burnt_swordfish', inputs: { raw_swordfish: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_marlin', group: 'Fish', name: 'Cooked marlin', doing: 'Cooking marlin', lvl: 70, base: .60, max: 1, maxAt: 105, swings: 3, xp: 150, drop: 'cooked_marlin', fail: 'burnt_marlin', inputs: { raw_marlin: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_shark', group: 'Fish', name: 'Cooked shark', doing: 'Cooking shark', lvl: 80, base: .50, max: .60, maxAt: 90, swings: 3, xp: 185, drop: 'cooked_shark', fail: 'burnt_shark', inputs: { raw_shark: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
     ],
     icon: '<rect x="3" y="12" width="26" height="3" rx="1.5"/><path d="M5 15h22v2q0 10-11 10T5 17z"/><path d="M11 3q2 3 0 6M16 2q2 3 0 6M21 3q2 3 0 6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>' },
   { id: 'foraging', name: 'Foraging', d: 'Gather herbs and mushrooms for potions', c: '#9a6a2a',

@@ -35,7 +35,7 @@ const canUpgrade = (sk, slot) => Object.keys(ITEMS).some(id => { const it = ITEM
 function rDots() {
   const any = combat => SKILLS.some(s => s.actions && !s.soon && (s.group === 'combat') === combat && canUpgrade(s.id));
   document.querySelector('.tabs [data-tab=skills]').classList.toggle('dot', any(false) || any(true));   // combat lives on the Skills screen now
-  document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.keys(S.newItems).length > 0);
+  document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.keys(S.newItems).length > 0 || gearUpgrades().some(id => !S.upSeen?.[id]));   // new items, or better gear you haven't looked at yet
   /* Journal: a red number for quests finished and achievements earned since you last looked */
   const jt = document.querySelector('.tabs [data-tab=quests]'), jn = S.jNew || 0;
   jt.classList.toggle('dot', false); jt.classList.toggle('badge', jn > 0); jt.dataset.count = jn > 9 ? '9+' : jn;
@@ -423,7 +423,7 @@ function gearHTML(sk) {
   }).join('');
   const row = id => {
     const it = ITEMS[id], own = S.inv[id] > 0, eq = ld[it.slot] === id, lock = L < it.req;
-    const btn = auto && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? (removable(it.slot, sk) ? `<button class="btn ghost" data-unequip="${sk}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
+    const btn = bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? (removable(it.slot, sk) ? `<button class="btn ghost" data-unequip="${sk}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
       : own && !lock ? `<button class="btn" data-equip="${id}">Equip</button>`
       : lock ? `<button class="btn ghost" disabled>Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
@@ -436,7 +436,7 @@ function gearHTML(sk) {
   const titles = { mainHand: SKILL[sk].toolLabel || 'Tools', body: combat ? 'Armor' : 'Outfits', head: combat ? 'Headgear' : 'Hats', waist: 'Belts', offHand: 'Shields' };
   const ids = Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && ITEMS[id].slot === gearSlot).sort((a, b) => ITEMS[a].req - ITEMS[b].req);
   const mt = modsText(mods(sk)), summary = combat ? [`${minHit(sk)}-${maxHit(sk)} damage per hit`, `${weaponSpd(sk)}s per attack`, `-${+(dmgCut(sk) * 100).toFixed(2)}% damage taken`, mt !== 'No bonus' && mt].filter(Boolean).join(' · ') : mt;
-  if (auto) return `<p class="note gearnote">${SKILL[sk].actions.some(a => a.tool) ? 'Each fishing spot needs its own tool. The right one is picked up for you when you start.' : `Your best ${(SKILL[sk].toolLabel || 'tools').toLowerCase()} and any rare outfits are put on for you.`}</p>${mt !== 'No bonus' ? `<div class="bonus"><span>${mt}</span></div>` : ''}
+  if (auto) return `<p class="note gearnote">${SKILL[sk].actions.some(a => a.tool) ? 'Each fishing spot needs its own tool. The right one is picked up for you when you start.' : `Equip ${(SKILL[sk].toolLabel || 'tools').toLowerCase()} here or from the Bag. Outfits and other gear are worn from the Bag.`}</p>${mt !== 'No bonus' ? `<div class="bonus"><span>${mt}</span></div>` : ''}
     <div class="list">${ids.map(row).join('')}</div>`;
   return `<div class="slots" style="--n:${slotsOf(sk).length}">${slots}</div><div class="bonus"><span>${summary || 'No bonus'}</span></div>
     <h2>${titles[gearSlot]}</h2><div class="list">${ids.map(row).join('') || '<p class="empty">Nothing for this slot yet.</p>'}</div>`;
@@ -498,12 +498,12 @@ const INFO = '<svg class="info" viewBox="0 0 24 24" aria-label="Tap for details"
 /* Bag as a grid of tiles (default): the picture, how many, and the name underneath. Tap one for its details */
 function bagTile(id) {
   const it = ITEMS[id], res = it.type === 'resource', name = res ? plural(id, 2) : it.name, n = S.inv[id], v = sellValue(id) * n;
-  return `<button class="btile" data-item="${id}" title="${name}" aria-label="${name}${n > 1 ? `, ${fmt(n)}` : ''}${isEquipped(id) ? ', equipped' : ''}"><span class="bvalrow">${v ? `<span class="bval">${COIN}${fmt(v)}</span>` : ''}</span><span class="btiw">${rIcon(id, 'bti')}${n > 1 || res ? `<span class="bcnt">${fmt(n)}</span>` : ''}</span>${S.newItems[id] ? '<i class="bnew">New</i>' : ''}${isEquipped(id) ? '<i class="beq" aria-hidden="true">✓</i>' : ''}${S.locked[id] ? `<i class="blk">${LOCK}</i>` : ''}<small>${name}</small></button>`;
+  return `<button class="btile" data-item="${id}" title="${name}" aria-label="${name}${n > 1 ? `, ${fmt(n)}` : ''}${isEquipped(id) ? ', equipped' : ''}"><span class="bvalrow">${v ? `<span class="bval">${COIN}${fmt(v)}</span>` : ''}</span><span class="btiw">${rIcon(id, 'bti')}${n > 1 || res ? `<span class="bcnt">${fmt(n)}</span>` : ''}</span>${S.newItems[id] ? '<i class="bnew">New</i>' : ''}${isEquipped(id) ? '<i class="beq" aria-hidden="true">✓</i>' : betterGear(id) ? '<i class="bup" title="Better than what you\'re using">▲</i>' : ''}${S.locked[id] ? `<i class="blk">${LOCK}</i>` : ''}<small>${name}</small></button>`;
 }
 /* ...or as slim one-line rows */
 function bagLine(id) {
   const it = ITEMS[id], res = it.type === 'resource', name = res ? plural(id, 2) : it.name, n = S.inv[id], v = sellValue(id) * n;
-  return `<div class="card brow" data-item="${id}">${rIcon(id)}<b>${name}${S.newItems[id] ? ' <span class="pill new">New</span>' : ''}</b><small>${res || n > 1 ? `×${fmt(n)}` : isEquipped(id) ? 'Equipped' : `Lv ${it.req}`}</small>${v ? `<span class="gv">${COIN}${fmt(v)}</span>` : '<span></span>'}${S.locked[id] ? LOCK : ''}</div>`;
+  return `<div class="card brow" data-item="${id}">${rIcon(id)}<b>${name}${S.newItems[id] ? ' <span class="pill new">New</span>' : ''}</b><small>${res || n > 1 ? `×${fmt(n)}` : isEquipped(id) ? 'Equipped' : betterGear(id) ? '<span class="upg">▲ Upgrade</span>' : `Lv ${it.req}`}</small>${v ? `<span class="gv">${COIN}${fmt(v)}</span>` : '<span></span>'}${S.locked[id] ? LOCK : ''}</div>`;
 }
 const bagItems = ids => S.set.bagList ? `<div class="list blist">${ids.map(bagLine).join('')}</div>` : `<div class="bgrid">${ids.map(bagTile).join('')}</div>`;
 const worthOf = ids => ids.reduce((t, id) => t + sellValue(id) * S.inv[id], 0);   // what it would all sell for
@@ -934,7 +934,7 @@ function onTap(e) {
   if (d.sell) { sell(d.sell); rTop(); rBag(); checkQuest(); }
   if (d.sellall) { const ids = Object.keys(S.inv).filter(id => ITEMS[id]?.type === 'resource' && S.inv[id] > 0 && (bagCat === 'all' || catOf(id) === bagCat)); const c0 = S.coins; ids.forEach(sell); rTop(); rBag(); checkQuest(); toast(`Sold for ${fmt(S.coins - c0)} coins`); }
   if (d.cat) { bagCat = d.cat; rBag(); return; }
-  if (d.buy) { if (buy(d.buy)) { if (!autoGear(ITEMS[d.buy])) equip(d.buy); toast(`Bought ${ITEMS[d.buy].name}!`); restart(); rScene(); rAll(); } }
+  if (d.buy) { if (buy(d.buy)) { if (!bySpot(ITEMS[d.buy])) equip(d.buy); toast(`Bought ${ITEMS[d.buy].name}!`); restart(); rScene(); rAll(); } }
   if (d.equip) { if (equip(d.equip)) { restart(); rScene(); rAll(); } }
   if (d.unequip) { const [sk, slot] = d.unequip.split(':'); if (unequip(sk, slot)) { restart(); rScene(); rAll(); } }
   if (sheetId) rSheet();
@@ -994,7 +994,7 @@ function salePopText(a, v) {
 
 /* ---------- item details sheet ---------- */
 let sheetId = null, sheetQty = null;   // sheetQty null = "all", which follows the count as it grows
-function openSheet(id) { sheetId = id; sheetQty = null; if (S.newItems[id]) { delete S.newItems[id]; rDots(); } rSheet(); $('sheet').hidden = false; }
+function openSheet(id) { sheetId = id; sheetQty = null; if (betterGear(id)) (S.upSeen ||= {})[id] = 1; if (S.newItems[id]) delete S.newItems[id]; rDots(); rSheet(); $('sheet').hidden = false; }
 const qtyNow = () => { const own = S.inv[sheetId] || 0; return Math.max(1, Math.min(own, sheetQty ?? own)); };
 /* Change the amount without redrawing the sheet, so typing is never interrupted */
 function setQty(n, all = false, from) {
@@ -1103,8 +1103,9 @@ function rSheet() {
     const sv = sellValue(id);
     const sellBtn = own ? (eq || S.locked[id] ? '' : sv ? `<button class="btn" data-sellgear="${id}">Sell · ${fmt(sv)} coins</button>` : '') : '';
     const sellNote = own && S.locked[id] && sv ? '<p class="note" style="text-align:left;margin:8px 0 0;width:100%">Locked. Unlock it to sell.</p>' : own && !sv ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${it.noSell ? 'This item can\'t be sold.' : 'Starter gear can\'t be sold.'}</p>`
-      : own && eq ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${autoGear(it) ? 'You\'re using it. Get a better one' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>` : '';
-    acts = (autoGear(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? (removable(it.slot, it.skill) ? `<button class="btn ghost" data-unequip="${it.skill}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
+      : own && eq ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${bySpot(it) ? 'Fish somewhere else first' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>` : '';
+    const upNote = betterGear(id) ? `<p class="note upnote">▲ ${ITEMS[loadout(it.skill)[it.slot]] ? `Better than your ${ITEMS[loadout(it.skill)[it.slot]].name}` : `Nothing is worn here yet. Equip it to get its bonus`}</p>` : '';
+    acts = upNote + (bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? (removable(it.slot, it.skill) ? `<button class="btn ghost" data-unequip="${it.skill}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
       : own && meets ? `<button class="btn" data-equip="${id}">Equip</button>`
       : !meets ? `<button class="btn ghost" disabled>Needs Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
