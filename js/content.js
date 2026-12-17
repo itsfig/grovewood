@@ -116,6 +116,8 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.25d', notes: ['When you can buy a better tool or build/upgrade a building, you now get a gold ▲ UPGRADE tag (▲ BUILD on an empty plot) instead of a red NEW. On the menu at the bottom it\'s a small gold ▲',
+    'iPhone: fixed a gap under the menu when the game is opened from the Home Screen'] },
   { v: '0.1.25c', notes: ['The Homestead tab stops glowing once you\'ve finished (or skipped) its guide', 'Every red notification dot is now a red NEW tag, like the one on the Homestead tab'] },
   { v: '0.1.25b', notes: ['Total Level: your Rank now shows your real place on the live Total level board (it showed #1 for everyone). Sign in and pick a player name to be ranked',
     'Homestead buildings: a tidier pop-up without the extra description and current-tier bar. The Home\'s bonus now reads as AFK time while you\'re away'] },

@@ -72,11 +72,11 @@ function buildingArt(b, st) {
   if (!st) return `<rect x="-24" y="-24" width="48" height="30" rx="4" fill="#d9b47a" fill-opacity=".45" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M0 -15v12M-6 -9h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`;
   return `<image href="art/home/b/${b.id}-${st}.webp?v=${HOME_V}" x="${-BS / 2}" y="${12 - BS * 455 / 512}" width="${BS}" height="${BS}"/>`;
 }
-/* A wooden sign with the name; a red dot when you can build or upgrade it now */
+/* A wooden sign with the name; a gold ▲ UPGRADE (or ▲ BUILD) tag above it when you can do that now */
 function plaque(b) {
   const st = shownStage(b.id), label = b.soon ? b.name : st ? b.stages[st - 1].name : b.name, w = label.length * 5.6 + 16, c = homeBuild?.id === b.id ? {} : canBuild(b);
   return `<g transform="translate(0 14)"><rect x="${-w / 2}" y="0" width="${w}" height="15" rx="4" fill="#5a3418" stroke="#2a1608" stroke-width="1.4"/><rect x="${-w / 2 + 1.5}" y="1.5" width="${w - 3}" height="12" rx="3" fill="none" stroke="#a06a34" stroke-width=".8"/>
-    <text y="10.6" text-anchor="middle" class="hpl">${label}</text>${c.ok ? `<circle cx="${w / 2 - 1}" cy="1" r="3.6" fill="#e0473a" stroke="#fff" stroke-width="1"/>` : ''}</g>`;
+    <text y="10.6" text-anchor="middle" class="hpl">${label}</text>${c.ok ? `<g class="hup"><rect x="-21" y="-10.5" width="42" height="9" rx="3" fill="#f0b23a" stroke="#5a3418" stroke-width=".9"/><text y="-4" text-anchor="middle">▲ ${st ? 'UPGRADE' : 'BUILD'}</text></g>` : ''}</g>`;
 }
 /* Scenery: buildings that are just there to make the village feel lived in (not tappable).
    The Farmhouse and the Blacksmith wait under the fog in the Farmlands and the Old Woods. [x, y] is where the bottom middle stands. */
@@ -325,6 +325,6 @@ function homeTut(i) {
 }
 function homeTab() {
   const t = document.querySelector('.tabs [data-tab=home]'); if (!t) return;
-  const on = homeOn(); t.hidden = false; t.classList.toggle('tablock', !on); t.classList.toggle('dot', on && !homeBuild && BUILDINGS.some(b => canBuild(b).ok));
+  const on = homeOn(); t.hidden = false; t.classList.toggle('tablock', !on); { const u = on && !homeBuild && BUILDINGS.some(b => canBuild(b).ok); t.classList.toggle('dot', u); t.classList.toggle('up', u); }
   t.classList.toggle('hnew', on && !S.homeTut);   // just unlocked: the tab glows until you finish the Homestead guide
 }

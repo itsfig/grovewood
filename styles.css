@@ -139,7 +139,7 @@ body[data-stage] .nowwrap .now{background:rgba(255,255,255,.08)}
 /* Phone, landscape: tab rail | scene | menu */
 @media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){
  body{padding-bottom:0;overflow:hidden}
- .app{display:grid;height:100dvh;grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"nav top top" "nav now now" "nav stage main"}
+ .app{display:grid;height:var(--appH,100dvh);grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"nav top top" "nav now now" "nav stage main"}
  .top{grid-area:top;position:static;padding:8px 14px}
  .nowwrap{position:static;padding:4px 14px 8px}
  .nowwrap .now{max-width:none}
@@ -147,7 +147,7 @@ body[data-stage] .nowwrap .now{background:rgba(255,255,255,.08)}
  .brand{font-size:20px}
  .chip{font-size:13px;padding:2px 10px}
  .stage{grid-area:stage;border-radius:0;padding:6px 14px 10px;display:flex;flex-direction:column;justify-content:center}
- .scene,.status{width:min(100%,calc((100dvh - 205px) * 1.5))}
+ .scene,.status{width:min(100%,calc((var(--appH,100dvh) - 205px) * 1.5))}
  .status{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;width:100%!important;max-width:520px}
  .status .act{margin:0}.status .act small{display:none}
  .now.stat{grid-template-columns:36px minmax(0,1fr) auto;gap:10px;padding:8px 12px 8px 8px}
@@ -171,12 +171,12 @@ body[data-stage] .nowwrap .now{background:rgba(255,255,255,.08)}
 /* Desktop and tablets: big scene | tabs over menu */
 @media (min-width:1024px) and (min-height:600px){
  body{padding-bottom:0;overflow:hidden;background:var(--forest)}
- .app{display:grid;height:100dvh;grid-template-columns:minmax(0,1.3fr) minmax(380px,1fr);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"top top" "now now" "stage nav" "stage main"}
+ .app{display:grid;height:var(--appH,100dvh);grid-template-columns:minmax(0,1.3fr) minmax(380px,1fr);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"top top" "now now" "stage nav" "stage main"}
  .top{grid-area:top;position:static;padding:14px 28px}
  .brand{font-size:32px}
  .chip{font-size:16px;padding:6px 16px}
  .stage{grid-area:stage;border-radius:0;padding:8px 28px 28px;display:flex;flex-direction:column;justify-content:center}
- .scene,.status{width:min(100%,calc((100dvh - 380px) * 1.5));max-width:none}
+ .scene,.status{width:min(100%,calc((var(--appH,100dvh) - 380px) * 1.5));max-width:none}
  .scene{border-radius:22px}
  .act h1{font-size:24px}
  .nowwrap{position:static;padding:4px 28px 12px}
@@ -439,7 +439,7 @@ body[data-stage][data-full] .stage{border-radius:0 0 24px 24px;padding-bottom:24
 }
 @media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){
   body[data-stage][data-full] .app{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"nav top" "nav now" "nav stage"}
-  body[data-stage][data-full] .scene{width:100%;height:calc(100dvh - 205px);aspect-ratio:auto}
+  body[data-stage][data-full] .scene{width:100%;height:calc(var(--appH,100dvh) - 205px);aspect-ratio:auto}
   body[data-stage][data-full] .status{max-width:none}
   body[data-stage][data-full] .stage{border-radius:0;padding-bottom:10px}
 }
@@ -447,7 +447,7 @@ body[data-stage][data-full] .stage{border-radius:0 0 24px 24px;padding-bottom:24
   body[data-stage][data-full] .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"top" "now" "nav" "stage"}
   body[data-stage][data-full] .tabs{border-radius:0;padding:12px max(20px,calc((100% - 1100px) / 2))}
   body[data-stage][data-full] .stage{border-radius:0;align-items:center;padding-top:16px}
-  body[data-stage][data-full] .scene{width:100%;height:calc(100dvh - 420px);aspect-ratio:auto}
+  body[data-stage][data-full] .scene{width:100%;height:calc(var(--appH,100dvh) - 420px);aspect-ratio:auto}
   body[data-stage][data-full] .status{width:100%}
   body[data-stage][data-full] .stage{align-items:stretch}
 }
@@ -485,8 +485,8 @@ body[data-stage][data-full] .stage{border-radius:0 0 24px 24px;padding-bottom:24
 /* ===== Phone, upright: fixed title bar and menu; only the middle scrolls ===== */
 html,body{overscroll-behavior:none}
 @media (orientation:portrait),(orientation:landscape) and (max-height:540px) and (max-width:699px){
-  body{padding-bottom:0;overflow:hidden;height:100dvh}
-  .app{display:flex;flex-direction:column;height:100dvh}
+  body{padding-bottom:0;overflow:hidden;height:var(--appH,100dvh)}
+  .app{display:flex;flex-direction:column;height:var(--appH,100dvh)}
   .top,.nowwrap{position:static;flex:none}
   .scroller{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
   .tabs{position:static;flex:none}
@@ -643,7 +643,7 @@ body[data-low] .bgfx .ember{display:none}
 .scene.paused .wind{animation-play-state:running}
 @media (prefers-reduced-motion:reduce){.wind{display:none}}
 /* Welcome back report */
-.modal .box{max-height:calc(100dvh - 48px);overflow:auto}
+.modal .box{max-height:calc(var(--appH,100dvh) - 48px);overflow:auto}
 .awaysub{margin:-4px 0 14px;color:var(--mute)}
 .awaytiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
 .awaytiles>div{display:grid;gap:2px;justify-items:center;padding:10px 4px;border-radius:14px;background:light-dark(#efe2c6,#24382e);border:1px solid var(--line)}
@@ -727,7 +727,7 @@ h2.kind{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(-
 .cats.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 56px),transparent)}
 /* 0.0.94a: pop-up windows float in the middle of the screen everywhere (not stuck to the bottom) */
 .sheet{align-items:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
-.sbox{border-radius:22px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-bottom:18px}
+.sbox{border-radius:22px;max-height:calc(var(--appH,100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-bottom:18px}
 /* Quest steps */
 .quest .qnum{width:auto;min-width:58px;height:auto;padding:6px 10px;border-radius:12px;font-size:13px;white-space:nowrap}
 /* 0.0.95: Scenery setting off hides the scene */
@@ -1376,7 +1376,7 @@ img.plat{width:16px;height:16px;flex:none;vertical-align:-3px}
    The scene starts right under the banner, and the side menu packs its buttons at the top. */
 @media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){
  body[data-stage]:not([data-full]) .stage{justify-content:flex-start;padding-top:4px}
- .scene{width:min(100%,calc((100dvh - 150px) * 1.5))}
+ .scene{width:min(100%,calc((var(--appH,100dvh) - 150px) * 1.5))}
  .tabs{justify-content:flex-start;gap:6px;overflow-y:auto;scrollbar-width:none;padding-top:calc(8px + env(safe-area-inset-top))}
  .tabs::-webkit-scrollbar{display:none}
  .tabs button{width:72px;min-height:52px;flex:none}
@@ -1634,3 +1634,10 @@ details.nvpre>details.nv{margin-left:12px}
 .tabs [data-tab=home].hnew.dot::after{display:none}
 .seg .dot::after{top:3px;right:6px;box-shadow:none}
 .sk.dot::after{top:8px;right:auto;left:70px}
+/* Upgrade tags: gold, with an arrow (0.1.25d) */
+.dot.up::after{content:"▲ UPGRADE";background:linear-gradient(#ffd77a,#e9a83a);color:#3a2410}
+.tabs .dot.up::after{content:"▲";width:17px;height:17px;padding:0;border-radius:50%;text-align:center;line-height:17px;font-size:9px}
+.seg .dot.up::after{content:"▲ UPGRADE"}
+.slot.dot.up::after{content:"▲";width:16px;height:16px;padding:0;border-radius:50%;text-align:center;line-height:16px}
+.hup text{font:800 5.6px Fredoka,system-ui,sans-serif;fill:#3a2410;letter-spacing:.2px}
+.sk.dot::after{top:58px;left:10px}
