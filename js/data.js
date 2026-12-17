@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.29a';
+const GAME_VERSION = 'Alpha 0.1.29b';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -452,5 +452,5 @@ const catOf = id => BAG_CATS.find(c => c.test(ITEMS[id], id)).id;
 const SHOP = [
   { id: 'worm_bait', price: 2, pack: 1 },
   { id: 'fish_bait', price: 4, pack: 1 },
-  { id: 'feather', price: 10, pack: 5, daily: 200, img: 'art/icons/feather-pack.webp' },   // img: the Shop card shows a bundle
+  { id: 'feather', price: 10, pack: 5, daily: 200 },
 ];

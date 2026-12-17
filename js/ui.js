@@ -1249,7 +1249,7 @@ function rSheet() {
   $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b style="color:${r.c}">${it.name}</b><small><span class="rname" style="color:${r.c}">${r.name}</span> · ${kind}</small>
       <span class="shmeta">${val ? `<span>Value ${COIN}<b>${fmt(val)}</b></span>` : ''}<span id="shOwn">Owned <b>${fmt(own)}</b></span></span></div><button class="btn ghost" data-close="1">Close</button></div>
     ${it.flavor || it.desc ? `<p class="flav">${it.flavor || it.desc}</p>` : ''}${chips.length ? `<div class="chips2">${chips.map(c => `<span>${c}</span>`).join('')}</div>` : ''}
-    ${src.length ? `<div class="src"><b>How to acquire</b>${src.map(x => `<span class="srcl"><span>${x.t}</span>${x.go ? `<button class="gothere" data-gothere="${x.go}">Go there</button>` : ''}</span>`).join('')}</div>` : ''}${box('Usage', use)}
+    ${src.length && !sheetShop ? `<div class="src"><b>How to acquire</b>${src.map(x => `<span class="srcl"><span>${x.t}</span>${x.go ? `<button class="gothere" data-gothere="${x.go}">Go there</button>` : ''}</span>`).join('')}</div>` : ''}${box('Usage', use)}
     ${acts ? `<div class="sact">${acts}</div>` : ''}`;
 }
 const sellLabel = (q, v) => `Sell ${fmt(q)} for ${COIN}${fmt(q * v)}`;

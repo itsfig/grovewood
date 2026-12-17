@@ -1747,3 +1747,10 @@ details.nvpre>details.nv{margin-left:12px}
 .bstabs button[disabled]{opacity:.45}
 .buybox{border-bottom:0;padding-bottom:0}
 .buybox #bqtyR{width:100%;accent-color:var(--gold);height:26px;margin:0}
+
+/* Shop tiles: all the same height, Buy button rounded like the rest of the game and kept at the bottom */
+.stiles{grid-auto-rows:1fr}
+.stile{display:flex;flex-direction:column;align-items:center}
+.stile .sbtn{margin-top:auto;border-radius:12px;display:grid;place-items:center}
+.stile .sbtn{position:relative;top:0}
+.stile em{min-height:0}
