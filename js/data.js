@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.25l';
+const GAME_VERSION = 'Alpha 0.1.25m';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -347,18 +347,18 @@ const SKILLS = [
     icon: '<path d="M3 8h20q5 0 6 5h-9v4h-3l2 6h5v4H8v-4h5l2-6h-3v-4H6q-3 0-3-5z"/>' },
   { id: 'fishing', gear: 'list', name: 'Fishing', gearName: 'Fishing', verb: 'Fishing', scene: 'river', fx: 'splash', actionsLabel: 'Fishing spots', toolLabel: 'Fishing tools', slots: ['mainHand'], d: 'Catch fish to cook into healing food', c: '#2f7fb0',
     actions: [
-      { id: 'f_crawfish', name: 'Crawfish', lvl: 1, tool: 'fish_net', base: 0.65, max: 0.95, swings: 3, xp: 10, drop: 'raw_crawfish', look: { spot: '#c0503a', icon: 'art/icons/raw-crawfish.webp' } },
-      { id: 'f_shrimp', name: 'Shrimp', lvl: 5, tool: 'fish_net', base: 0.6, max: 0.9, swings: 3, xp: 15, drop: 'raw_shrimp', look: { spot: '#e8907a', icon: 'art/icons/raw-shrimp.webp' } },
-      { id: 'f_herring', name: 'Herring', lvl: 10, tool: 'fish_net', base: 0.55, max: 0.85, swings: 4, xp: 22, drop: 'raw_herring', look: { spot: '#9fb6cf', icon: 'art/icons/raw-herring.webp' } },
-      { id: 'f_trout', name: 'Trout', lvl: 15, tool: 'fish_pole', base: 0.5, max: 0.8, swings: 4, xp: 30, drop: 'raw_trout', look: { spot: '#8f9f6a', icon: 'art/icons/raw-trout.webp' } },
-      { id: 'f_pike', name: 'Pike', lvl: 20, tool: 'fish_pole', base: 0.45, max: 0.75, swings: 5, xp: 40, drop: 'raw_pike', look: { spot: '#6f8f4e', icon: 'art/icons/raw-pike.webp' } },
-      { id: 'f_salmon', name: 'Salmon', lvl: 25, tool: 'fish_pole2', base: 0.45, max: 0.75, swings: 5, xp: 50, drop: 'raw_salmon', look: { spot: '#c47c6b', icon: 'art/icons/raw-salmon.webp' } },
-      { id: 'f_bass', name: 'Bass', lvl: 30, tool: 'fish_pole2', base: 0.4, max: 0.7, swings: 6, xp: 60, drop: 'raw_bass', look: { spot: '#5f7f4a', icon: 'art/icons/raw-bass.webp' } },
-      { id: 'f_ray', name: 'Ray', lvl: 40, tool: 'fish_pole2', base: 0.4, max: 0.7, swings: 6, xp: 80, drop: 'raw_ray', look: { spot: '#7a6a5a', icon: 'art/icons/raw-ray.webp' } },
-      { id: 'f_tuna', name: 'Tuna', lvl: 50, tool: 'fish_harpoon', base: 0.35, max: 0.65, swings: 7, xp: 100, drop: 'raw_tuna', look: { spot: '#3f5a8a', icon: 'art/icons/raw-tuna.webp' } },
-      { id: 'f_swordfish', name: 'Swordfish', lvl: 60, tool: 'fish_harpoon', base: 0.3, max: 0.6, swings: 8, xp: 125, drop: 'raw_swordfish', look: { spot: '#4f6f9f', icon: 'art/icons/raw-swordfish.webp' } },
-      { id: 'f_marlin', name: 'Marlin', lvl: 70, tool: 'fish_harpoon2', base: 0.3, max: 0.6, swings: 9, xp: 155, drop: 'raw_marlin', look: { spot: '#2f5f9a', icon: 'art/icons/raw-marlin.webp' } },
-      { id: 'f_shark', name: 'Shark', lvl: 80, tool: 'fish_harpoon2', base: 0.25, max: 0.55, swings: 10, xp: 190, drop: 'raw_shark', look: { spot: '#7d8a96', icon: 'art/icons/raw-shark.webp' } },
+      { id: 'f_crawfish', name: 'Crawfish', lvl: 1, tool: 'fish_net', base: 0.65, max: 0.95, swings: 3, xp: 10, drop: 'raw_crawfish', look: { spot: '#c0503a', icon: 'art/icons/raw-crawfish.webp', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_shrimp', name: 'Shrimp', lvl: 5, tool: 'fish_net', base: 0.6, max: 0.9, swings: 3, xp: 15, drop: 'raw_shrimp', look: { spot: '#e8907a', icon: 'art/icons/raw-shrimp.webp', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_herring', name: 'Herring', lvl: 10, tool: 'fish_net', base: 0.55, max: 0.85, swings: 4, xp: 22, drop: 'raw_herring', look: { spot: '#9fb6cf', icon: 'art/icons/raw-herring.webp', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_trout', name: 'Trout', lvl: 15, tool: 'fish_pole', base: 0.5, max: 0.8, swings: 4, xp: 30, drop: 'raw_trout', look: { spot: '#8f9f6a', icon: 'art/icons/raw-trout.webp', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_pike', name: 'Pike', lvl: 20, tool: 'fish_pole', base: 0.45, max: 0.75, swings: 5, xp: 40, drop: 'raw_pike', look: { spot: '#6f8f4e', icon: 'art/icons/raw-pike.webp', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_salmon', name: 'Salmon', lvl: 25, tool: 'fish_pole2', base: 0.45, max: 0.75, swings: 5, xp: 50, drop: 'raw_salmon', look: { spot: '#c47c6b', icon: 'art/icons/raw-salmon.webp', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_bass', name: 'Bass', lvl: 30, tool: 'fish_pole2', base: 0.4, max: 0.7, swings: 6, xp: 60, drop: 'raw_bass', look: { spot: '#5f7f4a', icon: 'art/icons/raw-bass.webp', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_ray', name: 'Ray', lvl: 40, tool: 'fish_pole2', base: 0.4, max: 0.7, swings: 6, xp: 80, drop: 'raw_ray', look: { spot: '#7a6a5a', icon: 'art/icons/raw-ray.webp', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_tuna', name: 'Tuna', lvl: 50, tool: 'fish_harpoon', base: 0.35, max: 0.65, swings: 7, xp: 100, drop: 'raw_tuna', look: { spot: '#3f5a8a', icon: 'art/icons/raw-tuna.webp', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_swordfish', name: 'Swordfish', lvl: 60, tool: 'fish_harpoon', base: 0.3, max: 0.6, swings: 8, xp: 125, drop: 'raw_swordfish', look: { spot: '#4f6f9f', icon: 'art/icons/raw-swordfish.webp', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_marlin', name: 'Marlin', lvl: 70, tool: 'fish_harpoon2', base: 0.3, max: 0.6, swings: 9, xp: 155, drop: 'raw_marlin', look: { spot: '#2f5f9a', icon: 'art/icons/raw-marlin.webp', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_shark', name: 'Shark', lvl: 80, tool: 'fish_harpoon2', base: 0.25, max: 0.55, swings: 10, xp: 190, drop: 'raw_shark', look: { spot: '#7d8a96', icon: 'art/icons/raw-shark.webp', bg: 'art/fishing/bg-lake.webp' } },
     ],
     icon: '<path d="M3 16q9-10 19 0q-10 10-19 0z"/><path d="M21 16l8-6v12z"/><circle cx="9" cy="15" r="1.6" fill="#2f7fb0"/>' },
   { id: 'cooking', groupOrder: ['Meat', 'Fish'], gear: 'none', iconImg: 'art/icons/skill-cooking.webp', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [83, 40.6, 176.4] /* figure drawn smaller in its frames (room for the hat), so shown bigger */, pan: true, slots: ['head', 'body'], bareBody: true, scene: 'forge', indoor: true, fx: 'ember', actionsLabel: 'Recipes',
