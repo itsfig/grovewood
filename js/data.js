@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.29b';
+const GAME_VERSION = 'Alpha 0.1.29c';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -187,11 +187,11 @@ const ITEMS = {
   /* Fletching gear */
   knife_bronze: { name: 'Fletching knife', type: 'tool', slot: 'mainHand', skill: 'fletching', req: 1, cost: 0, mods: {}, stats: { atk: 1 }, look: { iconImg: 'art/icons/knife-bronze.webp?v=2', tool: 'knife', col: '#d08a44' } },
   /* Fletched goods (Fletching). Arrows and bows are for Dexterity (ranged combat) when it arrives; for now they sell */
-  fl_shafts:       { name: 'Arrow shaft', pl: 'Arrow shafts', type: 'resource', value: 0, noSell: true, desc: 'Whittled from logs. Add feathers to make headless arrows.', look: { iconImg: 'art/icons/fl-shafts.webp' } },
-  fl_headless:     { name: 'Headless arrow', type: 'resource', value: 1, desc: 'Add a metal bar to tip them into proper arrows.', look: { iconImg: 'art/icons/fl-headless.webp' } },
-  fl_arrow_bronze: { name: 'Bronze arrow', type: 'resource', value: 2, desc: 'Ammunition for bows. Dexterity (ranged combat) will use these when it arrives.', look: { iconImg: 'art/icons/fl-arrow-bronze.webp' } },
-  fl_arrow_iron:   { name: 'Iron arrow',   type: 'resource', value: 4, desc: 'Sturdier arrows for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-arrow-iron.webp' } },
-  fl_arrow_steel:  { name: 'Steel arrow',  type: 'resource', value: 7, desc: 'Sharp steel arrows for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-arrow-steel.webp' } },
+  fl_shafts:       { name: 'Arrow shaft', pl: 'Arrow shafts', type: 'resource', value: 0, noSell: true, desc: 'Whittled from logs. Add feathers to make headless arrows.', look: { iconImg: 'art/icons/fl-shafts.webp?v=2' } },
+  fl_headless:     { name: 'Headless arrow', type: 'resource', value: 1, desc: 'Add a metal bar to tip them into proper arrows.', look: { iconImg: 'art/icons/fl-headless.webp?v=2' } },
+  fl_arrow_bronze: { name: 'Bronze arrow', type: 'resource', value: 2, desc: 'Ammunition for bows. Dexterity (ranged combat) will use these when it arrives.', look: { iconImg: 'art/icons/fl-arrow-bronze.webp?v=2' } },
+  fl_arrow_iron:   { name: 'Iron arrow',   type: 'resource', value: 4, desc: 'Sturdier arrows for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-arrow-iron.webp?v=2' } },
+  fl_arrow_steel:  { name: 'Steel arrow',  type: 'resource', value: 7, desc: 'Sharp steel arrows for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-arrow-steel.webp?v=2' } },
   fl_shortbow:     { name: 'Shortbow',        type: 'resource', value: 10,  desc: 'A simple bow. Dexterity (ranged combat) will put it to use when it arrives.', look: { iconImg: 'art/icons/fl-shortbow.webp' } },
   fl_oak_bow:      { name: 'Oak shortbow',    type: 'resource', value: 40,  desc: 'A sturdy oak bow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-oak-bow.webp' } },
   fl_willow_bow:   { name: 'Willow longbow',  type: 'resource', value: 90,  desc: 'A springy willow longbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-willow-bow.webp' } },

@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.29c', notes: ['New painted pictures for Arrow shafts, Headless arrows, and Bronze, Iron and Steel arrows.'] },
   { v: '0.1.29b', notes: ['Shop: tiles are all the same height with rounded Buy buttons, the feather tile uses the usual Feather picture, and item pop-ups in the Shop skip "How to acquire".'] },
   { v: '0.1.29a', notes: ['Shop pop-up: a Buy | Sell switch, and buying now has a slider too.', 'Item counts now update live in your Inventory, item pop-ups, the Shop and Homestead pop-ups, without closing and reopening them.'] },
   { v: '0.1.29', notes: ['The Shop has a new look: each item is a tile. Tap one to see what it is and what it\'s for, and to buy or sell it.', 'Worm bait and Fish bait now have their own Bait category in your Inventory, with a description, and their pop-up shows they come from the Shop.', 'Item pop-ups have a little more room under the title.', 'Fixed the Coins and Platinum labels in the Shop sitting under the icons.'] },
