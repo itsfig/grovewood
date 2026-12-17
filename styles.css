@@ -1587,3 +1587,13 @@ svg.plat{width:16px;height:16px;flex:none;vertical-align:-3px}
 .sortby{display:flex;align-items:center;gap:6px}
 .bview{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--ink);cursor:pointer}.bview svg{width:18px;height:18px}
 .money{margin-top:14px}
+
+/* Bag: value badge on each tile (top left), New tag top right, and the whole bag's worth on the Sort row */
+.bval{position:absolute;top:4px;left:4px;z-index:1;display:inline-flex;align-items:center;gap:2px;height:18px;padding:0 5px 0 3px;border-radius:99px;background:#1c130a;border:1px solid rgba(232,184,74,.45);color:#ffd77a;font-size:10.5px;font-weight:700;line-height:1}
+.bval svg.coin{width:11px;height:11px}
+.bnew{left:auto;right:3px;z-index:1}
+.btile .beq{top:auto;bottom:24px;right:5px}
+.btile .bti{margin-top:8px}
+.sortby{grid-column:1/-1}
+.bagworth{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--gold);font-weight:700;font-size:15px}
+.bagworth small{color:var(--mute);font-weight:500;font-size:13px;margin-right:2px}.bagworth svg.coin{width:16px;height:16px}
