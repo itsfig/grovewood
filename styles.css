@@ -1524,3 +1524,9 @@ details.nvpre>details.nv{margin-left:12px}
 .tlvsk{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;text-align:left;width:100%;font:inherit;color:inherit}
 .tlvsk .lvb{font-weight:800;color:var(--gold);font-size:17px}
 .tlvhow{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px;color:var(--ink)}
+.tlvnums{grid-template-columns:repeat(3,1fr);gap:8px}
+.tlvnums>.tlvrank{display:grid;justify-items:center;padding:12px 6px;border-radius:14px;background:linear-gradient(160deg,rgba(232,178,74,.18),rgba(0,0,0,.18));border:1px solid var(--gold);font:inherit;color:inherit;cursor:pointer}
+.tlvrank:active{transform:scale(.97)}.tlvnums .tlvrank span{color:var(--gold);font-weight:700}
+.tlvnums b{font-size:24px}
+/* Bag tabs (0.1.23b) */
+.bagtabs{margin:10px 0 2px}

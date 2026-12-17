@@ -443,7 +443,10 @@ function gearHTML(sk) {
 }
 
 /* ---------- Bag: categories and sorting ---------- */
-let bagCat = 'all', bagSort = 'type', bagQuery = '', bagShown = [];
+/* The Bag's three tabs; the categories (Logs, Ores, Logging gear...) become headings inside them */
+const BAG_TABS = [{ id: 'gear', name: 'Gear', test: id => !!ITEMS[id].slot }, { id: 'drops', name: 'Drops', test: id => catOf(id) === 'drops' }, { id: 'res', name: 'Resources', test: id => !ITEMS[id].slot && catOf(id) !== 'drops' }];
+const bagTabOf = id => BAG_TABS.find(t => t.test(id)).id;
+let bagSort = 'type', bagQuery = '', bagShown = [];
 const SORTS = { type: 'Type', value: 'Value', amount: 'Amount', name: 'Name', level: 'Level' };
 const worth = id => sellValue(id);
 const sorters = {
@@ -516,28 +519,27 @@ let bagFullAt = 0;
 function bagFull(id) { if (Date.now() - bagFullAt < 30000) return; bagFullAt = Date.now(); toast(`Bag full! Sell something to make room for ${ITEMS[id] ? plural(id, 2) : 'new items'}`); }
 function rBag(live) {
   const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]);
-  const cats = BAG_CATS.filter(c => have.some(id => catOf(id) === c.id));
-  if (bagCat !== 'all' && !cats.some(c => c.id === bagCat)) bagCat = 'all';
+  let tab = S.bagTab || 'res'; if (!BAG_TABS.some(t => t.id === tab)) tab = 'res';
   const q = bagQuery.trim().toLowerCase();
-  const shown = have.filter(id => (bagCat === 'all' || catOf(id) === bagCat) && (!q || ITEMS[id].name.toLowerCase().includes(q)));
+  /* A search looks through every tab */
+  const shown = have.filter(id => q ? ITEMS[id].name.toLowerCase().includes(q) : bagTabOf(id) === tab);
   bagShown = shown;
-  const chips = [['all', 'All', have.length], ...cats.map(c => [c.id, c.name, have.filter(id => catOf(id) === c.id).length])]
-    .map(([id, name, n]) => `<button class="chip2" data-cat="${id}" aria-pressed="${bagCat === id}">${name} <span>${n}</span></button>`).join('');
+  const order = ['gear', 'res', 'drops'];
+  const tabs = `<div class="seg segn bagtabs" role="tablist" style="--n:3">${order.map(t => BAG_TABS.find(x => x.id === t)).map(t => `<button data-btab="${t.id}" aria-selected="${!q && t.id === tab}"${have.some(id => bagTabOf(id) === t.id && (S.newItems[id] || (t.id === 'gear' && betterGear(id) && !S.upSeen?.[id]))) ? ' class="dot"' : ''}>${t.name}</button>`).join('')}</div>`;
   /* Type keeps category headings; every other sort is one list */
+  const cats = BAG_CATS.filter(c => shown.some(id => catOf(id) === c.id));
   const list = bagSort === 'type'
-    ? (bagCat === 'all' ? cats : cats.filter(c => c.id === bagCat)).map(c => {
+    ? cats.map(c => {
         const ids = shown.filter(id => catOf(id) === c.id).sort(sorters.type);
         return `<details class="fold bfold" data-fold="b:${c.id}"${S.bagClosed?.[c.id] && !q ? '' : ' open'}><summary><span class="fname">${c.name}</span></summary>${bagItems(ids)}</details>`;
       }).join('')
     : shown.length ? `<div style="margin-top:12px">${bagItems([...shown].sort(sorters[bagSort]))}</div>` : '';
-  const body = list || `<p class="empty">${q ? `Nothing matches “${q.replace(/[<>&"]/g, '')}”.` : 'Your bag is empty. Your character is on it.'}</p>`;
-  /* On each new drop only the chips and list change, so an open Sort menu stays open */
-  if (live && $('bagSort')) {
-    const cs = $('bagCats'), x = cs.scrollLeft;
-    cs.innerHTML = chips; cs.scrollLeft = x; $('bagList').innerHTML = body; $('bagHead').outerHTML = bagHeadHTML(have); return;
-  }
-  $('p-bag').innerHTML = `${bagHeadHTML(have)}<div class="bagbar"><div class="cats" id="bagCats" role="group" aria-label="Category">${chips}</div>
-    <input type="search" id="bagSearch" placeholder="Search items" value="${bagQuery.replace(/"/g, '&quot;')}" aria-label="Search items">
+  const empty = { gear: 'No gear yet. Tools and outfits you buy or find show up here.', res: 'Nothing here yet. Logs, ores, bars and food you gather and make show up here.', drops: 'No drops yet. Defeat monsters to collect feathers, bones, hides and more.' };
+  const body = list || `<p class="empty">${q ? `Nothing matches “${q.replace(/[<>&"]/g, '')}”.` : have.length ? empty[tab] : 'Your bag is empty. Your character is on it.'}</p>`;
+  /* On each new drop only the tabs and list change, so an open Sort menu stays open */
+  if (live && $('bagSort')) { $('bagTabs').innerHTML = tabs; $('bagList').innerHTML = body; $('bagHead').outerHTML = bagHeadHTML(have); return; }
+  $('p-bag').innerHTML = `${bagHeadHTML(have)}<div id="bagTabs">${tabs}</div><div class="bagbar">
+    <input type="search" id="bagSearch" placeholder="Search every tab" value="${bagQuery.replace(/"/g, '&quot;')}" aria-label="Search items">
     <div class="sortby"><span>Sort</span><select id="bagSort" aria-label="Sort items">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === bagSort ? ' selected' : ''}>${v}</option>`).join('')}</select>
       <button class="bview" id="bagView" aria-label="${S.set.bagList ? 'Show as a grid' : 'Show as a list'}" title="${S.set.bagList ? 'Grid' : 'List'}">${S.set.bagList
         ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>'
@@ -932,8 +934,8 @@ function onTap(e) {
     /* Phones held upright: the list is below the scene, so slide back up to watch it start */
     if (phonePortrait.matches && S.act.action === d.act) { [$('scroller'), $('main')].forEach(e => e.scrollTo({ top: 0, behavior: 'smooth' })); scrollTo({ top: 0, behavior: 'smooth' }); } }
   if (d.sell) { sell(d.sell); rTop(); rBag(); checkQuest(); }
-  if (d.sellall) { const ids = Object.keys(S.inv).filter(id => ITEMS[id]?.type === 'resource' && S.inv[id] > 0 && (bagCat === 'all' || catOf(id) === bagCat)); const c0 = S.coins; ids.forEach(sell); rTop(); rBag(); checkQuest(); toast(`Sold for ${fmt(S.coins - c0)} coins`); }
-  if (d.cat) { bagCat = d.cat; rBag(); return; }
+  if (d.sellall) { const ids = Object.keys(S.inv).filter(id => ITEMS[id]?.type === 'resource' && S.inv[id] > 0 && bagTabOf(id) === (S.bagTab || 'res')); const c0 = S.coins; ids.forEach(sell); rTop(); rBag(); checkQuest(); toast(`Sold for ${fmt(S.coins - c0)} coins`); }
+  if (d.btab) { S.bagTab = d.btab; bagQuery = ''; save(); rBag(); return; }
   if (d.buy) { if (buy(d.buy)) { if (!bySpot(ITEMS[d.buy])) equip(d.buy); toast(`Bought ${ITEMS[d.buy].name}!`); restart(); rScene(); rAll(); } }
   if (d.equip) { if (equip(d.equip)) { restart(); rScene(); rAll(); } }
   if (d.unequip) { const [sk, slot] = d.unequip.split(':'); if (unequip(sk, slot)) { restart(); rScene(); rAll(); } }
@@ -1267,18 +1269,15 @@ $('moneyChip').addEventListener('click', openMoney);
 /* Total Level: what it is, your best skills, and how it ranks you */
 function openLevels() {
   const live = SKILLS.filter(sk => !sk.soon), xp = SKILLS.reduce((t, sk) => t + (S.skills[sk.id]?.xp || 0), 0);
-  const top = [...live].sort((a, b) => (S.skills[b.id]?.xp || 0) - (S.skills[a.id]?.xp || 0)).slice(0, 3);
+  const top = live.filter(sk => S.skills[sk.id]?.xp > 0).sort((a, b) => S.skills[b.id].xp - S.skills[a.id].xp).slice(0, 3);   // only skills you've trained
   const max = SKILLS.length * MAX_LVL, medal = ['🥇', '🥈', '🥉'];
   $('sheetBody').innerHTML = `<div class="shead">${TROPHY}<div><b>Total Level</b><small>All your skills added together</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="tlv">
-      <div class="tlvnums"><div><small>Total Level</small><b>${fmt(totalLvl())}</b><span>of ${fmt(max)}</span></div><div><small>Total XP</small><b>${fmt(xp)}</b><span>in every skill</span></div></div>
+      <div class="tlvnums"><div><small>Level</small><b>${fmt(totalLvl())}</b><span>of ${fmt(max)}</span></div><div><small>Total XP</small><b>${fmt(xp)}</b><span>in every skill</span></div><button class="tlvrank" data-tlv-rank="1" aria-label="Your rank. Open Rankings"><small>Rank</small><b>#1</b><span>See Rankings ›</span></button></div>
       <h3>Your top skills</h3>
-      <div class="list">${top.map((sk, i) => `<button class="card tlvsk" data-tlv-skill="${sk.id}">${skillIcon(sk)}<div><b>${medal[i]} ${sk.name}</b><small>${fmt(S.skills[sk.id]?.xp || 0)} XP</small></div><span class="lvb">Lv ${lvl(sk.id).L}</span></button>`).join('')}</div>
+      ${top.length ? '' : '<p class="note" style="text-align:left;margin:0">Train a skill to see it here.</p>'}<div class="list">${top.map((sk, i) => `<button class="card tlvsk" data-tlv-skill="${sk.id}">${skillIcon(sk)}<div><b>${medal[i]} ${sk.name}</b><small>${fmt(S.skills[sk.id]?.xp || 0)} XP</small></div><span class="lvb">Lv ${lvl(sk.id).L}</span></button>`).join('')}</div>
       <h3>How it works</h3>
       <ul class="tlvhow"><li>Every skill's level is added up, so training anything raises it</li><li>Each skill goes up to level ${MAX_LVL}. Skills still on the way count as level 1 until they arrive</li><li>It's the main way adventurers are compared on the Rankings</li></ul>
-      <h3>Rankings</h3>
-      <p class="note" style="text-align:left;margin:0">Rankings compare everyone by Total Level, gold, achievement points or any single skill. For now it's just you, but other players join when multiplayer arrives.</p>
-      <button class="btn gold" data-tlv-rank="1">See Rankings</button>
     </div>`;
   $('sheet').hidden = false;
 }

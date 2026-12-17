@@ -116,6 +116,8 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.23b', notes: ['The Bag now has three tabs: Gear, Resources and Drops, in place of the long row of filters. Sections like Logs and Ores are still headings inside each tab, and search looks through every tab',
+    'Total Level pop-up: your rank now sits next to your Total Level and Total XP. Tap it to open the Rankings'] },
   { v: '0.1.23a', notes: ['Gear you\'re using now says Equipped. Equipping something else swaps it out. Hats, belts and shields can still be taken off from the Bag',
     'Tap Total Level at the top to see what it is, your total XP, your top 3 skills, and a link to the Rankings'] },
   { v: '0.1.23', notes: ['You choose your gear again: put on axes, pickaxes, outfits, hats and other gear from the Bag, or take them off',
