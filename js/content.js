@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.29', notes: ['The Shop has a new look: each item is a tile. Tap one to see what it is and what it\'s for, and to buy or sell it.', 'Worm bait and Fish bait now have their own Bait category in your Inventory, with a description, and their pop-up shows they come from the Shop.', 'Item pop-ups have a little more room under the title.', 'Fixed the Coins and Platinum labels in the Shop sitting under the icons.'] },
   { v: '0.1.28b', notes: ['Fishing spots now say exactly what they need, like "Needs: Fishing pole + Worm bait". Each cast uses one bait.'] },
   { v: '0.1.28a', notes: ['New painted pictures for Worm bait, Fish bait and the Shop\'s feather pack.'] },
   { v: '0.1.28', notes: ['The Shop is open! Buy supplies with coins: Worm bait (2 coins), Fish bait (4 coins) and Feathers (packs of 5 for 10 coins, up to 200 a day).', 'Fishing: herring and trout now use a Fishing pole with Worm bait. Pike, salmon, bass and rays use the Reinforced fishing pole with Fish bait. Each cast uses one bait.', 'The Fishing pole now unlocks at level 10 and the Reinforced pole at level 20.', 'Running out of bait gives you a button straight to the Shop.'] },

@@ -559,6 +559,8 @@ function sourcesOf(id) {
   if (it.drop) out.push({ t: `Rare find while training ${SKILL[it.skill].name} (${+(it.drop * 100).toFixed(4)}% each ${({ Trees: 'log', Rocks: 'ore', Recipes: 'item made' })[SKILL[it.skill].actionsLabel] || 'action'})`, go: `skill:${it.skill}` });
   else if (it.from) out.push({ t: it.from });
   else if (it.slot && !it.cost) out.push({ t: 'Starter gear you begin with' });
+  const sh = typeof shopEntry === 'function' && shopEntry(id);   // supplies sold in the Shop (not shown while you're already in it)
+  if (sh && !sheetShop) out.push({ t: `Shop: ${fmt(sh.price)} coins ${sh.pack > 1 ? `per pack of ${sh.pack}` : 'each'}`, go: 'shop' });
   if (it.noSell) out.push({ t: "Can't be sold" });
   return out;
 }
@@ -566,6 +568,7 @@ function sourcesOf(id) {
 function goThere(to) {
   const [kind, sk, actId] = to.split(':');
   closeSheet();
+  if (kind === 'shop') { go('shop'); return; }
   if (kind === 'gear') { go('skills'); openSkill(sk); skillTab = 'gear'; gearSlot = 'mainHand'; rSkill(); scrollToList(); return; }
   const a = actId && SKILL[sk].actions.find(x => x.id === actId);
   if (isCombat(sk)) { if (a?.stage) S.mstage = a.stage; go('combat'); }
@@ -1010,7 +1013,7 @@ function onTap(e) {
   if (d.gothere) { goThere(d.gothere); return; }
   if (d.lock) { if (S.locked[d.lock]) delete S.locked[d.lock]; else S.locked[d.lock] = 1; rSheet(); if (view === 'bag') rBag(true); save(); return; }
   if (d.backup) { backupAction(d.backup); return; }
-  if (d.sellq) { sellN(d.sellq, qtyNow()); sheetQty = null; rTop(); rPanel(); S.inv[d.sellq] > 0 ? rSheet() : closeSheet(); checkQuest(); save(); return; }
+  if (d.sellq) { sellN(d.sellq, qtyNow()); sheetQty = null; rTop(); rPanel(); S.inv[d.sellq] > 0 || sheetShop ? rSheet() : closeSheet(); checkQuest(); save(); return; }
   if (d.q) { setQty(qtyNow() + +d.q); return; }
   if (d.qs) { const own = S.inv[sheetId] || 0; setQty(d.qs === 'keep1' ? own - 1 : own, d.qs === 'all'); return; }
   if (d.skill) { openSkill(d.skill); return; }
@@ -1096,7 +1099,7 @@ function salePopText(a, v) {
 
 /* ---------- item details sheet ---------- */
 let sheetId = null, sheetQty = null;   // sheetQty null = "all", which follows the count as it grows
-function openSheet(id) { sheetId = id; sheetQty = null; monId = null; nodeId = null; if (betterGear(id)) (S.upSeen ||= {})[id] = 1; if (S.newItems[id]) delete S.newItems[id]; rDots(); rSheet(); $('sheet').hidden = false; }
+function openSheet(id) { sheetShop = false; sheetId = id; sheetQty = null; monId = null; nodeId = null; if (betterGear(id)) (S.upSeen ||= {})[id] = 1; if (S.newItems[id]) delete S.newItems[id]; rDots(); rSheet(); $('sheet').hidden = false; }
 const qtyNow = () => { const own = S.inv[sheetId] || 0; return Math.max(1, Math.min(own, sheetQty ?? own)); };
 /* Change the amount without redrawing the sheet, so typing is never interrupted */
 function setQty(n, all = false, from) {
@@ -1181,7 +1184,7 @@ function openFood() {
   $('sheet').hidden = false;
 }
 function closeSheet() {
-  sheetId = null; monId = null; nodeId = null; $('sheet').hidden = true;
+  sheetId = null; monId = null; nodeId = null; sheetShop = false; $('sheet').hidden = true;
   if (notesShown) { notesShown = false; S.lastVer = GAME_VERSION.split(' ').pop(); save(); }   // update notes count as seen once closed
 }
 /* A rare gear drop: tell the player right away */
@@ -1213,17 +1216,17 @@ function rSheet() {
   const id = sheetId, it = ITEMS[id]; if (!it) return;
   const own = S.inv[id] || 0, res = it.type === 'resource', sk = it.skill && SKILL[it.skill];
   let kind, chips = [], acts = '', val = res ? it.value : sellValue(id);
-  const lockBtn = own && (res || sellValue(id)) ? `<button class="btn ghost lockb" data-lock="${id}" aria-pressed="${!!S.locked[id]}" aria-label="${S.locked[id] ? 'Unlock' : 'Lock'}" title="${S.locked[id] ? 'Locked: can\'t be sold. Tap to unlock' : 'Lock so it can\'t be sold'}">${LOCK}${S.locked[id] ? ' Locked' : ' Lock'}</button>` : '';
+  const lockBtn = sheetShop ? '' : own && (res || sellValue(id)) ? `<button class="btn ghost lockb" data-lock="${id}" aria-pressed="${!!S.locked[id]}" aria-label="${S.locked[id] ? 'Unlock' : 'Lock'}" title="${S.locked[id] ? 'Locked: can\'t be sold. Tap to unlock' : 'Lock so it can\'t be sold'}">${LOCK}${S.locked[id] ? ' Locked' : ' Lock'}</button>` : '';
   if (res) {
     const cat = BAG_CATS.find(c => c.id === catOf(id));
     kind = cat.one || cat.name;
     const q = qtyNow();
     /* Selling: a slim amount row and one Sell button, with Lock beside it */
-    acts = own && S.locked[id] ? `<p class="note" style="text-align:left;margin:0 0 8px;width:100%">Locked, so it can't be sold.</p>${lockBtn}`
+    acts = (sheetShop && shopEntry(id) ? buyBoxHTML(id) : '') + (own && S.locked[id] && !sheetShop ? `<p class="note" style="text-align:left;margin:0 0 8px;width:100%">Locked, so it can't be sold.</p>${lockBtn}`
       : own ? `<div class="sellbox"><div class="qrow2"><button class="qb" data-q="-1" aria-label="Less">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="${own}" value="${q}" aria-label="Amount to sell"><button class="qb" data-q="1" aria-label="More">+</button>
           ${own > 1 ? '<button class="qs" data-qs="keep1">All but 1</button>' : ''}<button class="qs" data-qs="all">All</button></div>
         ${own > 1 ? `<input type="range" id="qtyR" min="1" max="${own}" value="${q}" aria-label="Amount to sell">` : ''}
-        <div class="srow"><button class="btn gold sellq" id="sellQ" data-sellq="${id}">${sellLabel(q, it.value)}</button>${lockBtn}</div></div>` : '';
+        <div class="srow"><button class="btn gold sellq" id="sellQ" data-sellq="${id}">${sellLabel(q, it.value)}</button>${lockBtn}</div></div>` : '');
   } else {
     const combat = isCombat(it.skill), sl = SLOTS.find(x => x.id === it.slot), ld = loadout(it.skill), eq = ld[it.slot] === id, meets = meetsReq(id);
     kind = `${sk.gearName || sk.name} ${it.slot === 'mainHand' ? (combat ? 'weapon' : 'tool') : sl.name.toLowerCase() + ' gear'}`;
@@ -1244,7 +1247,7 @@ function rSheet() {
   const box = (t, xs) => xs.length ? `<div class="src"><b>${t}</b>${xs.map(x => `<span>${x}</span>`).join('')}</div>` : '';
   $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b style="color:${r.c}">${it.name}</b><small><span class="rname" style="color:${r.c}">${r.name}</span> · ${kind}</small>
       <span class="shmeta">${val ? `<span>Value ${COIN}<b>${fmt(val)}</b></span>` : ''}<span id="shOwn">Owned <b>${fmt(own)}</b></span></span></div><button class="btn ghost" data-close="1">Close</button></div>
-    ${it.flavor ? `<p class="flav">${it.flavor}</p>` : ''}${chips.length ? `<div class="chips2">${chips.map(c => `<span>${c}</span>`).join('')}</div>` : ''}
+    ${it.flavor || it.desc ? `<p class="flav">${it.flavor || it.desc}</p>` : ''}${chips.length ? `<div class="chips2">${chips.map(c => `<span>${c}</span>`).join('')}</div>` : ''}
     ${src.length ? `<div class="src"><b>How to acquire</b>${src.map(x => `<span class="srcl"><span>${x.t}</span>${x.go ? `<button class="gothere" data-gothere="${x.go}">Go there</button>` : ''}</span>`).join('')}</div>` : ''}${box('Usage', use)}
     ${acts ? `<div class="sact">${acts}</div>` : ''}`;
 }
@@ -1387,26 +1390,43 @@ function shopBuy(id, packs) {
   S.coins -= n * e.price;
   if (e.daily) { if ((S.shopDay || {}).day !== dayKey()) S.shopDay = { day: dayKey() }; S.shopDay[id] = (S.shopDay[id] || 0) + n * e.pack; }
   toast(`Bought ${fmt(n * e.pack)} ${plural(id, n * e.pack)} for ${fmt(n * e.price)} coins`);
-  save(); rTop(); rShop();
+  save(); rTop(); rShop(); if (view === 'bag') rBag(true);
 }
 function rShop() {
-  const card = e => {
-    const it = ITEMS[e.id], left = shopLeft(e), max = shopMax(e), opts = e.daily ? [1, 10] : [1, 10, 100];
-    const btn = k => `<button class="btn sbuy" data-shopbuy="${e.id}" data-n="${k}"${max < k ? ' disabled' : ''}><b>Buy ${fmt(k * e.pack)}</b><small>${COIN}${fmt(k * e.price)}</small></button>`;
-    return `<div class="scard"><div class="sitem" data-item="${e.id}">${e.img ? `<img class="iimg" src="${e.img}" alt="" draggable="false">` : itemIcon(e.id)}</div>
-      <div class="sinfo"><b>${it.name}${e.pack > 1 ? ` <small>· pack of ${e.pack}</small>` : ''}</b>
-        <span class="sprice">${COIN}${fmt(e.price)} ${e.pack > 1 ? 'per pack' : 'each'} · You have ${fmt(S.inv[e.id] || 0)}</span>
-        ${e.daily ? `<span class="slimit">${fmt(Math.max(0, left))} / ${fmt(e.daily)} left today · resets at midnight</span>` : ''}</div>
-      <div class="sbuys">${opts.map(btn).join('')}${e.daily ? `<button class="btn sbuy ghost" data-shopbuy="${e.id}" data-n="max"${max < 1 ? ' disabled' : ''}><b>Buy max</b><small>${max ? `${fmt(max * e.pack)} for ${COIN}${fmt(max * e.price)}` : '—'}</small></button>` : ''}</div></div>`;
-  };
+  const tile = e => `<button class="stile" data-shopitem="${e.id}"><span class="sic">${e.img ? `<img class="iimg" src="${e.img}" alt="" draggable="false">` : itemIcon(e.id)}</span>
+      <b>${ITEMS[e.id].name}</b><small>${COIN}${fmt(e.price)}${e.pack > 1 ? ` per ${e.pack}` : ''}</small>
+      ${e.daily ? `<em>${fmt(Math.max(0, shopLeft(e)))} left today</em>` : ''}<span class="btn sbtn">Buy</span></button>`;
   $('p-shop').innerHTML = `<h2>Shop</h2><div class="shopbal"><button class="shopcur" data-money="1">${COIN}<b>${fmt(S.coins)}</b><small>Coins</small></button><button class="shopcur plat" data-money="1">${PLAT}<b>${fmt(S.plat || 0)}</b><small>Platinum</small></button></div>
-    <h3 class="shoph">Supplies</h3><div class="shoplist">${SHOP.map(card).join('')}</div>
+    <h3 class="shoph">Supplies</h3><div class="stiles">${SHOP.map(tile).join('')}</div>
     <h3 class="shoph">Platinum items</h3>${soon(SHOP_IC, 'Coming soon', 'Special items for Platinum are on the way. Keep collecting it from achievements, quest stories and lucky finds.')}`;
 }
-$('p-shop').addEventListener('click', e => {
-  const b = e.target.closest("[data-shopbuy]"); if (b && !b.disabled) { const en = shopEntry(b.dataset.shopbuy); shopBuy(b.dataset.shopbuy, b.dataset.n === 'max' ? shopMax(en) : +b.dataset.n); return; }
-  const t = e.target.closest('.sitem[data-item]'); if (t) openSheet(t.dataset.item);
+$('p-shop').addEventListener('click', e => { const t = e.target.closest('[data-shopitem]'); if (t) openShopSheet(t.dataset.shopitem); });
+/* The item pop-up from the Shop: what it is and what it's for, with buying and selling (no lock here) */
+let sheetShop = false, buyQ = 1;
+function openShopSheet(id) { openSheet(id); sheetShop = true; buyQ = 1; rSheet(); }
+const buyNow = () => { const e = shopEntry(sheetId); return Math.max(1, Math.min(buyQ, Math.max(1, shopMax(e)))); };
+function buyBoxHTML(id) {
+  const e = shopEntry(id), max = shopMax(e), q = buyNow(), unit = e.pack > 1 ? 'packs' : '';
+  return `<div class="buybox"><b class="bbh">Buy${e.pack > 1 ? ` · packs of ${e.pack}` : ''}</b>
+    <div class="qrow2"><button class="qb" data-bq="-1" aria-label="Less">−</button><input id="bqty" type="number" inputmode="numeric" min="1" max="${Math.max(1, max)}" value="${q}" aria-label="Amount to buy"><button class="qb" data-bq="1" aria-label="More">+</button>
+      <button class="qs" data-bqs="10">+10</button><button class="qs" data-bqs="max">Max</button></div>
+    ${e.daily ? `<span class="slimit">${fmt(Math.max(0, shopLeft(e)))} / ${fmt(e.daily)} left today · resets at midnight</span>` : ''}
+    <button class="btn gold sellq" id="buyQ" data-shopbuyq="${id}"${max < 1 ? ' disabled' : ''}>${max < 1 ? (S.coins < e.price ? 'Not enough coins' : 'Sold out for today') : buyLabel(e, q)}</button></div>`;
+}
+const buyLabel = (e, q) => `Buy ${fmt(q * e.pack)}${e.pack > 1 ? ` (${fmt(q)} pack${q > 1 ? 's' : ''})` : ''} for ${COIN}${fmt(q * e.price)}`;
+function setBuyQ(n, from) {
+  const e = shopEntry(sheetId); buyQ = Math.max(1, Math.min(Math.max(1, shopMax(e)), n || 1));
+  if ($('bqty') && from !== 'bqty') $('bqty').value = buyQ;
+  if ($('buyQ') && shopMax(e) > 0) $('buyQ').innerHTML = buyLabel(e, buyQ);
+}
+$('sheet').addEventListener('click', e => {
+  if (!sheetShop) return;
+  const d = e.target.closest('[data-bq],[data-bqs],[data-shopbuyq]')?.dataset; if (!d) return;
+  if (d.bq) setBuyQ(buyNow() + +d.bq);
+  if (d.bqs) setBuyQ(d.bqs === 'max' ? shopMax(shopEntry(sheetId)) : buyNow() + 10);
+  if (d.shopbuyq) { shopBuy(d.shopbuyq, buyNow()); buyQ = 1; rSheet(); }
 });
+$('sheet').addEventListener('input', e => { if (e.target.id === 'bqty') setBuyQ(+e.target.value, 'bqty'); });
 
 /* ---------- Coins and Platinum: tap them for how to earn them and what they're for ---------- */
 function openMoney() {

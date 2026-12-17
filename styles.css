@@ -1718,3 +1718,25 @@ details.nvpre>details.nv{margin-left:12px}
 .sbuy b{font-size:14px}.sbuy small{display:flex;align-items:center;gap:3px;font-size:12px;opacity:.85;white-space:nowrap}.sbuy small svg{width:13px;height:13px}
 .sbuy[disabled]{opacity:.4;pointer-events:none}
 .sprice .coin,.sbuy small .coin{width:14px;height:14px}
+
+/* Shop: item tiles; tapping one opens its pop-up to buy or sell */
+.stiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stile{display:grid;justify-items:center;align-content:start;gap:3px;padding:12px 10px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
+.stile .sic{width:72px;height:72px;border-radius:14px;background:rgba(0,0,0,.25);display:grid;place-items:center;margin-bottom:4px}
+.stile .sic>*{width:60px;height:60px}
+.stile b{font-size:15px}.stile small{display:flex;align-items:center;gap:4px;color:var(--mute);font-size:13px}.stile small .coin{width:14px;height:14px}
+.stile em{font-style:normal;font-size:11px;color:#ffd77a}
+.stile .sbtn{margin-top:6px;width:100%;min-height:36px;padding:6px;font-size:14px;pointer-events:none}
+.buybox{display:grid;gap:8px;width:100%;padding-bottom:12px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.buybox .bbh,.sellbox::before{font-size:13px;color:var(--mute);font-weight:700}
+.sheet:has(.buybox) .sellbox::before{content:'Sell'}
+.buybox #bqty{height:40px;min-height:40px;text-align:center;font-size:16px;font-weight:700;padding:0 4px}
+.buybox .sellq{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:5px}.buybox .sellq img.coin{width:16px;height:16px}
+.buybox .sellq[disabled]{opacity:.5}
+/* Coins and Platinum: the icon sits beside the amount and its label */
+.shopcur>:first-child{grid-row:1/3;width:30px;height:30px}
+.shopcur b,.shopcur small{grid-column:2;text-align:left}
+/* item pop-up: a little room between the header and what follows */
+.shead{margin-bottom:12px}
+#bqty{-moz-appearance:textfield;appearance:textfield}#bqty::-webkit-inner-spin-button,#bqty::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#bqty{font:inherit;font-size:16px;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;width:100%}

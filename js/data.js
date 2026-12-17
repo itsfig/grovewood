@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.28b';
+const GAME_VERSION = 'Alpha 0.1.29';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -137,8 +137,8 @@ const ITEMS = {
   raw_shark: { name: 'Raw shark', pl: 'Raw shark', type: 'resource', value: 70, desc: 'Caught with a reinforced harpoon. Cook it (Cooking level 80) to make Cooked shark.', look: { iconImg: 'art/icons/raw-shark.webp' } },
   cooked_shark: { name: 'Cooked shark', pl: 'Cooked shark', short: 'Shark', type: 'resource', value: 140, heal: 60, desc: 'Heals 60 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-shark.webp' } },
   burnt_shark: { name: 'Burnt shark', pl: 'Burnt shark', type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-shark.webp' } },
-  worm_bait:   { name: 'Worm bait', pl: 'Worm bait', type: 'resource', value: 1,  shop: 2, desc: 'A tin of wriggly worms. Fishing poles need it to catch herring and trout. Buy it in the Shop.', look: { iconImg: 'art/icons/worm-bait.webp', icon: 'worm' } },
-  fish_bait:   { name: 'Fish bait', pl: 'Fish bait', type: 'resource', value: 2,  shop: 4, desc: 'Chopped fish that bigger fish can\'t resist. The reinforced pole needs it for pike, salmon, bass and rays. Buy it in the Shop.', look: { iconImg: 'art/icons/fish-bait.webp', icon: 'fishbait' } },
+  worm_bait:   { name: 'Worm bait', pl: 'Worm bait', type: 'resource', value: 1,  shop: 2, desc: 'A handful of fresh, wriggly worms. A Fishing pole needs one per cast to catch herring and trout.', look: { iconImg: 'art/icons/worm-bait.webp', icon: 'worm' } },
+  fish_bait:   { name: 'Fish bait', pl: 'Fish bait', type: 'resource', value: 2,  shop: 4, desc: 'A sack of smelly fish-meal balls that big fish can\'t resist. The Reinforced fishing pole needs one per cast for pike, salmon, bass and rays.', look: { iconImg: 'art/icons/fish-bait.webp', icon: 'fishbait' } },
   feather:     { name: 'Feather',     type: 'resource', value: 2,  desc: 'A soft white feather. Fletching uses these to make arrows.', look: { iconImg: 'art/icons/feather.webp', icon: 'feather' } },
   cowhide:     { name: 'Cowhide', pl: 'Cowhides',     type: 'resource', value: 12, desc: 'A sturdy hide. Crafting will turn it into leather gear.', look: { iconImg: 'art/icons/cowhide.webp', icon: 'hide' } },
   wolf_pelt:   { name: 'Wolf pelt',   type: 'resource', value: 30, desc: 'A thick pelt. Crafting will turn it into leather gear.', look: { icon: 'pelt' } },
@@ -433,6 +433,7 @@ const BAG_CATS = [
   { id: 'bars',      name: 'Bars',              one: 'Bar',              test: (it, id) => id.startsWith('bar_') },
   { id: 'food',      name: 'Food',              one: 'Food',             test: (it, id) => it.type === 'resource' && (it.heal || /^(raw|cooked|burnt)_/.test(id)) },
   { id: 'fletched',  name: 'Bows and arrows',   one: 'Bow or arrow',     test: (it, id) => id.startsWith('fl_') },
+  { id: 'bait',      name: 'Bait',              one: 'Bait',             test: (it, id) => id.endsWith('_bait') },
   { id: 'drops',     name: 'Monster drops',     one: 'Monster drop',     test: (it, id) => it.type === 'resource' && (MONSTER_DROPS.has(id) || it.look?.icon) },
   { id: 'melee',     name: 'Melee gear',        test: it => it.slot && it.skill === 'strength' },
   { id: 'ranged',    name: 'Ranged gear',       test: it => it.slot && it.skill === 'dexterity' },
