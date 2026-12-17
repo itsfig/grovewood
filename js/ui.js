@@ -1048,7 +1048,7 @@ function onTap(e) {
 $('main').addEventListener('click', onTap);
 $('sheet').addEventListener('click', onTap);
 $('salePop').addEventListener('click', e => { if (e.target.id === 'undoSale') undoSale(); });
-$('main').addEventListener('input', e => { if (e.target.id === 'bagSearch') { bagQuery = e.target.value; rBag(true); } if (e.target.id === 'saveIn') restoreText = e.target.value; });
+$('main').addEventListener('input', e => { if (e.target.id === 'bagSearch') { bagQuery = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => rBag(true), 160); } if (e.target.id === 'saveIn') restoreText = e.target.value; });
 $('sheet').addEventListener('input', e => { if (e.target.id === 'qty' || e.target.id === 'qtyR') setQty(+e.target.value, +e.target.value >= (S.inv[sheetId] || 0), e.target.id); });
 $('main').addEventListener('change', e => {
   if (e.target.id === 'bagSort') { bagSort = e.target.value; rBag(); }
@@ -1394,20 +1394,21 @@ function shopBuy(id, packs) {
   save(); rTop(); rShop(); if (view === 'bag') rBag(true);
 }
 let shopQuery = '';
-function rShop() {
+const shopListHTML = (list, tile) => `<h3 class="shoph">Supplies</h3>${list.length ? `<div class="stiles">${list.map(tile).join('')}</div>` : `<p class="empty">Nothing in the Shop matches "${shopQuery.replace(/</g, '&lt;')}".</p>`}`;
+function rShop(listOnly) {
   const tile = e => { const own = S.inv[e.id] || 0;
     return `<button class="stile" data-shopitem="${e.id}"><span class="sic">${e.img ? `<img class="iimg" src="${e.img}" alt="" draggable="false">` : itemIcon(e.id)}${own ? `<span class="icn">${short(own)}</span>` : ''}</span>
       <b>${ITEMS[e.id].name}</b><small>${COIN}${fmt(e.price)}${e.pack > 1 ? ` · pack of ${e.pack}` : ''}</small>
       ${e.daily ? `<em>${fmt(Math.max(0, shopLeft(e)))} left today</em>` : ''}<span class="btn gold sbtn">Buy</span></button>`; };
   const q = shopQuery.trim().toLowerCase(), list = SHOP.filter(e => !q || ITEMS[e.id].name.toLowerCase().includes(q));
-  const keep = document.activeElement?.id === 'shopSearch';
+  if ((listOnly || document.activeElement?.id === 'shopSearch') && $('shopList')) { $('shopList').innerHTML = shopListHTML(list, tile); return; }   // typing: leave the search box alone
   $('p-shop').innerHTML = `<div class="shopsign"><img src="art/shop-sign.webp" alt="Shop" draggable="false"></div>
     <input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
-    <h3 class="shoph">Supplies</h3>${list.length ? `<div class="stiles">${list.map(tile).join('')}</div>` : `<p class="empty">Nothing in the Shop matches "${shopQuery.replace(/</g, '&lt;')}".</p>`}
+    <div id="shopList">${shopListHTML(list, tile)}</div>
     <div class="platsoon">${PLAT}<span><b>Platinum items</b> are coming soon. Keep collecting Platinum from achievements, quest stories and lucky finds.</span></div>`;
-  if (keep) { const i = $('shopSearch'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
 }
-$('main').addEventListener('input', e => { if (e.target.id === 'shopSearch') { shopQuery = e.target.value; rShop(); } });
+let searchT = 0;   // searches run once you pause typing, so each letter doesn't redraw everything
+$('main').addEventListener('input', e => { if (e.target.id === 'shopSearch') { shopQuery = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => rShop(true), 160); } });
 $('p-shop').addEventListener('click', e => { const t = e.target.closest('[data-shopitem]'); if (t) openShopSheet(t.dataset.shopitem); });
 /* The item pop-up from the Shop: what it is and what it's for, with buying and selling (no lock here) */
 let sheetShop = false, buyQ = 1;
@@ -1600,8 +1601,10 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.sca
 let invSig = '';
 setInterval(() => {
   const sig = JSON.stringify(S.inv) + '|' + S.coins; if (sig === invSig) return; invSig = sig;
+  const typing = document.activeElement?.matches?.('input[type=search]');
+  if (typing) { invSig = ''; return; }   // not while you're typing a search; it catches up after
   if (view === 'bag') rBag(true);
-  if (view === 'shop') rShop();
+  if (view === 'shop') rShop(true);
   if ($('sheet').hidden) return;
   if (document.activeElement && $('sheet').contains(document.activeElement) && document.activeElement.matches('input')) { invSig = ''; return; }
   const y = $('sheetBody').scrollTop;

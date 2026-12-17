@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.30c', notes: ['Fixed lag when typing in the Inventory and Shop search bars.'] },
   { v: '0.1.30b', notes: ['Shop: a little more room under the sign, and prices in white.'] },
   { v: '0.1.30a', notes: ['Shop: a search bar, item counts in the same style as your Inventory, and no more duplicate coin and Platinum counts (they\'re in the top bar).'] },
   { v: '0.1.30', notes: ['New: Sinew and Bow strings. In Fletching\'s new Strings tab, turn Raw beef into Sinew, then Sinew into Bow strings.', 'Every bow now needs a Bow string as well as its logs.', 'The Shop has a fresh look: a painted Shop sign, gold Buy buttons, how many you own on each item, and a slimmer coins bar.'] },
