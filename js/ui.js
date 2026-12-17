@@ -1394,12 +1394,14 @@ function shopBuy(id, packs) {
   save(); rTop(); rShop(); if (view === 'bag') rBag(true);
 }
 function rShop() {
-  const tile = e => `<button class="stile" data-shopitem="${e.id}"><span class="sic">${e.img ? `<img class="iimg" src="${e.img}" alt="" draggable="false">` : itemIcon(e.id)}</span>
-      <b>${ITEMS[e.id].name}</b><small>${COIN}${fmt(e.price)}${e.pack > 1 ? ` per ${e.pack}` : ''}</small>
-      ${e.daily ? `<em>${fmt(Math.max(0, shopLeft(e)))} left today</em>` : ''}<span class="btn sbtn">Buy</span></button>`;
-  $('p-shop').innerHTML = `<h2>Shop</h2><div class="shopbal"><button class="shopcur" data-money="1">${COIN}<b>${fmt(S.coins)}</b><small>Coins</small></button><button class="shopcur plat" data-money="1">${PLAT}<b>${fmt(S.plat || 0)}</b><small>Platinum</small></button></div>
+  const tile = e => { const own = S.inv[e.id] || 0;
+    return `<button class="stile" data-shopitem="${e.id}"><span class="sic">${e.img ? `<img class="iimg" src="${e.img}" alt="" draggable="false">` : itemIcon(e.id)}${own ? `<i class="sown">${fmt(own)}</i>` : ''}</span>
+      <b>${ITEMS[e.id].name}</b><small>${COIN}${fmt(e.price)}${e.pack > 1 ? ` · pack of ${e.pack}` : ''}</small>
+      ${e.daily ? `<em>${fmt(Math.max(0, shopLeft(e)))} left today</em>` : ''}<span class="btn gold sbtn">Buy</span></button>`; };
+  $('p-shop').innerHTML = `<div class="shopsign"><img src="art/shop-sign.webp" alt="Shop" draggable="false"></div>
+    <div class="shopbar"><button class="shopcur" data-money="1">${COIN}<b>${fmt(S.coins)}</b></button><button class="shopcur plat" data-money="1">${PLAT}<b>${fmt(S.plat || 0)}</b></button></div>
     <h3 class="shoph">Supplies</h3><div class="stiles">${SHOP.map(tile).join('')}</div>
-    <h3 class="shoph">Platinum items</h3>${soon(SHOP_IC, 'Coming soon', 'Special items for Platinum are on the way. Keep collecting it from achievements, quest stories and lucky finds.')}`;
+    <div class="platsoon">${PLAT}<span><b>Platinum items</b> are coming soon. Keep collecting Platinum from achievements, quest stories and lucky finds.</span></div>`;
 }
 $('p-shop').addEventListener('click', e => { const t = e.target.closest('[data-shopitem]'); if (t) openShopSheet(t.dataset.shopitem); });
 /* The item pop-up from the Shop: what it is and what it's for, with buying and selling (no lock here) */

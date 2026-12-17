@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.29e';
+const GAME_VERSION = 'Alpha 0.1.30';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -187,6 +187,8 @@ const ITEMS = {
   /* Fletching gear */
   knife_bronze: { name: 'Fletching knife', type: 'tool', slot: 'mainHand', skill: 'fletching', req: 1, cost: 0, mods: {}, stats: { atk: 1 }, look: { iconImg: 'art/icons/knife-bronze.webp?v=2', tool: 'knife', col: '#d08a44' } },
   /* Fletched goods (Fletching). Arrows and bows are for Dexterity (ranged combat) when it arrives; for now they sell */
+  sinew:           { name: 'Sinew',      type: 'resource', value: 3,  desc: 'Tough, stringy cord taken from raw beef. Fletching twists it into bow strings.', look: { iconImg: 'art/icons/sinew.webp' } },
+  bow_string:      { name: 'Bow string', type: 'resource', value: 6,  desc: 'A strong twisted cord. Every bow needs one.', look: { iconImg: 'art/icons/bow-string.webp' } },
   fl_shafts:       { name: 'Arrow shafts', pl: 'Arrow shafts', type: 'resource', value: 0, noSell: true, desc: 'Whittled from logs. Add feathers to make headless arrows.', look: { iconImg: 'art/icons/fl-shafts.webp?v=2' } },
   fl_headless:     { name: 'Headless arrows', pl: 'Headless arrows', type: 'resource', value: 1, desc: 'Add a metal bar to tip them into proper arrows.', look: { iconImg: 'art/icons/fl-headless.webp?v=2' } },
   fl_arrow_bronze: { name: 'Bronze arrows', pl: 'Bronze arrows', type: 'resource', value: 2, desc: 'Ammunition for bows. Dexterity (ranged combat) will use these when it arrives.', look: { iconImg: 'art/icons/fl-arrow-bronze.webp?v=2' } },
@@ -333,7 +335,7 @@ const SKILLS = [
       { id: 'maple',  name: 'Maple tree',  lvl: 45, base: .30, max: .60, swings: 6, xp: 80,  drop: 'log_maple',  look: { img: 'art/logging/tree-maple.webp', bg: 'art/logging/bg-maple.webp', bark: '#5e3b22', leaf: ['#f08a35', '#c9471f'], shape: 'round' } },
       { id: 'yew',    name: 'Yew tree',    lvl: 60, base: .20, max: .50, swings: 8, xp: 150, drop: 'log_yew',    look: { img: 'art/logging/tree-yew.webp', bg: 'art/logging/bg-yew.webp', bark: '#4a2f1c', leaf: ['#2f7a6a', '#1e5248'], shape: 'cone' } },
     ] },
-  { id: 'fletching', iconImg: 'art/icons/skill-fletching.webp', gear: 'none', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand'], groupOrder: ['Arrows', 'Bows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
+  { id: 'fletching', iconImg: 'art/icons/skill-fletching.webp', gear: 'none', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand'], groupOrder: ['Arrows', 'Strings', 'Bows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
     /* Batches: qty is how many one go makes (from what it uses). Fletching never fails */
     actions: [
       { id: 'fl_shafts',   group: 'Arrows', name: 'Arrow shafts',    lvl: 1,  base: 1, max: 1, swings: 2, xp: 6,   drop: 'fl_shafts',       qty: 15, inputs: { log_normal: 1 },                 look: { bench: '#d8b47c' } },
@@ -341,16 +343,18 @@ const SKILLS = [
       { id: 'fl_bronze',   group: 'Arrows', name: 'Bronze arrows',   lvl: 5,  base: 1, max: 1, swings: 3, xp: 25,  drop: 'fl_arrow_bronze', qty: 15, inputs: { fl_headless: 15, bar_bronze: 1 }, look: { bench: '#d08a44' } },
       { id: 'fl_iron',     group: 'Arrows', name: 'Iron arrows',     lvl: 20, base: 1, max: 1, swings: 3, xp: 50,  drop: 'fl_arrow_iron',   qty: 15, inputs: { fl_headless: 15, bar_iron: 1 },   look: { bench: '#8c959e' } },
       { id: 'fl_steel',    group: 'Arrows', name: 'Steel arrows',    lvl: 35, base: 1, max: 1, swings: 4, xp: 90,  drop: 'fl_arrow_steel',  qty: 15, inputs: { fl_headless: 15, bar_steel: 1 },  look: { bench: '#c9d3dc' } },
-      { id: 'fl_short',    group: 'Bows',   name: 'Shortbow',        lvl: 1,  base: 1, max: 1, swings: 3, xp: 12,  drop: 'fl_shortbow',   inputs: { log_normal: 2 }, look: { bench: '#b88850' } },
-      { id: 'fl_long',     group: 'Bows',   name: 'Longbow',         lvl: 5,  base: 1, max: 1, swings: 3, xp: 18,  drop: 'fl_longbow',      inputs: { log_normal: 2 }, look: { bench: '#b88850' } },
-      { id: 'fl_oak',      group: 'Bows',   name: 'Oak shortbow',    lvl: 15, base: 1, max: 1, swings: 4, xp: 30,  drop: 'fl_oak_bow',    inputs: { log_oak: 2 },    look: { bench: '#a0703a' } },
-      { id: 'fl_oak_long', group: 'Bows',   name: 'Oak longbow',     lvl: 20, base: 1, max: 1, swings: 4, xp: 38,  drop: 'fl_oak_longbow',  inputs: { log_oak: 2 },    look: { bench: '#a0703a' } },
-      { id: 'fl_willow_s', group: 'Bows',   name: 'Willow shortbow', lvl: 25, base: 1, max: 1, swings: 4, xp: 45,  drop: 'fl_willow_short', inputs: { log_willow: 2 }, look: { bench: '#c8b070' } },
-      { id: 'fl_willow',   group: 'Bows',   name: 'Willow longbow',  lvl: 30, base: 1, max: 1, swings: 5, xp: 55,  drop: 'fl_willow_bow', inputs: { log_willow: 2 }, look: { bench: '#c8b070' } },
-      { id: 'fl_maple_s',  group: 'Bows',   name: 'Maple shortbow',  lvl: 40, base: 1, max: 1, swings: 6, xp: 80,  drop: 'fl_maple_short',  inputs: { log_maple: 2 },  look: { bench: '#c0582a' } },
-      { id: 'fl_maple',    group: 'Bows',   name: 'Maple longbow',   lvl: 45, base: 1, max: 1, swings: 6, xp: 95,  drop: 'fl_maple_bow',  inputs: { log_maple: 2 },  look: { bench: '#c0582a' } },
-      { id: 'fl_yew_s',    group: 'Bows',   name: 'Yew shortbow',    lvl: 55, base: 1, max: 1, swings: 7, xp: 140, drop: 'fl_yew_short',    inputs: { log_yew: 2 },    look: { bench: '#4f6e5a' } },
-      { id: 'fl_yew',      group: 'Bows',   name: 'Yew longbow',     lvl: 60, base: 1, max: 1, swings: 8, xp: 170, drop: 'fl_yew_bow',    inputs: { log_yew: 2 },    look: { bench: '#4f6e5a' } },
+      { id: 'fl_sinew',    group: 'Strings', name: 'Sinew',          lvl: 1,  base: 1, max: 1, swings: 2, xp: 4,   drop: 'sinew',           inputs: { raw_beef: 1 },   look: { bench: '#b88850' } },
+      { id: 'fl_string',   group: 'Strings', name: 'Bow string',     lvl: 1,  base: 1, max: 1, swings: 2, xp: 6,   drop: 'bow_string',      inputs: { sinew: 1 },      look: { bench: '#b88850' } },
+      { id: 'fl_short',    group: 'Bows',   name: 'Shortbow',        lvl: 1,  base: 1, max: 1, swings: 3, xp: 12,  drop: 'fl_shortbow',   inputs: { log_normal: 2, bow_string: 1 }, look: { bench: '#b88850' } },
+      { id: 'fl_long',     group: 'Bows',   name: 'Longbow',         lvl: 5,  base: 1, max: 1, swings: 3, xp: 18,  drop: 'fl_longbow',      inputs: { log_normal: 2, bow_string: 1 }, look: { bench: '#b88850' } },
+      { id: 'fl_oak',      group: 'Bows',   name: 'Oak shortbow',    lvl: 15, base: 1, max: 1, swings: 4, xp: 30,  drop: 'fl_oak_bow',    inputs: { log_oak: 2, bow_string: 1 },    look: { bench: '#a0703a' } },
+      { id: 'fl_oak_long', group: 'Bows',   name: 'Oak longbow',     lvl: 20, base: 1, max: 1, swings: 4, xp: 38,  drop: 'fl_oak_longbow',  inputs: { log_oak: 2, bow_string: 1 },    look: { bench: '#a0703a' } },
+      { id: 'fl_willow_s', group: 'Bows',   name: 'Willow shortbow', lvl: 25, base: 1, max: 1, swings: 4, xp: 45,  drop: 'fl_willow_short', inputs: { log_willow: 2, bow_string: 1 }, look: { bench: '#c8b070' } },
+      { id: 'fl_willow',   group: 'Bows',   name: 'Willow longbow',  lvl: 30, base: 1, max: 1, swings: 5, xp: 55,  drop: 'fl_willow_bow', inputs: { log_willow: 2, bow_string: 1 }, look: { bench: '#c8b070' } },
+      { id: 'fl_maple_s',  group: 'Bows',   name: 'Maple shortbow',  lvl: 40, base: 1, max: 1, swings: 6, xp: 80,  drop: 'fl_maple_short',  inputs: { log_maple: 2, bow_string: 1 },  look: { bench: '#c0582a' } },
+      { id: 'fl_maple',    group: 'Bows',   name: 'Maple longbow',   lvl: 45, base: 1, max: 1, swings: 6, xp: 95,  drop: 'fl_maple_bow',  inputs: { log_maple: 2, bow_string: 1 },  look: { bench: '#c0582a' } },
+      { id: 'fl_yew_s',    group: 'Bows',   name: 'Yew shortbow',    lvl: 55, base: 1, max: 1, swings: 7, xp: 140, drop: 'fl_yew_short',    inputs: { log_yew: 2, bow_string: 1 },    look: { bench: '#4f6e5a' } },
+      { id: 'fl_yew',      group: 'Bows',   name: 'Yew longbow',     lvl: 60, base: 1, max: 1, swings: 8, xp: 170, drop: 'fl_yew_bow',    inputs: { log_yew: 2, bow_string: 1 },    look: { bench: '#4f6e5a' } },
     ],
     icon: '<path d="M6 26L25 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M28 4l-2.5 9-6.5-6.5z"/><path d="M5 27l1.5-7 3.5 3.5zM5 27l7-1.5-3.5-3.5z"/>' },
   { id: 'mining', gear: 'list', iconImg: 'art/icons/skill-mining.webp', name: 'Mining', gearName: 'Mining', verb: 'Mining', heroBase: 'art/hero/log-base.webp', bareBody: true, scene: 'cave', indoor: true, fx: 'stone', actionsLabel: 'Rocks', toolLabel: 'Pickaxes', actions: ROCKS, d: 'Mine ores and coal to smelt into bars', c: '#6b7280',
@@ -442,6 +446,7 @@ const BAG_CATS = [
   { id: 'ores',      name: 'Ores',              one: 'Ore',              test: (it, id) => id.startsWith('ore_') || id === 'coal' },
   { id: 'bars',      name: 'Bars',              one: 'Bar',              test: (it, id) => id.startsWith('bar_') },
   { id: 'food',      name: 'Food',              one: 'Food',             test: (it, id) => it.type === 'resource' && (it.heal || /^(raw|cooked|burnt)_/.test(id)) },
+  { id: 'fletchmat', name: 'Fletching materials', one: 'Fletching material', test: (it, id) => id === 'sinew' || id === 'bow_string' || id === 'fl_shafts' || id === 'fl_headless' },
   { id: 'fletched',  name: 'Bows and arrows',   one: 'Bow or arrow',     test: (it, id) => id.startsWith('fl_') },
   { id: 'bait',      name: 'Bait',              one: 'Bait',             test: (it, id) => id.endsWith('_bait') },
   { id: 'drops',     name: 'Monster drops',     one: 'Monster drop',     test: (it, id) => it.type === 'resource' && (MONSTER_DROPS.has(id) || it.look?.icon) },

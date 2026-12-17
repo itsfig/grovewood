@@ -1754,3 +1754,17 @@ details.nvpre>details.nv{margin-left:12px}
 .stile .sbtn{margin-top:auto;border-radius:12px;display:grid;place-items:center}
 .stile .sbtn{position:relative;top:0}
 .stile em{min-height:0}
+
+/* Shop: painted sign, slim balance, gold Buy buttons, owned counts, a slim Platinum note */
+.shopsign{display:grid;place-items:center;margin:-4px 0 6px}
+.shopsign img{width:min(300px,72%);height:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+.shopbar{display:flex;justify-content:center;gap:8px;margin:0 0 6px}
+.shopbar .shopcur{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 14px;border-radius:99px;grid-template-columns:none}
+.shopbar .shopcur>:first-child{width:20px;height:20px;grid-row:auto}
+.shopbar .shopcur b{font-size:16px;line-height:1}
+.stile .sic{position:relative}
+.sown{position:absolute;right:-6px;bottom:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:99px;background:#1c140d;border:1.5px solid var(--gold);color:#fff;font:700 12px/21px inherit;font-style:normal;text-align:center}
+.stile .sbtn.gold{color:#2a1a08}
+.platsoon{display:flex;align-items:center;gap:10px;margin:16px 0 4px;padding:10px 14px;border-radius:12px;border:1px dashed var(--line);color:var(--mute);font-size:13px}
+.platsoon>:first-child{width:22px;height:22px;flex:none}.platsoon b{color:var(--ink)}
+.stile .sic>.sown{width:auto;height:24px}
