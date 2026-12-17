@@ -537,7 +537,10 @@ function rBag(live) {
 }
 
 /* ---------- Quests and Settings ---------- */
-const TROPHY = '<span class="si" style="--c:#b8862f"><svg viewBox="0 0 32 32" fill="#fff"><path d="M9 4h14v4h5v3a6 6 0 0 1-6 6h-.5A7 7 0 0 1 17 21v3h4v4H11v-4h4v-3a7 7 0 0 1-4.5-4H10a6 6 0 0 1-6-6V8h5zm-2 7a3 3 0 0 0 2.6 3V11zm18 0h-2.6v3a3 3 0 0 0 2.6-3z"/></svg></span>';
+const picIcon = src => `<span class="si"><img class="siimg" src="${src}" alt="" draggable="false"></span>`;   // a painted picture on the dark tile
+const TROPHY = picIcon('art/icons/trophy.webp');
+const SCROLL = picIcon('art/icons/whats-new.webp');   // What's new and updates
+const WEALTH = picIcon('art/icons/wealth.webp');
 const achIcon = a => a.icon === 'trophy' ? TROPHY : skillIcon(SKILL[a.icon]);
 /* Mark newly finished achievements and announce them */
 /* Platinum for older saves: what their achievements and finished quest stories would have given */
@@ -937,7 +940,7 @@ function openNotes(onlyNew) {
   let list = onlyNew ? CHANGELOG.filter(c => verNum(c.v) > since) : CHANGELOG;
   if (!list.length) list = CHANGELOG.filter(c => c.v === cur);
   sheetId = null; notesShown = notesShown || !!onlyNew;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic notesic">${TROPHY}</span><div><b>${onlyNew ? (list.length > 1 ? `${list.length} updates since you last played` : `New in ${cur}`) : "What's new"}</b><small>${GAME_VERSION}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic notesic">${SCROLL}</span><div><b>${onlyNew ? (list.length > 1 ? `${list.length} updates since you last played` : `New in ${cur}`) : "What's new"}</b><small>${GAME_VERSION}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="notes">${list.map(c => `<div><h3>${c.v}${c.v === cur ? ' <span class="pill">Latest</span>' : ''}</h3><ul>${c.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>`).join('')}</div>
     ${onlyNew ? '<button class="btn ghost" data-notes="1" style="width:100%;margin-top:16px">See all updates</button>' : ''}`;
   $('sheet').hidden = false;
@@ -1207,7 +1210,7 @@ function rShop() {
 /* ---------- Coins and Platinum: tap them for how to earn them and what they're for ---------- */
 function openMoney() {
   const row = (ic, t) => `<li><span class="mic">${ic}</span><span>${t}</span></li>`;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="si moneyic">${COIN}</span><div><b>Your money</b><small>How to earn and spend it</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead">${WEALTH}<div><b>Wealth</b><small>How to earn and spend it</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="money">
       <section><h3>${COIN}Coins <b>${fmt(S.coins)}</b></h3>
         <p class="mh">How to earn</p><ul>${row('🎒', 'Sell items from your Bag')}${row('📜', 'Finish quests')}</ul>
