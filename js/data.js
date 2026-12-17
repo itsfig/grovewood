@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.25q';
+const GAME_VERSION = 'Alpha 0.1.25r';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -86,8 +86,8 @@ const ITEMS = {
   axe_ember:  { name: 'Emberforged axe', type: 'tool', slot: 'mainHand', skill: 'logging', req: 40, cost: 5000, mods: { acc: .20 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/axe-ember.webp', layer: 'art/hero/log-layer-ember.webp', sprite: 'art/hero/log-ember.webp', tool: 'axe', col: '#e0552b', edge: '#ffd27a', glow: '#ff8a3d' } },
 
   /* Logging outfit and belt */
-  body_flannel: { name: 'Lumberjack flannel', type: 'armor', slot: 'body',  skill: 'logging', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { xp: .1 },     stats: { def: 2 }, look: { layer: 'art/hero/log-body-flannel.webp', shirt: 'plaid', pants: '#2f4a6b' } },
-  belt_utility: { name: 'Utility belt',       type: 'armor', slot: 'waist', skill: 'logging', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 1 }, look: { belt: '#6b4423', buckle: '#d9a441' } },
+  body_flannel: { name: 'Lumberjack flannel', type: 'armor', slot: 'body',  skill: 'logging', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { xp: .1 },     stats: { def: 2 }, look: { iconImg: 'art/icons/flannel.webp', layer: 'art/hero/log-body-flannel.webp', shirt: 'plaid', pants: '#2f4a6b' } },
+  belt_utility: { name: 'Utility belt',       type: 'armor', slot: 'waist', skill: 'logging', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 1 }, look: { iconImg: 'art/icons/belt-utility.webp', belt: '#6b4423', buckle: '#d9a441' } },
 
   /* Monster drops */
   rat_tail:    { name: 'Rat tail',    type: 'resource', value: 3,  desc: 'A trophy from a giant rat. Worth a few coins.', look: { iconImg: 'art/icons/rat-tail.webp', icon: 'tail' } },
@@ -167,15 +167,15 @@ const ITEMS = {
   mine_helmet:   { name: 'Mining helmet',    type: 'armor', slot: 'head', skill: 'mining', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 2 }, look: { iconImg: 'art/icons/helmet.webp', layer: 'art/hero/mine-head-helmet.webp', hat: 'minehelm' } },
 
   /* Smithing gear */
-  hammer_bronze: { name: 'Bronze hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 0,   mods: {},             stats: { atk: 2 }, look: { full: 'art/hero/smith-hammer-bronze.webp', tool: 'hammer', col: '#c8843e' } },
-  hammer_ornate: { name: 'Ornate hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 0, from: 'Dropped by dragons (0.01%). Dragons are coming later', noSell: true, rarity: 'legendary', mods: { acc: .25, save: .25 }, stats: { atk: 16 }, look: { full: 'art/hero/smith-hammer-ornate.webp', tool: 'hammer', col: '#3a3a3e', glow: '#e0b040' } },
+  hammer_bronze: { name: 'Bronze hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 0,   mods: {},             stats: { atk: 2 }, look: { iconImg: 'art/icons/hammer-bronze.webp', full: 'art/hero/smith-hammer-bronze.webp', tool: 'hammer', col: '#c8843e' } },
+  hammer_ornate: { name: 'Ornate hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 0, from: 'Dropped by dragons (0.01%). Dragons are coming later', noSell: true, rarity: 'legendary', mods: { acc: .25, save: .25 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/hammer-ornate.webp', full: 'art/hero/smith-hammer-ornate.webp', tool: 'hammer', col: '#3a3a3e', glow: '#e0b040' } },
   smith_apron:   { name: 'Leather apron',    type: 'armor', slot: 'body', skill: 'smithing', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { xp: .1 },         stats: { def: 1 }, look: { iconImg: 'art/icons/apron.webp', layer: 'art/hero/smith-body-apron.webp', shirt: '#c9b48a', pants: '#3b3226', apron: '#6b4a2e' } },
   smith_goggles: { name: 'Forge goggles',    type: 'armor', slot: 'head', skill: 'smithing', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 1 }, look: { iconImg: 'art/icons/goggles.webp', layer: 'art/hero/smith-head-goggles.webp', hat: 'goggles' } },
   troll_tusk:  { name: 'Troll tusk',  type: 'resource', value: 80, desc: 'A heavy tusk. Jewelcrafting will carve it.', look: { icon: 'tusk' } },
 
   /* Cooking gear: rare drops only */
   chef_hat:   { name: "Chef's hat",   type: 'armor', slot: 'head', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by Goblins (0.01%)', mods: { xp: .10 }, look: { icon: 'chefhat', iconImg: 'art/icons/chef-hat.webp', layer: 'art/hero/cook-head-chefhat.webp?v=2' } },
-  chef_apron: { name: "Chef's apron", type: 'armor', slot: 'body', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by a creature coming later (0.01%)', mods: { acc: .10 }, look: { icon: 'apron', layer: 'art/hero/cook-body-chefapron.webp?v=2' } },
+  chef_apron: { name: "Chef's apron", type: 'armor', slot: 'body', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by a creature coming later (0.01%)', mods: { acc: .10 }, look: { iconImg: 'art/icons/chef-apron.webp', icon: 'apron', layer: 'art/hero/cook-body-chefapron.webp?v=2' } },
   /* Fishing gear: not upgrades but different tools. Each fishing spot needs its own (the spot's tool) */
   fish_net:      { name: 'Fishing net',             type: 'tool', slot: 'mainHand', skill: 'fishing', req: 1,  cost: 0,     mods: {}, stats: { atk: 1 }, desc: 'For small catches: crawfish, shrimp and herring.', look: { iconImg: 'art/icons/fish-net.webp?v=3', tool: 'net', col: '#c8a46a', full: 'art/hero/fish-net.webp', frameW: 600, cast: true, castSeq: { in: [1, 2, 3, 4], out: [3, 2, 1, 0] } } },
   fish_pole:     { name: 'Fishing pole',            type: 'tool', slot: 'mainHand', skill: 'fishing', req: 15, cost: 150,   mods: {}, stats: { atk: 2 }, desc: 'A standard pole for trout and pike.', look: { iconImg: 'art/icons/fish-pole.webp?v=3', tool: 'rod', col: '#c8843e', full: 'art/hero/fish-pole.webp?v=3', frameW: 600, cast: true } },
@@ -183,7 +183,7 @@ const ITEMS = {
   fish_harpoon:  { name: 'Harpoon',                 soon: true, type: 'tool', slot: 'mainHand', skill: 'fishing', req: 50, cost: 3000,  mods: {}, stats: { atk: 6 }, desc: 'For big fish: tuna and swordfish.', look: { iconImg: 'art/icons/fish-harpoon.webp?v=3', tool: 'harpoon', col: '#8c959e' } },
   fish_harpoon2: { name: 'Reinforced harpoon',      soon: true, type: 'tool', slot: 'mainHand', skill: 'fishing', req: 70, cost: 12000, mods: {}, stats: { atk: 9 }, desc: 'The only thing that will hold a marlin or a shark.', look: { iconImg: 'art/icons/fish-harpoon2.webp?v=3', tool: 'harpoon', col: '#c9d3dc', band: true } },
   /* Fletching gear */
-  knife_bronze: { name: 'Fletching knife', type: 'tool', slot: 'mainHand', skill: 'fletching', req: 1, cost: 0, mods: {}, stats: { atk: 1 }, look: { iconImg: 'art/icons/knife-bronze.webp', tool: 'knife', col: '#d08a44' } },
+  knife_bronze: { name: 'Fletching knife', type: 'tool', slot: 'mainHand', skill: 'fletching', req: 1, cost: 0, mods: {}, stats: { atk: 1 }, look: { iconImg: 'art/icons/knife-bronze.webp?v=2', tool: 'knife', col: '#d08a44' } },
   /* Fletched goods (Fletching). Arrows and bows are for Dexterity (ranged combat) when it arrives; for now they sell */
   fl_shafts:       { name: 'Arrow shaft', pl: 'Arrow shafts', type: 'resource', value: 0, noSell: true, desc: 'Whittled from logs. Add feathers to make headless arrows.', look: { iconImg: 'art/icons/fl-shafts.webp' } },
   fl_headless:     { name: 'Headless arrow', type: 'resource', value: 1, desc: 'Add a metal bar to tip them into proper arrows.', look: { iconImg: 'art/icons/fl-headless.webp' } },
