@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.25e';
+const GAME_VERSION = 'Alpha 0.1.25f';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -174,8 +174,8 @@ const ITEMS = {
   troll_tusk:  { name: 'Troll tusk',  type: 'resource', value: 80, desc: 'A heavy tusk. Jewelcrafting will carve it.', look: { icon: 'tusk' } },
 
   /* Cooking gear: rare drops only */
-  chef_hat:   { name: "Chef's hat",   type: 'armor', slot: 'head', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by Goblins (0.01%)', mods: { xp: .10 }, look: { icon: 'chefhat', iconImg: 'art/icons/chef-hat.webp', layer: 'art/hero/cook-head-chefhat.webp' } },
-  chef_apron: { name: "Chef's apron", type: 'armor', slot: 'body', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by a creature coming later (0.01%)', mods: { acc: .10 }, look: { icon: 'apron', layer: 'art/hero/cook-body-chefapron.webp' } },
+  chef_hat:   { name: "Chef's hat",   type: 'armor', slot: 'head', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by Goblins (0.01%)', mods: { xp: .10 }, look: { icon: 'chefhat', iconImg: 'art/icons/chef-hat.webp', layer: 'art/hero/cook-head-chefhat.webp?v=2' } },
+  chef_apron: { name: "Chef's apron", type: 'armor', slot: 'body', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by a creature coming later (0.01%)', mods: { acc: .10 }, look: { icon: 'apron', layer: 'art/hero/cook-body-chefapron.webp?v=2' } },
   /* Fishing gear: not upgrades but different tools. Each fishing spot needs its own (the spot's tool) */
   fish_net:      { name: 'Fishing net',             type: 'tool', slot: 'mainHand', skill: 'fishing', req: 1,  cost: 0,     mods: {}, stats: { atk: 1 }, desc: 'For small catches: crawfish, shrimp and herring.', look: { iconImg: 'art/icons/fish-net.webp', tool: 'net', col: '#c8a46a' } },
   fish_pole:     { name: 'Fishing pole',            type: 'tool', slot: 'mainHand', skill: 'fishing', req: 15, cost: 150,   mods: {}, stats: { atk: 2 }, desc: 'A standard pole for trout and pike.', look: { iconImg: 'art/icons/fish-pole.webp', tool: 'rod', col: '#c8843e' } },
