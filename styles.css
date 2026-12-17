@@ -1646,3 +1646,8 @@ details.nvpre>details.nv{margin-left:12px}
 .hicon{background:radial-gradient(circle at 50% 70%,#4a6a34,#2a1d12 75%);border:1px solid rgba(232,184,74,.35);overflow:hidden}
 .hicon svg{width:100%;height:100%}
 .hpop-art,.hstage .hpop-art{background:radial-gradient(ellipse 42% 30% at 50% 74%,rgba(124,191,94,.32),transparent 100%);border-radius:0}
+/* Coming soon fish and tools (0.1.25n) */
+.soonic{display:grid;place-items:center;font:800 30px/1 Fredoka,system-ui,sans-serif;color:rgba(232,184,74,.75);background:rgba(0,0,0,.3);border:1.5px dashed rgba(232,184,74,.4)}
+.soontag{color:var(--gold);font-weight:700}
+.soonbtn{font-size:13px}
+.card small .soontag{display:inline;font-size:inherit;margin:0}

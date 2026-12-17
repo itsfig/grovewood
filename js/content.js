@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.25n', notes: ['Tuna, Swordfish, Marlin and Shark, and the Harpoon and Reinforced harpoon, are now marked Coming soon. They\'ll arrive in a future update'] },
   { v: '0.1.25m', notes: ['Fishing has a new painted backdrop: a lakeshore with mountains, lily pads and a big old tree'] },
   { v: '0.1.25l', notes: ['Fishing with the net has its own painted animation: you crouch down, dip the net into the water, wait, then stand back up with your catch'] },
   { v: '0.1.25k', notes: ['The Reinforced fishing pole now looks different from the plain one when you fish with it: a steel-grey rod with a red reel'] },

@@ -49,7 +49,7 @@ function nextUnlock(sk) {
 }
 /* Can the player buy a new upgrade for this skill (optionally one slot) right now? */
 const canUpgrade = (sk, slot) => Object.keys(ITEMS).some(id => { const it = ITEMS[id];
-  return it.skill === sk && (!slot || it.slot === slot) && !(S.inv[id] > 0) && !S.seenUp[id] && it.cost > 0 && lvl(sk).L >= it.req && S.coins >= it.cost; });
+  return it.skill === sk && !it.soon && (!slot || it.slot === slot) && !(S.inv[id] > 0) && !S.seenUp[id] && it.cost > 0 && lvl(sk).L >= it.req && S.coins >= it.cost; });
 function rDots() {
   const any = combat => SKILLS.some(s => s.actions && !s.soon && (s.group === 'combat') === combat && canUpgrade(s.id));
   { const t = document.querySelector('.tabs [data-tab=skills]'), u = any(false) || any(true); t.classList.toggle('dot', u); }   // combat lives on the Skills screen now
@@ -346,7 +346,7 @@ function rSkill() {
 /* A recipe's ingredients: icon, amount needed, and how many you have */
 const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => `<span class="ing${(S.inv[id] || 0) < q ? ' short' : ''}" data-item="${id}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>`).join('');   // have / need
 function actionRow(a, sk, L, active) {
-  const lock = L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;
+  const soon = !!a.soon, lock = soon || L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;   // soon: coming in a future update
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
   const dr = a.hp && drainOf(a, vs);
   const info = a.hp ? `<span class="nw">${a.hp} HP</span> · <span class="nw">${a.xp} XP</span> · <span class="nw">${pct(hitChance(a, vs))} hit chance</span>`
@@ -365,16 +365,17 @@ function actionRow(a, sk, L, active) {
   const rate = `${safe}${fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))} XP/hr${recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
   /* Play to start, pause while it's the one you're doing (tap to pause) */
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
+    : soon ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Coming soon">${LOCK}Soon</button>`
     : lock ? `<button class="btn ghost lkbtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}Lv ${a.lvl}</button>`
     : a.tool && !(S.inv[a.tool] > 0) ? `<button class="btn ghost getmore needtool" data-sub="gear" aria-label="Needs a ${ITEMS[a.tool].name}">Get tool</button>`
     : recipe && can < 1 ? `<button class="btn ghost getmore" data-getmore="${Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)[0]}" aria-label="Get more ${ITEMS[Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)[0]].name}">Get more</button>`   // takes you to where you get the missing material
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
-  const icon = recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
-  return `<div data-card="${a.id}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe ? ` data-node="${a.id}"` : ''}>${icon}
-    <div><b>${a.name}${INFO}</b><small>${lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
+  const icon = soon ? '<div class="ic qic soonic">?</div>' : recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
+  return `<div data-card="${a.id}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
+    <div><b>${a.name}${soon ? '' : INFO}</b><small>${soon ? `<b class="soontag">Coming soon</b> · Level ${a.lvl}` : lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
-    ${lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
+    ${soon ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
 }
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
@@ -441,7 +442,7 @@ function gearHTML(sk) {
   }).join('');
   const row = id => {
     const it = ITEMS[id], own = S.inv[id] > 0, eq = ld[it.slot] === id, lock = L < it.req;
-    const btn = bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? '<button class="btn ghost" disabled>Equipped</button>'
+    const btn = it.soon ? '<button class="btn ghost" disabled>Coming soon</button>' : bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? '<button class="btn ghost" disabled>Equipped</button>'
       : own && !lock ? `<button class="btn" data-equip="${id}">Equip</button>`
       : lock ? `<button class="btn ghost" disabled>Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
@@ -449,6 +450,7 @@ function gearHTML(sk) {
     const st = [it.stats?.atk && combat && `Attack +${it.stats.atk}`, it.spd && combat && `${it.spd}s per attack`, it.stats?.acc && combat && `Accuracy +${it.stats.acc}`, it.stats?.def && combat && `Defense +${it.stats.def}`].filter(Boolean);
     const m = modsText(it.mods || {});
     const sub = auto && m === 'No bonus' && it.desc ? it.desc : [...st, m !== 'No bonus' || !st.length ? m : ''].filter(Boolean).join(' · ');
+    if (it.soon) return `<div class="card locked"><div class="ic qic soonic">?</div><div><b>${it.name}</b><small><b class="soontag">Coming soon</b> · Level ${it.req}</small></div>${btn}</div>`;   // not tappable: nothing to show yet
     return `<div class="card${eq ? ' cur' : ''}${lock && !own ? ' locked' : ''}" data-item="${id}">${rIcon(id)}<div><b>${it.name}${INFO}</b><small>${sub}${lock ? ` · ${it.req - L} level${it.req - L > 1 ? 's' : ''} away` : ''}</small></div>${btn}</div>`;
   };
   const titles = { mainHand: SKILL[sk].toolLabel || 'Tools', body: combat ? 'Armor' : 'Outfits', head: combat ? 'Headgear' : 'Hats', waist: 'Belts', offHand: 'Shields' };
@@ -857,6 +859,7 @@ function outPop(a) {
 function startAction(sk, actId) {
   const a = SKILL[sk].actions.find(x => x.id === actId);
   if (a && a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; }
+  if (a && a.soon) { toast(`${a.name} is coming soon`); return; }
   if (a && a.tool) { if (!(S.inv[a.tool] > 0)) { toast(`You need a ${ITEMS[a.tool].name.toLowerCase()} for ${a.name.toLowerCase()}. Get one in ${SKILL[sk].gearName} gear`); return; } S.load[sk].mainHand = a.tool; }   // fishing: pick up the right tool
   if (tooHurt(sk)) return;
   S.act = { skill: sk, action: actId }; S.last = { ...S.last, [sk]: actId }; S.on = true; hits = 0;
