@@ -28,7 +28,8 @@ const ACHIEVEMENTS = [
   { cat: 'fishing', id: 'fish1k',    icon: 'fishing',  name: 'Full net',           desc: 'Catch 1,000 fish',              goal: 1000,   pts: 25,  progress: () => st().acts.fishing || 0 },
   { cat: 'fishing', id: 'fishl10',   icon: 'fishing',  name: 'Apprentice angler',  desc: 'Reach Fishing level 10',        goal: 10,     pts: 10,  progress: () => lvl('fishing').L },
   { cat: 'fishing', id: 'fishl30',   icon: 'fishing',  name: 'Master angler',      desc: 'Reach Fishing level 30',        goal: 30,     pts: 50,  progress: () => lvl('fishing').L },
-  { cat: 'fishing', id: 'fishsword', icon: 'fishing',  name: 'The big one',        desc: 'Catch a swordfish',             goal: 1,      pts: 25,  progress: () => S.everHad.raw_swordfish ? 1 : 0 },
+  { cat: 'fishing', id: 'fishshark', icon: 'fishing',  name: 'Bigger boat',        desc: 'Catch a shark',                 goal: 1,      pts: 50,  progress: () => S.everHad.raw_shark ? 1 : 0 },
+  { cat: 'fishing', id: 'fishtools', icon: 'fishing',  name: 'Tackle box',         desc: 'Own every fishing tool',        goal: 5,      pts: 25,  progress: () => ['fish_net', 'fish_pole', 'fish_pole2', 'fish_harpoon', 'fish_harpoon2'].filter(id => S.everHad[id]).length },
   { cat: 'fletching', id: 'flet100', icon: 'fletching', name: 'Whittler',          desc: 'Finish 100 fletching jobs',     goal: 100,    pts: 5,   progress: () => st().acts.fletching || 0 },
   { cat: 'fletching', id: 'flet1k',  icon: 'fletching', name: 'Quiver full',       desc: 'Finish 1,000 fletching jobs',   goal: 1000,   pts: 25,  progress: () => st().acts.fletching || 0 },
   { cat: 'fletching', id: 'fletl10', icon: 'fletching', name: 'Apprentice fletcher', desc: 'Reach Fletching level 10',    goal: 10,     pts: 10,  progress: () => lvl('fletching').L },
@@ -115,6 +116,10 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.21b', notes: ['Fishing reworked: each kind of fish now needs its own tool instead of better and better rods. A fishing net (free) catches crawfish, shrimp and herring; a fishing pole catches trout and pike; a reinforced fishing pole catches salmon, bass and rays; a harpoon catches tuna and swordfish; and a reinforced harpoon catches marlin and sharks',
+    '12 fish to catch and cook, from crawfish at level 1 to sharks at level 80. Sharks heal the most but burn half the time, even for good cooks',
+    'Starting a fishing spot picks up the right tool for you. Buy new tools in Fishing gear',
+    'New achievements: Bigger boat (catch a shark) and Tackle box (own every fishing tool)'] },
   { v: '0.1.21', notes: ['NEW SKILL: Fishing! Cast a line at the river for sardines, trout, salmon, pike and swordfish. You start with a bronze fishing rod, and better rods are in Fishing gear',
     'Cooking now cooks fish too: five new fish recipes, and bigger fish heal more in fights',
     'NEW SKILL: Fletching! Whittle logs into arrow shafts, add feathers, then tip them with bronze, iron or steel bars. Each go makes 15. You can also carve bows from every kind of log. You start with a fletching knife',

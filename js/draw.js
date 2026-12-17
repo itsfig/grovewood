@@ -290,8 +290,14 @@ const HATS = {
 /* Tool held in the swinging arm; add pickaxe, rod and so on here */
 const TOOLS = {
   rod: k => `<path d="M172 124L234 66" stroke="#6b3d20" stroke-width="3.4" stroke-linecap="round"/><path d="M196 102L234 66" stroke="${k.col}" stroke-width="2.6" stroke-linecap="round" ${k.glow ? `style="filter:drop-shadow(0 0 4px ${k.glow})"` : ''}/>
-    <circle cx="184" cy="117" r="4.5" fill="${k.col}" stroke="#3a2416" stroke-width="1"/><path d="M234 66Q262 110 266 196" stroke="#f4f4f0" stroke-width=".9" fill="none" opacity=".9"/>
+    <circle cx="184" cy="117" r="4.5" fill="${k.col}" stroke="#3a2416" stroke-width="1"/>${k.band ? '<g stroke="#5a6069" stroke-width="3.6"><path d="M204 95.5l1.6 1.6M216 84.5l1.6 1.6M226 75l1.4 1.4"/></g>' : ''}<path d="M234 66Q262 110 266 196" stroke="#f4f4f0" stroke-width=".9" fill="none" opacity=".9"/>
     <g class="bob"><circle cx="266" cy="198" r="4" fill="#e04a3a" stroke="#3a2416" stroke-width=".8"/><path d="M262 198h8" stroke="#fff" stroke-width="1.4"/></g>`,
+  /* Fishing net: a pole with a hoop dipped in the water */
+  net: k => `<path d="M172 124L246 186" stroke="#8a5a2e" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="256" cy="194" rx="14" ry="5" fill="none" stroke="${k.col}" stroke-width="2.4" transform="rotate(20 256 194)"/>
+    <path d="M243 190q6 20 14 20q8 0 12-16" fill="#e8dcc0" fill-opacity=".35" stroke="#e8dcc0" stroke-width="1"/><path d="M248 192l6 16M256 194l2 15M263 196l-2 12" stroke="#e8dcc0" stroke-width=".8"/>`,
+  /* Harpoon: a long spear held point down toward the water (the arm thrusts it, see .spear) */
+  harpoon: k => `<rect x="160" y="120" width="88" height="4" rx="2" fill="#7a4a24"/>${k.band ? '<g fill="#c9a24a"><rect x="196" y="119" width="4" height="6" rx="1"/><rect x="226" y="119" width="4" height="6" rx="1"/></g>' : ''}
+    <path d="M246 117l20 5-20 5z" fill="${k.col}" stroke="#3a2416" stroke-width=".8"/><path d="M250 117l-6-5M250 127l-6 5" stroke="${k.col}" stroke-width="2.2" stroke-linecap="round"/><path d="M160 122q-10 4-14 14" stroke="#e8dcc0" stroke-width="1.2" fill="none"/>`,
   knife: k => `<rect x="170" y="119" width="14" height="6" rx="2.5" fill="#7a4a24"/><path d="M184 118.5l18 2.6q2 .9 0 1.8l-18 2.6z" fill="${k.col}"/>`,
   pick: k => `<rect x="172" y="119.5" width="44" height="5" rx="2.5" fill="#8a5a2e"/><path d="M208 102q14 4 14 20q0 16-14 20q6-20 0-40z" fill="${k.col}" ${k.glow ? `style="filter:drop-shadow(0 0 4px ${k.glow})"` : ''}/><path d="M218 112q3 10 0 20" stroke="#fff" opacity=".35" stroke-width="2" fill="none"/>`,
   hammer: k => `<rect x="172" y="119.5" width="36" height="5" rx="2.5" fill="#8a5a2e"/><rect x="204" y="110" width="14" height="24" rx="3" fill="${k.col}"/><rect x="206" y="112" width="3" height="20" fill="#fff" opacity=".3"/>`,

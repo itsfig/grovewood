@@ -131,7 +131,7 @@ function rScene() {
   $('scene').style.setProperty('--T', swingT() + 's');
   $('scene').classList.toggle('paused', !(S.on && watching()));
   $('scene').classList.toggle('aim', tool === 'bow' || tool === 'staff');
-  $('scene').classList.toggle('fish', tool === 'rod'); $('scene').classList.toggle('whittle', tool === 'knife');
+  $('scene').classList.toggle('fish', tool === 'rod' || tool === 'net'); $('scene').classList.toggle('spear', tool === 'harpoon'); $('scene').classList.toggle('whittle', tool === 'knife');
   $('scene').classList.toggle('combat', isCombat(vs));
   const m = shown().look.monster;
   if (m) { $('mhp').style.setProperty('--mt', py((((shown().look.top || MONSTER_TOP[m]) - 14) / 240 * 100) + '%')); $('mname').textContent = shown().name; }
@@ -332,6 +332,7 @@ function actionRow(a, sk, L, active) {
   const dr = a.hp && drainOf(a, vs);
   const info = a.hp ? `<span class="nw">${a.hp} HP</span> · <span class="nw">${a.xp} XP</span> · <span class="nw">${pct(hitChance(a, vs))} hit chance</span>`
     : a.qty ? `Makes ${a.qty} · ${a.xp} XP`
+    : a.tool ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span><br><span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">${S.inv[a.tool] > 0 ? '' : 'Needs a '}${ITEMS[a.tool].name}</span>`
     : a.base != null && a.base >= 1 ? `${a.xp} XP · never fails`
     : a.base != null ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${pct(p)} ${a.fail ? "won't burn" : 'success'}</span>`
     : recipe ? `${a.xp} XP each · ${(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`
@@ -346,6 +347,7 @@ function actionRow(a, sk, L, active) {
   /* Play to start, pause while it's the one you're doing (tap to pause) */
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : lock ? `<button class="btn ghost lkbtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}Lv ${a.lvl}</button>`
+    : a.tool && !(S.inv[a.tool] > 0) ? `<button class="btn ghost getmore needtool" data-sub="gear" aria-label="Needs a ${ITEMS[a.tool].name}">Get tool</button>`
     : recipe && can < 1 ? `<button class="btn ghost getmore" data-getmore="${Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)[0]}" aria-label="Get more ${ITEMS[Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)[0]].name}">Get more</button>`   // takes you to where you get the missing material
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
@@ -811,6 +813,7 @@ function outPop(a) {
 function startAction(sk, actId) {
   const a = SKILL[sk].actions.find(x => x.id === actId);
   if (a && a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; }
+  if (a && a.tool) { if (!(S.inv[a.tool] > 0)) { toast(`You need a ${ITEMS[a.tool].name.toLowerCase()} for ${a.name.toLowerCase()}. Get one in ${SKILL[sk].gearName} gear`); return; } S.load[sk].mainHand = a.tool; }   // fishing: pick up the right tool
   if (tooHurt(sk)) return;
   S.act = { skill: sk, action: actId }; S.last = { ...S.last, [sk]: actId }; S.on = true; hits = 0;
   restart(); rScene(); rAll(); setSong();

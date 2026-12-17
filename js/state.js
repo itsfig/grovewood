@@ -12,7 +12,7 @@ function fresh() {
     v: 2,
     coins: 0,
     skills: Object.fromEntries(SKILLS.map(s => [s.id, { xp: 0 }])),
-    inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, rod_bronze: 1, knife_bronze: 1, }, // item id -> count
+    inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, fish_net: 1, knife_bronze: 1, }, // item id -> count
     load: {                                           // gear set per skill
       logging:   { mainHand: 'axe_bronze', body: null, waist: null },
       strength:  { mainHand: 'sword_training', offHand: 'shield_training', body: 'str_padded', head: null },
@@ -20,7 +20,7 @@ function fresh() {
       spirit:    { mainHand: 'staff_apprentice', body: 'spi_novice', head: null },
       mining:    { mainHand: 'pick_bronze', body: null, head: null },
       smithing:  { mainHand: 'hammer_bronze', body: null, head: null },
-      fishing:   { mainHand: 'rod_bronze' },
+      fishing:   { mainHand: 'fish_net' },
       fletching: { mainHand: 'knife_bronze' },
     },
     style: 'strength',                                // combat style picked on the Combat screen
@@ -29,7 +29,7 @@ function fresh() {
     seen: 0,
     set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'lanterns', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
     seenUp: {},
-    everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, rod_bronze: 1, knife_bronze: 1, },
+    everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, fish_net: 1, knife_bronze: 1, },
     newItems: {},                                     // items obtained for the first time, not yet seen in the Bag
     locked: {},
     ach: {},                                          // achievement id -> 'done' (finished) or 'claimed'
@@ -96,6 +96,12 @@ function mergeSave(d) {
     n.load.mining.body = null; n.load.mining.head = null;
     n.mig = { ...n.mig, rare56: 1 };
   }
+  /* Gear worn that no longer exists goes back to the starter tool (0.1.21b: the first fishing rods became nets, poles and harpoons) */
+  for (const sk in n.load) for (const sl in n.load[sk]) { const id = n.load[sk][sl]; if (id && (!ITEMS[id] || !n.inv[id])) n.load[sk][sl] = f.load[sk]?.[sl] ?? null; }
+  /* An action that no longer exists (the first fish) goes back to the skill's first one */
+  const ok = (sk, id) => SKILL[sk]?.actions?.some(x => x.id === id);
+  if (!ok(n.act?.skill, n.act?.action)) n.act = { skill: SKILL[n.act?.skill]?.actions?.length ? n.act.skill : 'logging', action: (SKILL[n.act?.skill]?.actions?.length ? SKILL[n.act.skill] : SKILL.logging).actions[0].id };
+  for (const sk in n.last || {}) if (!ok(sk, n.last[sk])) delete n.last[sk];
   /* 0.0.61: and for the leather apron and forge goggles */
   if (!n.mig?.rare61) {
     ['smith_apron', 'smith_goggles'].forEach(id => ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => delete n[k][id]));
@@ -268,6 +274,7 @@ const canMake = a => a.inputs ? Math.min(...Object.entries(a.inputs).map(([id, q
 /* Use up a recipe's materials without making anything (a failed attempt) */
 function spend(a, n) { if (!a.inputs || n <= 0) return; if (a.fail) addItem(a.fail, n); /* burnt food and the like */ n -= rolls(n, mods().save); for (const id in a.inputs) S.inv[id] -= a.inputs[id] * n; }   // `save` keeps some materials
 function grant(a, times) {
+  if (a.tool) { if (!(S.inv[a.tool] > 0)) return { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [] }; S.load[S.act.skill].mainHand = a.tool; }   // fishing: each spot needs its own tool, picked up automatically
   const m = mods(), sk = S.act.skill, L0 = lvl(sk).L;
   if (a.inputs) {
     times = Math.min(times, canMake(a));

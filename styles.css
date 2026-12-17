@@ -1506,3 +1506,6 @@ details.nvpre>details.nv{margin-left:12px}
 .bob{animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(1.6px)}}
 .paused .shim path,.paused .spot *,.paused .bob{animation-play-state:paused}
+.spear .arm{animation-name:spear}
+@keyframes spear{0%{transform:rotate(14deg)}50%{transform:rotate(4deg);animation-timing-function:cubic-bezier(.5,0,1,1)}68%{transform:rotate(38deg)}82%{transform:rotate(35deg);animation-timing-function:ease-in-out}100%{transform:rotate(14deg)}}
+.card .needs{font-size:12px;color:#c9b89a}.card .needs.miss{color:#e8a25a;font-weight:600}
