@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.25q', notes: ['New painted icons for the Fishing tools: Fishing net, Fishing pole, Reinforced fishing pole, Harpoon and Reinforced harpoon.'] },
   { v: '0.1.25p', notes: ['New painted skill icons for Fishing, Fletching, Crafting and Dexterity'] },
   { v: '0.1.25o', notes: ['New painted pictures for every fish you can catch now (raw, cooked and burnt): crawfish, shrimp, herring, trout, pike, salmon, bass and ray'] },
   { v: '0.1.25n', notes: ['Tuna, Swordfish, Marlin and Shark, and the Harpoon and Reinforced harpoon, are now marked Coming soon. They\'ll arrive in a future update'] },
