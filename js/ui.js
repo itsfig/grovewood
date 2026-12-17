@@ -423,7 +423,7 @@ function gearHTML(sk) {
   }).join('');
   const row = id => {
     const it = ITEMS[id], own = S.inv[id] > 0, eq = ld[it.slot] === id, lock = L < it.req;
-    const btn = bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? (removable(it.slot, sk) ? `<button class="btn ghost" data-unequip="${sk}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
+    const btn = bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? '<button class="btn ghost" disabled>Equipped</button>'
       : own && !lock ? `<button class="btn" data-equip="${id}">Equip</button>`
       : lock ? `<button class="btn ghost" disabled>Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
@@ -1105,7 +1105,7 @@ function rSheet() {
     const sellNote = own && S.locked[id] && sv ? '<p class="note" style="text-align:left;margin:8px 0 0;width:100%">Locked. Unlock it to sell.</p>' : own && !sv ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${it.noSell ? 'This item can\'t be sold.' : 'Starter gear can\'t be sold.'}</p>`
       : own && eq ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${bySpot(it) ? 'Fish somewhere else first' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>` : '';
     const upNote = betterGear(id) ? `<p class="note upnote">▲ ${ITEMS[loadout(it.skill)[it.slot]] ? `Better than your ${ITEMS[loadout(it.skill)[it.slot]].name}` : `Nothing is worn here yet. Equip it to get its bonus`}</p>` : '';
-    acts = upNote + (bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? (removable(it.slot, it.skill) ? `<button class="btn ghost" data-unequip="${it.skill}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
+    acts = upNote + (bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? `<button class="btn ghost" disabled>Equipped</button>${removable(it.slot, it.skill) ? `<button class="linkbtn" data-unequip="${it.skill}:${it.slot}">Take it off</button>` : ''}`
       : own && meets ? `<button class="btn" data-equip="${id}">Equip</button>`
       : !meets ? `<button class="btn ghost" disabled>Needs Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
@@ -1264,6 +1264,32 @@ function openMoney() {
   $('sheet').hidden = false;
 }
 $('moneyChip').addEventListener('click', openMoney);
+/* Total Level: what it is, your best skills, and how it ranks you */
+function openLevels() {
+  const live = SKILLS.filter(sk => !sk.soon), xp = SKILLS.reduce((t, sk) => t + (S.skills[sk.id]?.xp || 0), 0);
+  const top = [...live].sort((a, b) => (S.skills[b.id]?.xp || 0) - (S.skills[a.id]?.xp || 0)).slice(0, 3);
+  const max = SKILLS.length * MAX_LVL, medal = ['🥇', '🥈', '🥉'];
+  $('sheetBody').innerHTML = `<div class="shead">${TROPHY}<div><b>Total Level</b><small>All your skills added together</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <div class="tlv">
+      <div class="tlvnums"><div><small>Total Level</small><b>${fmt(totalLvl())}</b><span>of ${fmt(max)}</span></div><div><small>Total XP</small><b>${fmt(xp)}</b><span>in every skill</span></div></div>
+      <h3>Your top skills</h3>
+      <div class="list">${top.map((sk, i) => `<button class="card tlvsk" data-tlv-skill="${sk.id}">${skillIcon(sk)}<div><b>${medal[i]} ${sk.name}</b><small>${fmt(S.skills[sk.id]?.xp || 0)} XP</small></div><span class="lvb">Lv ${lvl(sk.id).L}</span></button>`).join('')}</div>
+      <h3>How it works</h3>
+      <ul class="tlvhow"><li>Every skill's level is added up, so training anything raises it</li><li>Each skill goes up to level ${MAX_LVL}. Skills still on the way count as level 1 until they arrive</li><li>It's the main way adventurers are compared on the Rankings</li></ul>
+      <h3>Rankings</h3>
+      <p class="note" style="text-align:left;margin:0">Rankings compare everyone by Total Level, gold, achievement points or any single skill. For now it's just you, but other players join when multiplayer arrives.</p>
+      <button class="btn gold" data-tlv-rank="1">See Rankings</button>
+    </div>`;
+  $('sheet').hidden = false;
+}
+$('lvlChip').setAttribute('role', 'button'); $('lvlChip').tabIndex = 0;
+$('lvlChip').addEventListener('click', openLevels);
+$('lvlChip').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLevels(); } });
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-tlv-rank]'), k = e.target.closest('[data-tlv-skill]');
+  if (r) { closeSheet(); rankBy = 'total'; go('rankings'); }
+  else if (k) { closeSheet(); go('skills'); openSkill(k.dataset.tlvSkill); }
+});
 $('moneyChip').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMoney(); } });
 document.addEventListener('click', e => {
   if (e.target.closest('#bagView')) { S.set.bagList = !S.set.bagList; save(); rBag(); return; }

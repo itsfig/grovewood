@@ -1515,3 +1515,12 @@ details.nvpre>details.nv{margin-left:12px}
 .upg{color:#f0b54a;font-weight:700}
 .upnote{color:#f0b54a !important;font-weight:700;text-align:left;margin:0 0 6px !important;width:100%}
 .btile .bup{top:auto;bottom:24px;right:5px}
+/* Total Level pop-up (0.1.23a) */
+.chip.lvchip#lvlChip{cursor:pointer;pointer-events:auto}#lvlChip:active{transform:scale(.96)}
+.tlv{display:grid;gap:10px}.tlv h3{margin:6px 0 0;font-size:15px;color:var(--gold)}
+.tlvnums{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tlvnums>div{display:grid;justify-items:center;padding:12px 8px;border-radius:14px;background:rgba(0,0,0,.18);border:1px solid var(--line)}
+.tlvnums small{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.tlvnums b{font:700 28px/1.2 Cinzel,Georgia,serif;color:var(--gold)}.tlvnums span{color:var(--mute);font-size:12px}
+.tlvsk{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;text-align:left;width:100%;font:inherit;color:inherit}
+.tlvsk .lvb{font-weight:800;color:var(--gold);font-size:17px}
+.tlvhow{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px;color:var(--ink)}

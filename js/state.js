@@ -161,10 +161,9 @@ function stats(sk = S.act.skill) {
 
 const meetsReq = id => lvl(ITEMS[id].skill).L >= ITEMS[id].req;
 function equip(id) { if (!(S.inv[id] > 0) || !meetsReq(id)) return false; const it = ITEMS[id]; loadout(it.skill)[it.slot] = id; return true; }
-/* Tools and bodies are always worn. Logging and Mining tools can be taken off, which puts the starter one back */
-const starterTool = sk => fresh().load[sk]?.mainHand;
-const removable = (slot, sk) => slot === 'mainHand' ? SKILL[sk]?.gear === 'list' && !SKILL[sk].actions.some(a => a.tool) && loadout(sk).mainHand !== starterTool(sk) : slot !== 'body' || !!SKILL[sk]?.bareBody;
-function unequip(sk, slot) { if (!removable(slot, sk)) return false; loadout(sk)[slot] = slot === 'mainHand' ? starterTool(sk) : null; return true; }
+/* Tools and bodies are always worn (equipping another swaps them); hats, belts and shields can be taken off in the Bag */
+const removable = (slot, sk) => slot !== 'mainHand' && (slot !== 'body' || !!SKILL[sk]?.bareBody);
+function unequip(sk, slot) { if (!removable(slot, sk)) return false; loadout(sk)[slot] = null; return true; }
 function buy(id) { const it = ITEMS[id]; if (S.inv[id] > 0 || S.coins < it.cost || !meetsReq(id)) return false; S.coins -= it.cost; S.inv[id] = 1; gotNew(id); return true; }
 /* Gear sells for half its shop price; free starter gear and anything you're wearing can't be sold */
 const sellValue = id => ITEMS[id].noSell ? 0 : ITEMS[id].type === 'resource' ? ITEMS[id].value : Math.floor((ITEMS[id].cost || 0) / 2);

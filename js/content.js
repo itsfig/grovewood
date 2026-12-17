@@ -116,6 +116,8 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.23a', notes: ['Gear you\'re using now says Equipped. Equipping something else swaps it out. Hats, belts and shields can still be taken off from the Bag',
+    'Tap Total Level at the top to see what it is, your total XP, your top 3 skills, and a link to the Rankings'] },
   { v: '0.1.23', notes: ['You choose your gear again: put on axes, pickaxes, outfits, hats and other gear from the Bag, or take them off',
     'The game points out better gear you own but aren\'t using: a message when you get it, a red dot on the Bag, and a gold ▲ on the item until you equip it',
     'Logging and Mining: equip axes and pickaxes from the Axes and Pickaxes tabs too. Buying one puts it straight on. Taking one off goes back to your bronze starter',
