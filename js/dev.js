@@ -92,7 +92,7 @@ function rDev() {
       <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div></section>
 
     <section class="dvcard"><h3>Test and reset</h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
+      <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
   </div>
 
   <h4 class="dvreal">Account tools <span>Real changes · these don't need Dev Mode and aren't undone by it</span></h4>
@@ -143,6 +143,7 @@ $('dev').addEventListener('click', e => {
   /* Fill to the limit leaves out what you're gathering now, so its next drop shows the pop-up */
   if (a === 'fill') { const skip = [action().drop, ...(action().extra || []).map(e => e.id)], free = Object.keys(ITEMS).filter(id => ITEMS[id].type === 'resource' && !(S.inv[id] > 0) && !skip.includes(id)); free.slice(0, Math.max(0, bagCap() - bagUsed())).forEach(id => addItem(id, 1, true)); bagFullShown = false; toast(`Inventory filled: ${bagUsed()} / ${bagCap()}. Gather something new to see the pop-up`); }
   if (a === 'slots') { const n = Math.round((bagCap() - BAG_CAP) / SLOT_UP.add), k = +v === 0 ? 0 : Math.max(0, n + +v); S.bagCap = BAG_CAP + k * SLOT_UP.add; if (view === 'bag') rBag(); if (view === 'shop') rShop(); }
+  if (a === 'rspop') { closeDev(); setTimeout(() => restoredPop(`The Grovewood team restored your progress to how it was before ${GAME_VERSION.split(' ').pop()}.`), 250); return; }   // shows it only: nothing is restored
   if (a === 'fullpop') { closeDev(); bagFullShown = false; setTimeout(() => bagFull('feather'), 250); return; }   // shows it only
   if (a === 'rare') { closeDev(); const r = Object.keys(ITEMS).filter(id => ITEMS[id].drop || ITEMS[id].rarity === 'legendary'); setTimeout(() => rareFound(r[Math.floor(Math.random() * r.length)] || 'body_flannel'), 250); return; }   // shows it only: nothing is added
   if (a === 'celebrate') { closeDev(); celebrate(S.act.skill, lvl().L - 1, lvl().L); return; }
