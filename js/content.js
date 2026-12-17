@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.30f', notes: ['Fixed sliding labels jumping around instead of scrolling smoothly from the start.'] },
   { v: '0.1.30e', notes: ['Long text no longer gets cut off: Inventory names wrap onto two lines, and one-line labels like the progress bar slide sideways to show the rest.'] },
   { v: '0.1.30d', notes: ['Fixed new players sometimes starting in full-screen mode, which hid everything under the scene.', 'Fixed the coin and level chips overlapping the game title on narrow phones.', 'The quest guide\'s glow no longer spills over the menu bar.'] },
   { v: '0.1.30c', notes: ['Fixed lag when typing in the Inventory and Shop search bars.'] },

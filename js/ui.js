@@ -1618,17 +1618,22 @@ setInterval(() => {
    sideways to show the rest. Measured from the text itself, so it keeps working while the text changes. */
 const MQ_SEL = '.ntop b, .now.stat .nw b, .qtl b, .card.brow b, .hnn, details.nv>summary span, details.nvpre>summary span, .seg button, .top .verlink';
 const mqRange = document.createRange();
+const mqStill = matchMedia('(prefers-reduced-motion: reduce)');   // players who turned motion down get "…" instead
 function marquee() {
+  if (mqStill.matches) return;
   document.querySelectorAll(MQ_SEL).forEach(el => {
     if (!el.offsetParent) return;   // hidden
     mqRange.selectNodeContents(el);
     const cs = getComputedStyle(el), room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const over = Math.ceil(mqRange.getBoundingClientRect().width - room);
     if (over > 2) {
-      const d = 3.2 + over / 28;   // seconds: the pauses plus about 28px a second of sliding
-      el.style.setProperty('--mq', -(over + 4) + 'px'); el.style.setProperty('--mqd', d.toFixed(1) + 's');
-      el.classList.add('mq');
-    } else if (el.classList.contains('mq')) { el.classList.remove('mq'); el.style.removeProperty('--mq'); }
+      /* started once, and only restarted when the text's length really changes (Safari restarts CSS animations whenever they're touched) */
+      if (el._mqA && Math.abs(el._mqOver - over) <= 3) return;
+      el._mqA?.cancel(); el._mqOver = over; el.classList.add('mq');
+      const x = -(over + 4) + 'px';
+      el._mqA = el.animate([{ textIndent: '0px', offset: 0 }, { textIndent: '0px', offset: .2 }, { textIndent: x, offset: .72 }, { textIndent: x, offset: 1 }],
+        { duration: (3.4 + over / 28) * 1000, iterations: Infinity, easing: 'linear' });
+    } else if (el._mqA) { el._mqA.cancel(); el._mqA = null; el.classList.remove('mq'); }
   });
 }
 setInterval(marquee, 1000); addEventListener('resize', () => setTimeout(marquee, 200));
