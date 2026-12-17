@@ -1690,3 +1690,16 @@ details.nvpre>details.nv{margin-left:12px}
   100%{transform:translate(calc(-50% + var(--dx)),calc(var(--dy) - 8px)) scale(1) rotate(-85deg);opacity:0}}
 /* fight bars: the empty part shows clearly too */
 .scene.combat .php .hb,.mbar{background:rgba(20,8,4,.55);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+
+/* Smithing: the ores or bars on the anvil, turning into what you made, or crumbling on a fail */
+.anvitem{position:absolute;z-index:1;display:flex;align-items:flex-end;justify-content:center;transform:translate(-50%,-92%);pointer-events:none}
+.anvitem[hidden]{display:none}
+.anvitem span{flex:1;min-width:0;margin:0 -6%}
+.anvitem span>*{display:block;width:100%;height:auto;aspect-ratio:1}
+.anvitem.in span{filter:drop-shadow(0 0 3px var(--glow)) brightness(1.08)}
+.scene:not(.paused) .anvitem.in span{animation:hot 1.2s ease-in-out infinite alternate}
+@keyframes hot{to{filter:drop-shadow(0 0 6px var(--glow)) brightness(1.25) saturate(1.2)}}
+.anvitem.made span{animation:forged .75s ease-out forwards}
+@keyframes forged{0%{transform:scale(.6);filter:brightness(2.2) drop-shadow(0 0 10px var(--glow))}35%{transform:scale(1.15)}100%{transform:scale(1);filter:brightness(1) drop-shadow(0 0 3px var(--glow))}}
+.anvitem.fail span{animation:crumble .7s ease-in forwards}
+@keyframes crumble{to{transform:translateY(30%) scale(.6) rotate(12deg);opacity:0;filter:grayscale(1) brightness(.6)}}

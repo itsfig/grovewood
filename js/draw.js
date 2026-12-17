@@ -193,8 +193,7 @@ function rockSVG(k) {
 const ANV = { x: 194, y: 177, w: 68, r: 2.305 };   // anvil placement in the scene (r = width / height)   // anvil placement in the scene
 function anvilSVG(k) {
   /* Hand-painted anvil, sized so the hammer's strike frame lands on its face, with the hot metal on top */
-  if (k.img) return `<g transform="translate(${ANV.x} ${ANV.y})"><image href="${k.img}" width="${ANV.w}" height="${ANV.w / ANV.r}"/>
-    <rect x="${ANV.w * .1}" y="-2.2" width="${ANV.w * .28}" height="3" rx="1.2" fill="${k.glow}" style="filter:drop-shadow(0 0 3px ${k.glow})" class="flick"/></g>`;
+  if (k.img) return `<g transform="translate(${ANV.x} ${ANV.y})"><image href="${k.img}" width="${ANV.w}" height="${ANV.w / ANV.r}"/></g>`;   // what's being worked lies on top (see anvilItem in ui.js)
   return `<path d="M232 204h52l-6-22h-40z" fill="#3a3f46"/><rect x="242" y="150" width="32" height="32" fill="#4a4f57"/>
     <path d="M202 128h86v12h-14l-8 12h-42l-8-12h-14z" fill="#5a6069"/><path d="M202 128q-14 2-22 8h22z" fill="#5a6069"/><rect x="202" y="128" width="86" height="3" fill="#7a818a"/>
     <rect x="214" y="121" width="34" height="7" rx="2" fill="${k.glow}" style="filter:drop-shadow(0 0 5px ${k.glow})" class="flick"/>

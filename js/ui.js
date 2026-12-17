@@ -149,6 +149,35 @@ function skovLive() {
   $('skovFill').style.width = (l.max ? 100 : l.into / l.next * 100) + '%';
   $('skovNext').textContent = l.max ? 'Max level' : `${Math.ceil(l.next - l.into).toLocaleString('en-US')} XP to ${l.L + 1}`;
 }
+/* A scene picture that fails to load (Safari sometimes drops one on the first visit) tries again once */
+$('scene').addEventListener('error', e => {
+  const t = e.target, h = t.getAttribute?.('href') || t.getAttribute?.('src');
+  if (!h || t.dataset.retry) return;
+  t.dataset.retry = 1;
+  setTimeout(() => t.setAttribute(t.hasAttribute('href') ? 'href' : 'src', h + (h.includes('?') ? '&' : '?') + 'r=' + Date.now()), 400);
+}, true);
+/* Smithing: what you're working lies on the anvil (the ores or bars going in), turns into what you made, or crumbles away on a fail */
+let anvTimer = 0;
+function anvilItem(mode, id) {
+  let el = $('anvItem');
+  const a = shown(), on = a?.look?.anvil && a.look.img;
+  if (!on) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'anvItem'; el.className = 'anvitem'; $('scene').insertBefore(el, $('fx')); }
+  const ids = mode === 'made' ? [id] : Object.keys(a.inputs || {});
+  const u = 17 / VB.w * 100;   // one piece is about a quarter of the anvil wide
+  el.hidden = false; el.className = 'anvitem ' + (mode || 'in');
+  el.style.left = px(ANV.x + ANV.w * .3); el.style.top = py((ANV.y + 1.5) / 240 * 100 + '%');
+  el.style.width = u * (ids.length > 1 ? ids.length * .8 : 1) + '%'; el.style.setProperty('--glow', a.look.glow);
+  el.innerHTML = ids.map(i => `<span>${itemIcon(i)}</span>`).join('');
+  clearTimeout(anvTimer);
+  if (mode === 'made' || mode === 'fail') anvTimer = setTimeout(() => anvilItem('in'), 750);
+}
+/* Where a reward's numbers rise from: the thing it came off (scene x, height as % of the 240-tall scene) */
+const ANV_TOP = () => ({ x: ANV.x + ANV.w * .3, y: ((ANV.y - 14) / 240 * 100) + '%' });
+/* a float's x for something centred at scene x */
+const fxAt = x => px(x);
+const LAND = () => ({ x: 218, y: '73%' });   // a log or ore landing by the tree or rock
+function monTop(a) { const k = a.look, [bx, , bs] = k.box || [210, 0, 100]; return { x: bx + bs * .52, y: (((k.top || MONSTER_TOP[k.monster] || 150) - 24) / 240 * 100) + '%' }; }
 function rScene() {
   const tool = ITEMS[loadout(vs).mainHand]?.look?.tool, scene = SKILL[vs].scene || 'meadow';
   const art = shown().look.bg, bgKey = art || scene;
@@ -159,6 +188,7 @@ function rScene() {
   $('tree').innerHTML = targetSVG(shown().look, shown().id);
   $('hero').innerHTML = heroSVG(vs);
   $('skovName').textContent = SKILL[vs].name; skovLive();
+  anvilItem('in');
   $('scene').style.setProperty('--T', swingT() + 's');
   $('scene').classList.toggle('paused', !(S.on && watching()));
   $('scene').classList.toggle('aim', tool === 'bow' || tool === 'staff');
@@ -941,14 +971,16 @@ $('tree').addEventListener('animationend', e => { if (e.target.id === 'tree') e.
 function killFx() { const g = $('tree'); g.classList.remove('kill'); g.getBoundingClientRect(); g.classList.add('kill'); }
 /* where a caught fish stops (scene x, height as % of the scene) before it fades; the catch and XP numbers rise from there */
 const FISH_END = { x: 236, y: '13%' };
-function dropItem(id) {
+function dropItem(id, from) {
   if ($('scene').classList.contains('fish')) {   // a catch rides the lure up out of the water and flies off over your shoulder
     const d = document.createElement('div'); d.className = 'drop fly'; d.innerHTML = itemIcon(id);
     const sc = $('scene'); d.style.left = px(258); d.style.top = py('40%');
     d.style.setProperty('--dx', sc.clientWidth * (FISH_END.x - 258) / VB.w + 'px'); d.style.setProperty('--dy', sc.clientHeight * ((parseFloat(FISH_END.y) - 40) / 100 * 240) / VB.h + 'px');
     fx().append(d); setTimeout(() => d.remove(), 1300); return;
   }
-  const d = document.createElement('div'); d.className = 'drop'; d.innerHTML = itemIcon(id); d.style.left = px(212); d.style.top = py('50%'); d.style.setProperty('--fall', ($('scene').clientHeight * .28 * 240 / VB.h) + 'px'); fx().append(d); setTimeout(() => d.remove(), 950); }
+  /* from: where it comes off (scene x, height as % of the scene) and how far it falls; a log or ore drops from the tree or rock by default */
+  const o = from || { x: 212, y: '50%', fall: 28 };
+  const d = document.createElement('div'); d.className = 'drop'; d.innerHTML = itemIcon(id); d.style.left = px(o.x); d.style.top = py(o.y); d.style.setProperty('--fall', ($('scene').clientHeight * o.fall / 100 * 240 / VB.h) + 'px'); fx().append(d); setTimeout(() => d.remove(), 950); }
 function float(txt, cls, y, delay, x = px(144)) { if (!S.set.float) return; setTimeout(() => { const f = document.createElement('div'); f.className = 'float ' + cls; f.textContent = txt; f.style.setProperty('--x', x); f.style.setProperty('--y', py(y)); fx().append(f); setTimeout(() => f.remove(), 1300); }, delay); }
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('toasts').append(t); setTimeout(() => t.remove(), 2600); }
 

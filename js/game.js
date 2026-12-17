@@ -34,10 +34,12 @@ function attack(a, w) {
     foe = null; downAt = performance.now();   // beaten: it falls, then comes back after RESPAWN
     const r = grant(a, 1);
     if (w) {
-      dropItem(a.drop); if (!a.look.death) killFx();
-      float(`+${r.n} ${plural(a.drop, r.n)}`, '', '16%', 0);
-      r.extra.forEach((e, i) => { setTimeout(() => dropItem(e.id), 150); float(`+${e.n} ${plural(e.id, e.n)}`, '', (5 - i * 11) + '%', 120); });
-      float(`+${r.x} XP`, 'xp', '27%', 250);
+      /* the loot drops from the beaten monster, and its numbers rise from it */
+      const mt = monTop(a), ty = parseFloat(mt.y), hy = ty + 20 / 2.4, body = { x: mt.x - 6, y: ((hy + 204 / 2.4) / 2) + '%', fall: Math.max(4, 204 / 2.4 - (hy + 204 / 2.4) / 2 - 6) };
+      dropItem(a.drop, body); if (!a.look.death) killFx();
+      float(`+${r.n} ${plural(a.drop, r.n)}`, '', (ty - 8) + '%', 150, px(mt.x));
+      r.extra.forEach((e, i) => { setTimeout(() => dropItem(e.id, { ...body, x: body.x + 10 * (i + 1) }), 150); float(`+${e.n} ${plural(e.id, e.n)}`, '', (ty - 8 - 9 * (i + 1)) + '%', 250, px(mt.x)); });
+      float(`+${r.x} XP`, 'xp', ty + '%', 350, px(mt.x));
     }
     after(r);
   }
@@ -102,7 +104,11 @@ function impact() {
     /* the full set of swings is done: one roll decides whether the log comes off */
     if (Math.random() >= successFor(a)) {   // failed: a recipe loses its materials
       if (a.inputs) { spend(a, 1); liveActions(); }
-      if (w) { float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss', a.look?.pan ? '50%' : '16%', 0, a.look?.pan ? px(206) : undefined); rSegs(); }
+      if (w) {
+        if (a.look?.anvil) { anvilItem('fail'); const t = ANV_TOP(); float('Failed', 'miss mmiss', t.y, 0, px(t.x)); }   // the metal crumbles off the anvil
+        else float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss', a.look?.pan ? '50%' : '16%', 0, a.look?.pan ? px(206) : undefined);
+        rSegs();
+      }
       if (a.fail) { panOut = a.fail; panUntil = performance.now() + 700; }   // the burnt food shows in the pan
       failNote(a);   // the top banner says so too, on any screen
       if (a.inputs && canMake(a) < 1) outOf(a);
@@ -113,14 +119,17 @@ function impact() {
     if (a.inputs && a.look?.pan) { panOut = a.drop; panUntil = performance.now() + 700; }   // the cooked food shows in the pan
     if (w) {
       const pan = a.look?.pan;   // pan cooking: no item dropping out (the pan shows it), and the numbers rise from the pan
-      if (!pan) dropItem(a.drop);
+      const anv = a.look?.anvil;   // smithing: what you made appears on the anvil instead of dropping
+      if (anv) anvilItem('made', a.drop); else if (!pan) dropItem(a.drop);
       if (fight) killFx();
       const fishy = !pan && $('scene').classList.contains('fish');   // fishing: the numbers come off the fish once it's up in the air
       if (fishy) { float(`+${r.n} ${plural(a.drop, r.n)}`, '', FISH_END.y, 560, px(FISH_END.x)); float(`+${r.x} XP`, 'xp', (parseFloat(FISH_END.y) + 9) + '%', 760, px(FISH_END.x)); }
-      else {
-      float(`+${r.n} ${plural(a.drop, r.n)}`, '', pan ? '50%' : '16%', 0, pan ? px(206) : undefined);
-      float(`+${r.x} XP`, 'xp', pan ? '58%' : '27%', 250, pan ? px(206) : undefined);
+      else if (anv) { const t = ANV_TOP(); float(`+${r.n} ${plural(a.drop, r.n)}`, '', t.y, 120, px(t.x)); float(`+${r.x} XP`, 'xp', (parseFloat(t.y) + 9) + '%', 300, px(t.x)); }   // rising from the new bar
+      else if (pan) {
+      float(`+${r.n} ${plural(a.drop, r.n)}`, '', '50%', 0, px(206));
+      float(`+${r.x} XP`, 'xp', '58%', 250, px(206));
       }
+      else { const l = LAND(); float(`+${r.n} ${plural(a.drop, r.n)}`, '', l.y, 480, px(l.x)); float(`+${r.x} XP`, 'xp', (parseFloat(l.y) + 9) + '%', 640, px(l.x)); }   // rising from the log or ore where it lands
     }
     after(r);
     if (a.inputs && canMake(a) < 1) outOf(a);
