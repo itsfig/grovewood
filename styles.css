@@ -1661,13 +1661,15 @@ details.nvpre>details.nv{margin-left:12px}
 .skov .skbar i{display:block;height:100%;min-width:4px;border-radius:6px;background:linear-gradient(#f6d58a,#d9a441);transition:width .4s}
 .skov small{display:block;margin-top:4px;font-size:12px;font-weight:600;color:#f3ead8}
 /* Combat: health bars with numbers over you and the monster; the monster's name shows its level */
-.mrow{display:flex;align-items:center;gap:5px;width:100%}
-.mrow .mbar{flex:1}
+.mrow{position:relative;display:block;width:100%}
+.mrow .mbar{width:100%}
+.mhp small{position:absolute;left:calc(100% + 5px);top:50%;transform:translateY(-50%)}
 .mhp small,.scene.combat .php b{font-size:clamp(10px,2.6vw,12px);font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);white-space:nowrap}
 .mlv{font-weight:700;color:#ffd77a}
-.scene.combat .php{transform:translate(-50%,-100%);background:none;padding:0;gap:5px;pointer-events:none}
-.scene.combat .php svg{width:13px;height:13px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
-.scene.combat .php .hb{width:min(90px,20vw);height:7px;background:rgba(0,0,0,.4)}
+.scene.combat .php{display:block;transform:translate(-50%,-100%);background:none;padding:0;pointer-events:none}
+.scene.combat .php svg{display:none}
+.scene.combat .php .hb{display:block;width:100%;height:7px;background:rgba(0,0,0,.4)}
+.scene.combat .php b{position:absolute;left:calc(100% + 5px);top:50%;transform:translateY(-50%)}
 /* small screens: level and XP-to-next share a line so the corner stays short and clear of the character */
 @media (max-width:600px){
   .skov{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;padding-bottom:14px}
@@ -1678,3 +1680,13 @@ details.nvpre>details.nv{margin-left:12px}
 }
 /* phones in a fight: your health bar sits just under the corner, so the corner drops its XP bar (the XP left is still shown) */
 @media (max-width:600px){ .scene.combat .skov .skbar{display:none} }
+
+/* the XP, loot and Failed/Miss pops float above the skill corner */
+#fx{z-index:3}
+/* fishing: the catch flies up with the lure and away over your shoulder */
+.drop.fly{width:8%;transform-origin:50% 50%;animation:flyout .95s cubic-bezier(.25,.6,.4,1) forwards}
+@keyframes flyout{0%{transform:translate(-50%,0) scale(.7) rotate(-20deg);opacity:1}
+  35%{transform:translate(calc(-50% + var(--back) * .25),calc(var(--up) * .45)) scale(1) rotate(-80deg);opacity:1}
+  100%{transform:translate(calc(-50% + var(--back)),var(--up)) scale(1.05) rotate(-260deg);opacity:0}}
+/* fight bars: the empty part shows clearly too */
+.scene.combat .php .hb,.mbar{background:rgba(20,8,4,.55);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
