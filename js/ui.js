@@ -131,6 +131,7 @@ function rScene() {
   $('scene').style.setProperty('--T', swingT() + 's');
   $('scene').classList.toggle('paused', !(S.on && watching()));
   $('scene').classList.toggle('aim', tool === 'bow' || tool === 'staff');
+  $('scene').classList.toggle('fish', tool === 'rod'); $('scene').classList.toggle('whittle', tool === 'knife');
   $('scene').classList.toggle('combat', isCombat(vs));
   const m = shown().look.monster;
   if (m) { $('mhp').style.setProperty('--mt', py((((shown().look.top || MONSTER_TOP[m]) - 14) / 240 * 100) + '%')); $('mname').textContent = shown().name; }
@@ -330,6 +331,8 @@ function actionRow(a, sk, L, active) {
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
   const dr = a.hp && drainOf(a, vs);
   const info = a.hp ? `<span class="nw">${a.hp} HP</span> · <span class="nw">${a.xp} XP</span> · <span class="nw">${pct(hitChance(a, vs))} hit chance</span>`
+    : a.qty ? `Makes ${a.qty} · ${a.xp} XP`
+    : a.base != null && a.base >= 1 ? `${a.xp} XP · never fails`
     : a.base != null ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${pct(p)} ${a.fail ? "won't burn" : 'success'}</span>`
     : recipe ? `${a.xp} XP each · ${(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`
     : `${a.xp} XP · ${(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`;
@@ -786,7 +789,7 @@ function openSkill(id) {
    (fight the monster that drops it, gather it, or make it), picking the easiest way you've unlocked */
 function sourceOf(id) {
   const style = !SKILL[S.style]?.soon && S.style ? S.style : 'strength', out = [];
-  SKILLS.filter(s => s.actions && !s.soon && !isCombat(s.id)).forEach(s => s.actions.forEach(a => { if (a.drop === id) out.push({ sk: s.id, a, verb: a.inputs ? 'Make' : s.id === 'mining' ? 'Mine' : s.id === 'logging' ? 'Chop' : 'Get' }); }));
+  SKILLS.filter(s => s.actions && !s.soon && !isCombat(s.id)).forEach(s => s.actions.forEach(a => { if (a.drop === id) out.push({ sk: s.id, a, verb: a.inputs ? 'Make' : s.id === 'mining' ? 'Mine' : s.id === 'logging' ? 'Chop' : s.id === 'fishing' ? 'Catch' : 'Get' }); }));
   MONSTERS.filter(m => !m.dev).forEach(m => { if (m.drop === id || (m.extra || []).some(e => e.id === id && e.p >= .25)) out.push({ sk: style, a: m, verb: 'Fight' }); });
   const ok = out.filter(o => lvl(o.sk).L >= o.a.lvl);
   return (ok.length ? ok : out).sort((p, q) => p.a.lvl - q.a.lvl)[0];
@@ -851,6 +854,7 @@ function sfx(kind) {
 function chips(kind) {
   if (!S.set.fx) return;
   if (kind === 'stone') bits('#b8b2a4', 6, -40, 14);
+  else if (kind === 'splash') { bits('#d6f0fb', 6, -34, 8); bits('#7cc0e0', 3, -24, 18); }
   else if (kind === 'sparks') { bits('#ffd27a', 5, -30, 30); bits('#ff8a3d', 4, -20, 40); }
   else bits('#f3d9a8', 5, -38, 12);
 }

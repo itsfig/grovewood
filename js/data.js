@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.20b';
+const GAME_VERSION = 'Alpha 0.1.21';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -68,8 +68,8 @@ const slotsOf = sk => (SKILL[sk]?.slots || ['mainHand', 'body', 'head']).map(id 
    look   how it is drawn on the character or as an icon */
 const ITEMS = {
   /* Logs */
-  log_normal: { name: 'Normal log', type: 'resource', value: 2,  desc: 'Plain logs. Fletching will turn them into bows and arrows.', look: { img: 'art/logging/log-normal.webp', bark: '#7a4f2c' } },
-  log_oak:    { name: 'Oak log',    type: 'resource', value: 6,  desc: 'Sturdy oak. Good for better bows once Fletching arrives.', look: { img: 'art/logging/log-oak.webp', bark: '#6b4423' } },
+  log_normal: { name: 'Normal log', type: 'resource', value: 2,  desc: 'Plain logs. Fletching turns them into arrow shafts and shortbows.', look: { img: 'art/logging/log-normal.webp', bark: '#7a4f2c' } },
+  log_oak:    { name: 'Oak log',    type: 'resource', value: 6,  desc: 'Sturdy oak. Fletching turns it into oak shortbows.', look: { img: 'art/logging/log-oak.webp', bark: '#6b4423' } },
   log_willow: { name: 'Willow log', type: 'resource', value: 12, desc: 'Light, springy willow wood, prized by bowyers.', look: { img: 'art/logging/log-willow.webp', bark: '#8a6a3f' } },
   log_maple:  { name: 'Maple log',  type: 'resource', value: 25, desc: 'Hard maple, used for strong bows and handles.', look: { img: 'art/logging/log-maple.webp', bark: '#5e3b22' } },
   log_yew:    { name: 'Yew log',    type: 'resource', value: 60, desc: 'Rare yew wood for the finest bows.', look: { img: 'art/logging/log-yew.webp', bark: '#4a2f1c' } },
@@ -96,7 +96,23 @@ const ITEMS = {
   cooked_beef:    { name: 'Cooked beef', pl: 'Cooked beef', short: 'Beef',    type: 'resource', value: 12, heal: 15, desc: 'Heals 15 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-beef.webp', icon: 'cookedbeef' } },
   burnt_chicken:  { name: 'Burnt chicken', pl: 'Burnt chicken',  type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-chicken.webp', icon: 'burntchicken' } },
   burnt_beef:     { name: 'Burnt beef', pl: 'Burnt beef',     type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-beef.webp', icon: 'burntbeef' } },
-  feather:     { name: 'Feather',     type: 'resource', value: 2,  desc: 'A soft white feather. Fletching will use these for arrows.', look: { iconImg: 'art/icons/feather.webp', icon: 'feather' } },
+  /* Fish (Fishing): raw ones cook into food that heals; better fish heal more. Placeholder pictures until the painted ones are made */
+  raw_sardine: { name: 'Raw sardine', pl: 'Raw sardine', type: 'resource', value: 2, desc: 'Cook it (Cooking level 1) to make Cooked sardine.', look: { iconImg: 'art/icons/raw-sardine.webp' } },
+  cooked_sardine: { name: 'Cooked sardine', pl: 'Cooked sardine', short: 'Sardine', type: 'resource', value: 5, heal: 8, desc: 'Heals 8 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-sardine.webp' } },
+  burnt_sardine: { name: 'Burnt sardine', pl: 'Burnt sardine', type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-sardine.webp' } },
+  raw_trout: { name: 'Raw trout', pl: 'Raw trout', type: 'resource', value: 6, desc: 'Cook it (Cooking level 15) to make Cooked trout.', look: { iconImg: 'art/icons/raw-trout.webp' } },
+  cooked_trout: { name: 'Cooked trout', pl: 'Cooked trout', short: 'Trout', type: 'resource', value: 14, heal: 18, desc: 'Heals 18 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-trout.webp' } },
+  burnt_trout: { name: 'Burnt trout', pl: 'Burnt trout', type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-trout.webp' } },
+  raw_salmon: { name: 'Raw salmon', pl: 'Raw salmon', type: 'resource', value: 14, desc: 'Cook it (Cooking level 30) to make Cooked salmon.', look: { iconImg: 'art/icons/raw-salmon.webp' } },
+  cooked_salmon: { name: 'Cooked salmon', pl: 'Cooked salmon', short: 'Salmon', type: 'resource', value: 30, heal: 28, desc: 'Heals 28 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-salmon.webp' } },
+  burnt_salmon: { name: 'Burnt salmon', pl: 'Burnt salmon', type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-salmon.webp' } },
+  raw_pike: { name: 'Raw pike', pl: 'Raw pike', type: 'resource', value: 24, desc: 'Cook it (Cooking level 45) to make Cooked pike.', look: { iconImg: 'art/icons/raw-pike.webp' } },
+  cooked_pike: { name: 'Cooked pike', pl: 'Cooked pike', short: 'Pike', type: 'resource', value: 50, heal: 40, desc: 'Heals 40 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-pike.webp' } },
+  burnt_pike: { name: 'Burnt pike', pl: 'Burnt pike', type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-pike.webp' } },
+  raw_swordfish: { name: 'Raw swordfish', pl: 'Raw swordfish', type: 'resource', value: 45, desc: 'Cook it (Cooking level 60) to make Cooked swordfish.', look: { iconImg: 'art/icons/raw-swordfish.webp' } },
+  cooked_swordfish: { name: 'Cooked swordfish', pl: 'Cooked swordfish', short: 'Swordfish', type: 'resource', value: 90, heal: 60, desc: 'Heals 60 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-swordfish.webp' } },
+  burnt_swordfish: { name: 'Burnt swordfish', pl: 'Burnt swordfish', type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-swordfish.webp' } },
+  feather:     { name: 'Feather',     type: 'resource', value: 2,  desc: 'A soft white feather. Fletching uses these to make arrows.', look: { iconImg: 'art/icons/feather.webp', icon: 'feather' } },
   cowhide:     { name: 'Cowhide', pl: 'Cowhides',     type: 'resource', value: 12, desc: 'A sturdy hide. Crafting will turn it into leather gear.', look: { iconImg: 'art/icons/cowhide.webp', icon: 'hide' } },
   wolf_pelt:   { name: 'Wolf pelt',   type: 'resource', value: 30, desc: 'A thick pelt. Crafting will turn it into leather gear.', look: { icon: 'pelt' } },
   /* Ores (Mining) */
@@ -135,6 +151,25 @@ const ITEMS = {
   /* Cooking gear: rare drops only */
   chef_hat:   { name: "Chef's hat",   type: 'armor', slot: 'head', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by Goblins (0.01%)', mods: { xp: .10 }, look: { icon: 'chefhat', iconImg: 'art/icons/chef-hat.webp', layer: 'art/hero/cook-head-chefhat.webp' } },
   chef_apron: { name: "Chef's apron", type: 'armor', slot: 'body', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by a creature coming later (0.01%)', mods: { acc: .10 }, look: { icon: 'apron', layer: 'art/hero/cook-body-chefapron.webp' } },
+  /* Fishing gear */
+  rod_bronze: { name: 'Bronze fishing rod', type: 'tool', slot: 'mainHand', skill: 'fishing', req: 1, cost: 0, mods: {}, stats: { atk: 1 }, look: { iconImg: 'art/icons/rod-bronze.webp', tool: 'rod', col: '#c8843e' } },
+  rod_iron: { name: 'Iron fishing rod', type: 'tool', slot: 'mainHand', skill: 'fishing', req: 10, cost: 60, mods: { acc: .05 }, stats: { atk: 2 }, look: { iconImg: 'art/icons/rod-iron.webp', tool: 'rod', col: '#7f8992' } },
+  rod_steel: { name: 'Steel fishing rod', type: 'tool', slot: 'mainHand', skill: 'fishing', req: 20, cost: 300, mods: { acc: .10 }, stats: { atk: 3 }, look: { iconImg: 'art/icons/rod-steel.webp', tool: 'rod', col: '#aebbc4' } },
+  rod_moon: { name: 'Moonsilver fishing rod', type: 'tool', slot: 'mainHand', skill: 'fishing', req: 30, cost: 1200, mods: { acc: .15 }, stats: { atk: 5 }, look: { iconImg: 'art/icons/rod-moon.webp', tool: 'rod', col: '#6fa9e6', glow: '#8cc4ff' } },
+  rod_ember: { name: 'Emberforged fishing rod', type: 'tool', slot: 'mainHand', skill: 'fishing', req: 40, cost: 5000, mods: { acc: .20 }, stats: { atk: 8 }, look: { iconImg: 'art/icons/rod-ember.webp', tool: 'rod', col: '#e0552b', glow: '#ff8a3d' } },
+  /* Fletching gear */
+  knife_bronze: { name: 'Fletching knife', type: 'tool', slot: 'mainHand', skill: 'fletching', req: 1, cost: 0, mods: {}, stats: { atk: 1 }, look: { iconImg: 'art/icons/knife-bronze.webp', tool: 'knife', col: '#d08a44' } },
+  /* Fletched goods (Fletching). Arrows and bows are for Dexterity (ranged combat) when it arrives; for now they sell */
+  fl_shafts:       { name: 'Arrow shaft', pl: 'Arrow shafts', type: 'resource', value: 0, noSell: true, desc: 'Whittled from logs. Add feathers to make headless arrows.', look: { iconImg: 'art/icons/fl-shafts.webp' } },
+  fl_headless:     { name: 'Headless arrow', type: 'resource', value: 1, desc: 'Add a metal bar to tip them into proper arrows.', look: { iconImg: 'art/icons/fl-headless.webp' } },
+  fl_arrow_bronze: { name: 'Bronze arrow', type: 'resource', value: 2, desc: 'Ammunition for bows. Dexterity (ranged combat) will use these when it arrives.', look: { iconImg: 'art/icons/fl-arrow-bronze.webp' } },
+  fl_arrow_iron:   { name: 'Iron arrow',   type: 'resource', value: 4, desc: 'Sturdier arrows for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-arrow-iron.webp' } },
+  fl_arrow_steel:  { name: 'Steel arrow',  type: 'resource', value: 7, desc: 'Sharp steel arrows for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-arrow-steel.webp' } },
+  fl_shortbow:     { name: 'Shortbow',        type: 'resource', value: 10,  desc: 'A simple bow. Dexterity (ranged combat) will put it to use when it arrives.', look: { iconImg: 'art/icons/fl-shortbow.webp' } },
+  fl_oak_bow:      { name: 'Oak shortbow',    type: 'resource', value: 40,  desc: 'A sturdy oak bow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-oak-bow.webp' } },
+  fl_willow_bow:   { name: 'Willow longbow',  type: 'resource', value: 90,  desc: 'A springy willow longbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-willow-bow.webp' } },
+  fl_maple_bow:    { name: 'Maple longbow',   type: 'resource', value: 180, desc: 'A fine maple longbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-maple-bow.webp' } },
+  fl_yew_bow:      { name: 'Yew longbow',     type: 'resource', value: 320, desc: 'The finest bow there is. Dexterity (ranged combat) will put it to use when it arrives.', look: { iconImg: 'art/icons/fl-yew-bow.webp' } },
   /* Strength gear: atk adds damage per hit */
   sword_training: { name: 'Training sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 1,  cost: 0,    mods: {}, stats: { atk: 2 },  look: { layer: 'art/hero/str-sword-training.webp', iconImg: 'art/icons/sword-training.webp', tool: 'sword', col: '#c9b48a' } },
   sword_bronze:   { name: 'Bronze sword',   type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 5,  cost: 80,   mods: {}, stats: { atk: 5 },  look: { layer: 'art/hero/str-sword-bronze.webp', iconImg: 'art/icons/sword-bronze.webp', tool: 'sword', col: '#d09050' } },
@@ -266,13 +301,33 @@ const SKILLS = [
       { id: 'maple',  name: 'Maple tree',  lvl: 45, base: .30, max: .60, swings: 6, xp: 80,  drop: 'log_maple',  look: { img: 'art/logging/tree-maple.webp', bg: 'art/logging/bg-maple.webp', bark: '#5e3b22', leaf: ['#f08a35', '#c9471f'], shape: 'round' } },
       { id: 'yew',    name: 'Yew tree',    lvl: 60, base: .20, max: .50, swings: 8, xp: 150, drop: 'log_yew',    look: { img: 'art/logging/tree-yew.webp', bg: 'art/logging/bg-yew.webp', bark: '#4a2f1c', leaf: ['#2f7a6a', '#1e5248'], shape: 'cone' } },
     ] },
-  { id: 'fletching', name: 'Fletching', d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
+  { id: 'fletching', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand'], groupOrder: ['Arrows', 'Bows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
+    /* Batches: qty is how many one go makes (from what it uses). Fletching never fails */
+    actions: [
+      { id: 'fl_shafts',   group: 'Arrows', name: 'Arrow shafts',    lvl: 1,  base: 1, max: 1, swings: 2, xp: 6,   drop: 'fl_shafts',       qty: 15, inputs: { log_normal: 1 },                 look: { bench: '#d8b47c' } },
+      { id: 'fl_headless', group: 'Arrows', name: 'Headless arrows', lvl: 1,  base: 1, max: 1, swings: 2, xp: 12,  drop: 'fl_headless',     qty: 15, inputs: { fl_shafts: 15, feather: 5 },     look: { bench: '#f4efe4' } },
+      { id: 'fl_bronze',   group: 'Arrows', name: 'Bronze arrows',   lvl: 5,  base: 1, max: 1, swings: 3, xp: 25,  drop: 'fl_arrow_bronze', qty: 15, inputs: { fl_headless: 15, bar_bronze: 1 }, look: { bench: '#d08a44' } },
+      { id: 'fl_iron',     group: 'Arrows', name: 'Iron arrows',     lvl: 20, base: 1, max: 1, swings: 3, xp: 50,  drop: 'fl_arrow_iron',   qty: 15, inputs: { fl_headless: 15, bar_iron: 1 },   look: { bench: '#8c959e' } },
+      { id: 'fl_steel',    group: 'Arrows', name: 'Steel arrows',    lvl: 35, base: 1, max: 1, swings: 4, xp: 90,  drop: 'fl_arrow_steel',  qty: 15, inputs: { fl_headless: 15, bar_steel: 1 },  look: { bench: '#c9d3dc' } },
+      { id: 'fl_short',    group: 'Bows',   name: 'Shortbow',        lvl: 1,  base: 1, max: 1, swings: 3, xp: 12,  drop: 'fl_shortbow',   inputs: { log_normal: 2 }, look: { bench: '#b88850' } },
+      { id: 'fl_oak',      group: 'Bows',   name: 'Oak shortbow',    lvl: 15, base: 1, max: 1, swings: 4, xp: 30,  drop: 'fl_oak_bow',    inputs: { log_oak: 2 },    look: { bench: '#a0703a' } },
+      { id: 'fl_willow',   group: 'Bows',   name: 'Willow longbow',  lvl: 30, base: 1, max: 1, swings: 5, xp: 55,  drop: 'fl_willow_bow', inputs: { log_willow: 2 }, look: { bench: '#c8b070' } },
+      { id: 'fl_maple',    group: 'Bows',   name: 'Maple longbow',   lvl: 45, base: 1, max: 1, swings: 6, xp: 95,  drop: 'fl_maple_bow',  inputs: { log_maple: 2 },  look: { bench: '#c0582a' } },
+      { id: 'fl_yew',      group: 'Bows',   name: 'Yew longbow',     lvl: 60, base: 1, max: 1, swings: 8, xp: 170, drop: 'fl_yew_bow',    inputs: { log_yew: 2 },    look: { bench: '#4f6e5a' } },
+    ],
     icon: '<path d="M6 26L25 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M28 4l-2.5 9-6.5-6.5z"/><path d="M5 27l1.5-7 3.5 3.5zM5 27l7-1.5-3.5-3.5z"/>' },
   { id: 'mining', iconImg: 'art/icons/skill-mining.webp', name: 'Mining', gearName: 'Mining', verb: 'Mining', heroBase: 'art/hero/log-base.webp', bareBody: true, scene: 'cave', indoor: true, fx: 'stone', actionsLabel: 'Rocks', toolLabel: 'Pickaxes', actions: ROCKS, d: 'Mine ores and coal to smelt into bars', c: '#6b7280',
     icon: '<path d="M4 12Q16 1 28 12Q16 6 4 12z"/><rect x="14.5" y="8" width="3" height="21" rx="1.5" fill="#f3d9a8"/>' },
   { id: 'smithing', iconImg: 'art/icons/skill-smithing.webp', name: 'Smithing', gearName: 'Smithing', verb: 'Smithing', bareBody: true, scene: 'forge', indoor: true, fx: 'sparks', actionsLabel: 'Recipes', toolLabel: 'Hammers', actions: RECIPES, groupOrder: ['Bars', 'Weapons', 'Armor', 'Tools'], d: 'Smelt bars and forge tools, weapons and armor', c: '#9a3b2f',
     icon: '<path d="M3 8h20q5 0 6 5h-9v4h-3l2 6h5v4H8v-4h5l2-6h-3v-4H6q-3 0-3-5z"/>' },
-  { id: 'fishing', name: 'Fishing', d: 'Catch fish to cook into healing food', c: '#2f7fb0',
+  { id: 'fishing', name: 'Fishing', gearName: 'Fishing', verb: 'Fishing', scene: 'river', fx: 'splash', actionsLabel: 'Fishing spots', toolLabel: 'Rods', slots: ['mainHand'], d: 'Catch fish to cook into healing food', c: '#2f7fb0',
+    actions: [
+      { id: 'f_sardine', name: 'Sardines', lvl: 1, base: 0.6, max: 0.9, swings: 3, xp: 10, drop: 'raw_sardine', look: { spot: '#9fb6cf', icon: 'art/icons/raw-sardine.webp' } },
+      { id: 'f_trout', name: 'Trout', lvl: 15, base: 0.5, max: 0.8, swings: 4, xp: 25, drop: 'raw_trout', look: { spot: '#8f9f6a', icon: 'art/icons/raw-trout.webp' } },
+      { id: 'f_salmon', name: 'Salmon', lvl: 30, base: 0.4, max: 0.7, swings: 5, xp: 45, drop: 'raw_salmon', look: { spot: '#c47c6b', icon: 'art/icons/raw-salmon.webp' } },
+      { id: 'f_pike', name: 'Pike', lvl: 45, base: 0.3, max: 0.6, swings: 6, xp: 80, drop: 'raw_pike', look: { spot: '#6f8f4e', icon: 'art/icons/raw-pike.webp' } },
+      { id: 'f_swordfish', name: 'Swordfish', lvl: 60, base: 0.2, max: 0.5, swings: 8, xp: 150, drop: 'raw_swordfish', look: { spot: '#4f6f9f', icon: 'art/icons/raw-swordfish.webp' } },
+    ],
     icon: '<path d="M3 16q9-10 19 0q-10 10-19 0z"/><path d="M21 16l8-6v12z"/><circle cx="9" cy="15" r="1.6" fill="#2f7fb0"/>' },
   { id: 'cooking', iconImg: 'art/icons/skill-cooking.webp', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [83, 40.6, 176.4] /* figure drawn smaller in its frames (room for the hat), so shown bigger */, pan: true, slots: ['head', 'body'], bareBody: true, scene: 'forge', indoor: true, fx: 'ember', actionsLabel: 'Recipes',
     /* Each recipe: base chance not to burn at its unlock level, +1% a level, and always max from level maxAt.
@@ -280,6 +335,11 @@ const SKILLS = [
     actions: [
       { id: 'c_chicken', name: 'Cooked chicken', doing: 'Cooking chicken', lvl: 1, base: .60, max: 1, maxAt: 40, swings: 3, xp: 15, drop: 'cooked_chicken', fail: 'burnt_chicken', inputs: { raw_chicken: 1 }, look: { fire: true, pan: true, food: '#d9a066', bg: 'art/cooking/bg-kitchen.webp' } },
       { id: 'c_beef',    name: 'Cooked beef', doing: 'Cooking beef',    lvl: 5, base: .60, max: 1, maxAt: 45, swings: 3, xp: 28, drop: 'cooked_beef',    fail: 'burnt_beef',    inputs: { raw_beef: 1 },    look: { fire: true, pan: true, food: '#9a4a3a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_sardine', name: 'Cooked sardine', doing: 'Cooking sardine', lvl: 1, base: .60, max: 1, maxAt: 36, swings: 3, xp: 12, drop: 'cooked_sardine', fail: 'burnt_sardine', inputs: { raw_sardine: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_trout', name: 'Cooked trout', doing: 'Cooking trout', lvl: 15, base: .60, max: 1, maxAt: 50, swings: 3, xp: 30, drop: 'cooked_trout', fail: 'burnt_trout', inputs: { raw_trout: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_salmon', name: 'Cooked salmon', doing: 'Cooking salmon', lvl: 30, base: .60, max: 1, maxAt: 65, swings: 3, xp: 55, drop: 'cooked_salmon', fail: 'burnt_salmon', inputs: { raw_salmon: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_pike', name: 'Cooked pike', doing: 'Cooking pike', lvl: 45, base: .60, max: 1, maxAt: 80, swings: 3, xp: 90, drop: 'cooked_pike', fail: 'burnt_pike', inputs: { raw_pike: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
+      { id: 'c_swordfish', name: 'Cooked swordfish', doing: 'Cooking swordfish', lvl: 60, base: .60, max: 1, maxAt: 95, swings: 3, xp: 160, drop: 'cooked_swordfish', fail: 'burnt_swordfish', inputs: { raw_swordfish: 1 }, look: { fire: true, pan: true, food: '#c98a4a', bg: 'art/cooking/bg-kitchen.webp' } },
     ],
     icon: '<rect x="3" y="12" width="26" height="3" rx="1.5"/><path d="M5 15h22v2q0 10-11 10T5 17z"/><path d="M11 3q2 3 0 6M16 2q2 3 0 6M21 3q2 3 0 6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>' },
   { id: 'foraging', name: 'Foraging', d: 'Gather herbs and mushrooms for potions', c: '#9a6a2a',
@@ -331,11 +391,14 @@ const BAG_CATS = [
   { id: 'ores',      name: 'Ores',              one: 'Ore',              test: (it, id) => id.startsWith('ore_') || id === 'coal' },
   { id: 'bars',      name: 'Bars',              one: 'Bar',              test: (it, id) => id.startsWith('bar_') },
   { id: 'food',      name: 'Food',              one: 'Food',             test: (it, id) => it.type === 'resource' && (it.heal || /^(raw|cooked|burnt)_/.test(id)) },
+  { id: 'fletched',  name: 'Bows and arrows',   one: 'Bow or arrow',     test: (it, id) => id.startsWith('fl_') },
   { id: 'drops',     name: 'Monster drops',     one: 'Monster drop',     test: (it, id) => it.type === 'resource' && (MONSTER_DROPS.has(id) || it.look?.icon) },
   { id: 'logging',   name: 'Logging gear',      test: it => it.slot && it.skill === 'logging' },
   { id: 'mininggear', name: 'Mining gear',      test: it => it.slot && it.skill === 'mining' },
   { id: 'smithgear', name: 'Smithing gear',     test: it => it.slot && it.skill === 'smithing' },
   { id: 'cookgear',  name: 'Cooking gear',      test: it => it.slot && it.skill === 'cooking' },
+  { id: 'fishgear',  name: 'Fishing gear',      test: it => it.slot && it.skill === 'fishing' },
+  { id: 'fletchgear', name: 'Fletching gear',   test: it => it.slot && it.skill === 'fletching' },
   { id: 'melee',     name: 'Melee gear',        test: it => it.slot && it.skill === 'strength' },
   { id: 'ranged',    name: 'Ranged gear',       test: it => it.slot && it.skill === 'dexterity' },
   { id: 'magic',     name: 'Magic gear',        test: it => it.slot && it.skill === 'spirit' },

@@ -25,7 +25,7 @@ const BUILDINGS = [
     { name: 'Rock pile', lvl: 5, coins: 100, cost: { ore_copper: 40, ore_tin: 40 } },
     { name: 'Mine cart', lvl: 20, coins: 1000, cost: { log_oak: 60, bar_bronze: 20 } },
     { name: 'Mine entrance', lvl: 35, coins: 5000, cost: { log_willow: 100, bar_iron: 40, coal: 50 } }] },
-  { id: 'fishing', name: 'Fishing hut', soon: 'Fishing', at: [744, 372], stages: [{ name: 'Fishing hut' }] },   // comes with the Fishing skill
+  { id: 'fishing', name: 'Fishing hut', soon: 'Fishing', soonText: 'Riverside', at: [744, 372], stages: [{ name: 'Fishing hut' }] },   // comes with the Fishing skill
 ];
 const B = id => BUILDINGS.find(b => b.id === id);
 const HOME_LINE = () => QUEST_LINES.find(L => L.id === 'home1');
@@ -180,7 +180,7 @@ function openBuilding(id, sel) {
   const b = B(id), st = stageOf(id), c = canBuild(b), max = b.stages.length;
   const icon = b.skill ? skillIcon(SKILL[b.skill]) : `<span class="si" style="--c:#8a5a2e"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg></span>`;
   let body;
-  if (b.soon) body = `<svg viewBox="-56 -82 112 100" class="hpop-art">${buildingArt(b, 0)}</svg><p class="note" style="margin:6px 0 14px">${b.name} arrives with the ${b.soon} skill in a future update.</p>`;
+  if (b.soon) body = `<svg viewBox="-56 -82 112 100" class="hpop-art">${buildingArt(b, 0)}</svg><p class="note" style="margin:6px 0 14px">${b.name} comes with ${b.soonText || `the ${b.soon} skill`} in a future update.</p>`;
   else {
     const t = sel ?? Math.min(max, st + 1), x = b.stages[t - 1];   // opens on the next tier to build (or the last one when it's all built)
     const tag = t <= st ? '<span class="htag ok">✓ Built</span>' : t === st + 1 ? '<span class="htag next">Next</span>' : `<span class="htag lock">🔒 ${b.skill ? `Lv ${x.lvl}` : `Total ${x.lvl}`}</span>`;

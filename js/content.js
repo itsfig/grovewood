@@ -12,6 +12,7 @@ const combatKills = () => SKILLS.filter(s => s.group === 'combat').reduce((t, s)
 const gearOwned = () => Object.keys(S.inv).filter(id => ITEMS[id]?.slot && S.inv[id] > 0).length;
 const ACH_CATS = [   // each is a tile in the Journal (skill: that skill's icon, img: a picture)
   { id: 'logging', name: 'Logging', skill: 'logging' }, { id: 'mining', name: 'Mining', skill: 'mining' }, { id: 'smithing', name: 'Smithing', skill: 'smithing' },
+  { id: 'fishing', name: 'Fishing', skill: 'fishing' }, { id: 'fletching', name: 'Fletching', skill: 'fletching' },
   { id: 'combat', name: 'Combat', skill: 'strength' }, { id: 'homestead', name: 'Homestead', img: 'art/home/b/home-3.webp' }, { id: 'wealth', name: 'Wealth', img: 'art/icons/wealth.webp' },
   { id: 'collection', name: 'Collection', img: 'art/icons/helmet.webp' }, { id: 'general', name: 'General', img: 'art/icons/trophy.webp' },
 ];
@@ -23,6 +24,16 @@ const ACHIEVEMENTS = [
   { cat: 'logging', id: 'log10',      icon: 'logging',  name: 'Apprentice logger',  desc: 'Reach Logging level 10',        goal: 10,     pts: 10,   progress: () => lvl('logging').L },
   { cat: 'logging', id: 'log20',      icon: 'logging',  name: 'Seasoned logger',    desc: 'Reach Logging level 20',        goal: 20,     pts: 25,  progress: () => lvl('logging').L },
   { cat: 'logging', id: 'log30',      icon: 'logging',  name: 'Master of the woods', desc: 'Reach Logging level 30',       goal: 30,     pts: 50,  progress: () => lvl('logging').L },
+  { cat: 'fishing', id: 'fish100',   icon: 'fishing',  name: 'Nibbles',            desc: 'Catch 100 fish',                goal: 100,    pts: 5,   progress: () => st().acts.fishing || 0 },
+  { cat: 'fishing', id: 'fish1k',    icon: 'fishing',  name: 'Full net',           desc: 'Catch 1,000 fish',              goal: 1000,   pts: 25,  progress: () => st().acts.fishing || 0 },
+  { cat: 'fishing', id: 'fishl10',   icon: 'fishing',  name: 'Apprentice angler',  desc: 'Reach Fishing level 10',        goal: 10,     pts: 10,  progress: () => lvl('fishing').L },
+  { cat: 'fishing', id: 'fishl30',   icon: 'fishing',  name: 'Master angler',      desc: 'Reach Fishing level 30',        goal: 30,     pts: 50,  progress: () => lvl('fishing').L },
+  { cat: 'fishing', id: 'fishsword', icon: 'fishing',  name: 'The big one',        desc: 'Catch a swordfish',             goal: 1,      pts: 25,  progress: () => S.everHad.raw_swordfish ? 1 : 0 },
+  { cat: 'fletching', id: 'flet100', icon: 'fletching', name: 'Whittler',          desc: 'Finish 100 fletching jobs',     goal: 100,    pts: 5,   progress: () => st().acts.fletching || 0 },
+  { cat: 'fletching', id: 'flet1k',  icon: 'fletching', name: 'Quiver full',       desc: 'Finish 1,000 fletching jobs',   goal: 1000,   pts: 25,  progress: () => st().acts.fletching || 0 },
+  { cat: 'fletching', id: 'fletl10', icon: 'fletching', name: 'Apprentice fletcher', desc: 'Reach Fletching level 10',    goal: 10,     pts: 10,  progress: () => lvl('fletching').L },
+  { cat: 'fletching', id: 'fletl30', icon: 'fletching', name: 'Master bowyer',     desc: 'Reach Fletching level 30',      goal: 30,     pts: 50,  progress: () => lvl('fletching').L },
+  { cat: 'fletching', id: 'fletyew', icon: 'fletching', name: 'Heartwood',         desc: 'Make a yew longbow',            goal: 1,      pts: 25,  progress: () => S.everHad.fl_yew_bow ? 1 : 0 },
   { cat: 'mining', id: 'ore100',     icon: 'mining',   name: 'Pebbles',            desc: 'Mine 100 ores',                 goal: 100,    pts: 5,   progress: () => st().acts.mining || 0 },
   { cat: 'mining', id: 'ore1k',      icon: 'mining',   name: 'Deep digger',        desc: 'Mine 1,000 ores',               goal: 1000,   pts: 25,  progress: () => st().acts.mining || 0 },
   { cat: 'mining', id: 'mine10',     icon: 'mining',   name: 'Apprentice miner',   desc: 'Reach Mining level 10',         goal: 10,     pts: 10,   progress: () => lvl('mining').L },
@@ -104,6 +115,12 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.21', notes: ['NEW SKILL: Fishing! Cast a line at the river for sardines, trout, salmon, pike and swordfish. You start with a bronze fishing rod, and better rods are in Fishing gear',
+    'Cooking now cooks fish too: five new fish recipes, and bigger fish heal more in fights',
+    'NEW SKILL: Fletching! Whittle logs into arrow shafts, add feathers, then tip them with bronze, iron or steel bars. Each go makes 15. You can also carve bows from every kind of log. You start with a fletching knife',
+    'Arrows and bows will be used by Dexterity (ranged combat) when it arrives. For now they sell for coins',
+    'New Fishing and Fletching achievements',
+    'Bows and arrows have their own section in the Bag'] },
   { v: '0.1.20b', notes: ['What\'s new is now a simple history: the latest update is open at the top, older ones are one line each (tap to read), and the early Pre-Alpha updates are folded away at the bottom'] },
   { v: '0.1.20a', notes: ['What\'s new is tidier: smaller follow-up updates are grouped under their main update, with lines between updates and the latest one highlighted'] },
   { v: '0.1.20', notes: ['NEW EVENT: Yuletide! Every day until December 31, start 2 hours of double XP in every skill whenever you like. It keeps going while you\'re away. Find it in Journal > Events',

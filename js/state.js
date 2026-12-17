@@ -12,7 +12,7 @@ function fresh() {
     v: 2,
     coins: 0,
     skills: Object.fromEntries(SKILLS.map(s => [s.id, { xp: 0 }])),
-    inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, }, // item id -> count
+    inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, rod_bronze: 1, knife_bronze: 1, }, // item id -> count
     load: {                                           // gear set per skill
       logging:   { mainHand: 'axe_bronze', body: null, waist: null },
       strength:  { mainHand: 'sword_training', offHand: 'shield_training', body: 'str_padded', head: null },
@@ -20,6 +20,8 @@ function fresh() {
       spirit:    { mainHand: 'staff_apprentice', body: 'spi_novice', head: null },
       mining:    { mainHand: 'pick_bronze', body: null, head: null },
       smithing:  { mainHand: 'hammer_bronze', body: null, head: null },
+      fishing:   { mainHand: 'rod_bronze' },
+      fletching: { mainHand: 'knife_bronze' },
     },
     style: 'strength',                                // combat style picked on the Combat screen
     act: { skill: 'logging', action: 'normal' },     // what the character is doing
@@ -27,7 +29,7 @@ function fresh() {
     seen: 0,
     set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'lanterns', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
     seenUp: {},
-    everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, },
+    everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, rod_bronze: 1, knife_bronze: 1, },
     newItems: {},                                     // items obtained for the first time, not yet seen in the Bag
     locked: {},
     ach: {},                                          // achievement id -> 'done' (finished) or 'claimed'
@@ -275,6 +277,7 @@ function grant(a, times) {
   }
   let n = times;
   for (let i = 0; i < times; i++) if (Math.random() < m.dbl) n++;
+  n *= a.qty || 1;   // batch recipes (15 arrows a go)
   const x = Math.round(times * a.xp * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1));   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
   n = addItem(a.drop, n);   // 0 if the Bag was full
   const extra = (a.extra || []).map(e => { let k = rolls(times, e.p); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled

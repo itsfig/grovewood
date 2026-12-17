@@ -1490,3 +1490,19 @@ details[open].nv>summary span{visibility:hidden}
 details.nv>ul{margin:-4px 0 12px}
 details.nvpre>summary b{color:var(--mute)}
 details.nvpre>details.nv{margin-left:12px}
+
+/* ---------- Fishing and Fletching (0.1.21) ---------- */
+.fish .arm{animation-name:reel}
+@keyframes reel{0%{transform:rotate(-3deg)}55%{transform:rotate(-6deg)}68%{transform:rotate(2deg)}78%{transform:rotate(-1deg)}100%{transform:rotate(-3deg)}}
+.whittle .arm{animation-name:whittle}
+@keyframes whittle{0%{transform:rotate(-14deg)}50%{transform:rotate(-20deg);animation-timing-function:cubic-bezier(.5,0,1,1)}70%{transform:rotate(30deg)}84%{transform:rotate(26deg);animation-timing-function:ease-in-out}100%{transform:rotate(-14deg)}}
+.shim path{animation:shim 4.5s ease-in-out infinite}
+@keyframes shim{0%,100%{opacity:.2;transform:translateX(0)}50%{opacity:.9;transform:translateX(6px)}}
+.spot .ring{transform-box:fill-box;transform-origin:center;animation:ring 2.6s ease-out infinite}
+.spot .r2{animation-delay:-1.3s}
+@keyframes ring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.8);opacity:0}}
+.spot .fshadow{animation:fswim 5s ease-in-out infinite alternate}
+@keyframes fswim{0%{transform:translateX(-18px)}100%{transform:translateX(22px)}}
+.bob{animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(1.6px)}}
+.paused .shim path,.paused .spot *,.paused .bob{animation-play-state:paused}

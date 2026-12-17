@@ -37,7 +37,7 @@ const LEAVES = [[-260, 2, '#b8862f'], [-120, 7, '#7fae4a'], [90, 0, '#7fae4a'], 
   .map(([x, d, c]) => `<ellipse class="leaf" style="--x:${x}px;animation-delay:-${d}s" cx="0" cy="0" rx="3.2" ry="1.8" fill="${c}"/>`).join('');
 const DUST = [[0, 0], [1, 9], [2, 18], [0, 24]].map(([i, d]) => `<ellipse class="dust" style="--y:${206 + i * 9}px;animation-delay:-${d}s" cx="0" cy="0" rx="${10 + i * 4}" ry="3" fill="#e8d2a2"/>`).join('');
 const MOTES = (c, n) => Array.from({ length: n }, (_, i) => `<circle class="mote" style="--x:${XL + 40 + i * (XW - 80) / n + (i * 37) % 30}px;animation-delay:-${(i * 1.7) % 9}s" cx="0" cy="0" r="${i % 3 ? 1.2 : 1.8}" fill="${c}"/>`).join('');
-const AMBIENT = { meadow: BIRDS, forest: BIRDS + LEAVES, arena: BIRDS + DUST, cave: MOTES('#d8cbb0', 18), forge: MOTES('#ffb347', 22) };
+const AMBIENT = { river: BIRDS, meadow: BIRDS, forest: BIRDS + LEAVES, arena: BIRDS + DUST, cave: MOTES('#d8cbb0', 18), forge: MOTES('#ffb347', 22) };
 
 /* Night sky, shown by the real clock (see rTime in ui.js) */
 const STARS = [[30,22],[62,48],[96,16],[128,40],[160,12],[196,34],[230,18],[262,46],[288,10],[330,28],[46,76],[140,70],[214,64],[344,62],
@@ -64,6 +64,21 @@ const SCENES = {
     <g fill="#4a3424">${[-300, -150, -6, 348, 500, 660].map(x => `<rect x="${x}" y="0" width="20" height="212"/>`).join('')}</g>
     <g fill="#3f7a3a"><path d="M20 212q6-16 14-18q-4 8-6 18zM34 212q2-14 12-16q-6 8-8 16z"/><path d="M318 214q6-14 14-16q-4 8-6 16z"/><path d="M-130 212q6-16 14-18q-4 8-6 18z"/><path d="M520 213q6-14 14-16q-4 8-6 16z"/></g>
     ${[[300, 203], [-80, 205], [580, 204]].map(([x, y]) => `<rect x="${x}" y="${y}" width="4" height="8" fill="#f3e6d0"/><path d="M${x - 6} ${y + 2}q8-12 16 0z" fill="#d0463a"/><circle cx="${x - 1}" cy="${y - 2}" r="1.4" fill="#fff"/>`).join('')}`,
+  /* Fishing: a riverbank, grass under your feet and open water to the right (drawn until the painted one is made) */
+  river: `<defs><linearGradient id="skyR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93cde6"/><stop offset="1" stop-color="#e4f1dc"/></linearGradient>
+    <linearGradient id="watR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa6cc"/><stop offset="1" stop-color="#2c6f99"/></linearGradient></defs>
+    ${SKY('skyR')}<circle class="sun" cx="320" cy="36" r="17" fill="#fff4c2"/>${CLOUDS}
+    ${hill(row(70, [150, 140, 152, 138, 148, 142, 160, 136, 150, 144, 140, 150, 154, 146, 156, 140, 150]), '#a3c98e')}
+    <g fill="#5e9a5a">${[[-250, 24], [-232, 18], [-60, 22], [60, 24], [78, 18], [360, 26], [378, 20], [470, 22], [560, 24], [640, 18]].map(([x, h]) => tinyPine(x, 168, h)).join('')}</g>
+    ${hill(row(90, [178, 174, 180, 176, 182, 176, 180, 177, 179, 182, 176, 180, 178]), '#7fb36c')}
+    <rect x="${XL}" y="182" width="${XW}" height="58" fill="url(#watR)"/>
+    <g class="shim" stroke="#e8f6ff" stroke-width="1.6" stroke-linecap="round" opacity=".55">${[[-300, 190], [-200, 222], [-90, 198], [230, 192], [300, 218], [380, 200], [470, 228], [560, 196], [650, 214]].map(([x, y], i) => `<path style="animation-delay:-${i * .9}s" d="M${x} ${y}h${14 + (i * 7) % 12}"/>`).join('')}</g>
+    <path d="M${XL} 240V198Q-200 196 -60 200Q60 203 150 199Q196 197 214 206Q226 216 224 240Z" fill="#6a9e52"/>
+    <path d="M${XL} 198Q-200 196 -60 200Q60 203 150 199Q196 197 214 206" stroke="#86ba66" stroke-width="4" fill="none"/>
+    <path d="M150 199Q196 197 214 206Q226 216 224 240" stroke="#8a6a44" stroke-width="3" fill="none" opacity=".6"/>
+    <g stroke="#4f7f3a" stroke-width="2.2" stroke-linecap="round" fill="none">${[198, 204, 209, 480, 486, 492, 600, 606].map((x, i) => `<path d="M${x} ${i < 3 ? 214 : 206}q${i % 2 ? 3 : -3}-12 ${i % 2 ? 1 : -1}-${18 + (i * 5) % 8}"/>`).join('')}</g>
+    <g fill="#7a4a2a">${[204, 486, 604].map(x => `<rect x="${x - 2}" y="188" width="4" height="9" rx="2"/>`).join('')}</g>
+    <g fill="#5e8f4a">${[[-300, 200], [-140, 203], [20, 205], [110, 202]].map(([x, y]) => `<path d="M${x} ${y + 4}q4-12 9-13q-3 7-4 13zM${x + 8} ${y + 4}q2-10 9-11q-4 6-5 11z"/>`).join('')}</g>`,
   /* Mining: a lantern-lit mine with timber supports and a cart track */
   cave: `<defs><linearGradient id="skyC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2723"/><stop offset="1" stop-color="#4a4239"/></linearGradient>
       <radialGradient id="lampC"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient></defs>
@@ -194,8 +209,17 @@ const fireSVG = k => k.pan ? panFireSVG() : `<ellipse cx="256" cy="205" rx="34" 
   <g class="flames"><path class="flame f1" d="M256 196q-20-10-12-34q4 12 10 13q2-14-4-26q24 14 18 47z" fill="#ff7a2a"/><path class="flame f2" d="M257 196q-11-6-6-20q3 7 7 7q1-8-2-14q13 9 9 27z" fill="#ffd27a"/></g>
   <rect x="214" y="146" width="4" height="58" rx="2" fill="#5a3a22"/><rect x="294" y="146" width="4" height="58" rx="2" fill="#5a3a22"/><rect x="208" y="146" width="96" height="3" rx="1.5" fill="#6b5a4a"/>
   <ellipse cx="256" cy="150" rx="15" ry="9" fill="${k.food}" stroke="#3a2416" stroke-width="1.2"/><path d="M247 146q6-3 13 0" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-const targetSVG = (k, id) => k.attack ? monImg(k, id) : k.fire ? fireSVG(k) : k.monster ? MONSTER_ART[k.monster] : k.rock ? rockSVG(k) : k.anvil ? anvilSVG(k) : treeSVG(k);
+/* Fishing: the spot you cast into, with rings on the water and a fish's shadow (your line and float are in the rod, see TOOLS) */
+const spotSVG = k => `<g class="spot"><ellipse class="ring r1" cx="266" cy="204" rx="16" ry="4" fill="none" stroke="#e8f6ff" stroke-width="1.4"/><ellipse class="ring r2" cx="266" cy="204" rx="16" ry="4" fill="none" stroke="#e8f6ff" stroke-width="1.4"/>
+  <g class="fshadow"><path d="M240 222q14-7 30 0q-16 7-30 0zM270 222l8-5v10z" fill="${k.spot}" opacity=".55"/></g></g>`;
+/* Fletching: a tree stump to work on, with the piece being made lying on it */
+const benchSVG = k => `<ellipse cx="214" cy="206" rx="30" ry="4" fill="#000" opacity=".2"/><path d="M194 172h40l3 34h-46z" fill="#7a4e2c"/><path d="M198 178v26M210 176v30M224 178v26" stroke="#5e3a20" stroke-width="1.6"/>
+  <ellipse cx="214" cy="172" rx="20" ry="5" fill="#c79a62"/><ellipse cx="214" cy="172" rx="12" ry="3" fill="none" stroke="#9a7044" stroke-width="1.2"/><ellipse cx="214" cy="172" rx="5" ry="1.4" fill="none" stroke="#9a7044"/>
+  <rect x="196" y="163" width="40" height="5" rx="2.5" fill="${k.bench}" stroke="#3a2416" stroke-width="1" transform="rotate(-6 216 165)"/>
+  <g fill="#e8c89a"><path d="M240 204q4-3 8 0q-4 2-8 0z"/><path d="M186 205q3-3 7 0q-3 2-7 0z"/></g>`;
+const targetSVG = (k, id) => k.spot ? spotSVG(k) : k.bench ? benchSVG(k) : k.attack ? monImg(k, id) : k.fire ? fireSVG(k) : k.monster ? MONSTER_ART[k.monster] : k.rock ? rockSVG(k) : k.anvil ? anvilSVG(k) : treeSVG(k);
 const miniTarget = k => k.attack ? `<svg viewBox="60 200 400 290"${k.tint ? ` style="filter:${k.tint}"` : ''}><svg width="512" height="512" viewBox="0 0 512 512" overflow="hidden"><image href="${k.attack}" width="2560" height="512" preserveAspectRatio="none"/></svg></svg>` : k.img && !k.monster && !k.anvil ? miniTree(k) : k.anvil && k.img ? `<svg viewBox="0 0 100 100"><image href="${k.img}" x="2" y="29" width="96" height="42" preserveAspectRatio="xMidYMid meet"/><rect x="10" y="26" width="26" height="5" rx="2" fill="${k.glow}" style="filter:drop-shadow(0 0 3px ${k.glow})"/></svg>` : k.monster ? `<svg viewBox="214 96 100 112">${MONSTER_ART[k.monster]}</svg>`
+  : k.spot ? `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#4f97c4"/><ellipse cx="50" cy="66" rx="30" ry="8" fill="none" stroke="#e8f6ff" stroke-width="2" opacity=".6"/><image href="${k.icon}" x="10" y="14" width="80" height="70"/></svg>`
   : k.rock || k.anvil ? `<svg viewBox="${k.anvil ? '176 96 140 112' : '196 96 120 112'}">${targetSVG(k)}</svg>` : miniTree(k);
 
 /* ---------- item icons ---------- */
@@ -265,6 +289,10 @@ const HATS = {
 };
 /* Tool held in the swinging arm; add pickaxe, rod and so on here */
 const TOOLS = {
+  rod: k => `<path d="M172 124L234 66" stroke="#6b3d20" stroke-width="3.4" stroke-linecap="round"/><path d="M196 102L234 66" stroke="${k.col}" stroke-width="2.6" stroke-linecap="round" ${k.glow ? `style="filter:drop-shadow(0 0 4px ${k.glow})"` : ''}/>
+    <circle cx="184" cy="117" r="4.5" fill="${k.col}" stroke="#3a2416" stroke-width="1"/><path d="M234 66Q262 110 266 196" stroke="#f4f4f0" stroke-width=".9" fill="none" opacity=".9"/>
+    <g class="bob"><circle cx="266" cy="198" r="4" fill="#e04a3a" stroke="#3a2416" stroke-width=".8"/><path d="M262 198h8" stroke="#fff" stroke-width="1.4"/></g>`,
+  knife: k => `<rect x="170" y="119" width="14" height="6" rx="2.5" fill="#7a4a24"/><path d="M184 118.5l18 2.6q2 .9 0 1.8l-18 2.6z" fill="${k.col}"/>`,
   pick: k => `<rect x="172" y="119.5" width="44" height="5" rx="2.5" fill="#8a5a2e"/><path d="M208 102q14 4 14 20q0 16-14 20q6-20 0-40z" fill="${k.col}" ${k.glow ? `style="filter:drop-shadow(0 0 4px ${k.glow})"` : ''}/><path d="M218 112q3 10 0 20" stroke="#fff" opacity=".35" stroke-width="2" fill="none"/>`,
   hammer: k => `<rect x="172" y="119.5" width="36" height="5" rx="2.5" fill="#8a5a2e"/><rect x="204" y="110" width="14" height="24" rx="3" fill="${k.col}"/><rect x="206" y="112" width="3" height="20" fill="#fff" opacity=".3"/>`,
   sword: k => `<rect x="174" y="120" width="10" height="4" fill="#5a3a1e"/><rect x="183" y="113" width="4" height="18" rx="1.5" fill="#c9a24a"/><path d="M187 119.5h34l7 2.5-7 2.5h-34z" fill="${k.col}"/><path d="M189 121h30" stroke="#fff" opacity=".5"/>`,
