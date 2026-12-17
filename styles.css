@@ -1537,3 +1537,20 @@ details.nvpre>details.nv{margin-left:12px}
 .ntop .nchev svg{width:12px;height:12px}
 .now:not(.compact) .nchev{transform:rotate(180deg)}
 .now.compact .ntop .nchev{width:15px;height:15px;margin-left:-6px}.now.compact .ntop .nchev svg{width:10px;height:10px}
+/* Expand arrow on the left edge of the progress banners; Bag tiles: worth and count on top, status under the name (0.1.23d) */
+.now{position:relative;padding-left:30px}.now.compact{padding-left:26px}
+.now .nchev{position:absolute;left:7px;top:50%;margin-top:-8px;width:16px;height:16px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.12);color:#e8d9b8;transition:transform .25s}
+.now.compact .nchev{left:5px;width:15px;height:15px;margin-top:-7.5px}
+.now .nchev svg{width:10px;height:10px}
+.now:not(.compact) .nchev{transform:rotate(180deg)}
+.btile .bvalrow{justify-content:space-between;align-items:center;gap:3px;min-width:0}
+.btile .bval{min-width:0;flex:0 1 auto}
+.btile .bcnt{position:static;flex:none;height:18px;min-width:0;padding:0 5px;font-size:10.5px;line-height:16px;color:#f4ead6;border-color:rgba(255,255,255,.25)}
+.bst{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;line-height:14px;padding:0 6px;border-radius:6px;margin-top:-1px}
+.bst.eq{color:#8fd16a;background:rgba(111,180,72,.16)}
+.bst.up{color:#f0b54a;background:rgba(232,162,58,.16)}
+.bst.new{color:#fff;background:#e5483a}
+.btile .blk{top:auto;bottom:-3px;left:-5px;right:auto}
+.btile .bval{overflow:hidden;padding:0 4px 0 2px}.btile .bcnt{padding:0 4px}
+.btile .bcnt{position:absolute;top:3px;left:4px;right:auto;bottom:auto;height:auto;padding:0;border:0;background:none;color:#ffe9a8;font-size:12px;font-weight:800;line-height:1;text-shadow:0 1px 0 #000,0 0 3px #000,1px 0 0 #000,-1px 0 0 #000}
+.btile .bval{padding:0 5px 0 3px}

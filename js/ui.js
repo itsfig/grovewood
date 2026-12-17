@@ -13,6 +13,8 @@ function fmt(n) {
   if (a >= 1e4) return +(n / 1e3).toFixed(a < 1e5 ? 1 : 0) + 'k';
   return n.toLocaleString();
 }
+/* Even shorter, for tight spots like Bag tiles: 2.3k from 1,000 */
+const short = n => Math.abs(n) >= 1000 && Math.abs(n) < 1e4 ? +(n / 1e3).toFixed(1) + 'k' : fmt(n);
 const pct = v => `${Math.round(v * 100)}%`;
 /* Plural name: an item can set `pl` (or `pl: ''` for words like beef that don't take an s) */
 const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? ITEMS[id].name + 's';
@@ -501,7 +503,10 @@ const INFO = '<svg class="info" viewBox="0 0 24 24" aria-label="Tap for details"
 /* Bag as a grid of tiles (default): the picture, how many, and the name underneath. Tap one for its details */
 function bagTile(id) {
   const it = ITEMS[id], res = it.type === 'resource', name = res ? plural(id, 2) : it.name, n = S.inv[id], v = sellValue(id) * n;
-  return `<button class="btile" data-item="${id}" title="${name}" aria-label="${name}${n > 1 ? `, ${fmt(n)}` : ''}${isEquipped(id) ? ', equipped' : ''}"><span class="bvalrow">${v ? `<span class="bval">${COIN}${fmt(v)}</span>` : ''}</span><span class="btiw">${rIcon(id, 'bti')}${n > 1 || res ? `<span class="bcnt">${fmt(n)}</span>` : ''}</span>${S.newItems[id] ? '<i class="bnew">New</i>' : ''}${isEquipped(id) ? '<i class="beq" aria-hidden="true">✓</i>' : betterGear(id) ? '<i class="bup" title="Better than what you\'re using">▲</i>' : ''}${S.locked[id] ? `<i class="blk">${LOCK}</i>` : ''}<small>${name}</small></button>`;
+  /* Worth on top; how many in the picture's top-left corner; under the name one status (Equipped, Upgrade or New) */
+  const eq = isEquipped(id), up = !eq && betterGear(id);
+  const st = eq ? '<i class="bst eq">Equipped</i>' : up ? '<i class="bst up">▲ Upgrade</i>' : S.newItems[id] ? '<i class="bst new">New</i>' : '';
+  return `<button class="btile" data-item="${id}" title="${name}" aria-label="${name}${n > 1 ? `, ${fmt(n)}` : ''}${eq ? ', equipped' : up ? ', upgrade' : ''}"><span class="bvalrow">${v ? `<span class="bval">${COIN}${short(v)}</span>` : '<span></span>'}</span><span class="btiw">${rIcon(id, 'bti')}${n > 1 ? `<span class="bcnt">${short(n)}</span>` : ''}${S.locked[id] ? `<i class="blk">${LOCK}</i>` : ''}</span><small>${name}</small>${st}</button>`;
 }
 /* ...or as slim one-line rows */
 function bagLine(id) {
