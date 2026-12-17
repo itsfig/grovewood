@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.44';
+const GAME_VERSION = 'Alpha 0.1.44a';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -526,7 +526,7 @@ const XP_TUNE = { normal: 40, oak: 151, willow: 292, maple: 568, yew: 1431, copp
 const SWINGS_TUNE = { f_axe_iron: 8, f_pick_iron: 8, f_dagger_iron: 4, f_helm_iron: 4, f_gloves_iron: 4, f_boots_iron: 4, f_sword_iron: 8, f_shield_iron: 8, f_whammer_iron: 12, f_legs_iron: 12, f_gsword_iron: 16, f_baxe_iron: 16, f_plate_iron: 20, f_axe_steel: 8, f_pick_steel: 8, f_dagger_steel: 4, f_helm_steel: 4, f_gloves_steel: 4, f_boots_steel: 4, f_sword_steel: 8, f_shield_steel: 8, f_whammer_steel: 12, f_legs_steel: 12, f_gsword_steel: 16, f_baxe_steel: 16, f_plate_steel: 20, f_axe_moon: 8, f_pick_moon: 8, f_dagger_moon: 4, f_helm_moon: 4, f_gloves_moon: 4, f_boots_moon: 4, f_sword_moon: 8, f_shield_moon: 8, f_whammer_moon: 12, f_legs_moon: 12, f_gsword_moon: 16, f_baxe_moon: 16, f_plate_moon: 20, f_axe_ember: 8, f_pick_ember: 8, f_dagger_ember: 4, f_helm_ember: 4, f_gloves_ember: 4, f_boots_ember: 4, f_sword_ember: 8, f_shield_ember: 8, f_whammer_ember: 12, f_legs_ember: 12, f_gsword_ember: 16, f_baxe_ember: 16, f_plate_ember: 20, f_dagger_bronze: 4, f_helm_bronze: 4, f_gloves_bronze: 4, f_boots_bronze: 4, f_sword_bronze: 8, f_shield_bronze: 8, f_whammer_bronze: 12, f_legs_bronze: 12, f_gsword_bronze: 16, f_baxe_bronze: 16, f_plate_bronze: 20 };
 /* 0.1.44: crafting counts the gathering behind it. Each crafting skill's XP is raised so that taking its gathering partner
    to 70 (Mining for Smithing, Fishing for Cooking, Logging for Fletching) brings in about enough materials to take it to 70 too.
-   Feathers, bait and raw meat come from the Shop and fights, so they don't count. */
-const CRAFT_K = { smithing: 4.0, cooking: 3.4, fletching: 10.2 };
+   Feathers and raw meat count as the time to win them in fights; bait (from the Shop) costs coins, not time. */
+const CRAFT_K = { smithing: 2.45, cooking: 2.7, fletching: 4.2 };   // 0.1.44a: counts every material's source, fights for feathers and beef included, with players picking the best XP for their total time
 SKILLS.forEach(s => (s.actions || []).forEach(a => { if (XP_TUNE[a.id] != null) a.xp = Math.round(XP_TUNE[a.id] * (CRAFT_K[s.id] || 1)); if (SWINGS_TUNE[a.id] != null) a.swings = SWINGS_TUNE[a.id]; }));
 MONSTERS.forEach(m => { const L = m.lvl + 4; m.xp = Math.round(m.xp * (30 * L ** 2.25) / (40 * L ** 1.6)); });
