@@ -1393,7 +1393,7 @@ function rShop() {
   const card = e => {
     const it = ITEMS[e.id], left = shopLeft(e), max = shopMax(e), opts = e.daily ? [1, 10] : [1, 10, 100];
     const btn = k => `<button class="btn sbuy" data-shopbuy="${e.id}" data-n="${k}"${max < k ? ' disabled' : ''}><b>Buy ${fmt(k * e.pack)}</b><small>${COIN}${fmt(k * e.price)}</small></button>`;
-    return `<div class="scard"><div class="sitem" data-item="${e.id}">${itemIcon(e.id)}</div>
+    return `<div class="scard"><div class="sitem" data-item="${e.id}">${e.img ? `<img class="iimg" src="${e.img}" alt="" draggable="false">` : itemIcon(e.id)}</div>
       <div class="sinfo"><b>${it.name}${e.pack > 1 ? ` <small>· pack of ${e.pack}</small>` : ''}</b>
         <span class="sprice">${COIN}${fmt(e.price)} ${e.pack > 1 ? 'per pack' : 'each'} · You have ${fmt(S.inv[e.id] || 0)}</span>
         ${e.daily ? `<span class="slimit">${fmt(Math.max(0, left))} / ${fmt(e.daily)} left today · resets at midnight</span>` : ''}</div>
