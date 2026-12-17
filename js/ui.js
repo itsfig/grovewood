@@ -1517,7 +1517,7 @@ $('nowPause').addEventListener('click', e => {
 });
 /* Full-screen scene: hides the side panel, keeps menu, title and banner */
 function setFull(on) {
-  S.set.full = on; on = on && !phonePortrait.matches && !!S.set.landSide;   // the choice is kept, but only applies in the side-by-side landscape layout
+  S.set.full = !!on; on = !!on && !phonePortrait.matches && !!S.set.landSide;   // !!: a player who never chose (undefined) must get "off", not a toggle   // the choice is kept, but only applies in the side-by-side landscape layout
   document.body.toggleAttribute('data-full', on); requestAnimationFrame(fitView);
   $('fullBtn').setAttribute('aria-pressed', on); $('fullBtn').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen scene');
   save();

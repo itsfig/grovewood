@@ -1774,3 +1774,14 @@ details.nvpre>details.nv{margin-left:12px}
 /* Shop: room under the sign, and white prices */
 .shopsign{margin-bottom:14px}
 .stile small{color:#fff}
+/* Narrow phones (many Androids): the title side gives way to the coin and level chips instead of running under them */
+.top .titlebox{flex:1 1 auto;min-width:0;overflow:hidden}
+.top .titlebox .subrow{max-width:100%;flex-wrap:wrap}
+.top .verlink{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.top .brand{max-width:100%;overflow:hidden;white-space:nowrap}
+@media (max-width:430px){.brand{font-size:min(23px,4.9vw)}.top .chip{padding:4px 8px}.top{gap:6px;padding-left:12px;padding-right:12px}}
+@media (max-width:380px){.lvchip{font-size:12px}}
+
+.gclip{position:fixed;overflow:hidden;pointer-events:none}
+#guide.off .gclip{display:none}
+.gclip .gring{position:absolute}

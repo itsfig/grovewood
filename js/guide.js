@@ -88,7 +88,7 @@ const GUIDES = {
 /* ---------- drawing it ---------- */
 const guideBox = document.createElement('div');
 guideBox.id = 'guide'; guideBox.hidden = true;
-guideBox.innerHTML = '<div class="gring"></div><div class="gtip" role="status"><small>Quest guide</small><span class="gtx"></span><span class="gwhy"></span><i class="garr"></i></div><button class="gscroll" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><span></span></button>';
+guideBox.innerHTML = '<div class="gclip"><div class="gring"></div></div><div class="gtip" role="status"><small>Quest guide</small><span class="gtx"></span><span class="gwhy"></span><i class="garr"></i></div><button class="gscroll" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><span></span></button>';
 document.body.append(guideBox);
 const gScroll = guideBox.querySelector('.gscroll'), gRing = guideBox.querySelector('.gring'), gTip = guideBox.querySelector('.gtip'), gTx = guideBox.querySelector('.gtx'), gWhy = guideBox.querySelector('.gwhy'), gArr = guideBox.querySelector('.garr');
 let gNow = null, gKey = '', gSeenKey = '', gShownAt = 0, gLast = 0, gMiss = 0;
@@ -158,7 +158,9 @@ function guideFrame(ts) {
   guideBox.classList.remove('off');
   r = { left: vb.left, right: vb.right, top: vb.top, bottom: vb.bottom, width: vb.right - vb.left, height: vb.bottom - vb.top };
   const pad = 4;
-  Object.assign(gRing.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+  const ca = gArea(el), gc = gRing.parentElement;   // the ring's glow stays inside the open area (never over the menu bar)
+  Object.assign(gc.style, { left: ca.left + 'px', top: ca.top + 'px', width: ca.right - ca.left + 'px', height: ca.bottom - ca.top + 'px' });
+  Object.assign(gRing.style, { left: r.left - pad - ca.left + 'px', top: r.top - pad - ca.top + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
   /* bubble above the target if there's room, otherwise below; kept on screen */
   const tw = gTip.offsetWidth, th = gTip.offsetHeight, gap = 14, ar = gArea(el), topMin = Math.max(8, ar.top + 4);
   const above = r.top - th - gap > topMin || r.bottom + th + gap > Math.min(innerHeight, ar.bottom) - 4;
