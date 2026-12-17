@@ -173,11 +173,12 @@ function sellGear(id) {
 }
 function gotNew(id) { if (!S.everHad[id]) { S.everHad[id] = 1; S.newItems[id] = 1; } if (ITEMS[id]?.slot) autoEquip(S); }
 /* Put on the best gear you own wherever the game picks it for you (see autoGear): rare finds first, then the highest level */
-const gearScore = it => (it.rarity === 'legendary' ? 1e6 : 0) + (it.req || 1) * 1000 + (it.cost || 0) / 100;
+function gearScore(it) { return (it.rarity === 'legendary' ? 1e6 : 0) + (it.req || 1) * 1000 + (it.cost || 0) / 100; }
 function autoEquip(st) {
   for (const sk of SKILLS) {
     if (!sk.gear) continue;
-    const L = lvlFrom(st.skills?.[sk.id]?.xp || 0).L;
+    /* level worked out here, not with lvlFrom: this also runs while a save is loading, before the level helpers further down exist */
+    let x = st.skills?.[sk.id]?.xp || 0, L = 1; while (L < 90 && x >= Math.floor(40 * L ** 1.6)) { x -= Math.floor(40 * L ** 1.6); L++; }
     for (const sl of slotsOf(sk.id)) {
       if (sl.id === 'mainHand' && sk.actions?.some(a => a.tool)) continue;   // Fishing: each spot picks its own tool
       const best = Object.keys(ITEMS).filter(id => { const it = ITEMS[id]; return it.skill === sk.id && it.slot === sl.id && st.inv[id] > 0 && (it.req || 1) <= L; })

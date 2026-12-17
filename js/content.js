@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.22a', notes: ['Fixed the game not starting for saved games after 0.1.22'] },
   { v: '0.1.22', notes: ['Gear outside of combat now goes on by itself. You always use the best tool you own, and rare outfits, hats and the like are put on as soon as you find them',
     'Smithing, Cooking and Fletching no longer have a gear tab',
     'Logging and Mining: the gear tab is now just Axes or Pickaxes, to see what you own and buy the next one. Your highest-level one is used automatically',
