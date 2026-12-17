@@ -1628,15 +1628,15 @@ function marquee() {
     const over = Math.ceil(mqRange.getBoundingClientRect().width - room);
     if (over > 2) {
       /* started once, and only restarted when the text's length really changes (Safari restarts CSS animations whenever they're touched) */
-      if (el._mqA && Math.abs(el._mqOver - over) <= 3) return;
-      el._mqA?.cancel(); el._mqOver = over; el.classList.add('mq');
+      if (el._mqA && el._mqText === el.textContent) return;   // same text: leave it running
+      el._mqA?.cancel(); el._mqOver = over; el._mqText = el.textContent; el.classList.add('mq');
       const x = -(over + 4) + 'px';
-      /* hold at the start, slide, hold at the end, then fade out and come back in at the start (no snapping back) */
+      /* hold 1.5s at the start, slide, hold 2.5s at the end so it can be read, then back to the start */
+      const hold0 = 1.5, slide = Math.max(1, over / 30), hold1 = 2.5, T = hold0 + slide + hold1;
       el._mqA = el.animate([
-        { textIndent: '0px', opacity: 1, offset: 0 }, { textIndent: '0px', opacity: 1, offset: .2, easing: 'ease-in-out' },
-        { textIndent: x, opacity: 1, offset: .7 }, { textIndent: x, opacity: 1, offset: .86 }, { textIndent: x, opacity: 0, offset: .92 },
-        { textIndent: '0px', opacity: 0, offset: .93 }, { textIndent: '0px', opacity: 1, offset: 1 }],
-        { duration: (4.2 + over / 26) * 1000, iterations: Infinity });
+        { textIndent: '0px', offset: 0 }, { textIndent: '0px', offset: hold0 / T, easing: 'ease-in-out' },
+        { textIndent: x, offset: (hold0 + slide) / T }, { textIndent: x, offset: 1 }],
+        { duration: T * 1000, iterations: Infinity });
     } else if (el._mqA) { el._mqA.cancel(); el._mqA = null; el.classList.remove('mq'); }
   });
 }
