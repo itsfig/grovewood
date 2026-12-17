@@ -281,7 +281,9 @@ function offline() {
   if (!S.seen || !S.on) return;
   afkGrant = true; try { offlineRun(); } finally { afkGrant = false; }   // everything earned while away is kept, even past your Inventory space
 }
+let awayRaw = 0;   // how long you were really gone (the work stops at the away limit)
 function offlineRun() {
+  awayRaw = (Date.now() - S.seen) / 1000;
   const away = Math.min(Date.now() - S.seen, (typeof awayHours === 'function' ? awayHours() : 8) * 3600e3) / 1000;   // the Home raises the cap
   if (away < 15) return;
   if (isCombat(S.act.skill)) return offlineFight(away);
@@ -293,7 +295,7 @@ function offlineRun() {
   if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
   if (a.inputs && canMake(a) < 1) S.on = false;   // used up the materials while away
   S.stats.away += away;
-  report({ sec: away, a, done: times, failed: tries - times, r, out: a.inputs && !S.on, closed: true });
+  report({ sec: away, a, done: times, failed: tries - times, r, out: a.inputs && !S.on, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
 }
 
 function offlineFight(away) {
@@ -305,9 +307,15 @@ function offlineFight(away) {
   const r = f.kills ? grant(a, f.kills) : null;
   if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
   S.stats.away += away;
-  report({ sec: away, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate, closed: true });
+  report({ sec: away, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
 }
 
+/* What raises the away limit, for the note when you were gone longer than it */
+function capTip() {
+  if (typeof homeOn !== 'function' || !homeOn()) return 'Later, your Homestead can raise this.';
+  const h = B('home'), st = stageOf('home');
+  return st < h.stages.length ? `Upgrade your Home on the Homestead to raise it to ${awayHours() + 2}h.` : 'Check in before then to keep earning.';
+}
 /* ---------- Welcome back report ----------
    Shown in the middle of the screen after the game was closed or the tab was in the background
    for a while. Several catch-ups in a row (before Collect is tapped) add up into one report. */
@@ -323,6 +331,7 @@ function report(o) {
   loot.forEach(e => rep.loot[e.id] = (rep.loot[e.id] || 0) + e.n);
   if (o.died) { rep.died = true; rep.tDie = o.tDie; }
   if (o.out) rep.out = true;
+  if (o.capped) rep.capped = Math.max(rep.capped || 0, o.capped);
   for (const id in o.ate || {}) rep.ate = { ...rep.ate, [id]: (rep.ate?.[id] || 0) + o.ate[id] };
   rAway();
 }
@@ -354,7 +363,8 @@ function rAway() {
     ${got.length || eaten.length || R.plat ? `<div class="awloot">${R.plat ? `<span class="awt plat" title="Platinum">${PLAT}<b>+${fmt(R.plat)}</b></span>` : ''}${got.map(([id, n]) => tile(id, n)).join('')}${eaten.map(([id, n]) => tile(id, n, true)).join('')}</div>` : ''}
     ${worth ? `<p class="awworth">${COIN}Worth ${fmt(worth)} coins</p>` : ''}
     ${notes.length ? `<p class="awnote">${notes.join(' · ')}</p>` : ''}${bad}
-    ${typeof stageOf === 'function' && stageOf('home') > 1 && R.sec > 8 * 3600 ? `<p class="awnote awhome">🏠 Your ${B('home').stages[stageOf('home') - 1].name} let you keep working up to ${awayHours()}h</p>` : ''}`;
+    ${R.capped ? `<div class="awcap"><span>⏳</span><span>You were gone <b>${dur(R.capped)}</b>, but your character only works <b>${typeof awayHours === 'function' ? awayHours() : 8}h</b> while you're away. ${capTip()}</span></div>` : ''}
+    ${typeof stageOf === 'function' && stageOf('home') > 1 && R.sec > 8 * 3600 && !R.capped ? `<p class="awnote awhome">🏠 Your ${B('home').stages[stageOf('home') - 1].name} let you keep working up to ${awayHours()}h</p>` : ''}`;
   $('modal').hidden = false;
   if (S.set.full) setFull(false);   // coming back always starts in the normal view
 }

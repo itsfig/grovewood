@@ -1869,3 +1869,14 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
 .rarecard .rareic>*{width:72px;height:72px}
 .rarecard .rareic img{width:72px;height:72px;object-fit:contain}
 .rarecard b.rarenm{font-size:24px;line-height:1.15;max-width:260px;text-align:center}
+
+/* 0.1.37: the away limit note, and the crash banner */
+.awcap{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(232,184,74,.1);border:1px solid rgba(232,184,74,.4);color:#e9d6ae;font-size:13px;line-height:1.45;text-align:left}
+.awcap>span:first-child{font-size:18px;line-height:1.2}
+.awcap b{color:var(--gold)}
+.crashbar{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:90;display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:#3a1a14;border:1.5px solid #e5483a;color:#f6e2d4;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:13px;line-height:1.4}
+.crashbar b{font-size:15px;color:#fff}
+.crashbar .cbb{display:flex;gap:8px;flex-wrap:wrap}.crashbar .cbb .btn{flex:1;min-height:40px;font-size:14px}
+@media (min-width:600px){.crashbar{left:auto;right:16px;width:380px}}
+.dvbk{display:grid;gap:6px}.dvbkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.dvbkrow span{display:grid;gap:2px;min-width:0}.dvbkrow small{color:var(--mute);font-size:12px}.dvbkrow .btn{min-height:36px;flex:none}

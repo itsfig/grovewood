@@ -38,6 +38,12 @@ function devModeOff(quiet) {
   if (!quiet) toast('Dev Mode off. Your progress is back to how it was');
 }
 
+async function devBackups() {
+  const el = $('devBk'); if (!el || typeof cloudBackups !== 'function' || !CLOUD.user) return;
+  try { const list = await cloudBackups();
+    el.innerHTML = list.length ? list.map(x => `<div class="dvbkrow"><span><b>Before ${x.ver}</b><small>${new Date(x.at).toLocaleString()} · Total level ${x.total}</small></span><button class="btn ghost" data-dev="bkrestore:${x.k}" data-ver="${x.ver}">Restore</button></div>`).join('') : '<small class="dim">No backups yet. One is made each time you update.</small>';
+  } catch (e) { el.innerHTML = '<small class="dim">Couldn\'t load backups</small>'; }
+}
 function rDev() {
   const on = !!DEVSNAP, opt = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
   const seg = (k, list, cur) => `<div class="dvseg">${list.map(x => `<button class="${cur === x ? 'on' : ''}" data-dev="${k}:${x}">×${x}</button>`).join('')}</div>`;
@@ -75,9 +81,13 @@ function rDev() {
     <section class="dvcard"><h3>Homestead <span class="dim">${homeOn() ? 'unlocked' : 'locked'}</span></h3>
       <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div></section>
 
+    <section class="dvcard"><h3>Update backups <span class="dim">your account · works outside Dev Mode</span></h3>
+      <div id="devBk" class="dvbk"><small class="dim">${typeof CLOUD !== 'undefined' && CLOUD.user ? 'Loading…' : 'Sign in to an account to see its backups'}</small></div></section>
+
     <section class="dvcard"><h3>Test and reset</h3>
       <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
   </div>`;
+  devBackups();
 }
 
 function devRefresh() { restart(); rScene(); rAll(); rDots(); save(); rDev(); }
@@ -88,6 +98,7 @@ $('dev').addEventListener('click', e => {
   const [a, v] = b.dataset.dev.split(':');
   if (a === 'close') { closeDev(); return; }
   if (a === 'mode') { DEVSNAP ? devModeOff() : devModeOn(); return; }
+  if (a === 'bkrestore') { if (confirm(`Replace your current progress with the save from before ${b.dataset.ver}? This can't be undone.`)) { closeDev(); restoreBackup(v); } return; }   // real: changes your account
   if (!DEVSNAP) return;   // every tool needs Dev Mode, so your real progress can't be changed by accident
   if (a === 'speed') { devSpeed = +v; devPill(); devRefresh(); return; }
   if (a === 'xp') { devXp = +v; devPill(); rDev(); return; }
