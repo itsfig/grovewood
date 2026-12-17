@@ -62,6 +62,9 @@ function migrate(d) {
 }
 
 /* Fill in anything a save from an older version is missing */
+/* The XP curve (defined before saves load, which convert old XP to it) */
+const need = L => Math.round(30 * L ** 2.25);            // XP from level L to L+1 (0.1.43: steeper, so each new tier is clearly worth more XP per hour)
+const needOld = L => Math.floor(40 * L ** 1.6);          // the curve before 0.1.43, to move saves over
 function mergeSave(d) {
   const f = fresh();
   const had = d.everHad || Object.fromEntries(Object.keys(d.inv || {}).filter(k => d.inv[k] > 0).map(k => [k, 1]));
@@ -74,6 +77,15 @@ function mergeSave(d) {
     for (const id in RET) if (n.inv[id] > 0) { back += RET[id][1] * n.inv[id]; names.push(RET[id][0]); }
     if (back) { n.coins = (n.coins || 0) + back; n.retired = { coins: back, names }; }
     n.mig = { ...n.mig, retire141: 1 };
+  }
+  /* 0.1.43: a steeper XP curve. Everyone keeps their level and how far into it they were */
+  if (!n.mig?.curve143) {
+    for (const sk in n.skills) {
+      let x = n.skills[sk].xp || 0, L = 1; while (L < 200 && x >= needOld(L)) { x -= needOld(L); L++; }
+      let nx = 0; for (let i = 1; i < L; i++) nx += need(i);
+      n.skills[sk].xp = Math.round(nx + need(L) * (x / needOld(L)));
+    }
+    n.mig = { ...n.mig, curve143: 1 };
   }
   /* Drop items that no longer exist (old logging outfits and hats) and put the starter gear back where they were worn */
   ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => Object.keys(n[k]).forEach(id => { if (!ITEMS[id]) delete n[k][id]; }));
@@ -138,7 +150,6 @@ let DEVSNAP = null;   // Dev Mode: the real progress, kept while you test. Nothi
 function save() { if (DEVSNAP) return; /* in the background, the time you left stays put */ S.seen = document.hidden && S.hiddenAt ? S.hiddenAt : Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ---------- levels ---------- */
-const need = L => Math.floor(40 * L ** 1.6);            // XP from level L to L+1
 const MAX_LVL = 70;   // level cap for every skill (for now: raised as new tiers like Starmetal arrive)
 function lvlFrom(xp) { let L = 1, x = xp; while (L < MAX_LVL && x >= need(L)) { x -= need(L); L++; } return L >= MAX_LVL ? { L, into: 1, next: 1, max: true } : { L, into: x, next: need(L) }; }
 const xpTo = L => { let t = 0; for (let i = 1; i < L; i++) t += need(i); return t; };   // total XP to reach level L
