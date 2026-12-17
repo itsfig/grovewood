@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.26a', notes: ['The skill name and level now sit in the top-left of the scene.', 'In fights, your health bar now floats over your head like the monster\'s, and both show their health numbers. Monster names show their level.'] },
   { v: '0.1.26', notes: ['Each skill now shows its name, level and how much XP is left to the next level in the top corner of its scene.'] },
   { v: '0.1.25r', notes: ["New painted icons for the Chef's apron, Fletching knife, Bronze hammer, Ornate hammer, Lumberjack flannel and Utility belt."] },
   { v: '0.1.25q', notes: ['New painted icons for the Fishing tools: Fishing net, Fishing pole, Reinforced fishing pole, Harpoon and Reinforced harpoon.'] },

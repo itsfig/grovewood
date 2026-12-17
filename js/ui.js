@@ -115,6 +115,9 @@ function placeMhp() {
   const el = $('mhp');
   el.style.left = (c.x - sr.left) + 'px'; el.style.top = (c.y - sr.top) + 'px';
   el.style.width = Math.max(64, Math.min(150, r.x - l.x)) + 'px';
+  /* your health sits over your own head the same way */
+  const hr = SKILL[vs].heroRect || [98, 67, 144.5], h = pt(hr[0] + hr[2] * .4, hr[1] + 6), p = $('phpTxt').parentElement;
+  p.style.left = (h.x - sr.left) + 'px'; p.style.top = (h.y - sr.top) + 'px';
 }
 /* Battery saver and text size live on the page itself */
 function applyLook() {
@@ -161,7 +164,7 @@ function rScene() {
   $('scene').classList.toggle('fish', tool === 'rod' || tool === 'net'); $('scene').classList.toggle('spear', tool === 'harpoon'); $('scene').classList.toggle('whittle', tool === 'knife');
   $('scene').classList.toggle('combat', isCombat(vs));
   const m = shown().look.monster;
-  if (m) { $('mhp').style.setProperty('--mt', py((((shown().look.top || MONSTER_TOP[m]) - 14) / 240 * 100) + '%')); $('mname').textContent = shown().name; }
+  if (m) { $('mhp').style.setProperty('--mt', py((((shown().look.top || MONSTER_TOP[m]) - 14) / 240 * 100) + '%')); $('mname').innerHTML = `${shown().name} <span class="mlv">Lv ${shown().lvl}</span>`; }
   fitView(); requestAnimationFrame(placeMhp);   // re-centre on the new target
   document.body.toggleAttribute('data-other', stageView() && vs !== S.act.skill);
   /* Redrawing does not reset the swing: start the new animation at the current point in it */
@@ -280,6 +283,7 @@ function rSegs() {
   if (!isCombat(vs)) return;
   const a = shown(), mine = S.act.skill === vs && S.on, hp = mine && downAt ? 0 : mine && foe != null ? Math.max(0, foe) : a.hp, m = hpMax();
   $('mhpFill').style.width = (hp / a.hp * 100) + '%';
+  $('mhpTxt').textContent = `${Math.ceil(hp)} / ${a.hp}`;
   $('phpTxt').textContent = `${Math.ceil(S.hp)} / ${m}`;
   $('phpFill').style.width = (S.hp / m * 100) + '%';
   if (S.set.scene === false) $('gearLine').textContent = `Health ${Math.ceil(S.hp)} / ${m}${S.set.autoEat === false ? '' : ` · Food: ${foods()[0] ? `${fmt(S.inv[foods()[0]])}× ${ITEMS[foods()[0]].short || ITEMS[foods()[0]].name}` : 'none'}`}`;
