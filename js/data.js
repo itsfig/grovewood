@@ -34,8 +34,8 @@ const rareDrops = sk => Object.keys(ITEMS).filter(id => ITEMS[id].drop && ITEMS[
 
 /* Background songs players can pick in Settings */
 const SONGS = [
-  { id: 'whimsical',   name: 'Whimsical Realm',       src: 'music/whimsical-realm.m4a' },
-  { id: 'cozy',        name: 'Cozy Village',          src: 'music/cozy-village.m4a' },
+  { id: 'whimsical',   name: 'Whimsical Realm',       src: 'music/whimsical-realm.mp3' },
+  { id: 'cozy',        name: 'Cozy Village',          src: 'music/cozy-village.mp3' },
   { id: 'lanterns',    name: 'Lanterns in the Pines', src: 'music/lanterns-in-the-pines.mp3' },
   { id: 'hearthstone', name: 'Hearthstone Trail',     src: 'music/hearthstone-trail.mp3' },
 ];
