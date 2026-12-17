@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.25j';
+const GAME_VERSION = 'Alpha 0.1.25k';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -179,7 +179,7 @@ const ITEMS = {
   /* Fishing gear: not upgrades but different tools. Each fishing spot needs its own (the spot's tool) */
   fish_net:      { name: 'Fishing net',             type: 'tool', slot: 'mainHand', skill: 'fishing', req: 1,  cost: 0,     mods: {}, stats: { atk: 1 }, desc: 'For small catches: crawfish, shrimp and herring.', look: { iconImg: 'art/icons/fish-net.webp', tool: 'net', col: '#c8a46a' } },
   fish_pole:     { name: 'Fishing pole',            type: 'tool', slot: 'mainHand', skill: 'fishing', req: 15, cost: 150,   mods: {}, stats: { atk: 2 }, desc: 'A standard pole for trout and pike.', look: { iconImg: 'art/icons/fish-pole.webp', tool: 'rod', col: '#c8843e', full: 'art/hero/fish-pole.webp?v=3', frameW: 600, cast: true } },
-  fish_pole2:    { name: 'Reinforced fishing pole', type: 'tool', slot: 'mainHand', skill: 'fishing', req: 25, cost: 800,   mods: {}, stats: { atk: 3 }, desc: 'Strong enough for salmon, bass and rays.', look: { iconImg: 'art/icons/fish-pole2.webp', tool: 'rod', col: '#8c959e', band: true, full: 'art/hero/fish-pole.webp?v=3', frameW: 600, cast: true } },
+  fish_pole2:    { name: 'Reinforced fishing pole', type: 'tool', slot: 'mainHand', skill: 'fishing', req: 25, cost: 800,   mods: {}, stats: { atk: 3 }, desc: 'Strong enough for salmon, bass and rays.', look: { iconImg: 'art/icons/fish-pole2.webp?v=2', tool: 'rod', col: '#8c959e', band: true, full: 'art/hero/fish-pole2.webp', frameW: 600, cast: true } },
   fish_harpoon:  { name: 'Harpoon',                 type: 'tool', slot: 'mainHand', skill: 'fishing', req: 50, cost: 3000,  mods: {}, stats: { atk: 6 }, desc: 'For big fish: tuna and swordfish.', look: { iconImg: 'art/icons/fish-harpoon.webp', tool: 'harpoon', col: '#8c959e' } },
   fish_harpoon2: { name: 'Reinforced harpoon',      type: 'tool', slot: 'mainHand', skill: 'fishing', req: 70, cost: 12000, mods: {}, stats: { atk: 9 }, desc: 'The only thing that will hold a marlin or a shark.', look: { iconImg: 'art/icons/fish-harpoon2.webp', tool: 'harpoon', col: '#c9d3dc', band: true } },
   /* Fletching gear */

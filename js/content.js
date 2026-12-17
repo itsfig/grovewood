@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.25k', notes: ['The Reinforced fishing pole now looks different from the plain one when you fish with it: a steel-grey rod with a red reel'] },
   { v: '0.1.25j', notes: ['Fishing with a rod looks more natural: you stand still holding the rod until you start, each catch is a quicker cast, a wait with the float in the water, and a short reel-in'] },
   { v: '0.1.25i', notes: ['Fishing with a rod: one slower cast for each catch. You wind up and cast, wait with the float in the water, then reel in just as the fish is caught (one splash, at the catch)'] },
   { v: '0.1.25h', notes: ['Fishing animation is now 7 frames: your feet stay planted while you cast, you wait with the float in the water, then pull the line back with a splash as the catch lands'] },
