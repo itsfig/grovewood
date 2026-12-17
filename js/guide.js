@@ -14,7 +14,7 @@ const gTab = (t, say, why) => ({ sel: `.tabs [data-tab=${t}]`, say, why });
 /* Getting to a skill's screen: Skills tab, then the skill's card, then its action list. `why` explains the trip. */
 function gToSkill(id, why, then) {
   const sk = SKILL[id];
-  if (view === 'skill' && vs === id) return skillTab !== 'actions' ? { sel: '#p-trees [data-sub=actions]', say: `Tap ${sk.actionsLabel}`, why: `That's the list of what you can ${sk.verb.toLowerCase().replace(/ing$/, '')} here.` } : then();
+  if (view === 'skill' && vs === id) return skillTab !== 'actions' && sk.gear !== 'none' ? { sel: '#p-trees [data-sub=actions]', say: `Tap ${sk.actionsLabel}`, why: `That's the list of what you can ${sk.verb.toLowerCase().replace(/ing$/, '')} here.` } : then();
   if (view !== 'skills') return gTab('skills', 'Tap Skills', why);
   return { sel: `#p-skills [data-skill=${id}]`, say: `Tap ${sk.name}`, why };
 }

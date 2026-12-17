@@ -116,6 +116,10 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.22', notes: ['Gear outside of combat now goes on by itself. You always use the best tool you own, and rare outfits, hats and the like are put on as soon as you find them',
+    'Smithing, Cooking and Fletching no longer have a gear tab',
+    'Logging and Mining: the gear tab is now just Axes or Pickaxes, to see what you own and buy the next one. Your highest-level one is used automatically',
+    'Fishing: the Fishing tools tab shows which tools you own and lets you buy new ones. Each spot still picks up the tool it needs'] },
   { v: '0.1.21b', notes: ['Fishing reworked: each kind of fish now needs its own tool instead of better and better rods. A fishing net (free) catches crawfish, shrimp and herring; a fishing pole catches trout and pike; a reinforced fishing pole catches salmon, bass and rays; a harpoon catches tuna and swordfish; and a reinforced harpoon catches marlin and sharks',
     '12 fish to catch and cook, from crawfish at level 1 to sharks at level 80. Sharks heal the most but burn half the time, even for good cooks',
     'Starting a fishing spot picks up the right tool for you. Buy new tools in Fishing gear',

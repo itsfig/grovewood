@@ -321,7 +321,8 @@ function rSkill() {
   const sk = SKILL[vs];
   /* Combat: show the style picked on the Skills screen, with a way back there to change it */
   const styles = '';   // the combat style is picked on the Skills screen
-  $('p-trees').innerHTML = styles + `<div class="seg" role="tablist"><button data-sub="actions" aria-selected="${skillTab === 'actions'}">${sk.actionsLabel}</button><button data-sub="gear" aria-selected="${skillTab === 'gear'}"${canUpgrade(vs) ? ' class="dot"' : ''}>${sk.gearName || sk.name} gear</button></div>`
+  if (sk.gear === 'none' && skillTab === 'gear') skillTab = 'actions';   // production skills have no gear tab: their gear goes on by itself
+  $('p-trees').innerHTML = sk.gear === 'none' ? actionsHTML() : styles + `<div class="seg" role="tablist"><button data-sub="actions" aria-selected="${skillTab === 'actions'}">${sk.actionsLabel}</button><button data-sub="gear" aria-selected="${skillTab === 'gear'}"${canUpgrade(vs) ? ' class="dot"' : ''}>${sk.gear ? sk.toolLabel : `${sk.gearName || sk.name} gear`}</button></div>`
     + (skillTab === 'actions' ? actionsHTML() : gearHTML(vs));
 }
 /* A recipe's ingredients: icon, amount needed, and how many you have */
@@ -413,6 +414,7 @@ function gearHTML(sk) {
   /* Looking at a slot's list counts as seeing its new upgrades */
   Object.keys(ITEMS).forEach(id => { const it = ITEMS[id]; if (it.skill === sk && it.slot === gearSlot && it.cost > 0 && lvl(sk).L >= it.req && S.coins >= it.cost) S.seenUp[id] = 1; });
   setTimeout(() => { rDots(); const g = document.querySelector('[data-sub=gear]'); if (g) g.classList.toggle('dot', canUpgrade(sk)); }, 0);
+  const auto = !!SKILL[sk].gear; if (auto) gearSlot = 'mainHand';   // Logging, Mining, Fishing: just the tools, put on for you
   const ld = loadout(sk), L = lvl(sk).L, combat = isCombat(sk);
   const slotName = sl => sl.id === 'mainHand' && combat ? 'Weapon' : sl.name;
   const slots = slotsOf(sk).map(sl => {
@@ -421,19 +423,21 @@ function gearHTML(sk) {
   }).join('');
   const row = id => {
     const it = ITEMS[id], own = S.inv[id] > 0, eq = ld[it.slot] === id, lock = L < it.req;
-    const btn = eq ? (removable(it.slot, sk) ? `<button class="btn ghost" data-unequip="${sk}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
+    const btn = auto && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? (removable(it.slot, sk) ? `<button class="btn ghost" data-unequip="${sk}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
       : own && !lock ? `<button class="btn" data-equip="${id}">Equip</button>`
       : lock ? `<button class="btn ghost" disabled>Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
       : `<button class="btn gold" data-buy="${id}"${S.coins < it.cost ? ' disabled' : ''}>${fmt(it.cost)}</button>`;
     const st = [it.stats?.atk && combat && `Attack +${it.stats.atk}`, it.spd && combat && `${it.spd}s per attack`, it.stats?.acc && combat && `Accuracy +${it.stats.acc}`, it.stats?.def && combat && `Defense +${it.stats.def}`].filter(Boolean);
     const m = modsText(it.mods || {});
-    const sub = [...st, m !== 'No bonus' || !st.length ? m : ''].filter(Boolean).join(' · ');
+    const sub = auto && m === 'No bonus' && it.desc ? it.desc : [...st, m !== 'No bonus' || !st.length ? m : ''].filter(Boolean).join(' · ');
     return `<div class="card${eq ? ' cur' : ''}${lock && !own ? ' locked' : ''}" data-item="${id}">${rIcon(id)}<div><b>${it.name}${INFO}</b><small>${sub}${lock ? ` · ${it.req - L} level${it.req - L > 1 ? 's' : ''} away` : ''}</small></div>${btn}</div>`;
   };
   const titles = { mainHand: SKILL[sk].toolLabel || 'Tools', body: combat ? 'Armor' : 'Outfits', head: combat ? 'Headgear' : 'Hats', waist: 'Belts', offHand: 'Shields' };
   const ids = Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && ITEMS[id].slot === gearSlot).sort((a, b) => ITEMS[a].req - ITEMS[b].req);
   const mt = modsText(mods(sk)), summary = combat ? [`${minHit(sk)}-${maxHit(sk)} damage per hit`, `${weaponSpd(sk)}s per attack`, `-${+(dmgCut(sk) * 100).toFixed(2)}% damage taken`, mt !== 'No bonus' && mt].filter(Boolean).join(' · ') : mt;
+  if (auto) return `<p class="note gearnote">${SKILL[sk].actions.some(a => a.tool) ? 'Each fishing spot needs its own tool. The right one is picked up for you when you start.' : `Your best ${(SKILL[sk].toolLabel || 'tools').toLowerCase()} and any rare outfits are put on for you.`}</p>${mt !== 'No bonus' ? `<div class="bonus"><span>${mt}</span></div>` : ''}
+    <div class="list">${ids.map(row).join('')}</div>`;
   return `<div class="slots" style="--n:${slotsOf(sk).length}">${slots}</div><div class="bonus"><span>${summary || 'No bonus'}</span></div>
     <h2>${titles[gearSlot]}</h2><div class="list">${ids.map(row).join('') || '<p class="empty">Nothing for this slot yet.</p>'}</div>`;
 }
@@ -930,7 +934,7 @@ function onTap(e) {
   if (d.sell) { sell(d.sell); rTop(); rBag(); checkQuest(); }
   if (d.sellall) { const ids = Object.keys(S.inv).filter(id => ITEMS[id]?.type === 'resource' && S.inv[id] > 0 && (bagCat === 'all' || catOf(id) === bagCat)); const c0 = S.coins; ids.forEach(sell); rTop(); rBag(); checkQuest(); toast(`Sold for ${fmt(S.coins - c0)} coins`); }
   if (d.cat) { bagCat = d.cat; rBag(); return; }
-  if (d.buy) { if (buy(d.buy)) { equip(d.buy); toast(`Bought ${ITEMS[d.buy].name}!`); restart(); rScene(); rAll(); } }
+  if (d.buy) { if (buy(d.buy)) { if (!autoGear(ITEMS[d.buy])) equip(d.buy); toast(`Bought ${ITEMS[d.buy].name}!`); restart(); rScene(); rAll(); } }
   if (d.equip) { if (equip(d.equip)) { restart(); rScene(); rAll(); } }
   if (d.unequip) { const [sk, slot] = d.unequip.split(':'); if (unequip(sk, slot)) { restart(); rScene(); rAll(); } }
   if (sheetId) rSheet();
@@ -1099,8 +1103,8 @@ function rSheet() {
     const sv = sellValue(id);
     const sellBtn = own ? (eq || S.locked[id] ? '' : sv ? `<button class="btn" data-sellgear="${id}">Sell · ${fmt(sv)} coins</button>` : '') : '';
     const sellNote = own && S.locked[id] && sv ? '<p class="note" style="text-align:left;margin:8px 0 0;width:100%">Locked. Unlock it to sell.</p>' : own && !sv ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${it.noSell ? 'This item can\'t be sold.' : 'Starter gear can\'t be sold.'}</p>`
-      : own && eq ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>` : '';
-    acts = (eq ? (removable(it.slot, it.skill) ? `<button class="btn ghost" data-unequip="${it.skill}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
+      : own && eq ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${autoGear(it) ? 'You\'re using it. Get a better one' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>` : '';
+    acts = (autoGear(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? (removable(it.slot, it.skill) ? `<button class="btn ghost" data-unequip="${it.skill}:${it.slot}">Take off</button>` : '<button class="btn ghost" disabled>Equipped</button>')
       : own && meets ? `<button class="btn" data-equip="${id}">Equip</button>`
       : !meets ? `<button class="btn ghost" disabled>Needs Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'

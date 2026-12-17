@@ -108,6 +108,7 @@ function mergeSave(d) {
     n.load.smithing.body = null; n.load.smithing.head = null;
     n.mig = { ...n.mig, rare61: 1 };
   }
+  autoEquip(n);   // 0.1.22: gear outside combat is put on for you
   return n;
 }
 function loadSave() {
@@ -170,7 +171,21 @@ function sellGear(id) {
   if (!(S.inv[id] > 0) || isEquipped(id) || !sellValue(id) || S.locked[id]) return false;
   const v = sellValue(id); S.inv[id] -= 1; S.coins += v; S.stats.coins += v; S.stats.sold += 1; return true;
 }
-function gotNew(id) { if (!S.everHad[id]) { S.everHad[id] = 1; S.newItems[id] = 1; } }
+function gotNew(id) { if (!S.everHad[id]) { S.everHad[id] = 1; S.newItems[id] = 1; } if (ITEMS[id]?.slot) autoEquip(S); }
+/* Put on the best gear you own wherever the game picks it for you (see autoGear): rare finds first, then the highest level */
+const gearScore = it => (it.rarity === 'legendary' ? 1e6 : 0) + (it.req || 1) * 1000 + (it.cost || 0) / 100;
+function autoEquip(st) {
+  for (const sk of SKILLS) {
+    if (!sk.gear) continue;
+    const L = lvlFrom(st.skills?.[sk.id]?.xp || 0).L;
+    for (const sl of slotsOf(sk.id)) {
+      if (sl.id === 'mainHand' && sk.actions?.some(a => a.tool)) continue;   // Fishing: each spot picks its own tool
+      const best = Object.keys(ITEMS).filter(id => { const it = ITEMS[id]; return it.skill === sk.id && it.slot === sl.id && st.inv[id] > 0 && (it.req || 1) <= L; })
+        .sort((a, b) => gearScore(ITEMS[b]) - gearScore(ITEMS[a]))[0];
+      if (best) (st.load[sk.id] ||= {})[sl.id] = best;
+    }
+  }
+}
 /* Bag space: each different item takes one space; more of something you already have always fits */
 const bagCap = () => S.bagCap || BAG_CAP;
 const bagUsed = () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]).length;

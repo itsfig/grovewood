@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.21b';
+const GAME_VERSION = 'Alpha 0.1.22';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -51,6 +51,11 @@ const SLOTS = [
   { id: 'waist',    name: 'Waist' },
 ];
 /* Slots each skill shows; a skill can list its own (Logging has a belt instead of a hat) */
+/* How a skill's gear is handled (SKILLS[].gear). Either way the game puts on the best you own for you:
+   'none'  no gear tab (production skills)
+   'list'  the gear tab lists the skill's tools to see and buy (Logging, Mining, Fishing; Fishing picks the tool each spot needs)
+   unset   you pick everything yourself (combat) */
+const autoGear = it => !!SKILL[it.skill]?.gear;
 const slotsOf = sk => (SKILL[sk]?.slots || ['mainHand', 'body', 'head']).map(id => SLOTS.find(s => s.id === id));
 
 /* ITEMS: one format for everything.
@@ -312,7 +317,7 @@ MONSTERS.forEach(m => { const st = STAGES.find(s => s.id === m.stage); if (st?.b
    A skill with an `actions` list is playable; one without shows "Soon".
    Each action: lvl needed, swings per drop, xp per drop, item dropped, look. */
 const SKILLS = [
-  { id: 'logging', iconImg: 'art/icons/skill-logging.webp', name: 'Logging', gearName: 'Logging', verb: 'Chopping', heroBase: 'art/hero/log-base.webp', slots: ['mainHand', 'body', 'waist'], bareBody: true, scene: 'forest', fx: 'wood', d: 'Chop trees for logs, from Normal to Yew', c: '#3f7a4a',
+  { id: 'logging', gear: 'list', iconImg: 'art/icons/skill-logging.webp', name: 'Logging', gearName: 'Logging', verb: 'Chopping', heroBase: 'art/hero/log-base.webp', slots: ['mainHand', 'body', 'waist'], bareBody: true, scene: 'forest', fx: 'wood', d: 'Chop trees for logs, from Normal to Yew', c: '#3f7a4a',
     actionsLabel: 'Trees', toolLabel: 'Axes',
     icon: '<g transform="rotate(35 16 16)"><rect x="14.5" y="3" width="3" height="27" rx="1.5" fill="#f3d9a8"/><path d="M17 3h4q7 0 7 6.5T21 16h-4z"/></g>',
     actions: [
@@ -322,7 +327,7 @@ const SKILLS = [
       { id: 'maple',  name: 'Maple tree',  lvl: 45, base: .30, max: .60, swings: 6, xp: 80,  drop: 'log_maple',  look: { img: 'art/logging/tree-maple.webp', bg: 'art/logging/bg-maple.webp', bark: '#5e3b22', leaf: ['#f08a35', '#c9471f'], shape: 'round' } },
       { id: 'yew',    name: 'Yew tree',    lvl: 60, base: .20, max: .50, swings: 8, xp: 150, drop: 'log_yew',    look: { img: 'art/logging/tree-yew.webp', bg: 'art/logging/bg-yew.webp', bark: '#4a2f1c', leaf: ['#2f7a6a', '#1e5248'], shape: 'cone' } },
     ] },
-  { id: 'fletching', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand'], groupOrder: ['Arrows', 'Bows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
+  { id: 'fletching', gear: 'none', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand'], groupOrder: ['Arrows', 'Bows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
     /* Batches: qty is how many one go makes (from what it uses). Fletching never fails */
     actions: [
       { id: 'fl_shafts',   group: 'Arrows', name: 'Arrow shafts',    lvl: 1,  base: 1, max: 1, swings: 2, xp: 6,   drop: 'fl_shafts',       qty: 15, inputs: { log_normal: 1 },                 look: { bench: '#d8b47c' } },
@@ -337,11 +342,11 @@ const SKILLS = [
       { id: 'fl_yew',      group: 'Bows',   name: 'Yew longbow',     lvl: 60, base: 1, max: 1, swings: 8, xp: 170, drop: 'fl_yew_bow',    inputs: { log_yew: 2 },    look: { bench: '#4f6e5a' } },
     ],
     icon: '<path d="M6 26L25 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M28 4l-2.5 9-6.5-6.5z"/><path d="M5 27l1.5-7 3.5 3.5zM5 27l7-1.5-3.5-3.5z"/>' },
-  { id: 'mining', iconImg: 'art/icons/skill-mining.webp', name: 'Mining', gearName: 'Mining', verb: 'Mining', heroBase: 'art/hero/log-base.webp', bareBody: true, scene: 'cave', indoor: true, fx: 'stone', actionsLabel: 'Rocks', toolLabel: 'Pickaxes', actions: ROCKS, d: 'Mine ores and coal to smelt into bars', c: '#6b7280',
+  { id: 'mining', gear: 'list', iconImg: 'art/icons/skill-mining.webp', name: 'Mining', gearName: 'Mining', verb: 'Mining', heroBase: 'art/hero/log-base.webp', bareBody: true, scene: 'cave', indoor: true, fx: 'stone', actionsLabel: 'Rocks', toolLabel: 'Pickaxes', actions: ROCKS, d: 'Mine ores and coal to smelt into bars', c: '#6b7280',
     icon: '<path d="M4 12Q16 1 28 12Q16 6 4 12z"/><rect x="14.5" y="8" width="3" height="21" rx="1.5" fill="#f3d9a8"/>' },
-  { id: 'smithing', iconImg: 'art/icons/skill-smithing.webp', name: 'Smithing', gearName: 'Smithing', verb: 'Smithing', bareBody: true, scene: 'forge', indoor: true, fx: 'sparks', actionsLabel: 'Recipes', toolLabel: 'Hammers', actions: RECIPES, groupOrder: ['Bars', 'Weapons', 'Armor', 'Tools'], d: 'Smelt bars and forge tools, weapons and armor', c: '#9a3b2f',
+  { id: 'smithing', gear: 'none', iconImg: 'art/icons/skill-smithing.webp', name: 'Smithing', gearName: 'Smithing', verb: 'Smithing', bareBody: true, scene: 'forge', indoor: true, fx: 'sparks', actionsLabel: 'Recipes', toolLabel: 'Hammers', actions: RECIPES, groupOrder: ['Bars', 'Weapons', 'Armor', 'Tools'], d: 'Smelt bars and forge tools, weapons and armor', c: '#9a3b2f',
     icon: '<path d="M3 8h20q5 0 6 5h-9v4h-3l2 6h5v4H8v-4h5l2-6h-3v-4H6q-3 0-3-5z"/>' },
-  { id: 'fishing', name: 'Fishing', gearName: 'Fishing', verb: 'Fishing', scene: 'river', fx: 'splash', actionsLabel: 'Fishing spots', toolLabel: 'Tools', slots: ['mainHand'], d: 'Catch fish to cook into healing food', c: '#2f7fb0',
+  { id: 'fishing', gear: 'list', name: 'Fishing', gearName: 'Fishing', verb: 'Fishing', scene: 'river', fx: 'splash', actionsLabel: 'Fishing spots', toolLabel: 'Fishing tools', slots: ['mainHand'], d: 'Catch fish to cook into healing food', c: '#2f7fb0',
     actions: [
       { id: 'f_crawfish', name: 'Crawfish', lvl: 1, tool: 'fish_net', base: 0.65, max: 0.95, swings: 3, xp: 10, drop: 'raw_crawfish', look: { spot: '#c0503a', icon: 'art/icons/raw-crawfish.webp' } },
       { id: 'f_shrimp', name: 'Shrimp', lvl: 5, tool: 'fish_net', base: 0.6, max: 0.9, swings: 3, xp: 15, drop: 'raw_shrimp', look: { spot: '#e8907a', icon: 'art/icons/raw-shrimp.webp' } },
@@ -357,7 +362,7 @@ const SKILLS = [
       { id: 'f_shark', name: 'Shark', lvl: 80, tool: 'fish_harpoon2', base: 0.25, max: 0.55, swings: 10, xp: 190, drop: 'raw_shark', look: { spot: '#7d8a96', icon: 'art/icons/raw-shark.webp' } },
     ],
     icon: '<path d="M3 16q9-10 19 0q-10 10-19 0z"/><path d="M21 16l8-6v12z"/><circle cx="9" cy="15" r="1.6" fill="#2f7fb0"/>' },
-  { id: 'cooking', iconImg: 'art/icons/skill-cooking.webp', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [83, 40.6, 176.4] /* figure drawn smaller in its frames (room for the hat), so shown bigger */, pan: true, slots: ['head', 'body'], bareBody: true, scene: 'forge', indoor: true, fx: 'ember', actionsLabel: 'Recipes',
+  { id: 'cooking', gear: 'none', iconImg: 'art/icons/skill-cooking.webp', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [83, 40.6, 176.4] /* figure drawn smaller in its frames (room for the hat), so shown bigger */, pan: true, slots: ['head', 'body'], bareBody: true, scene: 'forge', indoor: true, fx: 'ember', actionsLabel: 'Recipes',
     /* Each recipe: base chance not to burn at its unlock level, +1% a level, and always max from level maxAt.
        A burnt attempt uses the raw food and gives the `fail` item instead. */
     actions: [
