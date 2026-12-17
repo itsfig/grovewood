@@ -115,8 +115,12 @@ function impact() {
       const pan = a.look?.pan;   // pan cooking: no item dropping out (the pan shows it), and the numbers rise from the pan
       if (!pan) dropItem(a.drop);
       if (fight) killFx();
+      const fishy = !pan && $('scene').classList.contains('fish');   // fishing: the numbers come off the fish once it's up in the air
+      if (fishy) { float(`+${r.n} ${plural(a.drop, r.n)}`, '', FISH_END.y, 560, px(FISH_END.x)); float(`+${r.x} XP`, 'xp', (parseFloat(FISH_END.y) + 9) + '%', 760, px(FISH_END.x)); }
+      else {
       float(`+${r.n} ${plural(a.drop, r.n)}`, '', pan ? '50%' : '16%', 0, pan ? px(206) : undefined);
       float(`+${r.x} XP`, 'xp', pan ? '58%' : '27%', 250, pan ? px(206) : undefined);
+      }
     }
     after(r);
     if (a.inputs && canMake(a) < 1) outOf(a);

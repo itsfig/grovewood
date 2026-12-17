@@ -1684,9 +1684,9 @@ details.nvpre>details.nv{margin-left:12px}
 /* the XP, loot and Failed/Miss pops float above the skill corner */
 #fx{z-index:3}
 /* fishing: the catch flies up with the lure and away over your shoulder */
-.drop.fly{width:8%;transform-origin:50% 50%;animation:flyout .95s cubic-bezier(.25,.6,.4,1) forwards}
+.drop.fly{width:8%;transform-origin:50% 50%;animation:flyout 1.25s cubic-bezier(.25,.6,.4,1) forwards}
 @keyframes flyout{0%{transform:translate(-50%,0) scale(.7) rotate(-20deg);opacity:1}
-  35%{transform:translate(calc(-50% + var(--back) * .25),calc(var(--up) * .45)) scale(1) rotate(-80deg);opacity:1}
-  100%{transform:translate(calc(-50% + var(--back)),var(--up)) scale(1.05) rotate(-260deg);opacity:0}}
+  50%{transform:translate(calc(-50% + var(--dx)),var(--dy)) scale(1) rotate(-75deg);opacity:1}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(var(--dy) - 8px)) scale(1) rotate(-85deg);opacity:0}}
 /* fight bars: the empty part shows clearly too */
 .scene.combat .php .hb,.mbar{background:rgba(20,8,4,.55);box-shadow:0 0 0 1px rgba(0,0,0,.35)}

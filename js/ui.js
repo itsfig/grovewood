@@ -116,8 +116,9 @@ function placeMhp() {
   el.style.left = (c.x - sr.left) + 'px'; el.style.top = (c.y - sr.top) + 'px';
   const bw = Math.max(46, Math.min(84, (r.x - l.x) * .55)); el.style.width = bw + 'px';
   /* your health sits over your own head the same way */
-  const hr = SKILL[vs].heroRect || [98, 67, 144.5], h = pt(hr[0] + hr[2] * .53, hr[1] + 6), p = $('phpTxt').parentElement;
-  p.style.left = (h.x - sr.left) + 'px'; p.style.top = (h.y - sr.top) + 'px'; p.style.width = bw + 'px';
+  const hr = SKILL[vs].heroRect || [98, 67, 144.5], h = pt(hr[0] + hr[2] * .47, hr[1] - 3), p = $('phpTxt').parentElement;
+  const nw = (p.querySelector('b')?.offsetWidth || 0) + 5;   // centre the bar and its number together over your head
+  p.style.left = (h.x - sr.left - nw / 2) + 'px'; p.style.top = (h.y - sr.top) + 'px'; p.style.width = bw + 'px';
 }
 /* Battery saver and text size live on the page itself */
 function applyLook() {
@@ -938,11 +939,14 @@ function hitFx(d, big) {
 }
 $('tree').addEventListener('animationend', e => { if (e.target.id === 'tree') e.target.classList.remove('hit', 'kill'); });
 function killFx() { const g = $('tree'); g.classList.remove('kill'); g.getBoundingClientRect(); g.classList.add('kill'); }
+/* where a caught fish stops (scene x, height as % of the scene) before it fades; the catch and XP numbers rise from there */
+const FISH_END = { x: 236, y: '13%' };
 function dropItem(id) {
   if ($('scene').classList.contains('fish')) {   // a catch rides the lure up out of the water and flies off over your shoulder
     const d = document.createElement('div'); d.className = 'drop fly'; d.innerHTML = itemIcon(id);
-    d.style.left = px(258); d.style.top = py('40%'); d.style.setProperty('--up', -$('scene').clientHeight * .75 + 'px'); d.style.setProperty('--back', -$('scene').clientWidth * .22 + 'px');
-    fx().append(d); setTimeout(() => d.remove(), 1000); return;
+    const sc = $('scene'); d.style.left = px(258); d.style.top = py('40%');
+    d.style.setProperty('--dx', sc.clientWidth * (FISH_END.x - 258) / VB.w + 'px'); d.style.setProperty('--dy', sc.clientHeight * ((parseFloat(FISH_END.y) - 40) / 100 * 240) / VB.h + 'px');
+    fx().append(d); setTimeout(() => d.remove(), 1300); return;
   }
   const d = document.createElement('div'); d.className = 'drop'; d.innerHTML = itemIcon(id); d.style.left = px(212); d.style.top = py('50%'); d.style.setProperty('--fall', ($('scene').clientHeight * .28 * 240 / VB.h) + 'px'); fx().append(d); setTimeout(() => d.remove(), 950); }
 function float(txt, cls, y, delay, x = px(144)) { if (!S.set.float) return; setTimeout(() => { const f = document.createElement('div'); f.className = 'float ' + cls; f.textContent = txt; f.style.setProperty('--x', x); f.style.setProperty('--y', py(y)); fx().append(f); setTimeout(() => f.remove(), 1300); }, delay); }
