@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.39a', notes: ['Fletching has a new, more natural knife-on-wood sound.'] },
   { v: '0.1.39', notes: ['New sounds: a tune when you level up, unlock an achievement or find a rare drop (with Sound effects on).'] },
   { v: '0.1.38b', notes: ['Dev Menu: a test button for the Save restored pop-up.'] },
   { v: '0.1.38a', notes: ['When your save is restored, a pop-up in the middle of the screen now tells you, instead of a small message at the bottom.'] },

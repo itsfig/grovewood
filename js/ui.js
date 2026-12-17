@@ -977,8 +977,8 @@ function bits(color, n, dxMin, dxMax, at = { x: 228, y: '51%' }) { if (S.set.low
 /* ---------- sound effects ----------
    Short clips played through Web Audio so they land right on the hit.
    Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
-const SFX = { achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
-const SFX_GAIN = { levelup: .33, shave: .45, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
+const SFX = { achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=2', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
+const SFX_GAIN = { levelup: .33, shave: .6, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
 const sbuf = {}; let sfxLoading = false;
 /* Load the effect clips once (decoded clips work in any audio context, so a rebuilt one keeps them) */
 function sfxUnlock() {
