@@ -158,22 +158,22 @@ $('scene').addEventListener('error', e => {
 }, true);
 /* Smithing: what you're working lies on the anvil (the ores or bars going in), turns into what you made, or crumbles away on a fail */
 let anvTimer = 0;
+const ANV_SPOT = { x: ANV.x + ANV.w * .2, y: ANV.y + 5.5 };   // where pieces rest on the anvil's face (their bottom centre), under the hammer's strike
 function anvilItem(mode, id) {
-  let el = $('anvItem');
-  const a = shown(), on = a?.look?.anvil && a.look.img;
-  if (!on) { if (el) el.hidden = true; return; }
-  if (!el) { el = document.createElement('div'); el.id = 'anvItem'; el.className = 'anvitem'; $('scene').insertBefore(el, $('fx')); }
-  const ids = mode === 'made' ? [id] : Object.keys(a.inputs || {});
-  const u = 17 / VB.w * 100;   // one piece is about a quarter of the anvil wide
-  el.hidden = false; el.className = 'anvitem ' + (mode || 'in');
-  el.style.left = px(ANV.x + ANV.w * .3); el.style.top = py((ANV.y + 1.5) / 240 * 100 + '%');
-  el.style.width = u * (ids.length > 1 ? ids.length * .8 : 1) + '%'; el.style.setProperty('--glow', a.look.glow);
-  el.innerHTML = ids.map(i => `<span>${itemIcon(i)}</span>`).join('');
+  const el = document.getElementById('anvItem'), a = shown();
+  if (!el || !a?.look?.anvil) return;
+  const ids = mode === 'made' ? [id] : Object.keys(a.inputs || {}), n = ids.length, u = n > 1 ? 14 : 17;
+  el.setAttribute('class', 'anvitem ' + (mode || 'in')); el.style.setProperty('--glow', a.look.glow);
+  el.innerHTML = ids.map((i, k) => {
+    const x = ANV_SPOT.x - (n * u * .8) / 2 + k * u * .8, y = ANV_SPOT.y - u, src = ITEMS[i].look?.iconImg;
+    return src ? `<image href="${src}" x="${x}" y="${y}" width="${u}" height="${u}"/>`
+      : `<foreignObject x="${x}" y="${y}" width="${u}" height="${u}"><div xmlns="http://www.w3.org/1999/xhtml" class="anvfo">${itemIcon(i)}</div></foreignObject>`;
+  }).join('');
   clearTimeout(anvTimer);
   if (mode === 'made' || mode === 'fail') anvTimer = setTimeout(() => anvilItem('in'), 750);
 }
 /* Where a reward's numbers rise from: the thing it came off (scene x, height as % of the 240-tall scene) */
-const ANV_TOP = () => ({ x: ANV.x + ANV.w * .3, y: ((ANV.y - 14) / 240 * 100) + '%' });
+const ANV_TOP = () => ({ x: ANV_SPOT.x, y: ((ANV_SPOT.y - 24) / 240 * 100) + '%' });
 /* a float's x for something centred at scene x */
 const fxAt = x => px(x);
 const LAND = () => ({ x: 218, y: '73%' });   // a log or ore landing by the tree or rock
