@@ -141,11 +141,17 @@ function bulk(k) {
 /* The hand-drawn character's frame comes straight from the swing clock, so the strike frame
    is always on screen when the hit lands (IMPACT sits inside the strike frame, 62-82%). */
 const FRAME_AT = [0, .30, .48, .62, .82];
+const FRAME_AT_N = {};   // when each frame starts in a longer sheet, by frame count (filled in when its art arrives)
 function heroFrame(now) {
   const els = document.querySelectorAll('#hero .frames'); if (!els.length) return;
+  const p = S.on && watching() && !downAt ? (((now - start) / (swingT() * 1000)) % 1 + 1) % 1 : 0;
   let i = 0;
-  if (S.on && watching() && !downAt) { const p = (((now - start) / (swingT() * 1000)) % 1 + 1) % 1; i = FRAME_AT.filter(x => p >= x).length - 1; }
-  els.forEach(el => { if (el.dataset.f != i) { el.dataset.f = i; el.setAttribute('x', -(+el.dataset.w || 453) * i); } });
+  els.forEach(el => {
+    /* 5-frame sheets keep their tuned timing; longer sheets (like 7-frame fishing) use their own list, or even steps */
+    const n = +el.dataset.n || 5, at = n === 5 ? FRAME_AT : FRAME_AT_N[n] || Array.from({ length: n }, (_, k) => k / n);
+    const f = p ? at.filter(x => p >= x).length - 1 : 0; if (n === 5) i = f;
+    if (el.dataset.f != f) { el.dataset.f = f; el.setAttribute('x', -(+el.dataset.w || 453) * f); }
+  });
   panFood(i, now);
 }
 /* Cooking: the raw food sits in the frying pan and follows it each frame, flips up on the toss,
