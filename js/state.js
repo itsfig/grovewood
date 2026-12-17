@@ -126,7 +126,7 @@ function readCode(code) {
 }
 let S = loadSave();
 let DEVSNAP = null;   // Dev Mode: the real progress, kept while you test. Nothing is saved until it's put back
-function save() { if (DEVSNAP) return; S.seen = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { if (DEVSNAP) return; /* in the background, the time you left stays put */ S.seen = document.hidden && S.hiddenAt ? S.hiddenAt : Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ---------- levels ---------- */
 const need = L => Math.floor(40 * L ** 1.6);            // XP from level L to L+1

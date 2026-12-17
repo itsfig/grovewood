@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.27c', notes: ['Fixed time away being undercounted when the game was left open in the background (for example overnight on a phone). It now uses the real time you were gone.'] },
   { v: '0.1.27b', notes: ['The Bag is now called Inventory.', 'Journal now sits right after Skills in the menu.', 'Smithing: the ores and bars sit a little further right on the anvil.'] },
   { v: '0.1.27a', notes: ['Smithing: the ores and bars sit lower and further left on the anvil, and your hammer now passes in front of them.'] },
   { v: '0.1.27', notes: ['Smithing: the ores or bars you\'re working now sit glowing on the anvil, turn into what you made, or crumble away on a fail.', 'Loot and XP now rise from where they come from: the beaten monster, the log or ore where it lands, the bar on the anvil and the fish in the air.', 'Fixed the anvil sometimes not showing on the first visit.'] },

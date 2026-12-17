@@ -334,7 +334,16 @@ function rAway() {
   if (S.set.full) setFull(false);   // coming back always starts in the normal view
 }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+/* Leaving the game open in the background: remember when, by the real clock. Phones pause the
+   game's own timer while they sleep, so coming back works out the time away the same way as reopening
+   the game, from that real time, instead of counting only the minutes the phone was awake */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { S.hiddenAt = Date.now(); save(); return; }
+  const left = S.hiddenAt; S.hiddenAt = 0;
+  if (!left) return;
+  if (Date.now() - left >= 15000 && S.on) { S.seen = left; offline(); restart(); lastNow = 0; rScene(); rAll(); }
+  save();
+});
 setInterval(save, 5000);
 setInterval(() => { if (!document.hidden) S.stats.played++; }, 1000);
 setInterval(rTime, 60000);
@@ -349,6 +358,7 @@ if (typeof S.hp !== 'number' || S.hp > hpMax()) S.hp = hpMax();   // your health
 applyLook(); preloadArt(S.act.skill);
 devPill();
 sceneRO.observe($('scene'));
+S.hiddenAt = 0;
 offline();                          // first, so nothing saves over the time you were away
 if (S.set.full) setFull(true);
 /* Patch notes once after an update (not for brand-new players) */
