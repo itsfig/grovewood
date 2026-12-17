@@ -81,8 +81,8 @@ const ACHIEVEMENTS = [
 const cooked = () => (st().targets.c_chicken || 0) + (st().targets.c_beef || 0);
 const QUESTS = [
   { id: 'gs1',  name: 'First logs',      desc: 'Chop 10 logs',                     hint: 'Open Logging and pick a tree. Your character keeps chopping on their own.', go: 'skill:logging', goal: 10, reward: 50,  progress: () => st().acts.logging || 0 },
-  { id: 'gs2',  name: 'Take a look',     desc: 'Open your Bag',                    hint: 'Everything you gather goes into your Bag. Tap any item to see what it does.', go: 'bag', goal: 1, reward: 25, progress: () => st().bagOpens || 0 },
-  { id: 'gs3',  name: 'Pocket change',   desc: 'Sell an item from your Bag',       hint: 'Tap an item in your Bag and sell a few for coins.', go: 'bag', goal: 1, reward: 25, progress: () => st().sold || 0 },
+  { id: 'gs2',  name: 'Take a look',     desc: 'Open your Inventory',                    hint: 'Everything you gather goes into your Inventory. Tap any item to see what it does.', go: 'bag', goal: 1, reward: 25, progress: () => st().bagOpens || 0 },
+  { id: 'gs3',  name: 'Pocket change',   desc: 'Sell an item from your Inventory',       hint: 'Tap an item in your Inventory and sell a few for coins.', go: 'bag', goal: 1, reward: 25, progress: () => st().sold || 0 },
   { id: 'gs4',  name: 'Dig in',          desc: 'Mine 10 ores',                     hint: 'Open Mining and mine Copper and Tin. You need both for bronze.', go: 'skill:mining', goal: 10, reward: 50, progress: () => st().acts.mining || 0 },
   { id: 'gs5',  name: 'Hot metal',       desc: 'Make a Bronze bar',                hint: 'In Smithing, open Bars and make a Bronze bar from 1 Copper and 1 Tin.', go: 'skill:smithing', goal: 1, reward: 75, progress: () => st().targets.r_bronze || 0 },
   { id: 'gs6',  name: 'Into the fray',   desc: 'Defeat a Slime',                   hint: 'Tap Strength on the Skills screen, then fight a Slime on the Farm.', go: 'combat', goal: 1, reward: 50, progress: () => st().targets.slime || 0 },
@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.27b', notes: ['The Bag is now called Inventory.', 'Journal now sits right after Skills in the menu.', 'Smithing: the ores and bars sit a little further right on the anvil.'] },
   { v: '0.1.27a', notes: ['Smithing: the ores and bars sit lower and further left on the anvil, and your hammer now passes in front of them.'] },
   { v: '0.1.27', notes: ['Smithing: the ores or bars you\'re working now sit glowing on the anvil, turn into what you made, or crumble away on a fail.', 'Loot and XP now rise from where they come from: the beaten monster, the log or ore where it lands, the bar on the anvil and the fish in the air.', 'Fixed the anvil sometimes not showing on the first visit.'] },
   { v: '0.1.26c', notes: ['Fishing: the fish now rises with your lure, then fades out in the air, and the catch and XP numbers rise from it.', 'Your health bar sits a little higher, centred with its number over your head.'] },

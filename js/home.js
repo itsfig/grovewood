@@ -223,7 +223,7 @@ function openBuilding(id, sel) {
 /* Tapping a material you're short of takes you to where you get it (and starts it if you can) */
 function getMore(id) {
   closeSheet();
-  if (id === 'coins') { go('bag'); toast('Sell items in your Bag for coins'); return; }
+  if (id === 'coins') { go('bag'); toast('Sell items in your Inventory for coins'); return; }
   const src = sourceOf(id); if (!src) { toast(`You can't get ${ITEMS[id].name} yet`); return; }
   openSkill(src.sk);
   if (lvl(src.sk).L < src.a.lvl) { toast(`${ITEMS[id].name}: needs ${SKILL[src.sk].name} level ${src.a.lvl}`); return; }

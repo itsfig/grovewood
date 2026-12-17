@@ -1701,3 +1701,5 @@ details.nvpre>details.nv{margin-left:12px}
 @keyframes forged{0%{transform:scale(.6);filter:brightness(2.2) drop-shadow(0 0 6px var(--glow))}35%{transform:scale(1.15)}100%{transform:scale(1);filter:brightness(1) drop-shadow(0 0 2px var(--glow))}}
 .anvitem.fail>*{animation:crumble .7s ease-in forwards}
 @keyframes crumble{to{transform:translateY(20%) scale(.6) rotate(12deg);opacity:0;filter:grayscale(1) brightness(.6)}}
+/* phones: seven tabs share the bottom bar, so labels stay a touch smaller and never run into each other */
+@media (max-width:430px) and (orientation:portrait){ .tabs button{font-size:min(11px,2.7vw);letter-spacing:-.02em;min-width:0} }

@@ -32,7 +32,7 @@ function gFight(id, say, why) {
   return { sel: `#p-trees [data-act=${id}]`, say, why };
 }
 /* Inside a pop-up: point at a button in it, or at Close */
-const gInSheet = (sel, say, why) => document.querySelector('#sheet ' + sel) ? { sel: '#sheet ' + sel, say, why } : { sel: '#sheet [data-close]', say: 'Tap Close', why: "This one can't be sold. Pick something else from your Bag." };
+const gInSheet = (sel, say, why) => document.querySelector('#sheet ' + sel) ? { sel: '#sheet ' + sel, say, why } : { sel: '#sheet [data-close]', say: 'Tap Close', why: "This one can't be sold. Pick something else from your Inventory." };
 const sheetUp = () => !$('sheet').hidden;
 
 const GUIDES = {
@@ -42,12 +42,12 @@ const GUIDES = {
       ? { sel: '#scene', say: "You're chopping!", why: 'Your character keeps going on their own, even while you\'re away. Swipe the bar at the top to see your quest progress: 10 logs finishes this step.', soft: true, once: 'chop' }
       : { sel: '#p-trees [data-act=normal]', say: 'Tap Start on Normal tree', why: 'Your character will chop on their own. Logs sell for coins and are used for crafting later.' });
   },
-  gs2: () => gTab('bag', 'Tap Bag', 'Everything you gather goes into your Bag. Let\'s take a look at your logs.'),
+  gs2: () => gTab('bag', 'Tap Inventory', 'Everything you gather goes into your Inventory. Let\'s take a look at your logs.'),
   gs3: () => {
     if (sheetUp()) return document.querySelector('#sheet [data-sellgear]')
       ? gInSheet('[data-sellgear]', 'Tap Sell', 'Coins will buy you better gear later.')
       : gInSheet('#sellQ', 'Tap Sell', 'Pick how many with − and +, then sell them. You can always gather more.');
-    if (view !== 'bag') return gTab('bag', 'Tap Bag', 'Next, sell something from your Bag for coins.');
+    if (view !== 'bag') return gTab('bag', 'Tap Inventory', 'Next, sell something from your Inventory for coins.');
     const card = [...document.querySelectorAll('#p-bag .card[data-item]')].find(c => ITEMS[c.dataset.item]?.type === 'resource' && !S.locked[c.dataset.item]);
     return card ? { el: card, say: `Tap your ${plural(card.dataset.item, 2)}`, why: 'Tapping an item shows what it does and lets you sell it.' } : null;
   },

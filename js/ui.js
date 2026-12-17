@@ -158,7 +158,7 @@ $('scene').addEventListener('error', e => {
 }, true);
 /* Smithing: what you're working lies on the anvil (the ores or bars going in), turns into what you made, or crumbles away on a fail */
 let anvTimer = 0;
-const ANV_SPOT = { x: ANV.x + ANV.w * .2, y: ANV.y + 5.5 };   // where pieces rest on the anvil's face (their bottom centre), under the hammer's strike
+const ANV_SPOT = { x: ANV.x + ANV.w * .42, y: ANV.y + 5.5 };   // where pieces rest on the anvil's face (their bottom centre), under the hammer's strike
 function anvilItem(mode, id) {
   const el = document.getElementById('anvItem'), a = shown();
   if (!el || !a?.look?.anvil) return;
@@ -501,7 +501,7 @@ function gearHTML(sk) {
   const titles = { mainHand: SKILL[sk].toolLabel || 'Tools', body: combat ? 'Armor' : 'Outfits', head: combat ? 'Headgear' : 'Hats', waist: 'Belts', offHand: 'Shields' };
   const ids = Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && ITEMS[id].slot === gearSlot).sort((a, b) => ITEMS[a].req - ITEMS[b].req);
   const mt = modsText(mods(sk)), summary = combat ? [`${minHit(sk)}-${maxHit(sk)} damage per hit`, `${weaponSpd(sk)}s per attack`, `-${+(dmgCut(sk) * 100).toFixed(2)}% damage taken`, mt !== 'No bonus' && mt].filter(Boolean).join(' · ') : mt;
-  if (auto) return `<p class="note gearnote">${SKILL[sk].actions.some(a => a.tool) ? 'Each fishing spot needs its own tool. The right one is picked up for you when you start.' : `Equip ${(SKILL[sk].toolLabel || 'tools').toLowerCase()} here or from the Bag. Outfits and other gear are worn from the Bag.`}</p>${mt !== 'No bonus' ? `<div class="bonus"><span>${mt}</span></div>` : ''}
+  if (auto) return `<p class="note gearnote">${SKILL[sk].actions.some(a => a.tool) ? 'Each fishing spot needs its own tool. The right one is picked up for you when you start.' : `Equip ${(SKILL[sk].toolLabel || 'tools').toLowerCase()} here or from the Inventory. Outfits and other gear are worn from the Inventory.`}</p>${mt !== 'No bonus' ? `<div class="bonus"><span>${mt}</span></div>` : ''}
     <div class="list">${ids.map(row).join('')}</div>`;
   return `<div class="slots" style="--n:${slotsOf(sk).length}">${slots}</div><div class="bonus"><span>${summary || 'No bonus'}</span></div>
     <h2>${titles[gearSlot]}</h2><div class="list">${ids.map(row).join('') || '<p class="empty">Nothing for this slot yet.</p>'}</div>`;
@@ -598,10 +598,10 @@ const worthOf = ids => ids.reduce((t, id) => t + sellValue(id) * S.inv[id], 0); 
 /* Top of the Bag: space used (a bar that turns red when full) and what everything is worth */
 const bagHeadHTML = have => { const used = have.length, cap = bagCap(), full = used >= cap;
   return `<div class="baghead" id="bagHead"><span class="bagspace${full ? ' full' : used >= cap * .85 ? ' near' : ''}" title="Each different item takes one space"><small>Space</small><span class="bsbar"><i style="width:${Math.min(100, used / cap * 100)}%"></i></span><b>${used} / ${cap}</b>${full ? '<em>Full</em>' : ''}</span>
-    <span class="bagworth" title="What everything in your Bag would sell for"><small>Worth</small>${COIN}<b>${fmt(worthOf(have))}</b></span></div>`; };
+    <span class="bagworth" title="What everything in your Inventory would sell for"><small>Worth</small>${COIN}<b>${fmt(worthOf(have))}</b></span></div>`; };
 /* Bag full: a new kind of item couldn't be picked up (said at most every 30 seconds) */
 let bagFullAt = 0;
-function bagFull(id) { if (Date.now() - bagFullAt < 30000) return; bagFullAt = Date.now(); toast(`Bag full! Sell something to make room for ${ITEMS[id] ? plural(id, 2) : 'new items'}`); }
+function bagFull(id) { if (Date.now() - bagFullAt < 30000) return; bagFullAt = Date.now(); toast(`Inventory full! Sell something to make room for ${ITEMS[id] ? plural(id, 2) : 'new items'}`); }
 function rBag(live) {
   const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]);
   let tab = S.bagTab || 'res'; if (!BAG_TABS.some(t => t.id === tab)) tab = 'res';
@@ -1380,9 +1380,9 @@ function openMoney() {
   $('sheetBody').innerHTML = `<div class="shead">${WEALTH}<div><b>Wealth</b><small>How to earn and spend it</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="money">
       <section><h3>${COIN}Coins <b>${fmt(S.coins)}</b></h3>
-        <p class="mh">How to earn</p><ul>${row('🎒', 'Sell items from your Bag')}${row('📜', 'Finish quests')}</ul>
+        <p class="mh">How to earn</p><ul>${row('🎒', 'Sell items from your Inventory')}${row('📜', 'Finish quests')}</ul>
         <p class="mh">What they're for</p><ul>${row('🪓', 'Buying tools and gear in each skill')}${row('🏠', 'Building on your Homestead')}</ul>
-        <button class="btn ghost" data-money-go="bag">Open Bag to sell</button></section>
+        <button class="btn ghost" data-money-go="bag">Open Inventory to sell</button></section>
       <section class="pt"><h3>${PLAT}Platinum <b>${fmt(S.plat || 0)}</b></h3>
         <p class="mh">How to earn</p><ul>${row('🏆', 'Achievements: 1 Platinum for every 5 achievement points')}${row('📖', `Finishing a quest story: ${PLAT_STORY} Platinum`)}${row('✨', 'Lucky finds: a rare chance every time you gather, make or defeat something')}</ul>
         <p class="mh">What it's for</p><ul>${row(SHOP_IC, 'Special items in the Shop, coming soon')}</ul>
