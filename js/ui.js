@@ -496,7 +496,7 @@ function bagRow(id) {
 /* Bag as a grid of tiles (default): the picture, how many, and the name underneath. Tap one for its details */
 function bagTile(id) {
   const it = ITEMS[id], res = it.type === 'resource', name = res ? plural(id, 2) : it.name, n = S.inv[id], v = sellValue(id) * n;
-  return `<button class="btile" data-item="${id}" title="${name}" aria-label="${name}${n > 1 ? `, ${fmt(n)}` : ''}${isEquipped(id) ? ', equipped' : ''}">${v ? `<span class="bval">${COIN}${fmt(v)}</span>` : ''}${rIcon(id, 'bti')}${n > 1 || res ? `<span class="bcnt">${fmt(n)}</span>` : ''}${S.newItems[id] ? '<i class="bnew">New</i>' : ''}${isEquipped(id) ? '<i class="beq" aria-hidden="true">✓</i>' : ''}${S.locked[id] ? `<i class="blk">${LOCK}</i>` : ''}<small>${name}</small></button>`;
+  return `<button class="btile" data-item="${id}" title="${name}" aria-label="${name}${n > 1 ? `, ${fmt(n)}` : ''}${isEquipped(id) ? ', equipped' : ''}"><span class="bvalrow">${v ? `<span class="bval">${COIN}${fmt(v)}</span>` : ''}</span><span class="btiw">${rIcon(id, 'bti')}${n > 1 || res ? `<span class="bcnt">${fmt(n)}</span>` : ''}</span>${S.newItems[id] ? '<i class="bnew">New</i>' : ''}${isEquipped(id) ? '<i class="beq" aria-hidden="true">✓</i>' : ''}${S.locked[id] ? `<i class="blk">${LOCK}</i>` : ''}<small>${name}</small></button>`;
 }
 /* ...or as slim one-line rows */
 function bagLine(id) {
@@ -505,7 +505,13 @@ function bagLine(id) {
 }
 const bagItems = ids => S.set.bagList ? `<div class="list blist">${ids.map(bagLine).join('')}</div>` : `<div class="bgrid">${ids.map(bagTile).join('')}</div>`;
 const worthOf = ids => ids.reduce((t, id) => t + sellValue(id) * S.inv[id], 0);   // what it would all sell for
-const bagWorthHTML = have => `<span class="bagworth" id="bagWorth" title="What everything in your Bag would sell for"><small>Bag worth</small>${COIN}<b>${fmt(worthOf(have))}</b></span>`;
+/* Top of the Bag: space used (a bar that turns red when full) and what everything is worth */
+const bagHeadHTML = have => { const used = have.length, cap = bagCap(), full = used >= cap;
+  return `<div class="baghead" id="bagHead"><span class="bagspace${full ? ' full' : used >= cap * .85 ? ' near' : ''}" title="Each different item takes one space"><small>Space</small><span class="bsbar"><i style="width:${Math.min(100, used / cap * 100)}%"></i></span><b>${used} / ${cap}</b>${full ? '<em>Full</em>' : ''}</span>
+    <span class="bagworth" title="What everything in your Bag would sell for"><small>Worth</small>${COIN}<b>${fmt(worthOf(have))}</b></span></div>`; };
+/* Bag full: a new kind of item couldn't be picked up (said at most every 30 seconds) */
+let bagFullAt = 0;
+function bagFull(id) { if (Date.now() - bagFullAt < 30000) return; bagFullAt = Date.now(); toast(`Bag full! Sell something to make room for ${ITEMS[id] ? plural(id, 2) : 'new items'}`); }
 function rBag(live) {
   const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]);
   const cats = BAG_CATS.filter(c => have.some(id => catOf(id) === c.id));
@@ -526,14 +532,14 @@ function rBag(live) {
   /* On each new drop only the chips and list change, so an open Sort menu stays open */
   if (live && $('bagSort')) {
     const cs = $('bagCats'), x = cs.scrollLeft;
-    cs.innerHTML = chips; cs.scrollLeft = x; $('bagList').innerHTML = body; $('bagWorth').outerHTML = bagWorthHTML(have); return;
+    cs.innerHTML = chips; cs.scrollLeft = x; $('bagList').innerHTML = body; $('bagHead').outerHTML = bagHeadHTML(have); return;
   }
-  $('p-bag').innerHTML = `<div class="bagbar"><div class="cats" id="bagCats" role="group" aria-label="Category">${chips}</div>
+  $('p-bag').innerHTML = `${bagHeadHTML(have)}<div class="bagbar"><div class="cats" id="bagCats" role="group" aria-label="Category">${chips}</div>
     <input type="search" id="bagSearch" placeholder="Search items" value="${bagQuery.replace(/"/g, '&quot;')}" aria-label="Search items">
     <div class="sortby"><span>Sort</span><select id="bagSort" aria-label="Sort items">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === bagSort ? ' selected' : ''}>${v}</option>`).join('')}</select>
       <button class="bview" id="bagView" aria-label="${S.set.bagList ? 'Show as a grid' : 'Show as a list'}" title="${S.set.bagList ? 'Grid' : 'List'}">${S.set.bagList
         ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>'
-        : '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="18" height="4" rx="1.5"/><rect x="3" y="10" width="18" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>'}</button>${bagWorthHTML(have)}</div></div>
+        : '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="18" height="4" rx="1.5"/><rect x="3" y="10" width="18" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>'}</button></div></div>
     <div id="bagList">${body}</div>`;
 }
 

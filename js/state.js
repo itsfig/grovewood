@@ -163,7 +163,13 @@ function sellGear(id) {
   const v = sellValue(id); S.inv[id] -= 1; S.coins += v; S.stats.coins += v; S.stats.sold += 1; return true;
 }
 function gotNew(id) { if (!S.everHad[id]) { S.everHad[id] = 1; S.newItems[id] = 1; } }
-function addItem(id, n) { S.inv[id] = (S.inv[id] || 0) + n; gotNew(id); }
+/* Bag space: each different item takes one space; more of something you already have always fits */
+const bagCap = () => S.bagCap || BAG_CAP;
+const bagUsed = () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]).length;
+function addItem(id, n, force) {   // force: always fits (rare finds are never lost to a full Bag)
+  if (!force && !(S.inv[id] > 0) && bagUsed() >= bagCap() && !(typeof DEVSNAP !== 'undefined' && DEVSNAP)) { if (typeof bagFull === 'function') bagFull(id); return 0; }   // full: a new kind of item is left behind (not in Dev Mode)
+  S.inv[id] = (S.inv[id] || 0) + n; gotNew(id); return n;
+}
 function sell(id) { const n = S.inv[id] || 0; S.coins += n * ITEMS[id].value; S.stats.coins += n * ITEMS[id].value; S.stats.sold += n; S.inv[id] = 0; return n; }
 
 /* ---------- action timing and rewards ---------- */
@@ -270,10 +276,10 @@ function grant(a, times) {
   let n = times;
   for (let i = 0; i < times; i++) if (Math.random() < m.dbl) n++;
   const x = Math.round(times * a.xp * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1));   // devXp: dev panel boost
-  addItem(a.drop, n);
-  const extra = (a.extra || []).map(e => { const k = rolls(times, e.p); if (k) { addItem(e.id, k); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
+  n = addItem(a.drop, n);   // 0 if the Bag was full
+  const extra = (a.extra || []).map(e => { let k = rolls(times, e.p); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
   /* rare gear drops, rolled once per action */
-  rareDrops(sk).forEach(id => { for (let i = 0; i < times; i++) if (Math.random() < ITEMS[id].drop) { addItem(id, 1); if (typeof rareFound === 'function') rareFound(id); } });
+  rareDrops(sk).forEach(id => { for (let i = 0; i < times; i++) if (Math.random() < ITEMS[id].drop) { addItem(id, 1, true); if (typeof rareFound === 'function') rareFound(id); } });
   S.skills[sk].xp += x;
   S.stats.acts[sk] = (S.stats.acts[sk] || 0) + times;
   S.stats.targets[a.id] = (S.stats.targets[a.id] || 0) + times;

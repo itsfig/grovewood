@@ -1597,3 +1597,23 @@ svg.plat{width:16px;height:16px;flex:none;vertical-align:-3px}
 .sortby{grid-column:1/-1}
 .bagworth{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--gold);font-weight:700;font-size:15px}
 .bagworth small{color:var(--mute);font-weight:500;font-size:13px;margin-right:2px}.bagworth svg.coin{width:16px;height:16px}
+
+/* Bag tiles v2: value on its own row at the top, the count tucked inside the picture's corner */
+.btile{gap:3px;padding:5px 4px 6px}
+.bvalrow{justify-self:stretch;display:flex;height:18px}
+.btile .bval{position:static;height:18px}
+.btiw{position:relative;display:block;width:56px;height:56px}
+.btile .bti{margin:0}
+.btile .bcnt{top:auto;bottom:-4px;right:-6px;min-width:0;height:17px;padding:0 4px;font-size:10.5px;line-height:15px}
+.btile .beq{bottom:auto;top:5px;right:5px}
+.btile .bnew{top:5px}
+.btile .blk{top:auto;bottom:22px;left:5px;right:auto}
+/* Bag header: space used and total worth */
+.baghead{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.bagspace{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-size:14px}
+.bagspace small,.bagworth small{color:var(--mute);font-size:13px}
+.bsbar{flex:1;max-width:180px;height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.bsbar i{display:block;height:100%;border-radius:99px;background:#7cbf5e}
+.bagspace.near .bsbar i{background:#e8b84a}.bagspace.full .bsbar i{background:#e5483a}.bagspace.full b{color:#ff8a7a}
+.bagspace em{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:#e5483a;border-radius:6px;padding:1px 6px}
+.bagworth{margin-left:auto}
+.sortby{justify-self:stretch}
