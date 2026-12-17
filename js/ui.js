@@ -390,6 +390,8 @@ function rSkill() {
 /* A recipe's ingredients: icon, amount needed, and how many you have */
 const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => { const short = (S.inv[id] || 0) < q;
   return `${short ? '<span class="ingp">' : ''}<span class="ing${short ? ' short' : ''}" data-item="${id}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>${short ? `<button class="getpill" data-getmore="${id}" aria-label="Get more ${ITEMS[id].name}">Get more ›</button></span>` : ''}`; }).join('');   // have / need, and a Get more right beside anything you're short of
+/* Which of a card's materials (and its tool) you're short of: when this changes, the card redraws so the Get more pills match */
+const shortSig = a => (a.tool && !(S.inv[a.tool] > 0) ? 't' : '') + Object.entries(a.inputs || {}).map(([id, q]) => (S.inv[id] || 0) < q ? 1 : 0).join('');
 function actionRow(a, sk, L, active) {
   const soon = !!a.soon, lock = soon || L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;   // soon: coming in a future update
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
@@ -416,7 +418,7 @@ function actionRow(a, sk, L, active) {
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = soon ? '<div class="ic qic soonic">?</div>' : recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
-  return `<div data-card="${a.id}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
+  return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
     <div><b>${a.name}${soon ? '' : INFO}</b><small>${soon ? `<b class="soontag">Coming soon</b> · Level ${a.lvl}` : lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
     ${soon ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
@@ -436,6 +438,7 @@ function liveActions() {
     if (was !== c > 0) flip = true;
     const need = a.inputs; e.closest('.card').querySelectorAll('.ing').forEach((g, i) => { const [id, q] = Object.entries(need)[i]; g.classList.toggle('short', (S.inv[id] || 0) < q); });
   });
+  p.querySelectorAll('[data-ss]').forEach(c => { const a = SKILL[vs].actions.find(x => x.id === c.dataset.card); if (a && shortSig(a) !== c.dataset.ss) flip = true; });   // one of two materials topped up: its Get more goes away
   if (flip) rSkill();
 }
 function actionsHTML() {
@@ -600,11 +603,11 @@ const bagItems = ids => S.set.bagList ? `<div class="list blist">${ids.map(bagLi
 const worthOf = ids => ids.reduce((t, id) => t + sellValue(id) * S.inv[id], 0);   // what it would all sell for
 /* Top of the Bag: space used (a bar that turns red when full) and what everything is worth */
 const bagHeadHTML = have => { const used = have.length, cap = bagCap(), full = used >= cap;
-  return `<div class="baghead" id="bagHead"><span class="bagspace${full ? ' full' : used >= cap * .85 ? ' near' : ''}" title="Each different item takes one space"><small>Space</small><span class="bsbar"><i style="width:${Math.min(100, used / cap * 100)}%"></i></span><b>${used} / ${cap}</b>${full ? '<em>Full</em>' : ''}</span>
+  return `<div class="baghead" id="bagHead"><span class="bagspace${full ? ' full' : used >= cap * .85 ? ' near' : ''}" title="Each different item takes one space"><small>Space</small><span class="bsbar"><i style="width:${Math.min(100, used / cap * 100)}%"></i></span><b>${used} / ${cap}</b>${full ? '<em>Full</em>' : ''}<button class="bagplus" data-slots="1" aria-label="Buy more Inventory space">+</button></span>
     <span class="bagworth" title="What everything in your Inventory would sell for"><small>Worth</small>${COIN}<b>${fmt(worthOf(have))}</b></span></div>`; };
 /* Bag full: a new kind of item couldn't be picked up (said at most every 30 seconds) */
 let bagFullAt = 0;
-function bagFull(id) { if (Date.now() - bagFullAt < 30000) return; bagFullAt = Date.now(); toast(`Inventory full! Sell something to make room for ${ITEMS[id] ? plural(id, 2) : 'new items'}`); }
+function bagFull(id) { if (Date.now() - bagFullAt < 30000) return; bagFullAt = Date.now(); toast(`Inventory full! Sell something, or buy more space in the Shop, to make room for ${ITEMS[id] ? plural(id, 2) : 'new items'}`); }
 function rBag(live) {
   const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]);
   let tab = S.bagTab || 'res'; if (!BAG_TABS.some(t => t.id === tab)) tab = 'res';
@@ -1408,8 +1411,27 @@ function rShop(listOnly) {
   $('p-shop').innerHTML = `<div class="shopsign"><img src="art/shop-sign.webp" alt="Shop" draggable="false"></div>
     <input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
     <div id="shopList">${shopListHTML(list, tile)}</div>
-    <div class="platsoon">${PLAT}<span><b>Platinum items</b> are coming soon. Keep collecting Platinum from achievements, quest stories and lucky finds.</span></div>`;
+    <h3 class="shoph">Upgrades</h3>
+    <div class="stiles"><button class="stile ptile" data-slots="1"><span class="sic">${BAG_IC}</span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)} · +${SLOT_UP.add} spaces</small><em>You have ${fmt(bagCap())}</em><span class="btn gold sbtn">Buy</span></button></div>`;
 }
+/* Platinum upgrade: more Inventory space, +25 for 50 Platinum, as many times as you like */
+const SLOT_UP = { plat: 50, add: 25 };
+const BAG_IC = '<svg class="bagic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 7V6a4 4 0 0 1 8 0v1h3l1 14H4L5 7zm2 0h4V6a2 2 0 0 0-4 0z"/></svg>';
+function openSlots() { sheetShop = false; sheetId = null; monId = null; nodeId = null; rSlots(); $('sheet').hidden = false; }
+function rSlots(done) {
+  const cap = bagCap(), have = S.plat || 0, ok = have >= SLOT_UP.plat;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${BAG_IC}</span><div><b>Inventory space</b><small>Platinum upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="sdesc">Each different item takes one space in your Inventory. Buy more room so new finds are never left behind. You can buy this as many times as you like.</p>
+    <div class="slotnow"><span><small>Now</small><b>${fmt(cap)}</b></span><i>→</i><span class="up"><small>After</small><b>${fmt(cap + SLOT_UP.add)}</b></span></div>
+    ${done ? `<p class="slotdone">✓ Inventory space is now ${fmt(cap)}</p>` : ''}
+    <button class="btn gold sellq" data-slotbuy="1"${ok ? '' : ' disabled'}>${ok ? `Buy +${SLOT_UP.add} spaces for ${PLAT}${fmt(SLOT_UP.plat)}` : `Need ${PLAT}${fmt(SLOT_UP.plat)} Platinum (you have ${fmt(have)})`}</button>`;
+}
+function buySlots() {
+  if ((S.plat || 0) < SLOT_UP.plat) return;
+  S.plat -= SLOT_UP.plat; S.bagCap = bagCap() + SLOT_UP.add; S.stats.slotsBought = (S.stats.slotsBought || 0) + 1;
+  save(); rTop?.(); if (view === 'shop') rShop(); if (view === 'bag') rBag?.(); rSlots(true); sfx?.('hammer');
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-slots]')) openSlots(); else if (e.target.closest('[data-slotbuy]')) buySlots(); });
 let searchT = 0;   // searches run once you pause typing, so each letter doesn't redraw everything
 $('main').addEventListener('input', e => { if (e.target.id === 'shopSearch') { shopQuery = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => rShop(true), 160); } });
 $('p-shop').addEventListener('click', e => { const t = e.target.closest('[data-shopitem]'); if (t) openShopSheet(t.dataset.shopitem); });
@@ -1618,6 +1640,7 @@ setInterval(() => {
   if (typing) { invSig = ''; return; }   // not while you're typing a search; it catches up after
   if (view === 'bag') rBag(true);
   if (view === 'shop') rShop(true);
+  if (stageView()) liveActions();   // a skill's list: counts and Get more pills catch up (buying bait in the Shop, say)
   if ($('sheet').hidden) return;
   if (document.activeElement && $('sheet').contains(document.activeElement) && document.activeElement.matches('input')) { invSig = ''; return; }
   const y = $('sheetBody').scrollTop;

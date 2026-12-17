@@ -1827,3 +1827,17 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
 .card .needs+.getpill{margin-left:4px;vertical-align:middle;min-height:22px;font-size:11px}
 .ingp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .card .missing{align-self:center;flex:none;padding:6px 10px;border-radius:12px;background:rgba(192,57,43,.14);border:1.5px dashed rgba(229,110,90,.45);color:#e8a08f;font-size:12px;font-weight:700;white-space:nowrap;text-align:center;line-height:1.25}
+/* 0.1.35: Platinum upgrades in the Shop, and more Inventory space */
+.ptile{border-color:rgba(190,205,225,.35);background:linear-gradient(180deg,rgba(190,205,225,.08),transparent 60%),var(--card)}
+.ptile .sic,.slotic{display:grid;place-items:center}
+.bagic{width:44px;height:44px;color:#e8b84a;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.slotic .bagic{width:30px;height:30px}
+.stile small img.plat,.slotnow img.plat,[data-slotbuy] img.plat{width:16px;height:16px;vertical-align:-3px;margin-right:3px}
+.slotnow{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0}
+.slotnow span{display:grid;justify-items:center;gap:2px;min-width:86px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.slotnow small{color:var(--mute);font-size:12px}.slotnow b{font-size:22px}
+.slotnow .up{border-color:rgba(232,184,74,.6)}.slotnow .up b{color:var(--gold)}
+.slotnow i{font-style:normal;font-size:20px;color:var(--mute)}
+.slotdone{text-align:center;color:#8fd18a;font-weight:700;margin:0 0 10px}
+[data-slotbuy]{width:100%}
+.bagspace .bagplus{display:inline-grid;place-items:center;width:24px;height:24px;min-width:24px;max-height:24px;min-height:0;padding:0;align-self:center;margin-left:6px;border-radius:50%;border:1.5px solid rgba(232,184,74,.65);background:rgba(232,184,74,.12);color:var(--gold);font:800 16px/1 inherit;cursor:pointer;flex:none}

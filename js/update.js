@@ -49,3 +49,8 @@ setInterval(() => { updLast = Date.now(); checkUpdate(); }, 60000);   // every m
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkSoon(); });   // coming back to the game
 addEventListener('pageshow', checkSoon); addEventListener('focus', checkSoon);
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', checkSoon));   // switching screens
+/* Offline cache (sw.js): the game opens without signal, and each update's files arrive together.
+   Only on the game's own site (the claude.ai preview runs in a frame of its own) */
+if ('serviceWorker' in navigator && /github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

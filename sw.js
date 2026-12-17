@@ -1,0 +1,62 @@
+/* Grovewood's offline cache (service worker).
+   - The page itself: always asks the site first (skipping the browser's own copy), so an update shows up right away;
+     with no signal, the last page you played opens instead.
+   - Game code and styles (addresses ending ?v=version): kept once per version. A new version is a new address,
+     so it is always fetched fresh, and older copies of that file are thrown away.
+   - Art, sounds and icons: shown from the cache straight away and refreshed in the background.
+   - version.json, other sites (fonts, sign-in) and streamed music: never cached here. */
+const CACHE = 'grovewood-1';
+
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);   // a future change of cache name clears the old one
+  await self.clients.claim();
+})()));
+
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.endsWith('/version.json') || url.pathname.endsWith('/sw.js')) return;
+  if (req.headers.has('range') || req.destination === 'audio' || req.destination === 'video') return;   // music streams in pieces: leave it to the browser
+  if (req.mode === 'navigate') { e.respondWith(page(req, url)); return; }
+  if (url.searchParams.has('v')) { e.respondWith(versioned(req, url)); return; }
+  e.respondWith(fresh(req, e));
+});
+
+/* The page: the site first, the saved copy when offline */
+async function page(req, url) {
+  const key = url.origin + url.pathname, c = await caches.open(CACHE);
+  try {
+    const res = await fetch(req, { cache: 'no-cache' });
+    if (res.ok) c.put(key, res.clone());
+    return res;
+  } catch (err) {
+    return (await c.match(key)) || (await c.match(url.origin + url.pathname.replace(/[^/]*$/, ''))) || Response.error();
+  }
+}
+
+/* Code and styles for one version: fetched once, then kept; other versions of the same file are dropped */
+async function versioned(req, url) {
+  const c = await caches.open(CACHE), hit = await c.match(req);
+  if (hit) return hit;
+  try {
+    const res = await fetch(req, { cache: 'no-cache' });
+    if (res.ok) {
+      await c.put(req, res.clone());
+      for (const k of await c.keys()) { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) c.delete(k); }
+    }
+    return res;
+  } catch (err) {
+    /* offline and this version isn't saved: any saved version of the file beats nothing */
+    for (const k of await c.keys()) if (new URL(k.url).pathname === url.pathname) return c.match(k);
+    return Response.error();
+  }
+}
+
+/* Art and sounds: the saved copy right away, refreshed in the background for next time */
+async function fresh(req, e) {
+  const c = await caches.open(CACHE), hit = await c.match(req);
+  const net = fetch(req).then(res => { if (res.ok && res.type === 'basic') c.put(req, res.clone()); return res; }).catch(() => null);
+  if (hit) { e.waitUntil(net); return hit; }
+  return (await net) || Response.error();
+}
