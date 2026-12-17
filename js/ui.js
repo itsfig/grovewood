@@ -355,8 +355,8 @@ function actionRow(a, sk, L, active) {
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
-  return `<div data-card="${a.id}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${!a.hp ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}>${icon}
-    <div><b>${a.name}${a.hp ? INFO : ''}</b><small>${lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
+  return `<div data-card="${a.id}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe ? ` data-node="${a.id}"` : ''}>${icon}
+    <div><b>${a.name}${INFO}</b><small>${lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
     ${lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
 }
@@ -914,7 +914,7 @@ function onTap(e) {
   if (e.target.id === 'sheet') { closeSheet(); return; }
   const b = e.target.closest('button');
   if (b?.classList.contains('btile')) { openSheet(b.dataset.item); return; }   // a Bag tile
-  if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
+  if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const node = e.target.closest('[data-node]'); if (node && !e.target.closest('[data-item]:not([data-node])')) { openNode(node.dataset.node); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
   if (b.disabled) return; const d = b.dataset;
   if (d.close) { closeSheet(); return; }
   if (d.autoeat) { S.set.autoEat = d.autoeat === 'on'; save(); openFood(); rSegs(); return; }
@@ -1019,7 +1019,7 @@ function salePopText(a, v) {
 
 /* ---------- item details sheet ---------- */
 let sheetId = null, sheetQty = null;   // sheetQty null = "all", which follows the count as it grows
-function openSheet(id) { sheetId = id; sheetQty = null; if (betterGear(id)) (S.upSeen ||= {})[id] = 1; if (S.newItems[id]) delete S.newItems[id]; rDots(); rSheet(); $('sheet').hidden = false; }
+function openSheet(id) { sheetId = id; sheetQty = null; monId = null; nodeId = null; if (betterGear(id)) (S.upSeen ||= {})[id] = 1; if (S.newItems[id]) delete S.newItems[id]; rDots(); rSheet(); $('sheet').hidden = false; }
 const qtyNow = () => { const own = S.inv[sheetId] || 0; return Math.max(1, Math.min(own, sheetQty ?? own)); };
 /* Change the amount without redrawing the sheet, so typing is never interrupted */
 function setQty(n, all = false, from) {
@@ -1033,6 +1033,7 @@ function setQty(n, all = false, from) {
 /* Called after every drop: keep the open sheet current */
 function sheetLive() {
   if (monId && !$('sheet').hidden) { const y = $('sheetBody').scrollTop; openMon(monId); $('sheetBody').scrollTop = y; return; }
+  if (nodeId && !$('sheet').hidden) { const y = $('sheetBody').scrollTop; openNode(nodeId); $('sheetBody').scrollTop = y; return; }
   if (!sheetId) return;
   const it = ITEMS[sheetId], own = S.inv[sheetId] || 0;
   if (it.type !== 'resource' || !$('qty')) { rSheet(); return; }   // gear, or a resource you had none of: just redraw
@@ -1044,7 +1045,7 @@ function sheetLive() {
 let monId = null;
 function openMon(id) {
   const a = MONSTERS.find(m => m.id === id); if (!a) return;
-  sheetId = null; monId = id;
+  sheetId = null; monId = id; nodeId = null;
   const sk = vs, got = S.stats.loot?.[id] || {}, kills = S.stats.targets[id] || 0, dr = drainOf(a, sk), st = STAGES.find(s => s.id === a.stage);
   const drops = [{ id: a.drop, p: 1 }, ...(a.extra || [])];
   const chance = p => p >= 1 ? 'Always' : p >= .01 ? pct(p) : `${+(p * 100).toFixed(4)}%`;
@@ -1058,6 +1059,33 @@ function openMon(id) {
     <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}</div>
     <p class="note">Counts start from version 0.0.88.</p>
     ${lvl(sk).L >= a.lvl ? (S.on && S.act.skill === sk && S.act.action === id ? `<button class="btn ghost wide" disabled>Fighting</button>` : `<button class="btn wide" data-act="${id}" data-close-after="1">Fight</button>`) : `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`}`;
+  $('sheet').hidden = false;
+}
+/* A tree, rock or fishing spot: what it is, what it takes, and what it gives */
+let nodeId = null;
+function openNode(id) {
+  const sk = vs, a = SKILL[sk].actions.find(x => x.id === id); if (!a) return;
+  sheetId = null; monId = null; nodeId = id;
+  const L = lvl(sk).L, lock = L < a.lvl, t = swingsFor(a, sk) * swingFor(sk), p = successFor(a, sk), m = mods(sk);
+  const per = 3600 * p / (swingsFor(a, sk) * swingFor(sk));
+  const chance = q => q >= 1 ? 'Always' : q >= .01 ? pct(q) : `${+(q * 100).toFixed(4)}%`;
+  const drops = [{ id: a.drop, p: 1, note: 'Each success' }, ...(a.extra || []).map(e => ({ id: e.id, p: e.p })), ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))];
+  const row = e => { const rare = e.p < .01, seen = S.everHad[e.id];
+    return `<div class="card drow${rare ? ' rare' : ''}"${seen || !rare ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare find' : ITEMS[e.id].name}</b><small>${e.note || (rare ? (seen ? 'Rare find' : 'Not found yet') : 'Extra drop')}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
+  const tool = a.tool && ITEMS[a.tool];
+  const cells = [['Level needed', `${SKILL[sk].name} ${a.lvl}`], ['XP each', fmt(a.xp * (1 + m.xp))], ['Success chance', lock ? '—' : pct(p)], ['Time per try', `${t.toFixed(1)}s`],
+    ['XP per hour', lock ? '—' : fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))], tool ? ['Tool needed', tool.name] : [`${plural(a.drop, 2)} owned`, fmt(S.inv[a.drop] || 0)]];
+  const verb = ({ logging: 'Chop', mining: 'Mine', fishing: 'Fish' })[sk] || 'Start';
+  const cur = S.on && S.act.skill === sk && S.act.action === id;
+  const btn = lock ? `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`
+    : tool && !(S.inv[a.tool] > 0) ? `<button class="btn ghost wide" data-gothere="gear:${sk}">Needs a ${tool.name.toLowerCase()}: get one</button>`
+    : cur ? `<button class="btn ghost wide" disabled>${SKILL[sk].verb} now</button>` : `<button class="btn wide" data-act="${id}" data-close-after="1">${verb}</button>`;
+  $('sheetBody').innerHTML = `<div class="shead"><div class="ic monic">${miniTarget(a.look)}</div><div><b>${a.name}</b><small>${SKILL[sk].name} · Level ${a.lvl}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    ${NODE_FLAVOR[id] ? `<p class="flav">${NODE_FLAVOR[id]}</p>` : ''}
+    <div class="stg monstats">${cells.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+    <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}</div>
+    <p class="note" style="text-align:left">Every success also has a tiny chance of a Platinum coin.</p>
+    ${btn}`;
   $('sheet').hidden = false;
 }
 /* Food menu (from the Food button on the battlefield) */
@@ -1076,7 +1104,7 @@ function openFood() {
   $('sheet').hidden = false;
 }
 function closeSheet() {
-  sheetId = null; monId = null; $('sheet').hidden = true;
+  sheetId = null; monId = null; nodeId = null; $('sheet').hidden = true;
   if (notesShown) { notesShown = false; S.lastVer = GAME_VERSION.split(' ').pop(); save(); }   // update notes count as seen once closed
 }
 /* A rare gear drop: tell the player right away */

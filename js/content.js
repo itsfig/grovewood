@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.24c', notes: ['Tapping a tree, rock or fishing spot now opens its own details: a description, the level it needs, your success chance, time per try, XP per hour, the tool it needs and everything it can drop', 'Every card in a skill has a little (i) to show you can tap it for details'] },
   { v: '0.1.24b', notes: ['Tap any card in a skill to see the details of what it gives you: trees, rocks and fishing spots now open their log, ore or fish, like recipes already did', 'Tap an ingredient on a recipe to see its details too'] },
   { v: '0.1.24a', notes: ['Item details: How to acquire now reads like "Logging: Normal tree (Level 1)" with a Go there button that takes you straight to it', 'The slider is back for picking how many to sell, alongside the − and + buttons', 'Item detail boxes are a darker, neutral colour, and the how-many badges are white'] },
   { v: '0.1.24', notes: ['Item details got a makeover: every item now has its own bit of flavour text, and its Value and how many you\'ve Owned sit right under its name',
@@ -500,3 +501,30 @@ const FLAVOR = {
   spi_hat: 'Tall, pointy and full of mystery. Every wizard needs one.',
 };
 for (const id in FLAVOR) if (ITEMS[id]) ITEMS[id].flavor = FLAVOR[id];
+/* Flavour text for every tree, rock and fishing spot, shown when you tap its card */
+const NODE_FLAVOR = {
+  normal: 'A plain, friendly tree. It has been waiting its whole life for someone to chop it.',
+  oak: 'A broad old oak with roots like knuckles. It will not go down without a fight.',
+  willow: 'Long, drooping branches that sway in the breeze. Looks sad, chops nicely.',
+  maple: 'Bright leaves and a tough trunk. Bring a sharp axe and a sweet tooth.',
+  yew: 'Dark, ancient and a little bit spooky. Only skilled loggers can bring one down.',
+  copper: 'Orange streaks glint in the rock. Every smith starts right here.',
+  tin: 'Grey and unassuming. Swing hard: copper needs a partner.',
+  iron: 'Dark, heavy rock packed with iron. The real work starts here.',
+  coal: 'A black seam that leaves your hands filthy and your forge roaring.',
+  silver: 'Pale veins shine when your lamp passes over them.',
+  moon: 'A vein that glows softly in the dark, like moonlight trapped in stone.',
+  ember: 'Warm rock that hums with heat. Mind your eyebrows.',
+  f_crawfish: 'Muddy shallows full of tiny pinchers. Scoop carefully.',
+  f_shrimp: 'Clear, shallow water where shrimp dart about in little clouds.',
+  f_herring: 'A silvery shoal flickers just below the surface.',
+  f_trout: 'A cool, quick stretch of river. Trout love to hide behind the rocks.',
+  f_pike: 'A still, weedy pool. Something with a lot of teeth is waiting in there.',
+  f_salmon: 'A rushing stretch of river where salmon leap upstream.',
+  f_bass: 'Deep, lazy water under the reeds. The bass here bite hard.',
+  f_ray: 'Wide, sandy shallows. Watch for shadows gliding over the bottom.',
+  f_tuna: 'Open, deep water. Big shapes race past beneath your boat.',
+  f_swordfish: 'Deep blue water where something fast slices the waves.',
+  f_marlin: 'Far out where the water turns dark. Legends are caught here.',
+  f_shark: 'A fin circles slowly. Are you fishing for it, or is it fishing for you?',
+};
