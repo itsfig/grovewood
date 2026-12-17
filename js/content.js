@@ -10,9 +10,10 @@
 const st = () => S.stats;
 const combatKills = () => SKILLS.filter(s => s.group === 'combat').reduce((t, s) => t + (st().acts[s.id] || 0), 0);
 const gearOwned = () => Object.keys(S.inv).filter(id => ITEMS[id]?.slot && S.inv[id] > 0).length;
-const ACH_CATS = [
-  { id: 'logging', name: 'Logging' }, { id: 'mining', name: 'Mining' }, { id: 'smithing', name: 'Smithing' },
-  { id: 'combat', name: 'Combat' }, { id: 'homestead', name: 'Homestead' }, { id: 'wealth', name: 'Wealth' }, { id: 'collection', name: 'Collection' }, { id: 'general', name: 'General' },
+const ACH_CATS = [   // each is a tile in the Journal (skill: that skill's icon, img: a picture)
+  { id: 'logging', name: 'Logging', skill: 'logging' }, { id: 'mining', name: 'Mining', skill: 'mining' }, { id: 'smithing', name: 'Smithing', skill: 'smithing' },
+  { id: 'combat', name: 'Combat', skill: 'strength' }, { id: 'homestead', name: 'Homestead', img: 'art/home/b/home-3.webp' }, { id: 'wealth', name: 'Wealth', img: 'art/icons/wealth.webp' },
+  { id: 'collection', name: 'Collection', img: 'art/icons/helmet.webp' }, { id: 'general', name: 'General', img: 'art/icons/trophy.webp' },
 ];
 const achPoints = () => ACHIEVEMENTS.filter(a => S.ach[a.id]).reduce((t, a) => t + a.pts, 0);
 const ACHIEVEMENTS = [
@@ -103,6 +104,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.19a', notes: ['Achievements are tidier: each category is now a tile showing its progress. Tap one to see its achievements, with the closest to done at the top'] },
   { v: '0.1.19', notes: ['NEW: Daily reward! Come back each day for coins and Platinum. Keep your streak going for bigger gifts, with 5 Platinum on day 7',
     'NEW achievements: a Homestead set (unlocking it, building, upgrading and Rocky Hills), plus Lucky find, Platinum hoard and daily streaks of 3, 7 and 30 days',
     'Achievements you\'ve already earned are added automatically, Platinum included'] },

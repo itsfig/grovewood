@@ -594,7 +594,7 @@ function checkQuest(quiet) {
 /* Open the Journal at an achievement: unfold its category, scroll to it and flash it */
 function openAch(id) {
   const a = ACHIEVEMENTS.find(x => x.id === id); if (!a) return;
-  S.aClosed = { ...S.aClosed, [a.cat]: false }; questTab = 'ach'; go('quests');
+  achCat = a.cat; questTab = 'ach'; go('quests');
   requestAnimationFrame(() => { const el = document.querySelector(`[data-achid="${id}"]`); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); el.getBoundingClientRect(); el.classList.add('flash'); });
 }
 /* A big pop-up at the top of the screen for quests and achievements (tap it to go there) */
@@ -628,18 +628,31 @@ function rQuests() {
     $('p-quests').innerHTML = seg + `<h2 class="kind">Main quests</h2>` + lines;
     return;
   }
+  /* Achievements: a tile per category (how many earned, a bar, points); tap one to see its achievements */
   const earned = ACHIEVEMENTS.filter(a => S.ach[a.id]).length;
-  const cats = ACH_CATS.map(c => {
-    const list = ACHIEVEMENTS.filter(a => a.cat === c.id); if (!list.length) return '';
-    const got = list.filter(a => S.ach[a.id]), pts = got.reduce((t, a) => t + a.pts, 0), all = list.reduce((t, a) => t + a.pts, 0);
-    const rows = [...list].sort((a, b) => !!S.ach[a.id] - !!S.ach[b.id]).map(a => {
-      const has = !!S.ach[a.id], p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
-      return `<div class="card ach${has ? ' got' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}</b><small>${a.desc}</small>${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small></span></div>`;
-    }).join('');
-    return `<details class="fold" data-fold="a:${c.id}"${S.aClosed?.[c.id] ? '' : ' open'}><summary><span class="fname">${c.name}</span><span class="achcount">${got.length} / ${list.length} · ${pts} / ${all} pts</span></summary><div class="list">${rows}</div></details>`;
+  const catIcon = c => c.skill ? skillIcon(SKILL[c.skill]) : picIcon(c.img);
+  const catInfo = c => { const list = ACHIEVEMENTS.filter(a => a.cat === c.id), got = list.filter(a => S.ach[a.id]);
+    return { list, got, pts: got.reduce((t, a) => t + a.pts, 0), all: list.reduce((t, a) => t + a.pts, 0) }; };
+  const head = `<div class="aphead"><div><small>Achievement points</small><b>${fmt(achPoints())}</b></div><div><small>Earned</small><b>${earned} / ${ACHIEVEMENTS.length}</b></div></div>`;
+  const C = achCat && ACH_CATS.find(c => c.id === achCat);
+  if (!C) {
+    const tiles = ACH_CATS.map(c => { const k = catInfo(c); if (!k.list.length) return ''; const done = k.got.length === k.list.length;
+      return `<button class="achtile${done ? ' done' : ''}" data-achcat="${c.id}">${catIcon(c)}<b>${c.name}</b><small>${k.got.length} / ${k.list.length}${done ? ' ✓' : ''}</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span><small class="atpts">${k.pts} / ${k.all} pts</small></button>`; }).join('');
+    $('p-quests').innerHTML = seg + head + `<p class="note" style="text-align:left;margin:-4px 0 12px">Achievement points count toward your rank in Rankings. Tap a category to see its achievements.</p><div class="achgrid">${tiles}</div>`;
+    return;
+  }
+  const k = catInfo(C);
+  /* In progress first (closest to done at the top), then the ones you've earned */
+  const pct = a => Math.min(1, a.progress() / a.goal);
+  const rows = [...k.list].sort((a, b) => (!!S.ach[a.id] - !!S.ach[b.id]) || pct(b) - pct(a)).map(a => {
+    const has = !!S.ach[a.id], p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
+    return `<div class="card ach${has ? ' got' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}</b><small>${a.desc}</small>${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small></span></div>`;
   }).join('');
-  $('p-quests').innerHTML = seg + `<div class="aphead"><div><small>Achievement points</small><b>${fmt(achPoints())}</b></div><div><small>Earned</small><b>${earned} / ${ACHIEVEMENTS.length}</b></div></div><p class="note" style="text-align:left;margin:-4px 0 12px">Achievement points count toward your rank in Rankings.</p>` + cats;
+  $('p-quests').innerHTML = seg + `<button class="achback" data-achcat="">‹ All achievements</button>
+    <div class="achcathead">${catIcon(C)}<div><b>${C.name}</b><small>${k.got.length} / ${k.list.length} earned · ${k.pts} / ${k.all} pts</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span></div></div>
+    <div class="list">${rows}</div>`;
 }
+let achCat = null;   // the achievement category open in the Journal (null: the tiles)
 function statsHTML() {
   const st = S.stats, sum = list => list.reduce((t, s) => t + (st.acts[s.id] || 0), 0);
   const best = SKILLS.filter(s => s.actions).sort((a, b) => lvl(b.id).L - lvl(a.id).L)[0];
@@ -874,7 +887,8 @@ function onTap(e) {
   if (d.pickfood) { S.set.food = d.pickfood; save(); openFood(); rSegs(); return; }
 
   if (d.notes) { openNotes(); return; }
-  if (d.qtab) { questTab = d.qtab; rQuests(); return; }
+  if (d.qtab) { if (d.qtab === 'ach' && questTab === 'ach') achCat = null; questTab = d.qtab; rQuests(); return; }   // tapping Achievements again goes back to the categories
+  if (d.achcat !== undefined) { achCat = d.achcat || null; rQuests(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; return; }
   if (d.qgo) { if (d.closeAfter) closeSheet(); questGo(d.qgo); return; }
   if (d.qclaim) { const q = curQuest(); if (q && q.progress() >= q.goal) { S.coins += q.reward; S.qstep = (S.qstep || 0) + 1; questWasReady = false; salePopText({ icon: 'trophy', name: q.name }, q.reward); rTop(); checkQuest(true); if (view === 'quests') rQuests(); else rSkills(); save(); } return; }
   if (d.rtab) { S.rtab = { ...S.rtab, [vs]: d.rtab }; save(); rSkill(); return; }

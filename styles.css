@@ -1436,3 +1436,16 @@ img.coin,img.plat{width:16px;height:16px;object-fit:contain;flex:none;vertical-a
 .dday.claimed{animation:dclaim .7s cubic-bezier(.2,1.4,.4,1)}
 @keyframes dclaim{40%{transform:scale(1.18)}100%{transform:scale(1)}}
 .dailybox .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%}.dailybox .btn img{width:20px;height:20px}
+
+/* Achievements: category tiles, and a category's own page */
+.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.achtile{display:grid;justify-items:center;gap:4px;padding:14px 10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
+.achtile:active{transform:scale(.97)}
+.achtile .si{width:56px;height:56px;border-radius:14px;margin-bottom:2px}
+.achtile b{font-size:16px}.achtile small{color:var(--mute);font-size:13px}.achtile .atpts{font-size:12px;color:var(--gold);font-weight:700}
+.achtile .mini{width:100%;margin:2px 0}
+.achtile.done{border-color:var(--gold);box-shadow:0 0 0 1px rgba(232,184,74,.35)}.achtile.done small:first-of-type{color:#7ccf66;font-weight:700}
+.achback{background:none;border:0;color:var(--gold);font:inherit;font-weight:700;font-size:15px;padding:4px 0 10px;cursor:pointer}
+.achcathead{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.achcathead .si{width:56px;height:56px;border-radius:14px;flex:none}.achcathead>div{flex:1;min-width:0;display:grid;gap:3px}
+.achcathead b{font-size:19px}.achcathead small{color:var(--mute)}
