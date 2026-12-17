@@ -179,26 +179,44 @@ const costChips = x => Object.entries(x.cost || {}).map(([it, q]) => { const sho
 function openBuilding(id, sel) {
   const b = B(id), st = stageOf(id), c = canBuild(b), max = b.stages.length;
   const icon = b.skill ? skillIcon(SKILL[b.skill]) : `<span class="si" style="--c:#8a5a2e"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg></span>`;
+  const what = b.home ? 'Boosts how long you work while away' : b.skill ? `Boosts ${SKILL[b.skill].name} XP` : '';
+  /* The bonus as a short headline: "+6%" or "10h", with what it's for underneath */
+  const big = n => b.home ? `${8 + (n - 1) * 2}h` : `+${Math.round(n * HOME_XP * 100)}%`;
+  const bigFor = b.home ? 'working while you\'re away' : b.skill ? `${SKILL[b.skill].name} XP` : '';
   let body;
   if (b.soon) body = `<svg viewBox="-56 -82 112 100" class="hpop-art">${buildingArt(b, 0)}</svg><p class="note" style="margin:6px 0 14px">${b.name} comes with ${b.soonText || `the ${b.soon} skill`} in a future update.</p>`;
   else {
     const t = sel ?? Math.min(max, st + 1), x = b.stages[t - 1];   // opens on the next tier to build (or the last one when it's all built)
-    const tag = t <= st ? '<span class="htag ok">✓ Built</span>' : t === st + 1 ? '<span class="htag next">Next</span>' : `<span class="htag lock">🔒 ${b.skill ? `Lv ${x.lvl}` : `Total ${x.lvl}`}</span>`;
+    /* Where you are: today's tier and bonus */
+    const now = `<div class="hnow2"><div><small>Current</small><b>${st ? `Tier ${st} · ${b.stages[st - 1].name}` : 'Not built yet'}</b></div><div class="hnowb${st ? '' : ' none'}"><b>${st ? big(st) : '—'}</b><small>${st ? bigFor : 'No bonus yet'}</small></div></div>`;
+    /* Every tier as a step: built, next, or locked. Tap one to look at it */
+    const track = `<div class="htrack">${b.stages.map((y, k) => { const n = k + 1, state = n <= st ? 'done' : n === st + 1 ? 'next' : 'later';
+      return `${k ? '<i class="hline' + (n <= st ? ' on' : '') + '"></i>' : ''}<button class="hstep ${state}${n === t ? ' sel' : ''}" data-htier="${id}:${n}" aria-label="Tier ${n}: ${y.name}"><span>${n <= st ? '✓' : n}</span><small>${state === 'done' ? 'Built' : state === 'next' ? 'Next' : `Tier ${n}`}</small></button>`; }).join('')}</div>`;
     const side = (n, dir) => n < 1 || n > max ? `<span class="harr off"></span>` : `<button class="harr" data-htier="${id}:${n}" aria-label="Tier ${n}: ${b.stages[n - 1].name}"><i>${dir < 0 ? '‹' : '›'}</i><small>Tier ${n}</small></button>`;
-    const dots = b.stages.map((_, k) => `<i class="${k < st ? 'on' : ''}${k + 1 === t ? ' sel' : ''}"></i>`).join('');
+    /* What a tier needs, one line each, with a way to get more of anything you're short of */
+    const need = y => {
+      const rows = Object.entries(y.cost || {}).map(([it, q]) => { const have = S.inv[it] || 0, ok = have >= q;
+        return `<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${itemIcon(it)}</span><span class="hnn">${plural(it, 2)}</span><span class="hnq"><b>${fmt(have)}</b> / ${fmt(q)}</span>${ok ? '<span class="hnok">✓</span>' : `<button class="hnget" data-getmore="${it}">Get more</button>`}</div>`; });
+      if (y.coins) { const ok = S.coins >= y.coins; rows.push(`<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${COIN}</span><span class="hnn">Coins</span><span class="hnq"><b>${fmt(S.coins)}</b> / ${fmt(y.coins)}</span>${ok ? '<span class="hnok">✓</span>' : '<button class="hnget" data-getmore="coins">Get more</button>'}</div>`); }
+      const L = reqLvl(b), lok = L >= y.lvl;
+      rows.push(`<div class="hneed${lok ? ' ok' : ''}"><span class="hni">${b.skill ? skillIcon(SKILL[b.skill]) : TROPHY}</span><span class="hnn">${b.skill ? `${SKILL[b.skill].name} level` : 'Total level'}</span><span class="hnq"><b>${L}</b> / ${y.lvl}</span>${lok ? '<span class="hnok">✓</span>' : b.skill ? `<button class="hnget" data-gothere="skill:${b.skill}">Train</button>` : '<button class="hnget" data-hlvl="1">How</button>'}</div>`);
+      return `<div class="hneeds">${rows.join('')}</div>`;
+    };
+    const missing = y => Object.entries(y.cost || {}).filter(([it, q]) => (S.inv[it] || 0) < q).length + (S.coins < (y.coins || 0) ? 1 : 0) + (reqLvl(b) < y.lvl ? 1 : 0);
     const detailOf = n => { const y = b.stages[n - 1];
-      if (n <= st) return `<p class="hgive">${bonusText(b, n)}</p><span class="pill ok">✓ Built</span>`;
-      const lvShort = reqLvl(b) < y.lvl;
-      return `<p class="hgive">${bonusText(b, n)}</p><span class="ings hings">${costChips(y)}</span>${lvShort ? `<small class="hreq">Needs ${reqName(b)} ${y.lvl}</small>` : ''}
-        ${n === st + 1 ? `<button class="btn wide${c.ok ? '' : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${st ? `Upgrade to ${y.name}` : `Build ${y.name}`}</button>`
-          : `<small class="hreq dim">Build the ${b.stages[n - 2].name} first</small>`}`; };
+      const head = `<div class="hthead"><b>Tier ${n} · ${y.name}</b>${n <= st ? '<span class="htag ok">✓ Built</span>' : n === st + 1 ? '<span class="htag next">Next upgrade</span>' : '<span class="htag lock">🔒 Later</span>'}</div>`;
+      const gain = `<div class="hgain"><small>Bonus</small><span>${n > st && st ? `<s>${big(st)}</s><i>→</i>` : ''}<b>${big(n)}</b></span><small>${bigFor}</small></div>`;
+      if (n <= st) return head + gain + `<p class="note" style="margin:0">${n === st ? 'This is the tier you have now.' : 'Already built: you\'re past this tier.'}</p>`;
+      const m = missing(y);
+      return head + gain + `<b class="hneedh">To ${st ? 'upgrade' : 'build'}, you need</b>` + need(y)
+        + (n === st + 1 ? `<button class="btn wide${c.ok ? '' : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${c.ok ? (st ? `Upgrade to Tier ${n}: ${y.name}` : `Build the ${y.name}`) : c.locked ? `${AREAS[areaAt(...b.at)].name} is locked: ${lockNote(areaAt(...b.at))}` : `${m} thing${m > 1 ? 's' : ''} still needed`}</button>`
+          : `<small class="hreq dim">Build Tier ${n - 1} (${b.stages[n - 2].name}) first</small>`); };
     /* every tier's box is drawn in the same spot (only the one on show is visible), so the pop-up never changes height */
     const boxes = b.stages.map((_, k) => `<div class="hnextbox${k + 1 === t ? '' : ' ghostbox'}"${k + 1 === t ? '' : ' aria-hidden="true"'}>${detailOf(k + 1)}</div>`).join('');
-    body = `<div class="hstage">${side(t - 1, -1)}<svg viewBox="-56 -82 112 100" class="hpop-art${t > st ? ' ahead' : ''}">${buildingArt(b, t)}</svg>${side(t + 1, 1)}</div>
-      <div class="htiername"><small>Tier ${t} of ${max}</small><b>${x.name}</b>${tag}</div><span class="hdots">${dots}</span>
+    body = now + track + `<div class="hstage">${side(t - 1, -1)}<svg viewBox="-56 -82 112 100" class="hpop-art${t > st ? ' ahead' : ''}">${buildingArt(b, t)}</svg>${side(t + 1, 1)}</div>
       <div class="hboxes">${boxes}</div>`;
   }
-  $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b><small>${b.soon ? 'Coming soon' : st ? `${b.stages[st - 1].name} · ${bonusText(b, st)}` : 'Empty plot · no bonus yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b><small>${b.soon ? 'Coming soon' : what}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="hpop">${body}</div>`;
   $('sheet').hidden = false; homeOpen = id;
 }
@@ -276,6 +294,7 @@ function dustPuff(id, small) {
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-build]'); if (t && !t.disabled) { build(t.dataset.build); return; }
+  if (e.target.closest('[data-hlvl]')) { closeSheet(); openLevels(); return; }
   const tu = e.target.closest('[data-htut]'); if (tu) { homeTut(tu.dataset.htut === 'end' ? 99 : +tu.dataset.htut); return; }
   const ar = e.target.closest('[data-go-area]'); if (ar) { goArea(ar.dataset.goArea); return; }
   const gm = e.target.closest('[data-getmore]'); if (gm) { getMore(gm.dataset.getmore); return; }

@@ -1587,7 +1587,8 @@ details.nvpre>details.nv{margin-left:12px}
 .card[data-item]{cursor:pointer}.ing[data-item]{cursor:pointer}
 /* Homestead: tab glow when just unlocked, the ? button and the tutorial cards (0.1.25) */
 .tabs [data-tab=home].hnew{color:#ffd77a;animation:hnewGlow 1.6s ease-in-out infinite;border-radius:12px}
-.tabs [data-tab=home].hnew::after{content:"NEW";position:absolute;top:2px;right:4px;padding:0 4px;border-radius:5px;background:#e5483a;color:#fff;font-size:8.5px;font-weight:800;line-height:13px}
+.tabs [data-tab=home].hnew::before{content:"NEW";position:absolute;z-index:2;top:2px;left:50%;margin-left:6px;padding:0 5px;border-radius:6px;background:#e5483a;color:#fff;font-size:9px;font-weight:800;line-height:14px;letter-spacing:.03em;box-shadow:0 0 0 2px var(--forest)}
+.tabs [data-tab=home].hnew.dot::after{display:none}
 .tabs [data-tab=home]{position:relative}
 @keyframes hnewGlow{0%,100%{box-shadow:0 0 0 0 rgba(232,184,74,0);background:transparent}50%{box-shadow:0 0 14px 2px rgba(232,184,74,.55);background:rgba(232,184,74,.18)}}
 .hhelp{flex:none;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;background:rgba(0,0,0,.28);border:1px solid rgba(232,184,74,.45);color:#ffd77a;font-weight:800;font-size:14px;line-height:1}
@@ -1597,3 +1598,30 @@ details.nvpre>details.nv{margin-left:12px}
 .htutic{font-size:34px;line-height:1}.htutc b{font:700 19px/1.25 Cinzel,Georgia,serif;color:var(--gold)}.htutc p{margin:0;color:var(--ink);font-size:14.5px;line-height:1.45}
 .htutdots{display:flex;gap:6px;margin:4px 0}.htutdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.2)}.htutdots i.on{background:var(--gold)}
 .htutb{display:flex;gap:8px;width:100%}.htutb .btn{flex:1}
+
+/* Building pop-up overhaul (0.1.25a) */
+.hnow2{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--line);text-align:left}
+.hnow2 small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.hnow2 b{font-size:15px}
+.hnowb{text-align:right}.hnowb b{display:block;font-size:22px;color:var(--gold);line-height:1.1}.hnowb small{text-transform:none;letter-spacing:0;font-weight:500}.hnowb.none b{color:var(--mute)}
+.htrack{display:flex;align-items:center;width:100%;padding:2px 4px}
+.hline{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.14);margin:0 4px 16px}.hline.on{background:#7ccf66}
+.hstep{flex:none;display:grid;justify-items:center;gap:2px;padding:0;min-height:0;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer}
+.hstep span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:800;font-size:15px;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.18);color:var(--mute)}
+.hstep small{font-size:11px;font-weight:700;color:var(--mute)}
+.hstep.done span{background:#4f8a3c;border-color:#7ccf66;color:#fff}.hstep.done small{color:#8fd16a}
+.hstep.next span{background:rgba(232,184,74,.18);border-color:var(--gold);color:var(--gold)}.hstep.next small{color:var(--gold)}
+.hstep.sel span{box-shadow:0 0 0 3px rgba(232,184,74,.45)}
+.hthead{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.hthead b{font-size:17px}
+.hgain{display:grid;justify-items:center;gap:0;padding:8px 18px;border-radius:12px;background:rgba(232,184,74,.1);border:1px solid rgba(232,184,74,.35)}
+.hgain>small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.hgain>small:last-child{text-transform:none;letter-spacing:0;font-weight:500;font-size:13px}
+.hgain span{display:flex;align-items:center;gap:8px}.hgain span b{font-size:26px;color:var(--gold);line-height:1.15}.hgain s{color:var(--mute);font-size:17px}.hgain i{font-style:normal;color:var(--gold);font-weight:800}
+.hneedh{font-size:13px;color:var(--mute);justify-self:start;margin-top:2px}
+.hneeds{display:grid;gap:6px;width:100%}
+.hneed{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.2);border:1px solid rgba(229,72,58,.45);text-align:left}
+.hneed.ok{border-color:var(--line)}
+.hni{display:grid;place-items:center;width:30px;height:30px}.hni svg,.hni img{width:26px;height:26px}.hni .si{width:28px;height:28px;border-radius:8px}
+.hnn{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hnq{font-size:13px;color:var(--mute);white-space:nowrap}.hnq b{color:#ff8a7a}.hneed.ok .hnq b{color:var(--ink)}
+.hnok{color:#7ccf66;font-weight:800;width:20px;text-align:center}
+.hnget{min-height:30px;padding:0 10px;border-radius:8px;background:var(--bg);border:1px solid rgba(232,184,74,.5);color:var(--gold);font-size:12px;font-weight:700;white-space:nowrap}
+.hnextbox{gap:8px}
+.hboxes>.hnextbox{align-content:start}
