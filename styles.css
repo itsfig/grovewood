@@ -1554,3 +1554,10 @@ details.nvpre>details.nv{margin-left:12px}
 .btile .bval{overflow:hidden;padding:0 4px 0 2px}.btile .bcnt{padding:0 4px}
 .btile .bcnt{position:absolute;top:3px;left:4px;right:auto;bottom:auto;height:auto;padding:0;border:0;background:none;color:#ffe9a8;font-size:12px;font-weight:800;line-height:1;text-shadow:0 1px 0 #000,0 0 3px #000,1px 0 0 #000,-1px 0 0 #000}
 .btile .bval{padding:0 5px 0 3px}
+/* Bag tiles use the skill cards' corner badges (0.1.23e) */
+.btile{padding-top:12px}
+.btile .btiw{margin:0 0 3px}
+.btile .bvl{display:inline-flex;align-items:center;gap:2px;color:#ffd76a;padding:0 5px 0 3px;z-index:1}
+.btile .bvl img.coin{width:10px;height:10px}
+.btile .icn{z-index:1}
+.btile .blk{top:auto;bottom:-4px;left:-5px;right:auto}

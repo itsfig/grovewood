@@ -503,10 +503,11 @@ const INFO = '<svg class="info" viewBox="0 0 24 24" aria-label="Tap for details"
 /* Bag as a grid of tiles (default): the picture, how many, and the name underneath. Tap one for its details */
 function bagTile(id) {
   const it = ITEMS[id], res = it.type === 'resource', name = res ? plural(id, 2) : it.name, n = S.inv[id], v = sellValue(id) * n;
-  /* Worth on top; how many in the picture's top-left corner; under the name one status (Equipped, Upgrade or New) */
+  /* Same badges as the skill cards: worth on the picture's top-left corner (where cards show the level), how many on its bottom-right.
+     Under the name, one status: Equipped, Upgrade or New */
   const eq = isEquipped(id), up = !eq && betterGear(id);
   const st = eq ? '<i class="bst eq">Equipped</i>' : up ? '<i class="bst up">▲ Upgrade</i>' : S.newItems[id] ? '<i class="bst new">New</i>' : '';
-  return `<button class="btile" data-item="${id}" title="${name}" aria-label="${name}${n > 1 ? `, ${fmt(n)}` : ''}${eq ? ', equipped' : up ? ', upgrade' : ''}"><span class="bvalrow">${v ? `<span class="bval">${COIN}${short(v)}</span>` : '<span></span>'}</span><span class="btiw">${rIcon(id, 'bti')}${n > 1 ? `<span class="bcnt">${short(n)}</span>` : ''}${S.locked[id] ? `<i class="blk">${LOCK}</i>` : ''}</span><small>${name}</small>${st}</button>`;
+  return `<button class="btile" data-item="${id}" title="${name}" aria-label="${name}${n > 1 ? `, ${fmt(n)}` : ''}${eq ? ', equipped' : up ? ', upgrade' : ''}"><span class="btiw">${rIcon(id, 'bti')}${v ? `<span class="icl bvl">${COIN}${short(v)}</span>` : ''}${n > 1 || res ? `<span class="icn">${short(n)}</span>` : ''}${S.locked[id] ? `<i class="blk">${LOCK}</i>` : ''}</span><small>${name}</small>${st}</button>`;
 }
 /* ...or as slim one-line rows */
 function bagLine(id) {

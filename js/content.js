@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.23e', notes: ['Bag tiles now use the same badges as the skill cards: what it\'s worth on the picture\'s top-left corner and how many you have on its bottom-right'] },
   { v: '0.1.23d', notes: ['The expand arrow on the progress bar moved to its left edge, next to the skill picture', 'Bag tiles: how many you have now sits in the top corner opposite the worth, and Equipped, Upgrade and New show as a label under the item\'s name so nothing overlaps'] },
   { v: '0.1.23c', notes: ['The progress bar at the top has a small arrow to show you can tap it for more details. It flips when the bar is open', 'Bag: Melee, Ranged and Magic gear come first in the Gear tab', 'Fixed spacing in the Total Level pop-up and under the Bag tabs'] },
   { v: '0.1.23b', notes: ['The Bag now has three tabs: Gear, Resources and Drops, in place of the long row of filters. Sections like Logs and Ores are still headings inside each tab, and search looks through every tab',
