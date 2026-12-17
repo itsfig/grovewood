@@ -70,19 +70,29 @@ const QUESTS = [
   { id: 'hs3', name: 'Tools for the job', desc: 'Make 10 Bronze bars',         hint: 'Smelt Bronze bars in Smithing for nails, hinges and tools.', go: 'skill:smithing', goal: 10, reward: 200, progress: () => st().targets.r_bronze || 0 },
   { id: 'hs4', name: 'Feeding the crew',  desc: 'Cook 15 pieces of food',      hint: 'Building is hungry work. Cook food in Cooking to keep everyone going.', go: 'skill:cooking', goal: 15, reward: 200, progress: cooked },
   { id: 'hs5', name: 'Trouble on the land', desc: 'Defeat 5 Goblins',          hint: 'Goblins have been spotted on your land! Drive them off on the Farm to claim the clearing.', go: 'combat', goal: 5, reward: 500, progress: () => st().targets.goblin || 0 },
+  /* Into the Hills: finishing it opens Rocky Hills (the Mine and the Woodshed) */
+  { id: 'hh1', name: 'Settling in',       desc: 'Build 2 things on your Homestead', hint: 'Tap an empty plot or a building in the Clearing to build or upgrade it.', go: 'home', goal: 2, reward: 200, progress: () => typeof homeBuilt === 'function' ? homeBuilt() : 0 },
+  { id: 'hh2', name: 'A path uphill',     desc: 'Mine 60 ores',                hint: 'There\'s a rocky path north of the Clearing. Break up the stone so you can climb it.', go: 'skill:mining', goal: 60, reward: 250, progress: () => st().acts.mining || 0 },
+  { id: 'hh3', name: 'Timber supports',   desc: 'Chop 80 logs',                hint: 'The hillside needs timber to hold it up before anyone can work there.', go: 'skill:logging', goal: 80, reward: 250, progress: () => st().acts.logging || 0 },
+  { id: 'hh4', name: 'Howling in the hills', desc: 'Defeat 5 Wolves',          hint: 'Wolves have been prowling the hills at night. Hunt them in the Whispering Woods (Strength 15) to make the hills safe.', go: 'combat', goal: 5, reward: 600, progress: () => st().targets.wolf || 0 },
 ];
 /* Quest lines (stories): each is a run of steps in QUESTS, done one after another */
 const QUEST_LINES = [
   { id: 'main1', name: 'Getting started', kind: 'Main quests', quests: QUESTS.slice(0, 10) },
-  { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', quests: QUESTS.slice(10, 15), unlocks: 'the Homestead' },
+  { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', quests: QUESTS.slice(10, 15), unlocks: 'the Homestead', area: 'center' },
+  { id: 'home2', name: 'Into the Hills', kind: 'Main quests', quests: QUESTS.slice(15, 19), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
 ];
 QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_LINES[i - 1].quests.length : 0; });
 const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
+const lineDone = id => { const L = QUEST_LINES.find(x => x.id === id); return (S.qstep || 0) >= L.start + L.quests.length; };
 const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new players)
 
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.15', notes: ['NEW quest story: "Into the Hills". Finish it to open Rocky Hills on your Homestead, home of the Mine and the Woodshed',
+    'Each area of the Homestead now opens with its own quest story, and its fog lifts when you do',
+    'A locked Homestead now shows your land under fog, with what to do to claim it'] },
   { v: '0.1.14b', notes: ['Behind the scenes: developer tools for the Homestead'] },
   { v: '0.1.14a', notes: ['Homestead: slimmer top bar, building pop-ups keep the same size between tiers, and the Home no longer sits under the up arrow'] },
   { v: '0.1.14', notes: ['NEW: The Homestead! Finish the new quest story "A Place to Call Home" to claim your own land',

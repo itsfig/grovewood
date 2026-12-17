@@ -558,7 +558,7 @@ function checkQuest(quiet) {
   rDots();
   const next = curQuest(), L = lineOf(last), ended = !next || lineOf(next) !== L;
   if (!quiet) {
-    if (ended && L.unlocks === 'the Homestead') { bigPop('Quest story complete', 'Homestead unlocked!', `+${fmt(coins)} coins`, TROPHY, 'Your land is ready. Tap to start building.', 'home'); homeTab(); }
+    if (ended && L.area) { const a = AREAS[L.area]; bigPop('Quest story complete', L.area === 'center' ? 'Homestead unlocked!' : `${a.name} unlocked!`, `+${fmt(coins)} coins`, TROPHY, L.area === 'center' ? 'Your land is ready. Tap to start building.' : `New land to build on. Tap to go there.`, 'home'); homeTab(); }
     else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, `+${fmt(coins)} coins`, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way
   }
   rTop(); if (view === 'skills') rSkills(); if (view === 'quests') rQuests(); save();

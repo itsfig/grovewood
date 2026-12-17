@@ -1521,3 +1521,16 @@ body[data-view=home] main{padding-top:0!important}
 .hbarea{flex:none}.hbuffs{flex:0 1 auto}
 .hboxes>.hnextbox{align-content:center}.hboxes .pill{align-self:center}
 @media (max-width:480px){.hbar{gap:8px;padding:6px 10px}.hbarea{font-size:15px}.hbuff{height:24px;font-size:12px;padding:0 6px 0 3px}}
+
+/* Fog: one cloud per locked area, drifting a little; an area that just opened has its fog lift away */
+.hfogt{animation:hfogd 18s ease-in-out infinite alternate}
+@keyframes hfogd{from{transform:translate(-6px,-3px)}to{transform:translate(6px,3px)}}
+.hfogt.lift{animation:hlift 2.8s .6s ease-in forwards}
+@keyframes hlift{to{opacity:0;transform:scale(1.25)}}
+.hfogt.lift{transform-box:fill-box;transform-origin:center}
+.hreveal{background:none}
+.homescene.hlocked{pointer-events:auto}
+.hlockover{position:absolute;inset:0;display:grid;place-items:center;padding:16px;z-index:3}
+.hlockover .hlock{margin:0;max-width:440px;width:100%;background:rgba(24,16,8,.72);border:1.5px solid rgba(232,184,74,.5);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);color:#f6e2b0;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.hlockover .hlock p{color:#d9c7a0}.hlockic{font-size:34px;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+@media (prefers-reduced-motion:reduce){.hfogt{animation:none}.hfogt.lift{opacity:0}}

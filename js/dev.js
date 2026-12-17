@@ -70,7 +70,7 @@ function rDev() {
       <div class="dvbtns">${[['10 min', 600], ['1 hour', 3600], ['8 hours', 28800]].map(([t, s]) => `<button class="btn ghost" data-dev="skip:${s}">${t}</button>`).join('')}</div></section>
 
     <section class="dvcard"><h3>Homestead <span class="dim">${homeOn() ? 'unlocked' : 'locked'}</span></h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock it</button></div></section>
+      <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div></section>
 
     <section class="dvcard"><h3>Test and reset</h3>
       <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button></div></section>
@@ -100,8 +100,9 @@ $('dev').addEventListener('click', e => {
   if (a === 'tip') S.tipDone = false;
   if (a === 'quests') { S.qstep = 0; S.qbase = {}; toast('Quests restarted'); }
   /* Homestead: reset takes away every building and locks it again (back to the start of its quest story if you'd finished it) */
-  if (a === 'homereset') { S.home = {}; S.homeSeen = 0; homeArea = 'center'; homeCam = null; const L = HOME_LINE(); if ((S.qstep || 0) > L.start) S.qstep = L.start; S.qbase = {}; homeTab(); toast('Homestead reset'); }
+  if (a === 'homereset') { S.home = {}; S.homeSeen = 0; S.hAreas = []; homeArea = 'center'; homeCam = null; const L = HOME_LINE(); if ((S.qstep || 0) > L.start) S.qstep = L.start; S.qbase = {}; homeTab(); toast('Homestead reset'); }
   if (a === 'homequest') { S.qstep = HOME_LINE().start; S.qbase = {}; homeTab(); toast(`Started ${HOME_LINE().name}`); }
+  if (a === 'hillsunlock') { const L = QUEST_LINES.find(x => x.id === 'home2'); S.qstep = Math.max(S.qstep || 0, L.start + L.quests.length); S.qbase = {}; homeTab(); toast('Rocky Hills unlocked'); }
   if (a === 'homeunlock') { const L = HOME_LINE(); S.qstep = L.start + L.quests.length; S.qbase = {}; homeTab(); toast('Homestead unlocked'); }
   if (a === 'flags') { S.newItems = {}; S.seenUp = {}; S.locked = {}; }
   if (a === 'celebrate') { closeDev(); celebrate(S.act.skill, lvl().L - 1, lvl().L); return; }

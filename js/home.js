@@ -29,7 +29,12 @@ const BUILDINGS = [
 ];
 const B = id => BUILDINGS.find(b => b.id === id);
 const HOME_LINE = () => QUEST_LINES.find(L => L.id === 'home1');
-const homeOn = () => (S.qstep || 0) >= HOME_LINE().start + HOME_LINE().quests.length;   // open once the quest story is finished (the Dev Menu can reset or unlock it)
+/* Each area of the map opens with its own quest story; the Clearing (the middle) opens the whole Homestead */
+const areaOpen = k => !!AREAS[k]?.quest && lineDone(AREAS[k].quest);
+const homeOn = () => areaOpen('center');   // the Dev Menu can reset or unlock it
+const areaAt = (x, y) => ({ '0,0': 'nw', '1,0': 'north', '2,0': 'ne', '0,1': 'west', '1,1': 'center', '2,1': 'east', '0,2': 'sw', '1,2': 'south', '2,2': 'se' })[`${Math.floor(x / 300)},${Math.floor(y / 300)}`];
+const bOpen = b => areaOpen(areaAt(...b.at));   // a building can only be built once its area is open
+const homeBuilt = () => BUILDINGS.reduce((t, b) => t + (b.soon ? 0 : stageOf(b.id) - (b.home ? 1 : 0)), 0);   // everything you've built or upgraded
 const stageOf = id => B(id).soon ? 0 : (S.home ||= {})[id] ?? (B(id).home ? 1 : 0);
 let homeBuild = null;   // { id, from }: a building going up right now (the old stage shows while your character hammers)
 const shownStage = id => homeBuild?.id === id ? homeBuild.from : stageOf(id);
@@ -42,6 +47,7 @@ const reqName = b => b.skill ? SKILL[b.skill].name : 'Total level';
 const bonusText = (b, st) => b.home ? `Works up to ${8 + (st - 1) * 2}h while you're away` : `+${Math.round(st * HOME_XP * 100)}% ${SKILL[b.skill].name} XP`;
 function canBuild(b) {
   if (b.soon) return { soon: true };
+  if (!bOpen(b)) return { locked: true };
   const st = stageOf(b.id), next = b.stages[st]; if (!next) return { done: true };
   const lvOk = reqLvl(b) >= next.lvl, coinOk = S.coins >= (next.coins || 0), matOk = Object.entries(next.cost || {}).every(([id, q]) => (S.inv[id] || 0) >= q);
   return { next, lvOk, coinOk, matOk, ok: lvOk && coinOk && matOk };
@@ -51,12 +57,13 @@ function canBuild(b) {
    The land is a 3 x 3 grid of 300 x 300 areas; the Clearing is the middle one. Arrows slide the view to the next area.
    Everything is placeholder shapes until the art is made. */
 const AREAS = {
-  center: { name: 'The Clearing', at: [300, 300] },
-  north:  { name: 'Rocky Hills',  at: [300, 0] },
-  east:   { name: 'Riverside',    at: [600, 300] },
-  west:   { name: 'Old Woods',    at: [0, 300], locked: true },
-  south:  { name: 'Farmlands',    at: [300, 600], locked: true },
+  center: { name: 'The Clearing', at: [300, 300], quest: 'home1' },
+  north:  { name: 'Rocky Hills',  at: [300, 0], quest: 'home2' },
+  east:   { name: 'Riverside',    at: [600, 300] },   // opens with Fishing
+  west:   { name: 'Old Woods',    at: [0, 300] },
+  south:  { name: 'Farmlands',    at: [300, 600] },
 };
+const lockNote = k => { const q = AREAS[k]?.quest && QUEST_LINES.find(L => L.id === AREAS[k].quest); return q ? `Finish “${q.name}”` : 'Explore in a future update'; };
 const AREA_NEXT = { center: { n: 'north', e: 'east', w: 'west', s: 'south' }, north: { s: 'center' }, east: { w: 'center' }, west: { e: 'center' }, south: { n: 'center' } };
 let homeArea = 'center', homeJust = '', homeAnim = 0;
 const C = { grass: '#7cbf5e', grass2: '#6aad50', path: '#d9b47a', path2: '#c49a5e', tree: '#3f8a45', tree2: '#2f6e37', water: '#4a9fd8', water2: '#3a86c0',
@@ -128,12 +135,18 @@ function landSVG() {
     .forEach(([k, x, y]) => g.push(`<image href="art/home/tile-${k}.webp?v=${HOME_V}" x="${x}" y="${y}" width="301" height="301" preserveAspectRatio="none"/>`));
   g.push(lifeSVG(), decorSVG());
   /* Fog of war over the areas you haven't opened yet: two cloud layers drifting slowly past each other */
-  g.push(`<image href="art/home/fog.webp?v=${HOME_V}" x="0" y="0" width="900" height="900" class="fog1" preserveAspectRatio="none"/><image href="art/home/fog.webp?v=${HOME_V}" x="0" y="0" width="900" height="900" class="fog2" preserveAspectRatio="none"/>`);
-  [['west', 150, 380], ['south', 450, 700]].forEach(([k, x, y]) => g.push(`<text x="${x}" y="${y}" text-anchor="middle" class="hfog">${AREAS[k].name}</text><text x="${x}" y="${y + 16}" text-anchor="middle" class="hfog sm">Explore in a future update</text>`));
+  /* Fog over every area that isn't open yet: one soft cloud per area, spilling a little over its edges. An area that just opened has its fog lift away */
+  ['nw', 'north', 'ne', 'west', 'center', 'east', 'sw', 'south', 'se'].forEach((k, i) => {
+    if (areaOpen(k) && !homeLift.includes(k)) return;
+    const x = (i % 3) * 300 - 45, y = Math.floor(i / 3) * 300 - 45, flip = i % 2 ? ` transform="translate(${2 * x + 390} 0) scale(-1 1)"` : '';
+    g.push(`<g${flip}><image href="art/home/fog-tile.webp?v=${HOME_V}" x="${x}" y="${y}" width="390" height="390" class="hfogt${homeLift.includes(k) ? ' lift' : ''}" style="animation-delay:${-i * 4}s"/></g>`);
+  });
+  ['north', 'east', 'west', 'south'].filter(k => !areaOpen(k) && homeOn()).forEach(k => { const [x, y] = AREAS[k].at;
+    g.push(`<text x="${x + 150}" y="${y + 150}" text-anchor="middle" class="hfog">${AREAS[k].name}</text><text x="${x + 150}" y="${y + 167}" text-anchor="middle" class="hfog sm">${lockNote(k)}</text>`); });
   return g.join('');
 }
 function homeScene() {
-  const blds = BUILDINGS.map(b => `<g transform="translate(${b.at[0]} ${b.at[1]})" class="hb${homeJust === b.id ? ' just' : ''}" data-hb="${b.id}" role="button" tabindex="0" aria-label="${b.name}">
+  const blds = BUILDINGS.filter(bOpen).map(b => `<g transform="translate(${b.at[0]} ${b.at[1]})" class="hb${homeJust === b.id ? ' just' : ''}" data-hb="${b.id}" role="button" tabindex="0" aria-label="${b.name}">
     <rect x="-40" y="-66" width="80" height="96" fill="transparent"/>${buildingArt(b, shownStage(b.id))}${homeBuild?.id === b.id ? builderSVG() : ''}${plaque(b)}</g>`).join('');
   const [x, y] = AREAS[homeArea].at;
   return `<svg viewBox="${x} ${y} 300 300" class="homesvg" id="homeSvg" aria-label="Your homestead: ${AREAS[homeArea].name}">${landSVG()}${blds}</svg>`;
@@ -141,7 +154,7 @@ function homeScene() {
 /* Arrows to the next areas, named; locked ones are greyed out */
 function homeArrows() {
   const nx = AREA_NEXT[homeArea] || {}, dirs = [['n', '▲', 'top'], ['e', '▶', 'right'], ['s', '▼', 'bottom'], ['w', '◀', 'left']];
-  return dirs.filter(([d]) => nx[d]).map(([d, ch, pos]) => { const a = AREAS[nx[d]]; return `<button class="harrow ${pos}${a.locked ? ' locked' : ''}" data-go-area="${nx[d]}" aria-label="Go to ${a.name}">${pos === 'left' || pos === 'top' ? `<i>${ch}</i>` : ''}<span>${a.name}</span>${pos === 'right' || pos === 'bottom' ? `<i>${ch}</i>` : ''}</button>`; }).join('');
+  return dirs.filter(([d]) => nx[d]).map(([d, ch, pos]) => { const a = AREAS[nx[d]]; return `<button class="harrow ${pos}${areaOpen(nx[d]) ? '' : ' locked'}" data-go-area="${nx[d]}" aria-label="Go to ${a.name}">${pos === 'left' || pos === 'top' ? `<i>${ch}</i>` : ''}<span>${a.name}</span>${pos === 'right' || pos === 'bottom' ? `<i>${ch}</i>` : ''}</button>`; }).join('');
 }
 /* The part of the land on screen: the whole area, widened (or made taller) to match the map's shape */
 let homeCam = null;
@@ -169,7 +182,7 @@ function homeVB(x, y) {
 new ResizeObserver(() => { homeFit(); homeCam && homeVB(...homeCam); }).observe(document.documentElement);
 /* Slide the view to another area */
 function goArea(k) {
-  if (AREAS[k].locked) { toast(`${AREAS[k].name} opens in a future update`); return; }
+  if (!areaOpen(k)) { const q = AREAS[k].quest && QUEST_LINES.find(L => L.id === AREAS[k].quest); toast(q ? `${AREAS[k].name}: finish the quest story “${q.name}”` : `${AREAS[k].name} opens in a future update`); return; }
   const svg = $('homeSvg'); if (!svg) return;
   const [x0, y0] = homeCam || AREAS[homeArea].at, [x1, y1] = AREAS[k].at, t0 = performance.now(), D = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 450;
   homeArea = k; $('homeArea').textContent = AREAS[k].name; $('homeArrows').innerHTML = homeArrows();
@@ -230,21 +243,30 @@ function getMore(id) {
 let homeOpen = '';
 
 /* ---------- the panel ---------- */
+let homeLift = [];   // areas whose fog is lifting right now (just opened)
 function rHome() {
   const el = $('p-home'); if (!el) return;
-  if (!homeOn()) { el.innerHTML = homeLockedHTML(); return; }
-  const reveal = !S.homeSeen; if (reveal) { S.homeSeen = 1; save(); }
-  el.innerHTML = `<div class="hbar"><b class="hbarea" id="homeArea">${AREAS[homeArea].name}</b>${homeSummary()}</div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div>${reveal ? `<div class="hreveal"><div class="hrfog"></div><div class="hrfog b"></div><p><small>Your land is ready</small><b>Welcome to your Homestead</b></p></div>` : ''}</div>`;
+  if (!homeOn()) {   // locked: the whole land under fog, with what to do on top
+    homeArea = 'center'; homeLift = [];
+    el.innerHTML = `<div class="hbar"><b class="hbarea" id="homeArea">Homestead</b><span class="hbuff">🔒 Locked</span></div><div class="homescene hlocked">${homeScene()}${homeLockedHTML()}</div>`;
+    homeFit(); homeVB(...AREAS.center.at); return;
+  }
+  /* Areas opened since you last looked: their fog lifts, and the map starts there */
+  const seen = S.hAreas || (S.homeSeen ? ['center'] : []), fresh = Object.keys(AREAS).filter(k => areaOpen(k) && !seen.includes(k));
+  if (fresh.length) { S.hAreas = [...seen, ...fresh]; save(); homeLift = fresh; homeArea = fresh[fresh.length - 1]; homeCam = null; S.homeSeen = 1; }
+  const reveal = fresh.length ? (fresh.includes('center') ? ['Your land is ready', 'Welcome to your Homestead'] : ['New land unlocked', AREAS[homeArea].name]) : null;
+  el.innerHTML = `<div class="hbar"><b class="hbarea" id="homeArea">${AREAS[homeArea].name}</b>${homeSummary()}</div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div>${reveal ? `<div class="hreveal"><p><small>${reveal[0]}</small><b>${reveal[1]}</b></p></div>` : ''}</div>`;
   homeJust = ''; homeFit(); homeVB(...AREAS[homeArea].at);
+  if (fresh.length) { const lifted = homeLift; setTimeout(() => { if (homeLift === lifted) homeLift = []; }, 3500); }   // once it has lifted, later redraws leave the fog off
 }
-/* Before it's open: what to do to unlock it */
+/* Before it's open: what to do to unlock it, over the fogged map */
 function homeLockedHTML() {
   const L = HOME_LINE(), qs = S.qstep || 0, q = curQuest(), inLine = qs >= L.start;
   const k = inLine ? qs - L.start : 0, p = q ? Math.min(q.goal, qProg(q)) : 0;
   const cur = q ? `<button class="qbar" data-qgo="${q.go}"><span class="qlbl">${inLine ? `Step ${k + 1} of ${L.quests.length}` : 'Current quest'}</span><b>${q.name}</b><small>${q.desc}${q.goal > 1 ? ` (${fmt(p)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${p / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
-  return `<h2>Homestead</h2><div class="hlock"><div class="hlockart"><span>🔒</span></div>
+  return `<div class="hlockover"><div class="hlock"><span class="hlockic">🔒</span>
     <b>Your own land awaits</b><p>${inLine ? `Finish the quest story <b>${L.name}</b> to claim it and start building.` : `Finish <b>Getting started</b>, then the quest story <b>${L.name}</b> will lead you here.`}</p>
-    ${inLine ? `<span class="hlsteps">${L.quests.map((_, i) => `<i class="${i < k ? 'on' : i === k ? 'cur' : ''}"></i>`).join('')}</span>` : ''}${cur}</div>`;
+    ${inLine ? `<span class="hlsteps">${L.quests.map((_, i) => `<i class="${i < k ? 'on' : i === k ? 'cur' : ''}"></i>`).join('')}</span>` : ''}${cur}</div></div>`;
 }
 function build(id) {
   const b = B(id), c = canBuild(b); if (!c.ok || homeBuild) return;
