@@ -107,7 +107,7 @@ function mergeSave(d) {
   /* Gear worn that no longer exists goes back to the starter tool (0.1.21b: the first fishing rods became nets, poles and harpoons) */
   for (const sk in n.load) for (const sl in n.load[sk]) { const id = n.load[sk][sl]; if (id && (!ITEMS[id] || !n.inv[id])) n.load[sk][sl] = f.load[sk]?.[sl] ?? null; }
   /* An action that no longer exists (the first fish) goes back to the skill's first one */
-  const ok = (sk, id) => SKILL[sk]?.actions?.some(x => x.id === id);
+  const ok = (sk, id) => SKILL[sk]?.actions?.some(x => x.id === id && !x.soon);   // 0.1.42: Silver became Coming soon, so anyone on it moves to the skill's first action
   if (!ok(n.act?.skill, n.act?.action)) n.act = { skill: SKILL[n.act?.skill]?.actions?.length ? n.act.skill : 'logging', action: (SKILL[n.act?.skill]?.actions?.length ? SKILL[n.act.skill] : SKILL.logging).actions[0].id };
   for (const sk in n.last || {}) if (!ok(sk, n.last[sk])) delete n.last[sk];
   /* 0.0.61: and for the leather apron and forge goggles */
@@ -139,7 +139,7 @@ function save() { if (DEVSNAP) return; /* in the background, the time you left s
 
 /* ---------- levels ---------- */
 const need = L => Math.floor(40 * L ** 1.6);            // XP from level L to L+1
-const MAX_LVL = 90;   // level cap for every skill (for now)
+const MAX_LVL = 70;   // level cap for every skill (for now: raised as new tiers like Starmetal arrive)
 function lvlFrom(xp) { let L = 1, x = xp; while (L < MAX_LVL && x >= need(L)) { x -= need(L); L++; } return L >= MAX_LVL ? { L, into: 1, next: 1, max: true } : { L, into: x, next: need(L) }; }
 const xpTo = L => { let t = 0; for (let i = 1; i < L; i++) t += need(i); return t; };   // total XP to reach level L
 const lvl = (sk = S.act.skill) => lvlFrom(S.skills[sk]?.xp || 0);
