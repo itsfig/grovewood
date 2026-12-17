@@ -18,10 +18,11 @@
 <meta name="apple-mobile-web-app-title" content="Grovewood">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="styles.css?v=0.1.30h">
+<link rel="stylesheet" href="styles.css?v=0.1.31">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Cinzel+Decorative:wght@900&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
 </head>
 <body data-view="skills">
+<div id="turnPhone" aria-live="polite"><div class="tpbox"><svg viewBox="0 0 120 80" aria-hidden="true"><g class="tpph"><rect x="44" y="10" width="32" height="60" rx="7" fill="none" stroke="currentColor" stroke-width="4"/><rect x="54" y="15" width="12" height="3" rx="1.5" fill="currentColor"/></g><path class="tparr" d="M26 26a24 24 0 0 0-2 28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M18 48l6 8 7-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path class="tparr" d="M94 54a24 24 0 0 0 2-28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M102 32l-6-8-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your phone upright</b><small>Grovewood plays in portrait on phones. You keep earning while it's sideways.</small></div></div>
 <!-- Loading screen: shown while an update saves and loads (the address has ?v= after an update) -->
 <div class="splash" id="splash" hidden><div class="spin"><img src="art/logging/tree-yew.webp" alt="" class="sptree"><div class="sptitle">Grovewood</div>
   <div class="spbar"><i id="spFill"></i></div><small id="spMsg">Loading the grove…</small></div></div>
@@ -107,8 +108,8 @@
   <button data-tab="skills" aria-selected="true"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg>Skills</button>
   <button data-tab="quests" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h11a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zm3 5v2h7V8zm0 4v2h7v-2z"/></svg>Journal</button>
   
-  <button data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-2.5v9h-5v-6h-3v6h-5v-9H3z"/></svg>Homestead</button>
   <button data-tab="bag" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 7V6a4 4 0 0 1 8 0v1h3l1 14H4L5 7zm2 0h4V6a2 2 0 0 0-4 0z"/></svg>Inventory</button>
+  <button data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-2.5v9h-5v-6h-3v6h-5v-9H3z"/></svg>Homestead</button>
   <button data-tab="shop" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16l1.5 5a3 3 0 0 1-5.25 2A3 3 0 0 1 12 12a3 3 0 0 1-4.25-1A3 3 0 0 1 2.5 9zM4.5 13.4a4.6 4.6 0 0 0 3.3-.6A4.7 4.7 0 0 0 12 14a4.7 4.7 0 0 0 4.2-1.2 4.6 4.6 0 0 0 3.3.6V20H14v-4h-4v4H4.5z"/></svg>Shop</button>
   <button data-tab="rankings" aria-selected="false" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 8h6v13H9zM2 13h6v8H2zM16 11h6v10h-6zM12 1.5l1.2 2.5 2.7.3-2 1.8.6 2.6L12 7.4 9.5 8.7l.6-2.6-2-1.8 2.7-.3z"/></svg>Rankings</button>
   <button data-tab="guilds" aria-selected="false" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5zm0 4.5L9.5 9 12 15l2.5-6z"/></svg>Guilds</button>
@@ -123,19 +124,19 @@
 <div class="salepop" id="salePop" hidden role="status"></div>
 <div class="modal" id="modal" hidden><div class="box"><h2>Welcome back</h2><div id="away"></div><button class="btn gold" id="ok">Collect</button></div></div>
 
-<script src="js/data.js?v=0.1.30h"></script>
-<script src="js/state.js?v=0.1.30h"></script>
-<script src="js/content.js?v=0.1.30h"></script>
-<script src="js/draw.js?v=0.1.30h"></script>
-<script src="js/ui.js?v=0.1.30h"></script>
-<script src="js/guide.js?v=0.1.30h"></script>
-<script src="js/home.js?v=0.1.30h"></script>
-<script src="js/daily.js?v=0.1.30h"></script>
-<script src="js/events.js?v=0.1.30h"></script>
-<script src="js/dev.js?v=0.1.30h"></script>
-<script src="js/game.js?v=0.1.30h"></script>
-<script src="js/firebase-config.js?v=0.1.30h"></script>
-<script src="js/cloud.js?v=0.1.30h"></script>
-<script src="js/update.js?v=0.1.30h"></script>
+<script src="js/data.js?v=0.1.31"></script>
+<script src="js/state.js?v=0.1.31"></script>
+<script src="js/content.js?v=0.1.31"></script>
+<script src="js/draw.js?v=0.1.31"></script>
+<script src="js/ui.js?v=0.1.31"></script>
+<script src="js/guide.js?v=0.1.31"></script>
+<script src="js/home.js?v=0.1.31"></script>
+<script src="js/daily.js?v=0.1.31"></script>
+<script src="js/events.js?v=0.1.31"></script>
+<script src="js/dev.js?v=0.1.31"></script>
+<script src="js/game.js?v=0.1.31"></script>
+<script src="js/firebase-config.js?v=0.1.31"></script>
+<script src="js/cloud.js?v=0.1.31"></script>
+<script src="js/update.js?v=0.1.31"></script>
 </body>
 </html>

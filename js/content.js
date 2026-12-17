@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.31', notes: ['Menu: Homestead now sits after Inventory.', 'On narrower phones, Homestead and the Shop move into the More (☰) menu, which shows NEW when something inside it is new.', 'Phones turned sideways now ask you to turn back upright. Landscape stays on tablets and big folding phones.'] },
   { v: '0.1.30h', notes: ['Sliding labels pause at the end for a couple of seconds before starting over (no fade).', 'Fixed pop-ups being cut off at the top and bottom with Large text.', 'Journal: the Quest story complete badge no longer spills out of its pill.'] },
   { v: '0.1.30g', notes: ['Sliding labels now have soft faded edges and fade back to the start instead of snapping.'] },
   { v: '0.1.30f', notes: ['Fixed sliding labels jumping around instead of scrolling smoothly from the start.'] },

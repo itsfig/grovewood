@@ -301,7 +301,7 @@ function rNowTab() {
 }
 /* Which tab is lit: the training tab on the screen of the skill you're training, Skills on any other skill */
 function rTabSel() {
-  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : ['rankings', 'settings', 'guilds'].includes(view) && !document.querySelector('.tabs [data-tab=more]').hidden ? 'more' : view;   // pages in the More menu light up More (when More is shown)
+  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : (['rankings', 'settings', 'guilds'].includes(view) || (['home', 'shop'].includes(view) && inMore(view))) && !document.querySelector('.tabs [data-tab=more]').hidden ? 'more' : view;   // pages in the More menu light up More (when More is shown)
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
 }
 /* Under the scene: one line saying what unlocks next (health and food here when Scenery is off) */
@@ -1353,13 +1353,15 @@ document.querySelectorAll('.tabs button').forEach(b => {
 });
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', e => b.dataset.tab === 'now' ? (S.on && openSkill(S.act.skill)) : b.dataset.tab === 'more' ? (e.stopPropagation(), toggleMore(b)) : go(b.dataset.tab)));
 /* ---------- More menu (☰): Rankings and Settings, in a small pop-up beside the button ---------- */
-const MORE = [['rankings', 'Rankings'], ['settings', 'Settings']];
+const MORE_ALL = [['home', 'Homestead'], ['shop', 'Shop'], ['rankings', 'Rankings'], ['settings', 'Settings']];
+const inMore = id => document.querySelector(`.tabs [data-tab=${id}]`)?.matches('.inmore, [hidden]');
 function toggleMore(btn) {
   let m = $('moreMenu'); if (m && !m.hidden) { closeMore(); return; }
   if (!m) { m = document.createElement('div'); m.id = 'moreMenu'; m.className = 'moremenu'; m.setAttribute('role', 'menu'); document.body.append(m);
     m.addEventListener('click', e => { const t = e.target.closest('[data-more]'); if (t) { closeMore(); go(t.dataset.more); } }); }
-  m.innerHTML = MORE.map(([id, name]) => { const src = document.querySelector(`.tabs [data-tab=${id}] svg`);
-    return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span></button>`; }).join('');
+  m.innerHTML = MORE_ALL.filter(([id]) => inMore(id)).map(([id, name]) => { const tb = document.querySelector(`.tabs [data-tab=${id}]`), src = tb?.querySelector('svg');
+    const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.dot, .hnew') ? '<i class="mnew">NEW</i>' : '';
+    return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span>${tag}</button>`; }).join('');
   m.hidden = false; btn.setAttribute('aria-expanded', 'true');
   /* place it next to the button: above a bottom bar, below a top bar, to the right of a side bar */
   const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
@@ -1582,14 +1584,24 @@ new MutationObserver(() => document.querySelectorAll('.cats').forEach(catsFade))
 /* Rankings and Settings get their own buttons wherever there's room (the side menu on taller screens and the top menu on big screens);
    the More (☰) menu holds them only on the bottom bar and on short side menus */
 const roomyTabs = matchMedia('(orientation:landscape) and (min-width:700px) and (max-width:1023px) and (min-height:560px), (min-width:1024px) and (min-height:600px)');
+/* Narrow phones held upright: Homestead and the Shop move into More too, leaving room for the main four */
+const slimTabs = matchMedia('(orientation:portrait) and (max-width:419px)');
 function fitTabs() {
   const roomy = roomyTabs.matches;
   ['rankings', 'settings'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).hidden = !roomy);
+  ['home', 'shop'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).classList.toggle('inmore', slimTabs.matches && !roomy));
+  moreDot();
   document.querySelector('.tabs [data-tab=more]').hidden = roomy;
   if (roomy) closeMore();
   rTabSel();
 }
-roomyTabs.addEventListener('change', fitTabs); fitTabs();
+/* More shows NEW when something tucked inside it is new */
+function moreDot() {
+  const n = ['home', 'shop'].some(id => { const t = document.querySelector(`.tabs [data-tab=${id}]`); return t.classList.contains('inmore') && t.matches('.dot, .hnew'); });
+  const m = document.querySelector('.tabs [data-tab=more]'); if (m.classList.contains('dot') !== n) m.classList.toggle('dot', n);
+}
+new MutationObserver(moreDot).observe(document.querySelector('.tabs'), { subtree: true, attributeFilter: ['class'] });
+roomyTabs.addEventListener('change', fitTabs); slimTabs.addEventListener('change', fitTabs); fitTabs();
 addEventListener('resize', () => document.querySelectorAll('.cats').forEach(catsFade));
 
 /* No zooming: Safari ignores the page's "no zoom" setting, so pinches are stopped here too (double-tap zoom is off in styles.css) */

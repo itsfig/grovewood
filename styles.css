@@ -1798,3 +1798,24 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
 /* Journal: the "Quest story complete" pill keeps its full size; the quest name wraps beside it */
 .qstory{flex:none}
 .fold summary .fname{min-width:0}
+
+/* 0.1.31: tabs size themselves to however many are showing; Homestead and the Shop sit in More on narrow phones */
+.tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.tabs button.inmore{display:none!important}
+.moremenu button{position:relative}
+.moremenu .mnew,.moremenu .mlock{margin-left:auto;font-style:normal}
+.moremenu .mnew{padding:0 5px;border-radius:6px;background:#e5483a;color:#fff;font-size:9px;font-weight:800;line-height:14px;letter-spacing:.03em}
+.moremenu .mlock{font-size:12px}
+/* Phones turned sideways: ask to turn back (tablets and big folding phones keep landscape) */
+#turnPhone{display:none}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  #turnPhone{display:grid;place-items:center;position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 45%,#3b2614,#1a1009 75%);color:#e8b84a;padding:20px env(safe-area-inset-right) 20px env(safe-area-inset-left);text-align:center}
+  .tpbox{display:grid;justify-items:center;gap:8px;max-width:360px}
+  #turnPhone svg{width:120px;height:80px;margin-bottom:6px}
+  #turnPhone .tpph{transform-origin:60px 40px;animation:tpturn 2.8s ease-in-out infinite}
+  #turnPhone b{color:#f3e2bd;font-size:18px}
+  #turnPhone small{color:#cdb68f;font-size:13px;line-height:1.4}
+  body{overflow:hidden}
+}
+@keyframes tpturn{0%,20%{transform:rotate(-90deg)}50%,90%{transform:rotate(0)}100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){#turnPhone .tpph{animation:none}}
