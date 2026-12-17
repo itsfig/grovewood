@@ -388,14 +388,15 @@ function rSkill() {
     + (skillTab === 'actions' ? actionsHTML() : gearHTML(vs));
 }
 /* A recipe's ingredients: icon, amount needed, and how many you have */
-const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => `<span class="ing${(S.inv[id] || 0) < q ? ' short' : ''}" data-item="${id}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>`).join('');   // have / need
+const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => { const short = (S.inv[id] || 0) < q;
+  return `${short ? '<span class="ingp">' : ''}<span class="ing${short ? ' short' : ''}" data-item="${id}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>${short ? `<button class="getpill" data-getmore="${id}" aria-label="Get more ${ITEMS[id].name}">Get more ›</button></span>` : ''}`; }).join('');   // have / need, and a Get more right beside anything you're short of
 function actionRow(a, sk, L, active) {
   const soon = !!a.soon, lock = soon || L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;   // soon: coming in a future update
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
   const dr = a.hp && drainOf(a, vs);
   const info = a.hp ? `<span class="nw">${a.hp} HP</span> · <span class="nw">${a.xp} XP</span> · <span class="nw">${pct(hitChance(a, vs))} hit chance</span>`
     : a.qty ? `Makes ${a.qty} · ${a.xp} XP`
-    : a.tool ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span><br><span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>`
+    : a.tool ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span><br><span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-sub="gear" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`
     : a.base != null && a.base >= 1 ? `${a.xp} XP · never fails`
     : a.base != null ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${pct(p)} ${a.fail ? "won't burn" : 'success'}</span>`
     : recipe ? `${a.xp} XP each · ${(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`
@@ -411,8 +412,7 @@ function actionRow(a, sk, L, active) {
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : soon ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Coming soon">${LOCK}Soon</button>`
     : lock ? `<button class="btn ghost lkbtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}Lv ${a.lvl}</button>`
-    : a.tool && !(S.inv[a.tool] > 0) ? `<button class="btn ghost getmore needtool" data-sub="gear" aria-label="Needs a ${ITEMS[a.tool].name}">Get tool</button>`
-    : recipe && can < 1 ? `<button class="btn ghost getmore" data-getmore="${Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)[0]}" aria-label="Get more ${ITEMS[Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)[0]].name}">Get more</button>`   // takes you to where you get the missing material
+    : (a.tool && !(S.inv[a.tool] > 0)) || (recipe && can < 1) ? `<span class="missing" role="status">Missing<br>${a.tool && !(S.inv[a.tool] > 0) && !(recipe && can < 1) ? 'tool' : 'items'}</span>`   // not a button: the Get more pills beside what's missing take you there
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = soon ? '<div class="ic qic soonic">?</div>' : recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;

@@ -1820,3 +1820,10 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
 }
 @keyframes tpturn{0%,20%{transform:rotate(-90deg)}50%,90%{transform:rotate(0)}100%{transform:rotate(-90deg)}}
 @media (prefers-reduced-motion:reduce){#turnPhone .tpph{animation:none}}
+
+/* 0.1.34: what you're short of gets its own Get more pill; the card's corner just says what's missing */
+.getpill{display:inline-flex;align-items:center;align-self:center;min-height:26px;padding:0 9px;border-radius:99px;border:1.5px solid rgba(232,184,74,.65);background:rgba(232,184,74,.12);color:var(--gold);font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.getpill:active{transform:scale(.94)}
+.card .needs+.getpill{margin-left:4px;vertical-align:middle;min-height:22px;font-size:11px}
+.ingp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.card .missing{align-self:center;flex:none;padding:6px 10px;border-radius:12px;background:rgba(192,57,43,.14);border:1.5px dashed rgba(229,110,90,.45);color:#e8a08f;font-size:12px;font-weight:700;white-space:nowrap;text-align:center;line-height:1.25}
