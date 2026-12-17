@@ -90,6 +90,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.18a', notes: ['New painted icons for Logging, Mining, Smithing, Cooking and Strength, plus new gold and Platinum coins', 'Slime gel is now Slime juice, with a new picture', 'The quest bar now says Current quest, with a new journal picture'] },
   { v: '0.1.18', notes: ['Landscape now works like portrait: the scene fills the screen and the list is underneath it. Prefer the old side-by-side view? Turn on Settings > Display > Side by side in landscape',
     'Tapping a skill\'s list tabs (like Trees or Logging gear) scrolls down to the list, and after 5 seconds without a tap the screen glides back up to your character. Turn this off in Settings > Display > Back to the scene',
     'The action banner is back to how it was'] },

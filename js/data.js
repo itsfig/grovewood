@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.18';
+const GAME_VERSION = 'Alpha 0.1.18a';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -89,7 +89,7 @@ const ITEMS = {
   rat_tail:    { name: 'Rat tail',    type: 'resource', value: 3,  desc: 'A trophy from a giant rat. Worth a few coins.', look: { iconImg: 'art/icons/rat-tail.webp', icon: 'tail' } },
   bones:       { name: 'Bones', pl: 'Bones', future: 'Faith (coming soon): offer them for blessings', type: 'resource', value: 3, desc: 'Sturdy bones from bigger creatures. Worth a few coins, and useful later.', look: { iconImg: 'art/icons/bones.webp' } },
   small_bones: { name: 'Small bones', pl: 'Small bones', future: 'Faith (coming soon): offer them for blessings', type: 'resource', value: 1,  desc: 'Left behind by small creatures. Worth a coin each, and useful later.', look: { iconImg: 'art/icons/small-bones.webp' } },
-  slime_gel:   { name: 'Slime gel',   type: 'resource', value: 8,  desc: 'Sticky gel. Alchemy will use it for potions.', look: { icon: 'gel' } },
+  slime_gel:   { name: 'Slime juice', pl: 'Slime juice', type: 'resource', value: 8,  desc: 'Sticky, glowing slime juice. Alchemy will use it for potions.', look: { icon: 'gel', iconImg: 'art/icons/slime-juice.webp' } },
   raw_chicken:    { name: 'Raw chicken', pl: 'Raw chicken',    type: 'resource', value: 3, desc: 'Cook it to make Cooked chicken.', look: { iconImg: 'art/icons/raw-chicken.webp', icon: 'rawchicken' } },
   raw_beef:       { name: 'Raw beef', pl: 'Raw beef',       type: 'resource', value: 5, desc: 'Cook it to make Cooked beef (Cooking Lv 5).', look: { iconImg: 'art/icons/raw-beef.webp', icon: 'rawbeef' } },
   cooked_chicken: { name: 'Cooked chicken', pl: 'Cooked chicken', short: 'Chicken', type: 'resource', value: 8,  heal: 10, desc: 'Heals 10 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-chicken.webp', icon: 'cookedchicken' } },
@@ -256,7 +256,7 @@ MONSTERS.forEach(m => { const st = STAGES.find(s => s.id === m.stage); if (st?.b
    A skill with an `actions` list is playable; one without shows "Soon".
    Each action: lvl needed, swings per drop, xp per drop, item dropped, look. */
 const SKILLS = [
-  { id: 'logging', iconImg: 'art/icons/axe-steel.webp', name: 'Logging', gearName: 'Logging', verb: 'Chopping', heroBase: 'art/hero/log-base.webp', slots: ['mainHand', 'body', 'waist'], bareBody: true, scene: 'forest', fx: 'wood', d: 'Chop trees for logs, from Normal to Yew', c: '#3f7a4a',
+  { id: 'logging', iconImg: 'art/icons/skill-logging.webp', name: 'Logging', gearName: 'Logging', verb: 'Chopping', heroBase: 'art/hero/log-base.webp', slots: ['mainHand', 'body', 'waist'], bareBody: true, scene: 'forest', fx: 'wood', d: 'Chop trees for logs, from Normal to Yew', c: '#3f7a4a',
     actionsLabel: 'Trees', toolLabel: 'Axes',
     icon: '<g transform="rotate(35 16 16)"><rect x="14.5" y="3" width="3" height="27" rx="1.5" fill="#f3d9a8"/><path d="M17 3h4q7 0 7 6.5T21 16h-4z"/></g>',
     actions: [
@@ -268,13 +268,13 @@ const SKILLS = [
     ] },
   { id: 'fletching', name: 'Fletching', d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
     icon: '<path d="M6 26L25 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M28 4l-2.5 9-6.5-6.5z"/><path d="M5 27l1.5-7 3.5 3.5zM5 27l7-1.5-3.5-3.5z"/>' },
-  { id: 'mining', iconImg: 'art/icons/pick-steel.webp', name: 'Mining', gearName: 'Mining', verb: 'Mining', heroBase: 'art/hero/log-base.webp', bareBody: true, scene: 'cave', indoor: true, fx: 'stone', actionsLabel: 'Rocks', toolLabel: 'Pickaxes', actions: ROCKS, d: 'Mine ores and coal to smelt into bars', c: '#6b7280',
+  { id: 'mining', iconImg: 'art/icons/skill-mining.webp', name: 'Mining', gearName: 'Mining', verb: 'Mining', heroBase: 'art/hero/log-base.webp', bareBody: true, scene: 'cave', indoor: true, fx: 'stone', actionsLabel: 'Rocks', toolLabel: 'Pickaxes', actions: ROCKS, d: 'Mine ores and coal to smelt into bars', c: '#6b7280',
     icon: '<path d="M4 12Q16 1 28 12Q16 6 4 12z"/><rect x="14.5" y="8" width="3" height="21" rx="1.5" fill="#f3d9a8"/>' },
-  { id: 'smithing', iconImg: 'art/icons/anvil.webp', name: 'Smithing', gearName: 'Smithing', verb: 'Smithing', bareBody: true, scene: 'forge', indoor: true, fx: 'sparks', actionsLabel: 'Recipes', toolLabel: 'Hammers', actions: RECIPES, groupOrder: ['Bars', 'Weapons', 'Armor', 'Tools'], d: 'Smelt bars and forge tools, weapons and armor', c: '#9a3b2f',
+  { id: 'smithing', iconImg: 'art/icons/skill-smithing.webp', name: 'Smithing', gearName: 'Smithing', verb: 'Smithing', bareBody: true, scene: 'forge', indoor: true, fx: 'sparks', actionsLabel: 'Recipes', toolLabel: 'Hammers', actions: RECIPES, groupOrder: ['Bars', 'Weapons', 'Armor', 'Tools'], d: 'Smelt bars and forge tools, weapons and armor', c: '#9a3b2f',
     icon: '<path d="M3 8h20q5 0 6 5h-9v4h-3l2 6h5v4H8v-4h5l2-6h-3v-4H6q-3 0-3-5z"/>' },
   { id: 'fishing', name: 'Fishing', d: 'Catch fish to cook into healing food', c: '#2f7fb0',
     icon: '<path d="M3 16q9-10 19 0q-10 10-19 0z"/><path d="M21 16l8-6v12z"/><circle cx="9" cy="15" r="1.6" fill="#2f7fb0"/>' },
-  { id: 'cooking', iconImg: 'art/icons/chef-hat.webp', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [83, 40.6, 176.4] /* figure drawn smaller in its frames (room for the hat), so shown bigger */, pan: true, slots: ['head', 'body'], bareBody: true, scene: 'forge', indoor: true, fx: 'ember', actionsLabel: 'Recipes',
+  { id: 'cooking', iconImg: 'art/icons/skill-cooking.webp', name: 'Cooking', d: 'Cook raw meat and fish into food that heals you', c: '#c0662a', gearName: 'Cooking', verb: 'Cooking', heroBase: 'art/hero/cook-base.webp', heroRect: [83, 40.6, 176.4] /* figure drawn smaller in its frames (room for the hat), so shown bigger */, pan: true, slots: ['head', 'body'], bareBody: true, scene: 'forge', indoor: true, fx: 'ember', actionsLabel: 'Recipes',
     /* Each recipe: base chance not to burn at its unlock level, +1% a level, and always max from level maxAt.
        A burnt attempt uses the raw food and gives the `fail` item instead. */
     actions: [
@@ -296,7 +296,7 @@ const SKILLS = [
     icon: '<ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="8" cy="13" rx="3" ry="4"/><ellipse cx="13.5" cy="8" rx="3" ry="4"/><ellipse cx="18.5" cy="8" rx="3" ry="4"/><ellipse cx="24" cy="13" rx="3" ry="4"/>' },
 
   /* Combat skills (group: 'combat') show on the Combat screen */
-  { id: 'strength', iconImg: 'art/icons/sword-steel.webp', hitSfx: 'slash', slots: ['mainHand', 'offHand', 'body', 'head'], heroBase: 'art/hero/str-base-1h.webp', heroRect: [95.5, 67, 148.2], group: 'combat', gearName: 'Melee', scene: 'arena', name: 'Strength', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Swords', actions: MONSTERS, d: 'Melee fighting with swords and shields. Raises Attack and Defense', c: '#a8392e',
+  { id: 'strength', iconImg: 'art/icons/skill-strength.webp', hitSfx: 'slash', slots: ['mainHand', 'offHand', 'body', 'head'], heroBase: 'art/hero/str-base-1h.webp', heroRect: [95.5, 67, 148.2], group: 'combat', gearName: 'Melee', scene: 'arena', name: 'Strength', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Swords', actions: MONSTERS, d: 'Melee fighting with swords and shields. Raises Attack and Defense', c: '#a8392e',
     icon: '<path d="M28 4v5L15 22l-5-5L23 4z"/><path d="M6 15l11 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M9 23l-5 5" stroke="#f3d9a8" stroke-width="3.4" stroke-linecap="round"/>' },
   { id: 'dexterity', soon: true, group: 'combat', gearName: 'Ranged', scene: 'arena', name: 'Dexterity', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Bows', actions: MONSTERS, d: 'Ranged fighting with bows. Raises Accuracy and crit chance', c: '#a0782a',
     icon: '<path d="M9 3q19 13 0 26" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M9 3v26" stroke="#f3d9a8" stroke-width="1.2"/><path d="M5 16h19" stroke="#fff" stroke-width="2.2"/><path d="M29 16l-6-4v8z"/>' },

@@ -444,8 +444,8 @@ const sorters = {
   name: (a, b) => ITEMS[a].name.localeCompare(ITEMS[b].name),
   level: (a, b) => (ITEMS[b].req || 0) - (ITEMS[a].req || 0),
 };
-const PLAT = '<svg class="plat" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#d5dee8"/><circle cx="8" cy="8" r="7" fill="none" stroke="#8a9aab" stroke-width="1.2"/><circle cx="8" cy="8" r="4.6" fill="none" stroke="#a9b7c5" stroke-width="1"/><path d="M8 4.6l2.4 3.4L8 11.4 5.6 8z" fill="#fff" stroke="#7d8fa2" stroke-width=".8"/></svg>';
-const COIN = '<svg class="coin" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#f2b43c"/><circle cx="8" cy="8" r="4.5" fill="none" stroke="#c98a14" stroke-width="1.5"/></svg>';
+const PLAT = '<img class="plat" src="art/icons/platinum.webp" alt="" draggable="false">';
+const COIN = '<img class="coin" src="art/icons/gold.webp" alt="" draggable="false">';
 const rar = id => RARITY[ITEMS[id].rarity] || RARITY.common;
 const rIcon = (id, cls = 'ic') => `<div class="${cls} rf" style="--rc:${rar(id).c}">${itemIcon(id)}</div>`;
 const PLAY_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.7-6.8a1 1 0 0 0 0-1.8L9.5 4.3A1 1 0 0 0 8 5.2z"/></svg>';
