@@ -83,6 +83,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.14b', notes: ['Behind the scenes: developer tools for the Homestead'] },
   { v: '0.1.14a', notes: ['Homestead: slimmer top bar, building pop-ups keep the same size between tiers, and the Home no longer sits under the up arrow'] },
   { v: '0.1.14', notes: ['NEW: The Homestead! Finish the new quest story "A Place to Call Home" to claim your own land',
     'Build and upgrade a Kitchen, Forge, Woodshed, Mine and Home, each with 3 tiers. Skill buildings boost that skill\'s XP, and a better Home lets you work longer while away',

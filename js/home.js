@@ -29,7 +29,7 @@ const BUILDINGS = [
 ];
 const B = id => BUILDINGS.find(b => b.id === id);
 const HOME_LINE = () => QUEST_LINES.find(L => L.id === 'home1');
-const homeOn = () => !!S.set.dev || (S.qstep || 0) >= HOME_LINE().start + HOME_LINE().quests.length;   // open once the quest story is finished (always for the developer)
+const homeOn = () => (S.qstep || 0) >= HOME_LINE().start + HOME_LINE().quests.length;   // open once the quest story is finished (the Dev Menu can reset or unlock it)
 const stageOf = id => B(id).soon ? 0 : (S.home ||= {})[id] ?? (B(id).home ? 1 : 0);
 let homeBuild = null;   // { id, from }: a building going up right now (the old stage shows while your character hammers)
 const shownStage = id => homeBuild?.id === id ? homeBuild.from : stageOf(id);
