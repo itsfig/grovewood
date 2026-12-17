@@ -3,13 +3,17 @@
    then loads the page fresh with the new version in the address, so no cached files are used.
    Checked when the game opens, every minute, when you switch screens and whenever you come back to it. Offline: no check, keep playing. */
 const MY_VER = GAME_VERSION.split(' ').pop();
+/* Version order: 0.1.30h < 0.1.31 < 0.1.31a. A cached version.json can be OLDER than this copy: that's never an update */
+const verKey = v => v.split('.').map(p => { const m = /^(\d+)([a-z]*)$/.exec(p) || [0, 0, '']; return String(+m[1]).padStart(5, '0') + m[2].padEnd(3, ' '); }).join('.');
+const isNewer = v => verKey(v) > verKey(MY_VER);
 let updWanted = '';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return;
     const latest = String((await r.json()).v || '');
-    if (latest && latest !== MY_VER) showUpdate(latest);
+    if (latest && isNewer(latest)) showUpdate(latest);
+    else { document.getElementById('updWall')?.remove(); updWanted = ''; }   // already up to date (a cached older version.json): drop a stale prompt
   } catch (e) {}   // offline or no version file: keep playing
 }
 /* Kept free of the rest of the game's code, so the update screen still works if a broken version can't start */
