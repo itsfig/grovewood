@@ -67,16 +67,26 @@ async function cloudBackups() {
 async function restoreBackup(k) {
   const b = (await cloudBackups()).find(x => x.k === k); if (!b) return;
   const cs = mergeSave(JSON.parse(b.save)); cs.seen = Date.now(); useCloud(cs, { updated: null }); CLOUD.dirty = true; await cloudPush();
-  toast(`Restored the save from before ${b.ver}`);
+  restoredPop(`Your progress is back to how it was before ${b.ver}.`);
 }
 /* ---------- Admin: put back a player's backup ----------
    Finds the player by Rankings name (or account ID), lists their backups, and writes the one you pick over their save.
    The save is marked restoredAt, so their game takes it next time it checks (opening the game, or within a minute if it's open),
    even though their device's save is further along. Needs the admin rules: admins may read backups and write saves. */
+/* A restore is a big change: say so in the middle of the screen, and wait for OK */
+function restoredPop(msg) {
+  document.querySelector('.fullpop.rspop')?.remove();
+  const el = document.createElement('div'); el.className = 'fullpop rspop'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="fpbox"><span class="fpic rsic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></span>
+    <b>Your save was restored</b><p>${msg} Everything after that point was replaced.</p>
+    <div class="fpbtns"><button class="btn gold" data-rs="ok">OK</button></div></div>`;
+  el.addEventListener('click', e => { if (e.target.closest('[data-rs]')) el.remove(); });
+  document.body.append(el);
+}
 const adminRestored = d => { const t = d.restoredAt?.toMillis?.() || 0; return t > (S.restoredSeen || 0); };
 function takeRestore(cs, d) {
   cs.restoredSeen = d.restoredAt.toMillis(); cs.seen = Date.now(); useCloud(cs, d);   // no away catch-up on top of a restore S.restoredSeen = cs.restoredSeen; _localSave(); CLOUD.dirty = false; setSync('saved');
-  toast('Your save was restored by the Grovewood team');
+  restoredPop(`The Grovewood team restored your progress to how it was before ${d.ver || 'an update'}.`);
 }
 async function adminFind(q) {
   q = q.trim(); if (!q) throw new Error('Type a player name or account ID');

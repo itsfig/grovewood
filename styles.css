@@ -1890,3 +1890,6 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
 .dvbkrow .btn{padding:0 14px}
 .devbox #admWho{flex:1;width:auto;min-width:0}
 .dvgrid.dvone{grid-template-columns:1fr}
+/* 0.1.38a: the "save restored" pop-up (gold, where Inventory full is red) */
+.rspop .fpbox{border-color:rgba(232,184,74,.75)}
+.fpic.rsic{background:rgba(232,184,74,.16);color:var(--gold)}.fpic.rsic svg{width:36px;height:36px}
