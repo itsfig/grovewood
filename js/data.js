@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.23b';
+const GAME_VERSION = 'Alpha 0.1.23c';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -432,15 +432,15 @@ const BAG_CATS = [
   { id: 'food',      name: 'Food',              one: 'Food',             test: (it, id) => it.type === 'resource' && (it.heal || /^(raw|cooked|burnt)_/.test(id)) },
   { id: 'fletched',  name: 'Bows and arrows',   one: 'Bow or arrow',     test: (it, id) => id.startsWith('fl_') },
   { id: 'drops',     name: 'Monster drops',     one: 'Monster drop',     test: (it, id) => it.type === 'resource' && (MONSTER_DROPS.has(id) || it.look?.icon) },
+  { id: 'melee',     name: 'Melee gear',        test: it => it.slot && it.skill === 'strength' },
+  { id: 'ranged',    name: 'Ranged gear',       test: it => it.slot && it.skill === 'dexterity' },
+  { id: 'magic',     name: 'Magic gear',        test: it => it.slot && it.skill === 'spirit' },
   { id: 'logging',   name: 'Logging gear',      test: it => it.slot && it.skill === 'logging' },
   { id: 'mininggear', name: 'Mining gear',      test: it => it.slot && it.skill === 'mining' },
   { id: 'smithgear', name: 'Smithing gear',     test: it => it.slot && it.skill === 'smithing' },
   { id: 'cookgear',  name: 'Cooking gear',      test: it => it.slot && it.skill === 'cooking' },
   { id: 'fishgear',  name: 'Fishing gear',      test: it => it.slot && it.skill === 'fishing' },
   { id: 'fletchgear', name: 'Fletching gear',   test: it => it.slot && it.skill === 'fletching' },
-  { id: 'melee',     name: 'Melee gear',        test: it => it.slot && it.skill === 'strength' },
-  { id: 'ranged',    name: 'Ranged gear',       test: it => it.slot && it.skill === 'dexterity' },
-  { id: 'magic',     name: 'Magic gear',        test: it => it.slot && it.skill === 'spirit' },
   { id: 'other',     name: 'Other',             one: 'Item',             test: () => true },
 ];
 const catOf = id => BAG_CATS.find(c => c.test(ITEMS[id], id)).id;

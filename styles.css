@@ -1530,3 +1530,10 @@ details.nvpre>details.nv{margin-left:12px}
 .tlvnums b{font-size:24px}
 /* Bag tabs (0.1.23b) */
 .bagtabs{margin:10px 0 2px}
+/* Spacing fixes and the expand arrow on the progress banner (0.1.23c) */
+.tlv{margin-top:14px}
+.bagtabs{margin:10px 0 10px}
+.ntop .nchev{flex:none;margin-right:auto;margin-left:-4px;width:18px;height:18px;align-self:center;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.12);color:#e8d9b8;transition:transform .25s}
+.ntop .nchev svg{width:12px;height:12px}
+.now:not(.compact) .nchev{transform:rotate(180deg)}
+.now.compact .ntop .nchev{width:15px;height:15px;margin-left:-6px}.now.compact .ntop .nchev svg{width:10px;height:10px}

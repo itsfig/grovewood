@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.23c', notes: ['The progress bar at the top has a small arrow to show you can tap it for more details. It flips when the bar is open', 'Bag: Melee, Ranged and Magic gear come first in the Gear tab', 'Fixed spacing in the Total Level pop-up and under the Bag tabs'] },
   { v: '0.1.23b', notes: ['The Bag now has three tabs: Gear, Resources and Drops, in place of the long row of filters. Sections like Logs and Ores are still headings inside each tab, and search looks through every tab',
     'Total Level pop-up: your rank now sits next to your Total Level and Total XP. Tap it to open the Rankings'] },
   { v: '0.1.23a', notes: ['Gear you\'re using now says Equipped. Equipping something else swaps it out. Hats, belts and shields can still be taken off from the Bag',

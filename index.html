@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Grovewood">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="styles.css?v=0.1.23b">
+<link rel="stylesheet" href="styles.css?v=0.1.23c">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Cinzel+Decorative:wght@900&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
 </head>
 <body data-view="skills">
@@ -50,13 +50,13 @@
     <div class="nowpager" id="nowPager">
     <div class="now" id="now" role="button" tabindex="0" aria-expanded="false" aria-label="Current activity. Tap to show more or less">
       <span id="nowIcon"></span>
-      <span class="nw"><span class="ntop"><b id="nowTxt">Chopping</b><small id="nowXp"></small></span><span class="nbar"><i id="nowFill"></i></span><small id="nowSub">Logging</small><small id="nowNext"></small></span>
+      <span class="nw"><span class="ntop"><b id="nowTxt">Chopping</b><span class="nchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><small id="nowXp"></small></span><span class="nbar"><i id="nowFill"></i></span><small id="nowSub">Logging</small><small id="nowNext"></small></span>
       <span class="nlv"><small>Level</small><b id="nowLv">1</b></span>
       <button class="npause" id="nowPause" type="button" aria-label="Pause"></button>
     </div>
     <button class="now qpage" id="qTrack" type="button" hidden aria-label="Current quest. Tap to show more or less">
       <span class="si qsi"><img src="art/icons/journal.webp" alt="" draggable="false"></span>
-      <span class="nw"><span class="ntop"><b><span class="qtlbl">Current quest</span><span id="qtName"></span></b><small id="qtNum"></small></span><span class="nbar"><i id="qtFill"></i></span><small id="qtSub"></small><small id="qtHint"></small></span>
+      <span class="nw"><span class="ntop"><b><span class="qtlbl">Current quest</span><span id="qtName"></span></b><span class="nchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><small id="qtNum"></small></span><span class="nbar"><i id="qtFill"></i></span><small id="qtSub"></small><small id="qtHint"></small></span>
     </button>
     </div>
     <div class="npdots" id="npDots" hidden><button type="button" data-pg="0" aria-label="Show skill progress"></button><button type="button" data-pg="1" aria-label="Show quest progress"></button></div>
@@ -120,19 +120,19 @@
 <div class="salepop" id="salePop" hidden role="status"></div>
 <div class="modal" id="modal" hidden><div class="box"><h2>Welcome back</h2><div id="away"></div><button class="btn gold" id="ok">Collect</button></div></div>
 
-<script src="js/data.js?v=0.1.23b"></script>
-<script src="js/state.js?v=0.1.23b"></script>
-<script src="js/content.js?v=0.1.23b"></script>
-<script src="js/draw.js?v=0.1.23b"></script>
-<script src="js/ui.js?v=0.1.23b"></script>
-<script src="js/guide.js?v=0.1.23b"></script>
-<script src="js/home.js?v=0.1.23b"></script>
-<script src="js/daily.js?v=0.1.23b"></script>
-<script src="js/events.js?v=0.1.23b"></script>
-<script src="js/dev.js?v=0.1.23b"></script>
-<script src="js/game.js?v=0.1.23b"></script>
-<script src="js/firebase-config.js?v=0.1.23b"></script>
-<script src="js/cloud.js?v=0.1.23b"></script>
-<script src="js/update.js?v=0.1.23b"></script>
+<script src="js/data.js?v=0.1.23c"></script>
+<script src="js/state.js?v=0.1.23c"></script>
+<script src="js/content.js?v=0.1.23c"></script>
+<script src="js/draw.js?v=0.1.23c"></script>
+<script src="js/ui.js?v=0.1.23c"></script>
+<script src="js/guide.js?v=0.1.23c"></script>
+<script src="js/home.js?v=0.1.23c"></script>
+<script src="js/daily.js?v=0.1.23c"></script>
+<script src="js/events.js?v=0.1.23c"></script>
+<script src="js/dev.js?v=0.1.23c"></script>
+<script src="js/game.js?v=0.1.23c"></script>
+<script src="js/firebase-config.js?v=0.1.23c"></script>
+<script src="js/cloud.js?v=0.1.23c"></script>
+<script src="js/update.js?v=0.1.23c"></script>
 </body>
 </html>
