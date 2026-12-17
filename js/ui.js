@@ -1631,8 +1631,12 @@ function marquee() {
       if (el._mqA && Math.abs(el._mqOver - over) <= 3) return;
       el._mqA?.cancel(); el._mqOver = over; el.classList.add('mq');
       const x = -(over + 4) + 'px';
-      el._mqA = el.animate([{ textIndent: '0px', offset: 0 }, { textIndent: '0px', offset: .2 }, { textIndent: x, offset: .72 }, { textIndent: x, offset: 1 }],
-        { duration: (3.4 + over / 28) * 1000, iterations: Infinity, easing: 'linear' });
+      /* hold at the start, slide, hold at the end, then fade out and come back in at the start (no snapping back) */
+      el._mqA = el.animate([
+        { textIndent: '0px', opacity: 1, offset: 0 }, { textIndent: '0px', opacity: 1, offset: .2, easing: 'ease-in-out' },
+        { textIndent: x, opacity: 1, offset: .7 }, { textIndent: x, opacity: 1, offset: .86 }, { textIndent: x, opacity: 0, offset: .92 },
+        { textIndent: '0px', opacity: 0, offset: .93 }, { textIndent: '0px', opacity: 1, offset: 1 }],
+        { duration: (4.2 + over / 26) * 1000, iterations: Infinity });
     } else if (el._mqA) { el._mqA.cancel(); el._mqA = null; el.classList.remove('mq'); }
   });
 }
