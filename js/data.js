@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.25o';
+const GAME_VERSION = 'Alpha 0.1.25p';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -326,7 +326,7 @@ const SKILLS = [
       { id: 'maple',  name: 'Maple tree',  lvl: 45, base: .30, max: .60, swings: 6, xp: 80,  drop: 'log_maple',  look: { img: 'art/logging/tree-maple.webp', bg: 'art/logging/bg-maple.webp', bark: '#5e3b22', leaf: ['#f08a35', '#c9471f'], shape: 'round' } },
       { id: 'yew',    name: 'Yew tree',    lvl: 60, base: .20, max: .50, swings: 8, xp: 150, drop: 'log_yew',    look: { img: 'art/logging/tree-yew.webp', bg: 'art/logging/bg-yew.webp', bark: '#4a2f1c', leaf: ['#2f7a6a', '#1e5248'], shape: 'cone' } },
     ] },
-  { id: 'fletching', gear: 'none', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand'], groupOrder: ['Arrows', 'Bows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
+  { id: 'fletching', iconImg: 'art/icons/skill-fletching.webp', gear: 'none', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand'], groupOrder: ['Arrows', 'Bows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
     /* Batches: qty is how many one go makes (from what it uses). Fletching never fails */
     actions: [
       { id: 'fl_shafts',   group: 'Arrows', name: 'Arrow shafts',    lvl: 1,  base: 1, max: 1, swings: 2, xp: 6,   drop: 'fl_shafts',       qty: 15, inputs: { log_normal: 1 },                 look: { bench: '#d8b47c' } },
@@ -345,7 +345,7 @@ const SKILLS = [
     icon: '<path d="M4 12Q16 1 28 12Q16 6 4 12z"/><rect x="14.5" y="8" width="3" height="21" rx="1.5" fill="#f3d9a8"/>' },
   { id: 'smithing', gear: 'none', iconImg: 'art/icons/skill-smithing.webp', name: 'Smithing', gearName: 'Smithing', verb: 'Smithing', bareBody: true, scene: 'forge', indoor: true, fx: 'sparks', actionsLabel: 'Recipes', toolLabel: 'Hammers', actions: RECIPES, groupOrder: ['Bars', 'Weapons', 'Armor', 'Tools'], d: 'Smelt bars and forge tools, weapons and armor', c: '#9a3b2f',
     icon: '<path d="M3 8h20q5 0 6 5h-9v4h-3l2 6h5v4H8v-4h5l2-6h-3v-4H6q-3 0-3-5z"/>' },
-  { id: 'fishing', gear: 'list', name: 'Fishing', gearName: 'Fishing', verb: 'Fishing', scene: 'river', fx: 'splash', actionsLabel: 'Fishing spots', toolLabel: 'Fishing tools', slots: ['mainHand'], d: 'Catch fish to cook into healing food', c: '#2f7fb0',
+  { id: 'fishing', iconImg: 'art/icons/skill-fishing.webp', gear: 'list', name: 'Fishing', gearName: 'Fishing', verb: 'Fishing', scene: 'river', fx: 'splash', actionsLabel: 'Fishing spots', toolLabel: 'Fishing tools', slots: ['mainHand'], d: 'Catch fish to cook into healing food', c: '#2f7fb0',
     actions: [
       { id: 'f_crawfish', name: 'Crawfish', lvl: 1, tool: 'fish_net', base: 0.65, max: 0.95, swings: 3, xp: 10, drop: 'raw_crawfish', look: { spot: '#c0503a', icon: 'art/icons/raw-crawfish.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
       { id: 'f_shrimp', name: 'Shrimp', lvl: 5, tool: 'fish_net', base: 0.6, max: 0.9, swings: 3, xp: 15, drop: 'raw_shrimp', look: { spot: '#e8907a', icon: 'art/icons/raw-shrimp.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
@@ -385,7 +385,7 @@ const SKILLS = [
     icon: '<path d="M4 17q12-16 24 0z"/><rect x="13" y="16" width="6" height="11" rx="2.5" fill="#f3d9a8"/><circle cx="11" cy="12" r="1.6" fill="#9a6a2a"/><circle cx="19" cy="10" r="1.6" fill="#9a6a2a"/>' },
   { id: 'alchemy', name: 'Alchemy', d: 'Brew potions that boost skills and combat', c: '#2f8a7a',
     icon: '<path d="M12 3h8v2h-1v7l7 11q2 6-5 6H11q-7 0-5-6l7-11V5h-1z"/><path d="M8 21h16" stroke="#2f8a7a" stroke-width="2"/>' },
-  { id: 'crafting', name: 'Crafting', d: 'Sew hides and cloth into leather gear', c: '#8a5a3a',
+  { id: 'crafting', iconImg: 'art/icons/skill-crafting.webp', name: 'Crafting', d: 'Sew hides and cloth into leather gear', c: '#8a5a3a',
     icon: '<rect x="8" y="4" width="16" height="4" rx="1.5"/><rect x="8" y="24" width="16" height="4" rx="1.5"/><rect x="11" y="8" width="10" height="16"/><path d="M11 12h10M11 16h10M11 20h10" stroke="#8a5a3a" stroke-width="1.5"/><path d="M27 6L18 28" stroke="#fff" stroke-width="1.6"/>' },
   { id: 'jewel', name: 'Jewelcrafting', d: 'Cut gems and craft rings and amulets', c: '#6a4d8a',
     icon: '<path d="M8 5h16l5 8-13 15L3 13z"/><path d="M3 13h26M12 5l4 23 4-23" stroke="#6a4d8a" stroke-width="1.5" fill="none"/>' },
@@ -397,7 +397,7 @@ const SKILLS = [
   /* Combat skills (group: 'combat') show on the Combat screen */
   { id: 'strength', iconImg: 'art/icons/skill-strength.webp', hitSfx: 'slash', slots: ['mainHand', 'offHand', 'body', 'head'], heroBase: 'art/hero/str-base-1h.webp', heroRect: [95.5, 67, 148.2], group: 'combat', gearName: 'Melee', scene: 'arena', name: 'Strength', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Swords', actions: MONSTERS, d: 'Melee fighting with swords and shields. Raises Attack and Defense', c: '#a8392e',
     icon: '<path d="M28 4v5L15 22l-5-5L23 4z"/><path d="M6 15l11 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M9 23l-5 5" stroke="#f3d9a8" stroke-width="3.4" stroke-linecap="round"/>' },
-  { id: 'dexterity', soon: true, group: 'combat', gearName: 'Ranged', scene: 'arena', name: 'Dexterity', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Bows', actions: MONSTERS, d: 'Ranged fighting with bows. Raises Accuracy and crit chance', c: '#a0782a',
+  { id: 'dexterity', iconImg: 'art/icons/skill-dexterity.webp', soon: true, group: 'combat', gearName: 'Ranged', scene: 'arena', name: 'Dexterity', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Bows', actions: MONSTERS, d: 'Ranged fighting with bows. Raises Accuracy and crit chance', c: '#a0782a',
     icon: '<path d="M9 3q19 13 0 26" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M9 3v26" stroke="#f3d9a8" stroke-width="1.2"/><path d="M5 16h19" stroke="#fff" stroke-width="2.2"/><path d="M29 16l-6-4v8z"/>' },
   { id: 'spirit', soon: true, group: 'combat', gearName: 'Magic', scene: 'arena', name: 'Spirit', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Staves', actions: MONSTERS, d: 'Magic fighting with staves. Raises crit damage and lucky hits', c: '#5a4fb0',
     icon: '<path d="M16 3q9 8 9 16a9 9 0 0 1-18 0q0-5 4-8 0 5 3 6-1-8 2-14z"/><circle cx="16" cy="21" r="3.5" fill="#5a4fb0"/>' },
