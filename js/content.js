@@ -116,6 +116,9 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.25', notes: ['Homestead: when it unlocks, its tab glows with a NEW tag until you open it',
+    'Homestead: a short guide on your first visit explains building with resources, upgrading, the bonuses buildings give and opening new land. Tap the ? in the Homestead bar to see it again',
+    'Homestead: areas you can unlock with a quest now say Locked, and areas still being made say Coming soon'] },
   { v: '0.1.24d', notes: ['Computers: the list in a skill no longer glides back up to the scene after 5 seconds, so you can read it with the mouse still. Phones and tablets keep it', 'Computers: Page Down, Page Up, the arrow keys, Space, Home and End now scroll the list'] },
   { v: '0.1.24c', notes: ['Tapping a tree, rock or fishing spot now opens its own details: a description, the level it needs, your success chance, time per try, XP per hour, the tool it needs and everything it can drop', 'Every card in a skill has a little (i) to show you can tap it for details'] },
   { v: '0.1.24b', notes: ['Tap any card in a skill to see the details of what it gives you: trees, rocks and fishing spots now open their log, ore or fish, like recipes already did', 'Tap an ingredient on a recipe to see its details too'] },

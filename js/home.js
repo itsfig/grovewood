@@ -126,7 +126,7 @@ function homeScene() {
 /* Arrows to the next areas, named; locked ones are greyed out */
 function homeArrows() {
   const nx = AREA_NEXT[homeArea] || {}, dirs = [['n', '▲', 'top'], ['e', '▶', 'right'], ['s', '▼', 'bottom'], ['w', '◀', 'left']];
-  return dirs.filter(([d]) => nx[d]).map(([d, ch, pos]) => { const a = AREAS[nx[d]]; return `<button class="harrow ${pos}${areaOpen(nx[d]) ? '' : ' locked'}" data-go-area="${nx[d]}" aria-label="Go to ${a.name}">${pos === 'left' || pos === 'top' ? `<i>${ch}</i>` : ''}<span>${a.name}</span>${pos === 'right' || pos === 'bottom' ? `<i>${ch}</i>` : ''}</button>`; }).join('');
+  return dirs.filter(([d]) => nx[d]).map(([d, ch, pos]) => { const a = AREAS[nx[d]]; return `<button class="harrow ${pos}${areaOpen(nx[d]) ? '' : ' locked'}" data-go-area="${nx[d]}" aria-label="Go to ${a.name}">${pos === 'left' || pos === 'top' ? `<i>${ch}</i>` : ''}<span>${areaOpen(nx[d]) ? a.name : a.quest ? 'Locked' : 'Coming soon'}</span>${pos === 'right' || pos === 'bottom' ? `<i>${ch}</i>` : ''}</button>`; }).join('');
 }
 /* The part of the land on screen: the whole area, widened (or made taller) to match the map's shape */
 let homeCam = null;
@@ -227,8 +227,10 @@ function rHome() {
   const seen = S.hAreas || (S.homeSeen ? ['center'] : []), fresh = Object.keys(AREAS).filter(k => areaOpen(k) && !seen.includes(k));
   if (fresh.length) { S.hAreas = [...seen, ...fresh]; save(); homeLift = fresh; homeArea = fresh[fresh.length - 1]; homeCam = null; S.homeSeen = 1; }
   const reveal = fresh.length ? (fresh.includes('center') ? ['Your land is ready', 'Welcome to your Homestead'] : ['New land unlocked', AREAS[homeArea].name]) : null;
-  el.innerHTML = `<div class="hbar"><b class="hbarea" id="homeArea">${AREAS[homeArea].name}</b>${homeSummary()}</div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div>${reveal ? `<div class="hreveal"><p><small>${reveal[0]}</small><b>${reveal[1]}</b></p></div>` : ''}</div>`;
+  el.innerHTML = `<div class="hbar"><b class="hbarea" id="homeArea">${AREAS[homeArea].name}</b>${homeSummary()}<button class="hhelp" data-htut="0" aria-label="How the Homestead works">?</button></div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div>${reveal ? `<div class="hreveal"><p><small>${reveal[0]}</small><b>${reveal[1]}</b></p></div>` : ''}</div>`;
   homeJust = ''; homeFit(); homeVB(...AREAS[homeArea].at);
+  if (homeTutAt !== null) homeTut(homeTutAt);
+  if (!S.homeTut) { S.homeTut = 1; save(); setTimeout(() => { if (view === 'home') homeTut(0); }, fresh.includes('center') ? 2600 : 300); }   // first visit: how it works
   if (fresh.length) { const lifted = homeLift; setTimeout(() => { if (homeLift === lifted) homeLift = []; }, 3500); }   // once it has lifted, later redraws leave the fog off
 }
 /* Before it's open: what to do to unlock it, over the fogged map */
@@ -274,6 +276,7 @@ function dustPuff(id, small) {
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-build]'); if (t && !t.disabled) { build(t.dataset.build); return; }
+  const tu = e.target.closest('[data-htut]'); if (tu) { homeTut(tu.dataset.htut === 'end' ? 99 : +tu.dataset.htut); return; }
   const ar = e.target.closest('[data-go-area]'); if (ar) { goArea(ar.dataset.goArea); return; }
   const gm = e.target.closest('[data-getmore]'); if (gm) { getMore(gm.dataset.getmore); return; }
   const ht = e.target.closest('[data-htier]'); if (ht) { const [bid, n] = ht.dataset.htier.split(':'); openBuilding(bid, +n); return; }
@@ -281,7 +284,28 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-hb]')) { e.preventDefault(); openBuilding(e.target.closest('[data-hb]').dataset.hb); } });
 /* The Homestead tab: a padlock until it's unlocked, then a red dot whenever something can be built */
+/* The Homestead tutorial: a few short cards on the map, shown on your first visit (and from the ? in the bar) */
+const HOME_TUT = [
+  ['🏡', 'Welcome to your Homestead', 'This land is yours to build on. Your buildings stay here forever and help you on your journey.'],
+  ['🪵', 'Build with resources', 'Tap a plot with a + to see what a building needs. Logs, ores, bars and coins from your skills pay for it. Tap a missing material to go and get more.'],
+  ['⬆️', 'Upgrade for bigger bonuses', 'Every building has tiers. Each upgrade costs more but makes its bonus bigger. Use the arrows in a building to see what the next tiers give.'],
+  ['✨', 'Bonuses for your journey', 'Buildings give your skills more XP, like the Woodshed for Logging and the Mine for Mining. Your home lets your character keep working longer while you\'re away. Your bonuses show in the bar at the top.'],
+  ['🗺️', 'Explore more land', 'The fog hides more of your land. Finish quest stories to clear it and open new areas to build in.'],
+];
+let homeTutAt = null;   // the open card, kept when the map redraws
+function homeTut(i) {
+  document.querySelector('.htut')?.remove();
+  if (i >= HOME_TUT.length) { homeTutAt = null; return; }
+  homeTutAt = i;
+  const [ic, t, p] = HOME_TUT[i], box = document.querySelector('#p-home .homescene'); if (!box) return;
+  const d = document.createElement('div'); d.className = 'htut';
+  d.innerHTML = `<div class="htutc" role="dialog" aria-label="${t}"><span class="htutic">${ic}</span><b>${t}</b><p>${p}</p>
+    <div class="htutdots">${HOME_TUT.map((_, k) => `<i${k === i ? ' class="on"' : ''}></i>`).join('')}</div>
+    <div class="htutb">${i ? `<button class="btn ghost" data-htut="${i - 1}">Back</button>` : `<button class="btn ghost" data-htut="end">Skip</button>`}<button class="btn gold" data-htut="${i + 1 < HOME_TUT.length ? i + 1 : 'end'}">${i + 1 < HOME_TUT.length ? 'Next' : 'Start building'}</button></div></div>`;
+  box.append(d);
+}
 function homeTab() {
   const t = document.querySelector('.tabs [data-tab=home]'); if (!t) return;
   const on = homeOn(); t.hidden = false; t.classList.toggle('tablock', !on); t.classList.toggle('dot', on && !homeBuild && BUILDINGS.some(b => canBuild(b).ok));
+  t.classList.toggle('hnew', on && !(S.hAreas || []).includes('center'));   // just unlocked: the tab glows until you open it
 }
