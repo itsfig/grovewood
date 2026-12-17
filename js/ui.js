@@ -86,7 +86,7 @@ function fitView() {
   const fit = stageView() && sc.clientHeight > 0, ar = fit ? sc.clientWidth / sc.clientHeight : 1.5;
   const w = Math.max(240, Math.min(720, 240 * ar));                 // the painting is 720 x 240
   /* Where the action is: from the character (x 107) to the far edge of the monster, tree, rock or anvil */
-  const k = stageView() ? shown()?.look : null, far = k?.monster ? (k.box ? k.box[0] + k.box[2] : 310) : k?.anvil ? ANV.x + ANV.w : k?.pan ? 234 : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan
+  const k = stageView() ? shown()?.look : null, far = k?.monster ? (k.box ? k.box[0] + k.box[2] : 310) : k?.anvil ? ANV.x + ANV.w : k?.pan ? 234 : k?.whittle ? 233 : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
     A = (107 + far) / 2;
   const c = A;   // every view centres on the character and their target together
   VB.x = Math.max(-180, Math.min(540 - w, c - w / 2)); VB.w = w; VB.y = 0; VB.h = 240;

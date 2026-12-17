@@ -206,7 +206,7 @@ function panFood(i, now) {
 
 /* Fletching: the log (or whatever the recipe uses) is held in the empty fist and moves with it each frame */
 const HOLD_AT = [[349, 276], [347, 275], [345, 276], [342, 278], [351, 276]];   // the empty fist's middle in each 512 x 512 frame
-const HOLD_OFF = [34, -16];   // the log's middle sits up and right of the fist, so the fist grips its end
+const HOLD_OFF = [10, -36];   // the log stands up out of the fist, which grips its lower end
 function holdPt() { const r = SKILL.fletching.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + (349 + HOLD_OFF[0]) * k, y: r[1] + (276 + HOLD_OFF[1]) * k }; }   // in scene units
 const holdSrc = id => ITEMS[id]?.look?.iconImg || ITEMS[id]?.look?.img || '';
 function holdItem(i) {
@@ -216,8 +216,8 @@ function holdItem(i) {
   if (g.dataset.id !== (id || '')) {
     g.dataset.id = id || '';
     const log = id && !ITEMS[id]?.look?.iconImg;   // a log picture (long, cut end on the left): flipped so the cut end faces out
-    g.innerHTML = !id ? '' : log ? `<image href="${holdSrc(id)}" x="-50" y="-24" width="100" height="48" transform="translate(${HOLD_OFF[0]} ${HOLD_OFF[1]}) rotate(-30) scale(-1 1)"/>`
-      : `<image href="${holdSrc(id)}" x="-32" y="-32" width="64" height="64" transform="translate(${HOLD_OFF[0] - 8} ${HOLD_OFF[1] - 4}) rotate(-15)"/>`;
+    g.innerHTML = !id ? '' : log ? `<image href="${holdSrc(id)}" x="-46" y="-22" width="92" height="44" transform="translate(${HOLD_OFF[0]} ${HOLD_OFF[1]}) rotate(-72) scale(-1 1)"/>`
+      : `<image href="${holdSrc(id)}" x="-32" y="-32" width="64" height="64" transform="translate(${HOLD_OFF[0]} ${HOLD_OFF[1] + 6}) rotate(-8)"/>`;
   }
   const [x, y] = HOLD_AT[i] || HOLD_AT[0];
   g.setAttribute('transform', `translate(${x} ${y})`);

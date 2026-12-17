@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.32a', notes: ['Fletching: your character sits in the middle of the scene and holds the log upright in his fist.'] },
   { v: '0.1.32', notes: ['Fletching has its own scene: a fletcher\'s yard by the archery range, with your character whittling on a stool.', 'He holds the log (or whatever the recipe uses) in his free hand, wood shavings fly off the knife, and what you make drops out of it, with the item and XP rising from where it lands.', 'The "Turn your phone upright" screen is now centered on every phone.'] },
   { v: '0.1.31a', notes: ['Fixed the update screen sometimes asking you to update to an older version you already had.'] },
   { v: '0.1.31', notes: ['Menu: Homestead now sits after Inventory.', 'On narrower phones, Homestead and the Shop move into the More (☰) menu, which shows NEW when something inside it is new.', 'Phones turned sideways now ask you to turn back upright. Landscape stays on tablets and big folding phones.'] },
