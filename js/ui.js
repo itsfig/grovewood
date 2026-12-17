@@ -493,6 +493,18 @@ function bagRow(id) {
   const slotName = it.slot === 'mainHand' ? (sk.group === 'combat' ? 'Weapon' : 'Tool') : sl.name;
   return `<div class="card" data-item="${id}">${rIcon(id)}<div><b>${it.name}</b><small>${S.inv[id] > 1 ? `×${S.inv[id]} · ` : ''}${slotName} · Lv ${it.req}</small>${sellValue(id) ? `<span class="gv">${COIN}${fmt(sellValue(id))}</span>` : ''}</div><span class="end">${marks}${isEquipped(id) ? '<span class="pill">Equipped</span>' : ''}${CHEV}</span></div>`;
 }
+/* Bag as a grid of tiles (default): the picture, how many, and the name underneath. Tap one for its details */
+function bagTile(id) {
+  const it = ITEMS[id], res = it.type === 'resource', name = res ? plural(id, 2) : it.name, n = S.inv[id];
+  return `<button class="btile" data-item="${id}" title="${name}" aria-label="${name}${n > 1 ? `, ${fmt(n)}` : ''}${isEquipped(id) ? ', equipped' : ''}">${rIcon(id, 'bti')}${n > 1 || res ? `<span class="bcnt">${fmt(n)}</span>` : ''}${S.newItems[id] ? '<i class="bnew">New</i>' : ''}${isEquipped(id) ? '<i class="beq" aria-hidden="true">✓</i>' : ''}${S.locked[id] ? `<i class="blk">${LOCK}</i>` : ''}<small>${name}</small></button>`;
+}
+/* ...or as slim one-line rows */
+function bagLine(id) {
+  const it = ITEMS[id], res = it.type === 'resource', name = res ? plural(id, 2) : it.name, n = S.inv[id], v = sellValue(id) * (res ? n : 1);
+  return `<div class="card brow" data-item="${id}">${rIcon(id)}<b>${name}${S.newItems[id] ? ' <span class="pill new">New</span>' : ''}</b><small>${res || n > 1 ? `×${fmt(n)}` : isEquipped(id) ? 'Equipped' : `Lv ${it.req}`}</small>${v ? `<span class="gv">${COIN}${fmt(v)}</span>` : '<span></span>'}${S.locked[id] ? LOCK : ''}</div>`;
+}
+const bagItems = ids => S.set.bagList ? `<div class="list blist">${ids.map(bagLine).join('')}</div>` : `<div class="bgrid">${ids.map(bagTile).join('')}</div>`;
+const worthOf = ids => ids.reduce((t, id) => t + sellValue(id) * (ITEMS[id].type === 'resource' ? S.inv[id] : 1), 0);
 function rBag(live) {
   const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]);
   const cats = BAG_CATS.filter(c => have.some(id => catOf(id) === c.id));
@@ -506,9 +518,10 @@ function rBag(live) {
   const list = bagSort === 'type'
     ? (bagCat === 'all' ? cats : cats.filter(c => c.id === bagCat)).map(c => {
         const ids = shown.filter(id => catOf(id) === c.id).sort(sorters.type);
-        return `<details class="fold" data-fold="b:${c.id}"${S.bagClosed?.[c.id] && !q ? '' : ' open'}><summary><span class="fname">${c.name}</span><span class="achcount">${ids.length}</span></summary><div class="list">${ids.map(bagRow).join('')}</div></details>`;
+        const w = worthOf(ids);
+        return `<details class="fold bfold" data-fold="b:${c.id}"${S.bagClosed?.[c.id] && !q ? '' : ' open'}><summary><span class="fname">${c.name}</span><span class="bsum">${w ? `${COIN}${fmt(w)}` : ''}</span><span class="achcount">${ids.length}</span></summary>${bagItems(ids)}</details>`;
       }).join('')
-    : shown.length ? `<div class="list" style="margin-top:14px">${[...shown].sort(sorters[bagSort]).map(bagRow).join('')}</div>` : '';
+    : shown.length ? `<div style="margin-top:12px">${bagItems([...shown].sort(sorters[bagSort]))}</div>` : '';
   const body = list || `<p class="empty">${q ? `Nothing matches “${q.replace(/[<>&"]/g, '')}”.` : 'Your bag is empty. Your character is on it.'}</p>`;
   /* On each new drop only the chips and list change, so an open Sort menu stays open */
   if (live && $('bagSort')) {
@@ -517,7 +530,10 @@ function rBag(live) {
   }
   $('p-bag').innerHTML = `<div class="bagbar"><div class="cats" id="bagCats" role="group" aria-label="Category">${chips}</div>
     <input type="search" id="bagSearch" placeholder="Search items" value="${bagQuery.replace(/"/g, '&quot;')}" aria-label="Search items">
-    <div class="sortby"><span>Sort</span><select id="bagSort" aria-label="Sort items">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === bagSort ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
+    <div class="sortby"><span>Sort</span><select id="bagSort" aria-label="Sort items">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === bagSort ? ' selected' : ''}>${v}</option>`).join('')}</select>
+      <button class="bview" id="bagView" aria-label="${S.set.bagList ? 'Show as a grid' : 'Show as a list'}" title="${S.set.bagList ? 'Grid' : 'List'}">${S.set.bagList
+        ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="18" height="4" rx="1.5"/><rect x="3" y="10" width="18" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>'}</button></div></div>
     <div id="bagList">${body}</div>`;
 }
 
@@ -846,6 +862,7 @@ function toast(msg) { const t = document.createElement('div'); t.className = 'to
 function onTap(e) {
   if (e.target.id === 'sheet') { closeSheet(); return; }
   const b = e.target.closest('button');
+  if (b?.classList.contains('btile')) { openSheet(b.dataset.item); return; }   // a Bag tile
   if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
   if (b.disabled) return; const d = b.dataset;
   if (d.close) { closeSheet(); return; }
@@ -1190,7 +1207,7 @@ function rShop() {
 /* ---------- Coins and Platinum: tap them for how to earn them and what they're for ---------- */
 function openMoney() {
   const row = (ic, t) => `<li><span class="mic">${ic}</span><span>${t}</span></li>`;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="si moneyic">${COIN}</span><div><b>Your money</b><small>How to earn it and what it's for</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead"><span class="si moneyic">${COIN}</span><div><b>Your money</b><small>How to earn and spend it</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="money">
       <section><h3>${COIN}Coins <b>${fmt(S.coins)}</b></h3>
         <p class="mh">How to earn</p><ul>${row('🎒', 'Sell items from your Bag')}${row('📜', 'Finish quests')}</ul>
@@ -1206,6 +1223,7 @@ function openMoney() {
 $('moneyChip').addEventListener('click', openMoney);
 $('moneyChip').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMoney(); } });
 document.addEventListener('click', e => {
+  if (e.target.closest('#bagView')) { S.set.bagList = !S.set.bagList; save(); rBag(); return; }
   if (e.target.closest('[data-money]')) { openMoney(); return; }
   const g = e.target.closest('[data-money-go]'); if (!g) return;
   closeSheet(); if (g.dataset.moneyGo === 'ach') { questTab = 'ach'; go('quests'); } else go('bag');

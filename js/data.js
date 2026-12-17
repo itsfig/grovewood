@@ -12,7 +12,7 @@
 const PLAT_P = 1 / 2500;          // chance per successful action
 const PLAT_STORY = 10;            // for finishing a quest story
 const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement: 5 pts = 1, 100 pts = 20
-const GAME_VERSION = 'Alpha 0.1.16a';
+const GAME_VERSION = 'Alpha 0.1.16b';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).

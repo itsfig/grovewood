@@ -90,6 +90,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.16b', notes: ['Cleaner Bag: items are now compact tiles with their count, and each category shows what it\'s worth. Prefer a list? Tap the button next to Sort for slim rows'] },
   { v: '0.1.16a', notes: ['NEW: The Shop tab (opening soon)', 'Rankings and Settings moved into the new More menu (☰) to make room',
     'Tap your coins and Platinum at the top to see how to earn them and what they\'re for'] },
   { v: '0.1.16', notes: ['NEW: Platinum, a rare new currency, shown next to your coins. It will be spent in the Shop, coming soon',
