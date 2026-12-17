@@ -81,7 +81,7 @@ function rDev() {
     <section class="dvcard"><h3>Homestead <span class="dim">${homeOn() ? 'unlocked' : 'locked'}</span></h3>
       <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div></section>
 
-    <section class="dvcard"><h3>Update backups <span class="dim">your account · works outside Dev Mode</span></h3>
+    <section class="dvcard"><h3>Update backups <span class="dim">real, not Dev Mode</span></h3>
       <div id="devBk" class="dvbk"><small class="dim">${typeof CLOUD !== 'undefined' && CLOUD.user ? 'Loading…' : 'Sign in to an account to see its backups'}</small></div></section>
 
     <section class="dvcard"><h3>Test and reset</h3>

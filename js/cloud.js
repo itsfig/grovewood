@@ -44,18 +44,21 @@ async function cloudPush() {
   } catch (e) { CLOUD.dirty = true; setSync('error'); cloudErr(e); }
 }
 /* Update backups: when a new version is installed, a copy of the save as it was goes to the account first.
-   The last 5 are kept (one per version), stored with the save, so a bad update can be rolled back. */
-const BACKUPS_KEPT = 5;
+   They live in their own place (backups/<player>/versions/<version>), which the server's rules make write-once:
+   the game can add one, but nobody can change or delete it afterwards, so there's always a clean copy to roll back to.
+   Each holds the server's own time it was made. One per version; they're tiny (a few KB), so all are kept. */
+const bkCol = () => fbDb.collection('backups').doc(CLOUD.user.uid).collection('versions');
 async function cloudBackup() {
   if (!CLOUD.user || CLOUD.pending || DEVSNAP || !fbDb) return;
-  const ref = fbDb.collection('saves').doc(CLOUD.user.uid), snap = await ref.get();
-  const old = snap.exists ? snap.data().backups || {} : {}, ver = GAME_VERSION.split(' ').pop();
-  const key = 'v' + ver.replace(/[^0-9a-z]/gi, '_');
-  const keep = Object.entries(old).filter(([k]) => k !== key).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, BACKUPS_KEPT - 1);
-  const backups = Object.fromEntries(keep); backups[key] = { save: JSON.stringify(S), ver, total: totalLvl(), at: Date.now() };
-  if (snap.exists) await ref.update({ backups }); else await ref.set({ backups }, { merge: true });   // update: replaces the whole list, so old ones drop off
+  const ver = GAME_VERSION.split(' ').pop(), ref = bkCol().doc('v' + ver.replace(/[^0-9a-z]/gi, '_'));
+  if ((await ref.get()).exists) return;   // this version's backup is already made (and can't be replaced)
+  await ref.set({ save: JSON.stringify(S), ver, total: totalLvl(), at: firebase.firestore.FieldValue.serverTimestamp(), atMs: Date.now() });
 }
-async function cloudBackups() { if (!CLOUD.user || !fbDb) return []; const snap = await fbDb.collection('saves').doc(CLOUD.user.uid).get(); return Object.entries(snap.data()?.backups || {}).map(([k, b]) => ({ k, ...b })).sort((a, b) => b.at - a.at); }
+async function cloudBackups() {
+  if (!CLOUD.user || !fbDb) return [];
+  const q = await bkCol().orderBy('atMs', 'desc').limit(10).get();
+  return q.docs.map(d => ({ k: d.id, ...d.data(), at: d.data().at?.toMillis?.() || d.data().atMs }));
+}
 async function restoreBackup(k) {
   const b = (await cloudBackups()).find(x => x.k === k); if (!b) return;
   const cs = mergeSave(JSON.parse(b.save)); useCloud(cs, { updated: null }); CLOUD.dirty = true; await cloudPush();
