@@ -395,7 +395,7 @@ function actionRow(a, sk, L, active) {
   const dr = a.hp && drainOf(a, vs);
   const info = a.hp ? `<span class="nw">${a.hp} HP</span> · <span class="nw">${a.xp} XP</span> · <span class="nw">${pct(hitChance(a, vs))} hit chance</span>`
     : a.qty ? `Makes ${a.qty} · ${a.xp} XP`
-    : a.tool ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span><br><span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">${S.inv[a.tool] > 0 ? '' : 'Needs a '}${ITEMS[a.tool].name}</span>`
+    : a.tool ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span><br><span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>`
     : a.base != null && a.base >= 1 ? `${a.xp} XP · never fails`
     : a.base != null ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${pct(p)} ${a.fail ? "won't burn" : 'success'}</span>`
     : recipe ? `${a.xp} XP each · ${(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`
