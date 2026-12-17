@@ -188,8 +188,10 @@ const gearUpgrades = () => Object.keys(S.inv).filter(betterGear);
 /* Bag space: each different item takes one space; more of something you already have always fits */
 const bagCap = () => S.bagCap || BAG_CAP;
 const bagUsed = () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]).length;
+/* Away (the game closed): everything you earned is kept, even past your space; once back you can go over but get nothing new until there's room */
+let afkGrant = false;
 function addItem(id, n, force) {   // force: always fits (rare finds are never lost to a full Bag)
-  if (!force && !(S.inv[id] > 0) && bagUsed() >= bagCap() && !(typeof DEVSNAP !== 'undefined' && DEVSNAP)) { if (typeof bagFull === 'function') bagFull(id); return 0; }   // full: a new kind of item is left behind (not in Dev Mode)
+  if (!force && !afkGrant && !(S.inv[id] > 0) && bagUsed() >= bagCap() && !(typeof DEVSNAP !== 'undefined' && DEVSNAP)) { if (typeof bagFull === 'function') bagFull(id); return 0; }   // full: a new kind of item is left behind (not in Dev Mode)
   S.inv[id] = (S.inv[id] || 0) + n; gotNew(id); return n;
 }
 function sell(id) { const n = S.inv[id] || 0; S.coins += n * ITEMS[id].value; S.stats.coins += n * ITEMS[id].value; S.stats.sold += n; S.inv[id] = 0; return n; }

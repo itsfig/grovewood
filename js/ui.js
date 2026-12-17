@@ -262,7 +262,7 @@ function rQTrack() {
 }
 function rNow() {
   const l = lvl(), sk = skill();
-  $('nowIcon').innerHTML = skillIcon(sk);
+  morph($('nowIcon'), skillIcon(sk));
   const a = action(), broke = !S.on && a.inputs && canMake(a) < 1;   // a recipe you can't afford: can't resume, just say why
   $('nowTxt').textContent = broke ? `Out of materials for ${a.name}` : S.on ? `${a.doing || `${sk.verb} ${a.name}`}` : `${sk.name} is paused`;
   $('nowXp').textContent = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP`;
@@ -291,13 +291,42 @@ function rNowTab() {
   const sk = skill(), key = S.on ? sk.id : 'idle';
   if (key !== nowTabKey) {
     nowTabKey = key;
-    $('nowTabIc').innerHTML = S.on ? skillIcon(sk) : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.2a1.4 1.4 0 0 1 1.4 1.4V12l3.5 2.1a1.4 1.4 0 1 1-1.4 2.4l-4.2-2.5a1.4 1.4 0 0 1-.7-1.2V6.6A1.4 1.4 0 0 1 12 5.2z"/></svg>';
+    morph($('nowTabIc'), S.on ? skillIcon(sk) : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.2a1.4 1.4 0 0 1 1.4 1.4V12l3.5 2.1a1.4 1.4 0 1 1-1.4 2.4l-4.2-2.5a1.4 1.4 0 0 1-.7-1.2V6.6A1.4 1.4 0 0 1 12 5.2z"/></svg>');
     const lb = $('nowTab').querySelector('.lbl'), name = S.on ? sk.name : 'Idle';
     if (lb) lb.textContent = name;
     $('nowTab').title = name; $('nowTab').setAttribute('aria-label', S.on ? `Training ${sk.name}: open it` : 'Idle: not training anything');
     $('nowTab').classList.toggle('idle', !S.on); $('nowTab').disabled = !S.on;
   }
   rTabSel();
+}
+/* Redraw without blinking: put new markup into an element by changing only what differs.
+   Pictures, buttons and rows that didn't change are kept as they are, so images never reload and flash. */
+function morph(el, html) {
+  if (!el) return;
+  const t = document.createElement(el.tagName === 'TBODY' ? 'table' : 'div'); t.innerHTML = html;
+  syncKids(el, t);
+}
+function morphOuter(el, html) {   // the same, for an element and its own attributes
+  if (!el) return; const t = document.createElement('div'); t.innerHTML = html; const y = t.firstElementChild; if (!y) return;
+  for (const at of [...el.attributes]) if (!y.hasAttribute(at.name)) el.removeAttribute(at.name);
+  for (const at of [...y.attributes]) if (el.getAttribute(at.name) !== at.value) el.setAttribute(at.name, at.value);
+  syncKids(el, y);
+}
+function syncKids(a, b) {
+  const an = [...a.childNodes], bn = [...b.childNodes];
+  for (let i = 0; i < bn.length; i++) {
+    const x = an[i], y = bn[i];
+    if (!x) { a.append(y); continue; }
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType === 1 && x.id !== y.id)) { a.replaceChild(y, x); continue; }
+    if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+    if (x === document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(x.nodeName)) continue;   // never under your finger while typing
+    if (x._mqA) y.classList.add('mq');   // a sliding label keeps sliding
+    for (const at of [...x.attributes]) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
+    for (const at of [...y.attributes]) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
+    if (x.nodeName === 'svg' || x.nodeName === 'SVG') { if (x.innerHTML !== y.innerHTML) x.innerHTML = y.innerHTML; continue; }
+    syncKids(x, y);
+  }
+  for (let i = an.length - 1; i >= bn.length; i--) an[i].remove();
 }
 /* Which tab is lit: the training tab on the screen of the skill you're training, Skills on any other skill */
 function rTabSel() {
@@ -371,11 +400,11 @@ function rSkills() {
   /* Current quest, one line: the full card with hints lives in the Journal */
   const q = curQuest(), qi = S.qstep || 0, qp = q ? Math.min(q.goal, qProg(q)) : 0;
   const qc = q ? `<button class="qbar" data-qgo="${q.go}"><span class="qlbl">Current quest</span><b>${q.name}</b><small>${lineOf(q).name} · Step ${lineOf(q).quests.indexOf(q) + 1} · ${q.desc}${q.goal > 1 ? ` (${fmt(qp)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${qp / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
-  $('p-skills').innerHTML = tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + qc + (() => {   /* live skills by type, then everything not out yet in its own section */
+  morph($('p-skills'), tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + qc + (() => {   /* live skills by type, then everything not out yet in its own section */
     const live = s => s.actions && !s.soon, soon = SKILLS.filter(s => !live(s)).sort((a, b) => (b.group === 'combat') - (a.group === 'combat'));   // combat styles first, like above
     return `<h2>Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group === 'combat'))}<h2 style="margin-top:22px">Non-Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group !== 'combat'))}`
       + (soon.length ? `<h2 style="margin-top:22px">Coming in a Future Update</h2>${skillCards(soon)}` : '');
-  })();
+  })());
 }
 
 /* ---------- a skill's or combat style's own screen: actions | gear ---------- */
@@ -384,8 +413,8 @@ function rSkill() {
   /* Combat: show the style picked on the Skills screen, with a way back there to change it */
   const styles = '';   // the combat style is picked on the Skills screen
   if (sk.gear === 'none' && skillTab === 'gear') skillTab = 'actions';   // production skills have no gear tab: their gear goes on by itself
-  $('p-trees').innerHTML = sk.gear === 'none' ? actionsHTML() : styles + `<div class="seg" role="tablist"><button data-sub="actions" aria-selected="${skillTab === 'actions'}">${sk.actionsLabel}</button><button data-sub="gear" aria-selected="${skillTab === 'gear'}"${canUpgrade(vs) ? ' class="dot"' : ''}>${sk.gear ? sk.toolLabel : `${sk.gearName || sk.name} gear`}</button></div>`
-    + (skillTab === 'actions' ? actionsHTML() : gearHTML(vs));
+  morph($('p-trees'), sk.gear === 'none' ? actionsHTML() : styles + `<div class="seg" role="tablist"><button data-sub="actions" aria-selected="${skillTab === 'actions'}">${sk.actionsLabel}</button><button data-sub="gear" aria-selected="${skillTab === 'gear'}"${canUpgrade(vs) ? ' class="dot"' : ''}>${sk.gear ? sk.toolLabel : `${sk.gearName || sk.name} gear`}</button></div>`
+    + (skillTab === 'actions' ? actionsHTML() : gearHTML(vs)));
 }
 /* A recipe's ingredients: icon, amount needed, and how many you have */
 const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => { const short = (S.inv[id] || 0) < q;
@@ -605,12 +634,22 @@ const worthOf = ids => ids.reduce((t, id) => t + sellValue(id) * S.inv[id], 0); 
 const bagHeadHTML = have => { const used = have.length, cap = bagCap(), f = Math.min(1, used / cap), full = used >= cap, near = !full && f >= .85;
   /* the bar warms up as it fills: green until half full, then through yellow and orange to red */
   const hue = Math.round(120 * Math.min(1, Math.max(0, (1 - f) / .5)));
-  return `<div class="baghead" id="bagHead"><span class="bagspace${full ? ' full' : near ? ' near' : ''}" title="Each different item takes one space"><small>Space</small><span class="bsbar"><i style="width:${f * 100}%;background:hsl(${hue} 62% 52%)"></i></span><b>${used} / ${cap}</b>${full ? '<em>Full</em>' : near ? `<em class="nearb">${cap - used} left</em>` : ''}<button class="bagplus" data-slots="1" aria-label="Buy more Inventory space">${PLUS_IC}</button></span>
+  return `<div class="baghead" id="bagHead"><span class="bagspace${full ? ' full' : near ? ' near' : ''}" title="Each different item takes one space"><small>Space</small><span class="bsbar"><i style="width:${f * 100}%;background:hsl(${hue} 62% 52%)"></i></span><b>${used} / ${cap}</b>${full ? `<em>${used > cap ? `+${used - cap} over` : 'Full'}</em>` : near ? `<em class="nearb">${cap - used} left</em>` : ''}<button class="bagplus" data-slots="1" aria-label="Buy more Inventory space">${PLUS_IC}</button></span>
     <span class="bagworth" title="What everything in your Inventory would sell for"><small>Worth</small>${COIN}<b>${fmt(worthOf(have))}</b></span></div>`; };
 const PLUS_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
 /* Bag full: a new kind of item couldn't be picked up (said at most every 30 seconds) */
-let bagFullAt = 0;
-function bagFull(id) { if (Date.now() - bagFullAt < 30000) return; bagFullAt = Date.now(); toast(`Inventory full! Sell something, or buy more space in the Shop, to make room for ${ITEMS[id] ? plural(id, 2) : 'new items'}`); }
+let bagFullShown = false;   // the pop-up shows once each time you fill up (again after you make room)
+function bagFull(id) {
+  if (bagFullShown) return; bagFullShown = true;
+  const el = document.createElement('div'); el.className = 'fullpop'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="fpbox"><span class="fpic">${BAG_IC}<i>!</i></span><b>Inventory full</b>
+    <p>${bagUsed()} / ${bagCap()} spaces used${ITEMS[id] ? `, so ${plural(id, 2)} couldn't be picked up` : ''}. Sell some items, or buy more space with Platinum.</p>
+    <div class="fpbtns"><button class="btn gold" data-fp="up">${PLAT}Buy more space</button><button class="btn ghost" data-fp="bag">Sell items</button></div>
+    <button class="fpx" data-fp="x">Not now</button></div>`;
+  el.addEventListener('click', e => { const b = e.target.closest('[data-fp]'); if (!b && e.target !== el) return; el.remove(); const k = b?.dataset.fp; if (k === 'up') openSlots(); if (k === 'bag') go('bag'); });
+  document.body.append(el);
+}
+setInterval(() => { if (bagFullShown && bagUsed() < bagCap()) bagFullShown = false; }, 2000);   // room again: next time it fills, say so again
 function rBag(live) {
   const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]);
   let tab = S.bagTab || 'res'; if (!BAG_TABS.some(t => t.id === tab)) tab = 'res';
@@ -631,7 +670,7 @@ function rBag(live) {
   const empty = { gear: 'No gear yet. Tools and outfits you buy or find show up here.', res: 'Nothing here yet. Logs, ores, bars and food you gather and make show up here.', drops: 'No drops yet. Defeat monsters to collect feathers, bones, hides and more.' };
   const body = list || `<p class="empty">${q ? `Nothing matches “${q.replace(/[<>&"]/g, '')}”.` : have.length ? empty[tab] : 'Your bag is empty. Your character is on it.'}</p>`;
   /* On each new drop only the tabs and list change, so an open Sort menu stays open */
-  if (live && $('bagSort')) { $('bagTabs').innerHTML = tabs; $('bagList').innerHTML = body; $('bagHead').outerHTML = bagHeadHTML(have); return; }
+  if (live && $('bagSort')) { morph($('bagTabs'), tabs); morph($('bagList'), body); morphOuter($('bagHead'), bagHeadHTML(have)); return; }
   $('p-bag').innerHTML = `${bagHeadHTML(have)}<div id="bagTabs">${tabs}</div><div class="bagbar">
     <input type="search" id="bagSearch" placeholder="Search every tab" value="${bagQuery.replace(/"/g, '&quot;')}" aria-label="Search items">
     <div class="sortby"><span>Sort</span><select id="bagSort" aria-label="Sort items">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === bagSort ? ' selected' : ''}>${v}</option>`).join('')}</select>
@@ -1195,7 +1234,15 @@ function closeSheet() {
   if (notesShown) { notesShown = false; S.lastVer = GAME_VERSION.split(' ').pop(); save(); }   // update notes count as seen once closed
 }
 /* A rare gear drop: tell the player right away */
-function rareFound(id) { toast(`Rare drop! ${ITEMS[id].name}`); }
+function rareFound(id) {
+  const it = ITEMS[id]; if (!it) return;
+  const r = rar(id);
+  const el = document.createElement('div'); el.className = 'lvlup rarepop';
+  el.innerHTML = `<div class="rays"></div><div class="lvcard rarecard"><span class="rareic">${itemIcon(id)}</span><small>Rare drop!</small><b class="rarenm">${it.name}</b>${r ? `<span style="color:${r.c}">${r.name}</span>` : ''}<em>${it.slot ? 'Equip it from your Inventory' : 'Added to your Inventory'}</em></div>`;
+  el.querySelector('.lvcard').addEventListener('click', () => { el.remove(); openSheet(id); });   // tap it to see the item
+  document.body.append(el); setTimeout(() => el.remove(), 4200);
+  sfx?.('hammer');
+}
 function sellN(id, n) {
   if (S.locked[id]) return;
   n = Math.min(n, S.inv[id] || 0); if (!n) return;

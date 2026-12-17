@@ -78,7 +78,7 @@ function heal(sec) {
 function bulkFight(sec) {
   const a = action(), f = fightFor(a, sec * devK());
   S.hp = f.hp;
-  const r = f.kills ? grant(a, f.kills) : null;
+  afkGrant = true; let r; try { r = f.kills ? grant(a, f.kills) : null; } finally { afkGrant = false; }   // the tab was hidden: that counts as away
   if (r) after(r, true);
   if (f.kills || f.died) report({ sec, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate });
   if (f.died) knockedOut(a, true);
@@ -279,6 +279,9 @@ function frame(now) {
 function dur(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.floor(s)}s`; }
 function offline() {
   if (!S.seen || !S.on) return;
+  afkGrant = true; try { offlineRun(); } finally { afkGrant = false; }   // everything earned while away is kept, even past your Inventory space
+}
+function offlineRun() {
   const away = Math.min(Date.now() - S.seen, (typeof awayHours === 'function' ? awayHours() : 8) * 3600e3) / 1000;   // the Home raises the cap
   if (away < 15) return;
   if (isCombat(S.act.skill)) return offlineFight(away);
@@ -344,6 +347,7 @@ function rAway() {
   const bad = [
     fight && R.died && `<div class="awbad">${heartIc('#8a7f76')}<span><b>Knocked out</b> after ${dur(R.tDie)}. Rest, then try an easier monster or better gear.</span></div>`,
     R.out && `<div class="awbad"><span class="ic">${itemIcon(Object.keys(a.inputs || {})[0] || a.drop)}</span><span><b>Out of materials</b> for ${a.name}</span></div>`,
+    bagUsed() >= bagCap() && `<div class="awbad"><span class="ic">${BAG_IC}</span><span><b>Inventory ${bagUsed() > bagCap() ? `over by ${bagUsed() - bagCap()}` : 'full'}</b> (${bagUsed()} / ${bagCap()}). You kept everything, but new kinds of items can't be picked up until you sell some or buy more space.</span></div>`,
   ].filter(Boolean).join('');
   $('away').innerHTML = `<p class="awaysub">Away for <b>${dur(R.sec)}</b> · your character kept ${what}.</p>
     ${lvCard}
