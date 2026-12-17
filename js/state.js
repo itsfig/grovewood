@@ -317,6 +317,12 @@ const swingsFor = (a, sk = S.act.skill) => a.hp ? killTime(a, sk) / weaponSpd(sk
 const canMake = a => a.inputs ? Math.min(...Object.entries(a.inputs).map(([id, q]) => Math.floor((S.inv[id] || 0) / q))) : Infinity;
 /* Use up a recipe's materials without making anything (a failed attempt) */
 function spend(a, n) { if (!a.inputs || n <= 0) return; if (a.fail) addItem(a.fail, n); /* burnt food and the like */ n -= rolls(n, mods().save); for (const id in a.inputs) S.inv[id] -= a.inputs[id] * n; }   // `save` keeps some materials
+/* How many of an item k drops give, when each drop can be several (amt: weights for 1, 2, 3...) */
+function dropAmt(amt, k) {
+  const tot = amt.reduce((t, x) => t + x, 0);
+  if (k > 2000) return Math.round(k * amt.reduce((t, x, i) => t + x * (i + 1), 0) / tot);   // lots at once (away): the average
+  let n = 0; for (let j = 0; j < k; j++) { let r = Math.random() * tot, i = 0; while ((r -= amt[i]) >= 0 && i < amt.length - 1) i++; n += i + 1; } return n;
+}
 function grant(a, times) {
   if (a.tool) { if (!(S.inv[a.tool] > 0)) return { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [] }; S.load[S.act.skill].mainHand = a.tool; }   // fishing: each spot needs its own tool, picked up automatically
   const m = mods(), sk = S.act.skill, L0 = lvl(sk).L;
@@ -331,7 +337,13 @@ function grant(a, times) {
   n *= a.qty || 1;   // batch recipes (15 arrows a go)
   const x = Math.round(times * a.xp * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1));   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
   n = addItem(a.drop, n);   // 0 if the Bag was full
-  const extra = (a.extra || []).map(e => { let k = rolls(times, e.p); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
+  const extra = (a.extra || []).map(e => { let k = rolls(times, e.p); if (k && e.amt) k = dropAmt(e.amt, k); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
+  /* Mining: a small chance of a gem with every ore */
+  if (sk === 'mining' && typeof GEM_P === 'number') {
+    const k = rolls(n, GEM_P), got = {};
+    for (let i = 0; i < k; i++) { const g = rollGem(a); got[g] = (got[g] || 0) + 1; }
+    for (const g in got) { const c = addItem(g, got[g]); if (c) { extra.push({ id: g, n: c }); if (GEM_LIST.find(x => x.id === g).big && !afkGrant && typeof rareFound === 'function') rareFound(g); } }
+  }
   /* rare gear drops, rolled once per action */
   rareDrops(sk).forEach(id => { for (let i = 0; i < times; i++) if (Math.random() < ITEMS[id].drop) { addItem(id, 1, true); if (typeof rareFound === 'function') rareFound(id); } });
   S.skills[sk].xp += x;

@@ -1177,7 +1177,7 @@ function openMon(id) {
   const drops = [{ id: a.drop, p: 1 }, ...(a.extra || [])];
   const chance = p => p >= 1 ? 'Always' : p >= .01 ? pct(p) : `${+(p * 100).toFixed(4)}%`;
   const row = e => { const n = got[e.id] || 0, rare = e.p < .01, seen = n > 0 || S.everHad[e.id];
-    return `<div class="card drow${rare ? ' rare' : ''}"${seen ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name}s`}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
+    return `<div class="card drow${rare ? ' rare' : ''}"${seen ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name}s`}${e.amt ? ` · 1-${e.amt.length} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
   const cells = [['Kills per hour', fmt(Math.round(3600 / killTime(a, sk) * devK()))], ['Health', a.hp], ['XP per kill', a.xp], ['Kills', fmt(kills)],
     ['Your hit chance', pct(hitChance(a, sk))], ['Its Evasion', a.evade], ['Hits you for', `${monHit(a, sk)} <small>every ${a.spd}s</small>`], ['Fighting it', dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`]];
   const thumb = `<div class="ic monic">${miniTarget(a.look)}</div>`;
@@ -1196,8 +1196,9 @@ function openNode(id) {
   const L = lvl(sk).L, lock = L < a.lvl, t = swingsFor(a, sk) * swingFor(sk), p = successFor(a, sk), m = mods(sk);
   const per = 3600 * p / (swingsFor(a, sk) * swingFor(sk));
   const chance = q => q >= 1 ? 'Always' : q >= .01 ? pct(q) : `${+(q * 100).toFixed(4)}%`;
-  const drops = [{ id: a.drop, p: 1, note: 'Each success' }, ...(a.extra || []).map(e => ({ id: e.id, p: e.p })), ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))];
-  const row = e => { const rare = e.p < .01, seen = S.everHad[e.id];
+  const gems = sk === 'mining' && typeof GEM_P === 'number' ? (() => { const w = gemOdds(a), tot = w.reduce((t, [, x]) => t + x, 0); return w.map(([id, x]) => ({ id, p: GEM_P * x / tot, note: 'Gem', gem: true })); })() : [];
+  const drops = [{ id: a.drop, p: 1, note: 'Each success' }, ...(a.extra || []).map(e => ({ id: e.id, p: e.p })), ...gems, ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))];
+  const row = e => { const rare = e.p < .01 && !e.gem, seen = S.everHad[e.id];   // gems always show (they're a known part of mining)
     return `<div class="card drow${rare ? ' rare' : ''}"${seen || !rare ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare find' : ITEMS[e.id].name}</b><small>${e.note || (rare ? (seen ? 'Rare find' : 'Not found yet') : 'Extra drop')}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
   const tool = a.tool && ITEMS[a.tool];
   const cells = [['Level needed', `${SKILL[sk].name} ${a.lvl}`], ['XP each', fmt(a.xp * (1 + m.xp))], ['Success chance', lock ? '—' : pct(p)], ['Time per try', `${t.toFixed(1)}s`],

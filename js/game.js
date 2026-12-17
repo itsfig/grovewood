@@ -132,6 +132,7 @@ function impact() {
       }
       else if (hold) { const y = 204 / 2.4 - 8; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 480, px(hold.x)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 640, px(hold.x)); }   // rising from where it landed
       else { const l = LAND(); float(`+${r.n} ${plural(a.drop, r.n)}`, '', l.y, 480, px(l.x)); float(`+${r.x} XP`, 'xp', (parseFloat(l.y) + 9) + '%', 640, px(l.x)); }   // rising from the log or ore where it lands
+      (r.extra || []).filter(e => e.id.startsWith('gem_')).forEach((e, i) => { const l = LAND(); setTimeout(() => dropItem(e.id), 200); float(`+${e.n} ${plural(e.id, e.n)}!`, 'gemf', (parseFloat(l.y) - 9 - 9 * i) + '%', 800, px(l.x)); });   // a gem pops out too
     }
     after(r);
     if (a.inputs && canMake(a) < 1) outOf(a);

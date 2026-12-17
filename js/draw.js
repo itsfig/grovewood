@@ -266,6 +266,7 @@ const ICONS = {
   },
 };
 /* Stand-in icons for forged gear that doesn't have its painted icon yet: a simple shape in the metal's colors */
+let icN = 0;   // each drawn icon gets its own gradient name: one inside a hidden pop-up can't color the others
 const gGrad = (k, id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="${k.col}"/><stop offset="1" stop-color="${k.dk}"/></linearGradient></defs>`;
 const GEAR_IC = {
   dagger: g => `<path d="M27 6l3 3-12 14-3-3z" fill="${g}" stroke="#2a1c10" stroke-width="1.2" stroke-linejoin="round"/><path d="M11 21l8 8M13 25l-5 5" stroke="#6b4226" stroke-width="3.4" stroke-linecap="round"/><path d="M10 22l8 8" stroke="#c9a24a" stroke-width="2.4" stroke-linecap="round"/>`,
@@ -279,11 +280,16 @@ const GEAR_IC = {
   legs: g => `<path d="M10 6h20l1 28h-8l-3-17-3 17H9z" fill="${g}" stroke="#2a1c10" stroke-width="1.2" stroke-linejoin="round"/><rect x="10" y="6" width="20" height="4" fill="#6b4226"/>`,
   plate: g => `<path d="M8 10l7-4h10l7 4-3 7v17H11V17z" fill="${g}" stroke="#2a1c10" stroke-width="1.2" stroke-linejoin="round"/><path d="M15 6q5 6 10 0" stroke="#2a1c10" fill="none"/><path d="M20 12v20M13 20h14" stroke="#2a1c10" opacity=".35"/>`,
 };
-const gearIcon = k => { const id = 'gg' + k.gicon + k.col.slice(1); return `<svg viewBox="0 0 40 40" class="gearic"${k.glow ? ` style="filter:drop-shadow(0 0 3px ${k.glow})"` : ''}>${gGrad(k, id)}${(GEAR_IC[k.gicon] || GEAR_IC.shield)(`url(#${id})`)}</svg>`; };
+const gearIcon = k => { const id = 'gg' + (++icN); return `<svg viewBox="0 0 40 40" class="gearic"${k.glow ? ` style="filter:drop-shadow(0 0 3px ${k.glow})"` : ''}>${gGrad(k, id)}${(GEAR_IC[k.gicon] || GEAR_IC.shield)(`url(#${id})`)}</svg>`; };
+/* Gems: a cut stone in the gem's colors, with a sparkle */
+const gemIcon = k => { const id = 'gm' + (++icN); return `<svg viewBox="0 0 40 40" class="gearic"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".3" stop-color="${k.gem}"/><stop offset="1" stop-color="${k.gem2}"/></linearGradient></defs>
+  <path d="M10 13l5-6h10l5 6-10 21z" fill="url(#${id})" stroke="#1d150d" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 13h20M15 7l2 6 3-6 3 6 2-6M17 13l3 21 3-21" fill="none" stroke="#1d150d" stroke-width=".9" opacity=".55"/>
+  <path d="M31 4l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff" opacity=".9"/></svg>`; };
 function itemIcon(id) {
   const it = ITEMS[id], k = it.look || {};
   if (k.iconImg) return `<img class="iimg" src="${k.iconImg}" alt="" draggable="false" loading="lazy" decoding="async">`;   // hand-painted icon
   if (k.gicon) return gearIcon(k);   // forged gear without its painted icon yet
+  if (k.gem) return gemIcon(k);
   if (k.icon && ICONS.res[k.icon] && it.type !== 'resource') return `<svg viewBox="0 0 40 40">${ICONS.res[k.icon]}</svg>`;   // drawn icon for gear
   if (it.type === 'resource') return k.ore ? ICONS.ore(k) : k.bar ? ICONS.bar(k) : k.icon ? `<svg viewBox="0 0 40 40">${ICONS.res[k.icon]}</svg>` : ICONS.log(k);
   if (it.slot === 'mainHand') return (ICONS[k.tool] || ICONS.axe)(k);

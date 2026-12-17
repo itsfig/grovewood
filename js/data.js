@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.44a';
+const GAME_VERSION = 'Alpha 0.1.45';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -250,6 +250,15 @@ const ITEMS = {
   spi_hat:          { name: 'Wizard hat',       type: 'armor',  slot: 'head', skill: 'spirit', req: 8,  cost: 200, mods: { xp: .05 }, stats: { def: 1 }, look: { hat: 'wizard' } },
 };
 
+/* ---------- Gems: a rare find while mining (see GEMS below). Jewelcrafting will use them; for now they sell well ---------- */
+const GEM_LIST = [
+  { id: 'gem_opal', rarity: 'uncommon',     name: 'Opal',     value: 30,  c: '#e6f0f2', c2: '#9fd0e8', low: 60, high: 25 },
+  { id: 'gem_sapphire', rarity: 'rare', name: 'Sapphire', value: 75,  c: '#4a7fe8', c2: '#1d3f9a', low: 25, high: 25 },
+  { id: 'gem_emerald', rarity: 'rare',  name: 'Emerald',  value: 150, c: '#3fcf7a', c2: '#14704a', low: 10, high: 22 },
+  { id: 'gem_ruby', rarity: 'epic',     name: 'Ruby',     value: 300, c: '#ef4a5a', c2: '#8a1424', low: 4,  high: 18, big: true },
+  { id: 'gem_diamond', rarity: 'legendary',  name: 'Diamond',  value: 750, c: '#f4fbff', c2: '#9ab8cf', low: 1,  high: 10, big: true },
+];
+GEM_LIST.forEach(g => ITEMS[g.id] = { name: g.name, type: 'resource', value: g.value, rarity: g.rarity, desc: `A rare find while mining. Jewelcrafting will use it later; for now it sells for ${g.value} coins.`, look: { gem: g.c, gem2: g.c2 } });
 /* ---------- Strength gear forged in Smithing: 5 metals x 11 pieces ----------
    Weapons each play differently (see WEAPONS). Two-handed ones leave no hand for a shield.
    Bars per piece follow its size; stats and prices scale from the metal's sword and shield.
@@ -345,7 +354,7 @@ const MONSTERS = [
   { id: 'slime',   stage: 'farm', name: 'Slime',     lvl: 1,  hp: 10,  xp: 12,  evade: 10, hit: 2,  spd: 3.0, drop: 'slime_gel', look: { monster: 'slime', attack: 'art/monsters/slime-attack.webp', death: 'art/monsters/slime-death.webp', box: [200, 95, 120], top: 158, hitFrame: 3 } },
   /* Dev testing only (shows while the Dev Menu is unlocked): a big gold slime with lots of health */
   { id: 'superslime', dev: true, stage: 'farm', name: 'Super Slime', lvl: 1, hp: 2500, xp: 12, evade: 10, hit: 2, spd: 3.0, drop: 'slime_gel', look: { monster: 'slime', attack: 'art/monsters/slime-attack.webp', death: 'art/monsters/slime-death.webp', box: [188, 75, 140], top: 150, hitFrame: 3, tint: 'hue-rotate(-42deg) saturate(1.5) brightness(1.18)' } },
-  { id: 'chicken', stage: 'farm', name: 'Chicken',   lvl: 3,  hp: 18,  xp: 20,  evade: 14, hit: 2,  spd: 2.6, drop: 'raw_chicken', extra: [{ id: 'feather', p: 1 }, { id: 'small_bones', p: 1 }], look: { monster: 'chicken', attack: 'art/monsters/chicken-attack.webp', death: 'art/monsters/chicken-death.webp', box: [198, 127, 85], top: 157, hitFrame: 3 } },
+  { id: 'chicken', stage: 'farm', name: 'Chicken',   lvl: 3,  hp: 18,  xp: 20,  evade: 14, hit: 2,  spd: 2.6, drop: 'raw_chicken', extra: [{ id: 'feather', p: 1, amt: [40, 25, 17, 11, 7] }, { id: 'small_bones', p: 1 }], look: { monster: 'chicken', attack: 'art/monsters/chicken-attack.webp', death: 'art/monsters/chicken-death.webp', box: [198, 127, 85], top: 157, hitFrame: 3 } },
   { id: 'rat',     stage: 'farm', name: 'Giant rat', lvl: 5,  hp: 28,  xp: 32,  evade: 18, hit: 3,  spd: 3.0, drop: 'small_bones', extra: [{ id: 'rat_tail', p: .5 }], look: { monster: 'rat', attack: 'art/monsters/rat-attack.webp', death: 'art/monsters/rat-death.webp', box: [196, 95, 120], top: 154 } },
   { id: 'cow',     stage: 'farm', name: 'Cow',       lvl: 7,  hp: 45,  xp: 48,  evade: 16, hit: 5,  spd: 3.6, drop: 'raw_beef', extra: [{ id: 'bones', p: 1 }, { id: 'cowhide', p: 1 }], look: { monster: 'cow', attack: 'art/monsters/cow-attack.webp', death: 'art/monsters/cow-death.webp', box: [192, 77, 140], top: 116, hitFrame: 2 } },
   { id: 'goblin',  stage: 'farm', name: 'Goblin',    lvl: 10, hp: 70,  xp: 75,  evade: 28, hit: 4,  spd: 2.2, drop: 'bones', extra: [{ id: 'chef_hat', p: .0001 }], look: { monster: 'goblin', attack: 'art/monsters/goblin-attack.webp', death: 'art/monsters/goblin-death.webp', box: [196, 86, 130], top: 110, hitFrame: 2 } },
@@ -490,6 +499,7 @@ for (const id in ITEMS) {
 const MONSTER_DROPS = new Set(MONSTERS.flatMap(m => [m.drop, ...(m.extra || []).map(e => e.id)]));
 const BAG_CATS = [
   { id: 'logs',      name: 'Logs',              one: 'Log',              test: (it, id) => it.type === 'resource' && id.startsWith('log_') },
+  { id: 'gems',      name: 'Gems',              one: 'Gem',              test: (it, id) => id.startsWith('gem_') },
   { id: 'ores',      name: 'Ores',              one: 'Ore',              test: (it, id) => id.startsWith('ore_') || id === 'coal' },
   { id: 'bars',      name: 'Bars',              one: 'Bar',              test: (it, id) => id.startsWith('bar_') },
   { id: 'food',      name: 'Food',              one: 'Food',             test: (it, id) => it.type === 'resource' && (it.heal || /^(raw|cooked|burnt)_/.test(id)) },
@@ -530,3 +540,8 @@ const SWINGS_TUNE = { f_axe_iron: 8, f_pick_iron: 8, f_dagger_iron: 4, f_helm_ir
 const CRAFT_K = { smithing: 2.45, cooking: 2.7, fletching: 4.2 };   // 0.1.44a: counts every material's source, fights for feathers and beef included, with players picking the best XP for their total time
 SKILLS.forEach(s => (s.actions || []).forEach(a => { if (XP_TUNE[a.id] != null) a.xp = Math.round(XP_TUNE[a.id] * (CRAFT_K[s.id] || 1)); if (SWINGS_TUNE[a.id] != null) a.swings = SWINGS_TUNE[a.id]; }));
 MONSTERS.forEach(m => { const L = m.lvl + 4; m.xp = Math.round(m.xp * (30 * L ** 2.25) / (40 * L ** 1.6)); });
+/* Gems: every ore mined has a small chance of a gem. Higher rocks lean toward the rarer gems
+   (the odds slide from the Copper column at Lv 1 to the Ember column at Lv 60) */
+const GEM_P = 1 / 150;
+const gemOdds = rock => { const f = Math.min(1, Math.max(0, (rock.lvl - 1) / 59)); return GEM_LIST.map(g => [g.id, g.low + (g.high - g.low) * f]); };
+function rollGem(rock) { const w = gemOdds(rock), tot = w.reduce((t, [, x]) => t + x, 0); let r = Math.random() * tot; for (const [id, x] of w) { if ((r -= x) < 0) return id; } return w[0][0]; }

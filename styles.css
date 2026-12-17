@@ -1897,3 +1897,4 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
 /* 0.1.41: Strength has 7 gear slots: two rows (weapon, shield, head, body / legs, hands, feet) instead of one cramped one */
 .slots[style*="--n:7"]{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px;padding-top:6px}
 .slots[style*="--n:7"] .slot b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.float.gemf{color:#9fe8ff;text-shadow:0 0 6px rgba(120,200,255,.8),0 2px 3px rgba(0,0,0,.7)}
