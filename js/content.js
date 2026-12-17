@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.41', notes: ['Smithing: forge full armor sets (helmet, platebody, platelegs, gloves, boots, shield) in Bronze, Iron, Steel, Moonsilver and Emberforged.', 'New weapons in every metal, each with its own style: daggers (fast and accurate), swords (balanced), warhammers (slow, harder crits), and two-handed great swords and battle axes (the biggest hits, but no shield).', 'Strength has three new gear slots: legs, hands and feet.', 'The Silver sword and shield, Iron helm and Chainmail are retired. If you had them, you got their full price back in coins.', 'New gear uses simple stand-in pictures for now; painted ones are on the way.'] },
   { v: '0.1.40', notes: ['Two new songs: Whimsical Realm (the new main song) and Cozy Village. Pick your favourite in Settings.', 'Fletching\'s knife sound is softer.'] },
   { v: '0.1.39c', notes: ['Fletching sound: a lighter, steadier knife scrape.'] },
   { v: '0.1.39b', notes: ['Fletching sound: a softer, fuller knife stroke.'] },
@@ -553,19 +554,15 @@ const FLAVOR = {
   sword_bronze: 'Your first real blade. Shiny, if a little soft.',
   sword_iron: 'A solid iron sword. It means business.',
   sword_steel: 'Sharp, balanced and well loved by knights everywhere.',
-  sword_silver: 'Beautiful and deadly. Particularly unpopular with things that go bump in the night.',
   sword_moon: 'Cuts with a soft glow and a softer sound.',
   sword_ember: 'Leaves a trail of heat with every swing. Monsters keep their distance.',
   shield_training: 'Wooden and dented. It has taken a lot of practice hits for you.',
   shield_bronze: 'Bright bronze that rings like a bell when struck.',
   shield_iron: 'Heavy and reliable. Hide behind it with pride.',
   shield_steel: 'Polished steel. Arrows bounce off with a disappointed clink.',
-  shield_silver: 'Gleaming silver that turns aside blows and bad omens.',
   shield_moon: 'Glows softly under attack, like it is quietly laughing.',
   shield_ember: 'Hot to the touch. Attackers think twice.',
   str_padded: 'Thick and quilted. Not glamorous, but it absorbs a punch.',
-  str_chain: 'Thousands of tiny rings, all working together to keep you alive.',
-  str_helm: 'A sturdy iron helm. Your head will thank you.',
   bow_training: 'A simple practice bow. Aim for the target and hope for the best.',
   bow_oak: 'Solid oak with a strong pull. Arrows go where you point them.',
   bow_willow: 'Light and springy, with a long, graceful draw.',

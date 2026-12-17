@@ -524,13 +524,13 @@ function gearHTML(sk) {
       : lock ? `<button class="btn ghost" disabled>Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
       : `<button class="btn gold" data-buy="${id}"${S.coins < it.cost ? ' disabled' : ''}>${fmt(it.cost)}</button>`;
-    const st = [it.stats?.atk && combat && `Attack +${it.stats.atk}`, it.spd && combat && `${it.spd}s per attack`, it.stats?.acc && combat && `Accuracy +${it.stats.acc}`, it.stats?.def && combat && `Defense +${it.stats.def}`].filter(Boolean);
+    const st = [it.twoHand && combat && 'Two-handed', it.stats?.atk && combat && `Attack +${it.stats.atk}`, it.spd && combat && `${it.spd}s per attack`, it.stats?.acc && combat && `Accuracy +${it.stats.acc}`, it.stats?.crit && combat && `Crit chance +${Math.round(it.stats.crit * 100)}%`, it.stats?.critDmg && combat && `Crit damage +${Math.round(it.stats.critDmg * 100)}%`, it.stats?.def && combat && `Defense +${it.stats.def}`].filter(Boolean);
     const m = modsText(it.mods || {});
     const sub = auto && m === 'No bonus' && it.desc ? it.desc : [...st, m !== 'No bonus' || !st.length ? m : ''].filter(Boolean).join(' · ');
     if (it.soon) return `<div class="card locked"><div class="ic qic soonic">?</div><div><b>${it.name}</b><small><b class="soontag">Coming soon</b> · Level ${it.req}</small></div>${btn}</div>`;   // not tappable: nothing to show yet
     return `<div class="card${eq ? ' cur' : ''}${lock && !own ? ' locked' : ''}" data-item="${id}">${rIcon(id)}<div><b>${it.name}${INFO}</b><small>${sub}${lock ? ` · ${it.req - L} level${it.req - L > 1 ? 's' : ''} away` : ''}</small></div>${btn}</div>`;
   };
-  const titles = { mainHand: SKILL[sk].toolLabel || 'Tools', body: combat ? 'Armor' : 'Outfits', head: combat ? 'Headgear' : 'Hats', waist: 'Belts', offHand: 'Shields' };
+  const titles = { mainHand: combat ? 'Weapons' : SKILL[sk].toolLabel || 'Tools', body: combat ? 'Body armor' : 'Outfits', head: combat ? 'Helmets' : 'Hats', waist: 'Belts', offHand: 'Shields', legs: 'Leg armor', hands: 'Gloves', feet: 'Boots' };
   const ids = Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && ITEMS[id].slot === gearSlot).sort((a, b) => ITEMS[a].req - ITEMS[b].req);
   const mt = modsText(mods(sk)), summary = combat ? [`${minHit(sk)}-${maxHit(sk)} damage per hit`, `${weaponSpd(sk)}s per attack`, `-${+(dmgCut(sk) * 100).toFixed(2)}% damage taken`, mt !== 'No bonus' && mt].filter(Boolean).join(' · ') : mt;
   if (auto) return `<p class="note gearnote">${SKILL[sk].actions.some(a => a.tool) ? 'Each fishing spot needs its own tool. The right one is picked up for you when you start.' : `Equip ${(SKILL[sk].toolLabel || 'tools').toLowerCase()} here or from the Inventory. Outfits and other gear are worn from the Inventory.`}</p>${mt !== 'No bonus' ? `<div class="bonus"><span>${mt}</span></div>` : ''}
@@ -1733,3 +1733,13 @@ function marquee() {
   });
 }
 setInterval(marquee, 1000); addEventListener('resize', () => setTimeout(marquee, 200));
+/* 0.1.41: tell players whose retired gear (Silver sword and shield, Iron helm, Chainmail) was paid back */
+setTimeout(() => {
+  const r = S.retired; if (!r) return; delete S.retired; save();
+  const el = document.createElement('div'); el.className = 'fullpop rspop'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="fpbox"><span class="fpic rsic"><img src="art/icons/gold.webp" alt="" style="width:40px;height:40px"></span><b>Gear retired</b>
+    <p>Full metal armor sets and new weapons are here, so your ${r.names.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${r.names.length > 1 ? 'were' : 'was'} retired. You got their full price back: <b>${fmt(r.coins)} coins</b>.</p>
+    <div class="fpbtns"><button class="btn gold" data-rs="ok">OK</button></div></div>`;
+  el.addEventListener('click', e => { if (e.target.closest('[data-rs]')) el.remove(); });
+  document.body.append(el);
+}, 2500);

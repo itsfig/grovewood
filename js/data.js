@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.40';
+const GAME_VERSION = 'Alpha 0.1.41';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -51,6 +51,9 @@ const SLOTS = [
   { id: 'head',     name: 'Head' },
   { id: 'offHand',  name: 'Shield' },
   { id: 'waist',    name: 'Waist' },
+  { id: 'legs',     name: 'Legs' },
+  { id: 'hands',    name: 'Hands' },
+  { id: 'feet',     name: 'Feet' },
 ];
 /* Slots each skill shows; a skill can list its own (Logging has a belt instead of a hat) */
 /* How a skill's gear screen works (SKILLS[].gear). Outside combat, gear is put on from the Bag, which points out upgrades:
@@ -211,7 +214,6 @@ const ITEMS = {
   sword_bronze:   { name: 'Bronze sword',   type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 5,  cost: 80,   mods: {}, stats: { atk: 5 },  look: { layer: 'art/hero/str-sword-bronze.webp', iconImg: 'art/icons/sword-bronze.webp', tool: 'sword', col: '#d09050' } },
   sword_iron:     { name: 'Iron sword',     type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 12, cost: 400,  mods: {}, stats: { atk: 9 },  look: { layer: 'art/hero/str-sword-iron.webp', iconImg: 'art/icons/sword-iron.webp', tool: 'sword', col: '#a7b0b8' } },
   sword_steel:    { name: 'Steel sword',    type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 20, cost: 1500, mods: {}, stats: { atk: 14 }, look: { layer: 'art/hero/str-sword-steel.webp', iconImg: 'art/icons/sword-steel.webp', tool: 'sword', col: '#e4ebf0' } },
-  sword_silver:   { name: 'Silver sword',   type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 28, cost: 4000,  mods: {}, stats: { atk: 19 }, look: { layer: 'art/hero/str-sword-silver.webp', iconImg: 'art/icons/sword-silver.webp', tool: 'sword', col: '#eef2f6' } },
   sword_moon:     { name: 'Moonsilver sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 36, cost: 10000, mods: {}, stats: { atk: 25 }, look: { layer: 'art/hero/str-sword-moon.webp', iconImg: 'art/icons/sword-moon.webp', tool: 'sword', col: '#9fc8f5' } },
   sword_ember:    { name: 'Emberforged sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 45, cost: 25000, mods: {}, stats: { atk: 32 }, look: { layer: 'art/hero/str-sword-ember.webp', iconImg: 'art/icons/sword-ember.webp', tool: 'sword', col: '#f07a3a' } },
   /* Shields (off hand) */
@@ -219,12 +221,9 @@ const ITEMS = {
   shield_bronze: { name: 'Bronze shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 5, cost: 60, mods: {}, stats: { def: 2 }, look: { iconImg: 'art/icons/shield-bronze.webp', layer: 'art/hero/str-shield-bronze.webp', shield: '#d09050' } },
   shield_iron: { name: 'Iron shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 12, cost: 300, mods: {}, stats: { def: 4 }, look: { iconImg: 'art/icons/shield-iron.webp', layer: 'art/hero/str-shield-iron.webp', shield: '#a7b0b8' } },
   shield_steel: { name: 'Steel shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 20, cost: 1200, mods: {}, stats: { def: 6 }, look: { iconImg: 'art/icons/shield-steel.webp', layer: 'art/hero/str-shield-steel.webp', shield: '#e4ebf0' } },
-  shield_silver: { name: 'Silver shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 28, cost: 3000, mods: {}, stats: { def: 9 }, look: { iconImg: 'art/icons/shield-silver.webp', layer: 'art/hero/str-shield-silver.webp', shield: '#eef2f6' } },
   shield_moon: { name: 'Moonsilver shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 36, cost: 8000, mods: {}, stats: { def: 12 }, look: { iconImg: 'art/icons/shield-moon.webp', layer: 'art/hero/str-shield-moon.webp', shield: '#9fc8f5' } },
   shield_ember: { name: 'Emberforged shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 45, cost: 20000, mods: {}, stats: { def: 16 }, look: { iconImg: 'art/icons/shield-ember.webp', layer: 'art/hero/str-shield-ember.webp', shield: '#f07a3a' } },
   str_padded:     { name: 'Padded tunic',   type: 'armor',  slot: 'body', skill: 'strength', req: 1,  cost: 0,   mods: {},          stats: { def: 2 }, look: { shirt: '#8a6a4a', pants: '#4a3b2e' } },
-  str_chain:      { name: 'Chainmail',      type: 'armor',  slot: 'body', skill: 'strength', req: 10, cost: 500, mods: { xp: .05 }, stats: { def: 6 }, look: { shirt: '#9aa3ab', pants: '#5a5f66' } },
-  str_helm:       { name: 'Iron helm',      type: 'armor',  slot: 'head', skill: 'strength', req: 8,  cost: 200, mods: {},          stats: { def: 3 }, look: { hat: 'helm' } },
 
   /* Dexterity gear */
   bow_training: { name: 'Training bow', type: 'weapon', slot: 'mainHand', skill: 'dexterity', req: 1,  cost: 0,    mods: {}, stats: { atk: 2 },  look: { tool: 'bow', col: '#b08a55' } },
@@ -244,6 +243,50 @@ const ITEMS = {
   spi_mystic:       { name: 'Mystic robe',      type: 'armor',  slot: 'body', skill: 'spirit', req: 10, cost: 500, mods: { xp: .1 },  stats: { def: 3 }, look: { shirt: '#5a3f9e', pants: '#3f2f6e', robe: true } },
   spi_hat:          { name: 'Wizard hat',       type: 'armor',  slot: 'head', skill: 'spirit', req: 8,  cost: 200, mods: { xp: .05 }, stats: { def: 1 }, look: { hat: 'wizard' } },
 };
+
+/* ---------- Strength gear forged in Smithing: 5 metals x 11 pieces ----------
+   Weapons each play differently (see WEAPONS). Two-handed ones leave no hand for a shield.
+   Bars per piece follow its size; stats and prices scale from the metal's sword and shield.
+   Pieces without their own art yet use a stand-in: drawn icons, and the same metal's sword in the hand. */
+const FORGE_METALS = [
+  { k: 'bronze', name: 'Bronze',      req: 5,  cost: 80,    atk: 5,  def: 2,  col: '#d09050', dk: '#7a4a22', lvl: 1,  base: .60, max: .90, sw: 5, xp: 12.5 },
+  { k: 'iron',   name: 'Iron',        req: 12, cost: 400,   atk: 9,  def: 4,  col: '#a7b0b8', dk: '#5f6870', lvl: 15, base: .50, max: .80, sw: 5, xp: 27.5 },
+  { k: 'steel',  name: 'Steel',       req: 20, cost: 1500,  atk: 14, def: 6,  col: '#e4ebf0', dk: '#8a96a0', lvl: 25, base: .45, max: .75, sw: 6, xp: 37 },
+  { k: 'moon',   name: 'Moonsilver',  req: 36, cost: 10000, atk: 25, def: 12, col: '#9fc8f5', dk: '#4a76b0', lvl: 45, base: .30, max: .60, sw: 7, xp: 73, glow: '#8cc4ff' },
+  { k: 'ember',  name: 'Emberforged', req: 45, cost: 25000, atk: 32, def: 16, col: '#f07a3a', dk: '#9a3412', lvl: 60, base: .20, max: .50, sw: 8, xp: 140, glow: '#ff8a3d' },
+];
+/* off: Smithing levels above the metal's bar; k: share of the metal's sword price (and Attack, for weapons) */
+const WEAPONS = [
+  { p: 'dagger',  name: 'dagger',     bars: 1, off: 0, k: .5,  spd: .7,  atk: .55, acc: 3, desc: 'Quick and accurate: many light hits.' },
+  { p: 'sword',   name: 'sword',      bars: 2, off: 4, k: 1,   spd: 1,   atk: 1,   desc: 'Balanced in speed and damage.' },
+  { p: 'whammer', name: 'warhammer',  bars: 3, off: 6, k: 1.4, spd: 1.4, atk: 1.5, critDmg: .25, desc: 'Slow, heavy blows, and its critical hits land even harder.' },
+  { p: 'gsword',  name: 'great sword', bars: 4, off: 8, k: 1.8, spd: 1.3, atk: 1.75, two: true, desc: 'Two-handed: big hits, but no hand left for a shield.' },
+  { p: 'baxe',    name: 'battle axe', bars: 4, off: 9, k: 2,   spd: 1.6, atk: 2.3, crit: .03, two: true, desc: 'Two-handed: the hardest hits of all and the slowest, with no hand left for a shield.' },
+];
+const ARMOR = [
+  { p: 'helm',   name: 'helmet',    slot: 'head',    bars: 1, off: 1,  k: .5,  def: .6, desc: 'Protects your head.' },
+  { p: 'gloves', name: 'gloves',    slot: 'hands',   bars: 1, off: 2,  k: .4,  def: .4, many: true, desc: 'Protects your hands.' },
+  { p: 'boots',  name: 'boots',     slot: 'feet',    bars: 1, off: 3,  k: .4,  def: .4, many: true, desc: 'Protects your feet.' },
+  { p: 'shield', name: 'shield',    slot: 'offHand', bars: 2, off: 5,  k: .75, def: 1,  desc: 'Blocks blows. Needs a free hand, so not with two-handed weapons.' },
+  { p: 'legs',   name: 'platelegs', slot: 'legs',    bars: 3, off: 7,  k: 1,   def: 1, many: true, desc: 'Plate armor for your legs.' },
+  { p: 'plate',  name: 'platebody', slot: 'body',    bars: 5, off: 10, k: 1.5, def: 1.6, desc: 'Heavy plate armor for your body: the best protection.' },
+];
+const FORGED = [];   // [item id, piece, metal] in the order Smithing lists them
+FORGE_METALS.forEach(m => {
+  [...WEAPONS.map(w => ({ ...w, weapon: true })), ...ARMOR].sort((a, b) => a.off - b.off).forEach(pc => {
+    const id = `${pc.p}_${m.k}`, name = `${m.name} ${pc.name}`, old = ITEMS[id];
+    const look = { ...(old?.look || {}), col: m.col, dk: m.dk, glow: m.glow, gicon: pc.p };
+    if (pc.weapon && !look.layer) look.layer = `art/hero/str-sword-${m.k}.webp`;   // stand-in until its own art: the same metal's sword
+    if (pc.weapon) look.tool = 'sword';
+    const st = pc.weapon ? { atk: Math.max(1, Math.round(m.atk * pc.atk)) } : { def: Math.max(1, Math.round(m.def * pc.def)) };
+    if (pc.acc) st.acc = pc.acc * (FORGE_METALS.indexOf(m) + 1);
+    if (pc.crit) st.crit = pc.crit; if (pc.critDmg) st.critDmg = pc.critDmg;
+    ITEMS[id] = { ...(old || {}), name, ...(pc.many ? { pl: name } : {}), type: pc.weapon ? 'weapon' : 'armor', slot: pc.weapon ? 'mainHand' : pc.slot, skill: 'strength',
+      ...(pc.weapon ? { spd: pc.spd, wkind: pc.p } : {}), ...(pc.two ? { twoHand: true } : {}), req: m.req, cost: Math.round(m.cost * pc.k / 5) * 5,
+      mods: {}, stats: st, desc: pc.desc, look };
+    FORGED.push([id, pc, m]);
+  });
+});
 
 /* MINING rocks: like trees, each swing chips away until ore drops */
 const ROCKS = [
@@ -266,12 +309,6 @@ const RECIPES = [
   { id: 'r_silver', group: 'Bars', name: 'Silver bar',      lvl: 35, base: .40, max: .70, swings: 4, xp: 35,  drop: 'bar_silver', inputs: { ore_silver: 1 },             look: anvil('#ffd27a') },
   { id: 'r_moon',   group: 'Bars', name: 'Moonsilver bar',  lvl: 45, base: .30, max: .60, swings: 5, xp: 60,  drop: 'bar_moon',   inputs: { ore_moon: 1, coal: 3 },      look: anvil('#9fd0ff') },
   { id: 'r_ember',  group: 'Bars', name: 'Emberforged bar', lvl: 60, base: .20, max: .50, swings: 6, xp: 110, drop: 'bar_ember',  inputs: { ore_ember: 1, coal: 4 },     look: anvil('#ff6a2a') },
-  { id: 'f_sword_bronze', group: 'Weapons', name: 'Bronze sword',     lvl: 3,  base: .60, max: .90, swings: 5, xp: 25,  drop: 'sword_bronze', inputs: { bar_bronze: 2 }, look: anvil('#ff9a4a') },
-  { id: 'f_sword_iron',   group: 'Weapons', name: 'Iron sword',       lvl: 17, base: .50, max: .80, swings: 5, xp: 55,  drop: 'sword_iron',   inputs: { bar_iron: 2 },   look: anvil('#ff8a3d') },
-  { id: 'f_sword_steel',  group: 'Weapons', name: 'Steel sword',      lvl: 27, base: .45, max: .75, swings: 6, xp: 110, drop: 'sword_steel',  inputs: { bar_steel: 3 },  look: anvil('#ffb04a') },
-  { id: 'f_sword_silver', group: 'Weapons', name: 'Silver sword',     lvl: 37, base: .40, max: .70, swings: 6, xp: 150, drop: 'sword_silver', inputs: { bar_silver: 3 }, look: anvil('#ffd9a0') },
-  { id: 'f_sword_moon',   group: 'Weapons', name: 'Moonsilver sword', lvl: 47, base: .30, max: .60, swings: 7, xp: 220, drop: 'sword_moon',   inputs: { bar_moon: 3 },   look: anvil('#9fd0ff') },
-  { id: 'f_sword_ember',  group: 'Weapons', name: 'Emberforged sword', lvl: 62, base: .20, max: .50, swings: 8, xp: 420, drop: 'sword_ember', inputs: { bar_ember: 3 }, look: anvil('#ff6a2a') },
   { id: 'f_axe_iron',     group: 'Tools',   name: 'Iron axe',         lvl: 18, base: .50, max: .80, swings: 5, xp: 50,  drop: 'axe_iron',     inputs: { bar_iron: 2 },   look: anvil('#ff8a3d') },
   { id: 'f_pick_iron',    group: 'Tools',   name: 'Iron pickaxe',     lvl: 18, base: .50, max: .80, swings: 5, xp: 50,  drop: 'pick_iron',    inputs: { bar_iron: 2 },   look: anvil('#ff8a3d') },
   { id: 'f_axe_steel',    group: 'Tools',   name: 'Steel axe',        lvl: 28, base: .45, max: .75, swings: 6, xp: 95,  drop: 'axe_steel',    inputs: { bar_steel: 2 },  look: anvil('#ffb04a') },
@@ -280,15 +317,10 @@ const RECIPES = [
   { id: 'f_pick_moon',    group: 'Tools',   name: 'Moonsilver pickaxe', lvl: 47, base: .30, max: .60, swings: 7, xp: 200, drop: 'pick_moon',  inputs: { bar_moon: 2 },   look: anvil('#9fd0ff') },
   { id: 'f_axe_ember',    group: 'Tools',   name: 'Emberforged axe',  lvl: 62, base: .20, max: .50, swings: 8, xp: 400, drop: 'axe_ember',    inputs: { bar_ember: 2 },  look: anvil('#ff6a2a') },
   { id: 'f_pick_ember',   group: 'Tools',   name: 'Emberforged pickaxe', lvl: 62, base: .20, max: .50, swings: 8, xp: 400, drop: 'pick_ember', inputs: { bar_ember: 2 }, look: anvil('#ff6a2a') },
-  { id: 'f_helm',         group: 'Armor',   name: 'Iron helm',        lvl: 16, base: .50, max: .80, swings: 5, xp: 50,  drop: 'str_helm',     inputs: { bar_iron: 2 },   look: anvil('#ff8a3d') },
-  { id: 'f_chain',        group: 'Armor',   name: 'Chainmail',        lvl: 20, base: .50, max: .80, swings: 7, xp: 110, drop: 'str_chain',    inputs: { bar_iron: 4 },   look: anvil('#ff8a3d') },
-  { id: 'f_shield_bronze', group: 'Armor', name: 'Bronze shield', lvl: 4, base: .6, max: .9, swings: 5, xp: 30, drop: 'shield_bronze', inputs: { bar_bronze: 2 }, look: anvil('#ff9a4a') },
-  { id: 'f_shield_iron', group: 'Armor', name: 'Iron shield', lvl: 18, base: .5, max: .8, swings: 5, xp: 60, drop: 'shield_iron', inputs: { bar_iron: 2 }, look: anvil('#ff8a3d') },
-  { id: 'f_shield_steel', group: 'Armor', name: 'Steel shield', lvl: 28, base: .45, max: .75, swings: 6, xp: 115, drop: 'shield_steel', inputs: { bar_steel: 3 }, look: anvil('#ffb04a') },
-  { id: 'f_shield_silver', group: 'Armor', name: 'Silver shield', lvl: 38, base: .4, max: .7, swings: 6, xp: 155, drop: 'shield_silver', inputs: { bar_silver: 3 }, look: anvil('#ffd9a0') },
-  { id: 'f_shield_moon', group: 'Armor', name: 'Moonsilver shield', lvl: 48, base: .3, max: .6, swings: 7, xp: 225, drop: 'shield_moon', inputs: { bar_moon: 3 }, look: anvil('#9fd0ff') },
-  { id: 'f_shield_ember', group: 'Armor', name: 'Emberforged shield', lvl: 63, base: .2, max: .5, swings: 8, xp: 430, drop: 'shield_ember', inputs: { bar_ember: 3 }, look: anvil('#ff6a2a') },
 ];
+/* Forging recipes for all the Strength gear above */
+FORGED.forEach(([id, pc, m]) => RECIPES.push({ id: 'f_' + id, group: pc.weapon ? 'Weapons' : 'Armor', name: ITEMS[id].name, lvl: Math.max(1, m.lvl + pc.off), base: m.base, max: m.max,
+  swings: m.sw + (pc.bars >= 4 ? 1 : 0), xp: Math.round(m.xp * pc.bars), drop: id, inputs: { [`bar_${m.k}`]: pc.bars }, look: anvil({ bronze: '#ff9a4a', iron: '#ff8a3d', steel: '#ffb04a', moon: '#9fd0ff', ember: '#ff6a2a' }[m.k]) }));
 
 /* MONSTERS: shared by all three combat styles.
    hp: health. evade: Evasion, set against your Accuracy. hit: damage per attack
@@ -413,7 +445,7 @@ const SKILLS = [
     icon: '<ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="8" cy="13" rx="3" ry="4"/><ellipse cx="13.5" cy="8" rx="3" ry="4"/><ellipse cx="18.5" cy="8" rx="3" ry="4"/><ellipse cx="24" cy="13" rx="3" ry="4"/>' },
 
   /* Combat skills (group: 'combat') show on the Combat screen */
-  { id: 'strength', iconImg: 'art/icons/skill-strength.webp', hitSfx: 'slash', slots: ['mainHand', 'offHand', 'body', 'head'], heroBase: 'art/hero/str-base-1h.webp', heroRect: [95.5, 67, 148.2], group: 'combat', gearName: 'Melee', scene: 'arena', name: 'Strength', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Swords', actions: MONSTERS, d: 'Melee fighting with swords and shields. Raises Attack and Defense', c: '#a8392e',
+  { id: 'strength', iconImg: 'art/icons/skill-strength.webp', hitSfx: 'slash', slots: ['mainHand', 'offHand', 'head', 'body', 'legs', 'hands', 'feet'], heroBase: 'art/hero/str-base-1h.webp', heroRect: [95.5, 67, 148.2], group: 'combat', gearName: 'Melee', scene: 'arena', name: 'Strength', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Swords', actions: MONSTERS, d: 'Melee fighting with swords and shields. Raises Attack and Defense', c: '#a8392e',
     icon: '<path d="M28 4v5L15 22l-5-5L23 4z"/><path d="M6 15l11 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M9 23l-5 5" stroke="#f3d9a8" stroke-width="3.4" stroke-linecap="round"/>' },
   { id: 'dexterity', iconImg: 'art/icons/skill-dexterity.webp', soon: true, group: 'combat', gearName: 'Ranged', scene: 'arena', name: 'Dexterity', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Bows', actions: MONSTERS, d: 'Ranged fighting with bows. Raises Accuracy and crit chance', c: '#a0782a',
     icon: '<path d="M9 3q19 13 0 26" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M9 3v26" stroke="#f3d9a8" stroke-width="1.2"/><path d="M5 16h19" stroke="#fff" stroke-width="2.2"/><path d="M29 16l-6-4v8z"/>' },

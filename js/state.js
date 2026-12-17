@@ -67,6 +67,14 @@ function mergeSave(d) {
   const had = d.everHad || Object.fromEntries(Object.keys(d.inv || {}).filter(k => d.inv[k] > 0).map(k => [k, 1]));
   const n = { ...f, ...d, skills: { ...f.skills, ...d.skills }, inv: { ...f.inv, ...d.inv }, load: { ...f.load, ...d.load }, set: { ...f.set, ...d.set },
     stats: { ...f.stats, ...d.stats }, seenUp: { ...d.seenUp }, everHad: { ...f.everHad, ...had }, newItems: { ...d.newItems }, locked: { ...d.locked }, ach: { ...d.ach }, lastVer: d.lastVer || '' };
+  /* 0.1.41: the Silver sword and shield, Iron helm and Chainmail are retired (full metal sets replace them): their full price is paid back */
+  if (!n.mig?.retire141) {
+    const RET = { sword_silver: ['Silver sword', 4000], shield_silver: ['Silver shield', 3000], str_helm: ['Iron helm', 200], str_chain: ['Chainmail', 500] };
+    let back = 0; const names = [];
+    for (const id in RET) if (n.inv[id] > 0) { back += RET[id][1] * n.inv[id]; names.push(RET[id][0]); }
+    if (back) { n.coins = (n.coins || 0) + back; n.retired = { coins: back, names }; }
+    n.mig = { ...n.mig, retire141: 1 };
+  }
   /* Drop items that no longer exist (old logging outfits and hats) and put the starter gear back where they were worn */
   ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => Object.keys(n[k]).forEach(id => { if (!ITEMS[id]) delete n[k][id]; }));
   for (const sk in n.load) {
@@ -161,7 +169,13 @@ function stats(sk = S.act.skill) {
 }
 
 const meetsReq = id => lvl(ITEMS[id].skill).L >= ITEMS[id].req;
-function equip(id) { if (!(S.inv[id] > 0) || !meetsReq(id)) return false; const it = ITEMS[id]; loadout(it.skill)[it.slot] = id; return true; }
+function equip(id) {
+  if (!(S.inv[id] > 0) || !meetsReq(id)) return false; const it = ITEMS[id], ld = loadout(it.skill);
+  /* Two-handed weapons need both hands: a shield comes off when one goes on, and can't go on while one is held */
+  if (it.slot === 'offHand' && ITEMS[ld.mainHand]?.twoHand) { if (typeof toast === 'function') toast(`Your ${ITEMS[ld.mainHand].name} needs both hands. Equip a one-handed weapon to use a shield`); return false; }
+  if (it.twoHand && ld.offHand) { ld.offHand = null; if (typeof toast === 'function') toast('Shield taken off: two-handed weapons need both hands'); }
+  ld[it.slot] = id; return true;
+}
 /* Tools and bodies are always worn (equipping another swaps them); hats, belts and shields can be taken off in the Bag */
 const removable = (slot, sk) => slot !== 'mainHand' && (slot !== 'body' || !!SKILL[sk]?.bareBody);
 function unequip(sk, slot) { if (!removable(slot, sk)) return false; loadout(sk)[slot] = null; return true; }
@@ -183,6 +197,8 @@ function betterGear(id) {
   const it = ITEMS[id];
   if (!it?.slot || !SKILL[it.skill]?.gear || bySpot(it) || !(S.inv[id] > 0) || !meetsReq(id) || isEquipped(id)) return false;
   const cur = ITEMS[loadout(it.skill)[it.slot]];
+  if (it.wkind && cur?.wkind && it.wkind !== cur.wkind) return false;   // a different kind of weapon is a choice, not an upgrade
+  if (it.slot === 'offHand' && ITEMS[loadout(it.skill).mainHand]?.twoHand) return false;   // no hand free for a shield
   return !cur || gearScore(it) > gearScore(cur);
 }
 const gearUpgrades = () => Object.keys(S.inv).filter(betterGear);

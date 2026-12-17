@@ -265,9 +265,25 @@ const ICONS = {
     leaf: `<path d="M6 26q14-10 28 0" stroke="#4f9a4a" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="11" cy="20" rx="5" ry="3" fill="#6fbf5a" transform="rotate(-30 11 20)"/><ellipse cx="20" cy="16" rx="5" ry="3" fill="#6fbf5a"/><ellipse cx="29" cy="20" rx="5" ry="3" fill="#6fbf5a" transform="rotate(30 29 20)"/>`,
   },
 };
+/* Stand-in icons for forged gear that doesn't have its painted icon yet: a simple shape in the metal's colors */
+const gGrad = (k, id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="${k.col}"/><stop offset="1" stop-color="${k.dk}"/></linearGradient></defs>`;
+const GEAR_IC = {
+  dagger: g => `<path d="M27 6l3 3-12 14-3-3z" fill="${g}" stroke="#2a1c10" stroke-width="1.2" stroke-linejoin="round"/><path d="M11 21l8 8M13 25l-5 5" stroke="#6b4226" stroke-width="3.4" stroke-linecap="round"/><path d="M10 22l8 8" stroke="#c9a24a" stroke-width="2.4" stroke-linecap="round"/>`,
+  whammer: g => `<path d="M10 33L24 14" stroke="#6b4226" stroke-width="3.6" stroke-linecap="round"/><rect x="18" y="4" width="16" height="12" rx="2.5" transform="rotate(37 26 10)" fill="${g}" stroke="#2a1c10" stroke-width="1.2"/>`,
+  gsword: g => `<path d="M31 3l4 2-19 22-4-3z" fill="${g}" stroke="#2a1c10" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 22l10 9" stroke="#c9a24a" stroke-width="3" stroke-linecap="round"/><path d="M12 29l-6 6" stroke="#6b4226" stroke-width="3.6" stroke-linecap="round"/>`,
+  baxe: g => `<path d="M9 35L28 9" stroke="#6b4226" stroke-width="3.4" stroke-linecap="round"/><path d="M21 6q10-3 15 7q-7 1-11 6q-5-6-4-13z" fill="${g}" stroke="#2a1c10" stroke-width="1.2" stroke-linejoin="round"/><path d="M24 18q-9 2-12-6q6-3 10 0z" fill="${g}" stroke="#2a1c10" stroke-width="1.2" stroke-linejoin="round"/>`,
+  helm: g => `<path d="M8 27q0-19 12-19t12 19v5H8z" fill="${g}" stroke="#2a1c10" stroke-width="1.2"/><rect x="11" y="20" width="18" height="3.4" rx="1.4" fill="#1d150d"/><path d="M20 8v24" stroke="#2a1c10" stroke-width="1" opacity=".5"/>`,
+  gloves: g => `<path d="M9 33V17q0-3 3-3t3 3v-6q0-3 2.5-3t2.5 3v4q0-3 2.5-3t2.5 3v4q1-3 3-2t2 3l-3 13z" fill="${g}" stroke="#2a1c10" stroke-width="1.2" stroke-linejoin="round"/><rect x="8" y="29" width="20" height="5" rx="1.5" fill="${'#6b4226'}"/>`,
+  boots: g => `<path d="M12 6h10v18l10 3q2 1 2 4v3H8V28z" fill="${g}" stroke="#2a1c10" stroke-width="1.2" stroke-linejoin="round"/><rect x="8" y="31" width="26" height="3" fill="#3a2716"/><path d="M12 12h10" stroke="#2a1c10" opacity=".5"/>`,
+  shield: g => `<path d="M20 5l13 4v10q0 11-13 16Q7 30 7 19V9z" fill="${g}" stroke="#2a1c10" stroke-width="1.2"/><path d="M20 9v22M10 17h20" stroke="#2a1c10" opacity=".35"/>`,
+  legs: g => `<path d="M10 6h20l1 28h-8l-3-17-3 17H9z" fill="${g}" stroke="#2a1c10" stroke-width="1.2" stroke-linejoin="round"/><rect x="10" y="6" width="20" height="4" fill="#6b4226"/>`,
+  plate: g => `<path d="M8 10l7-4h10l7 4-3 7v17H11V17z" fill="${g}" stroke="#2a1c10" stroke-width="1.2" stroke-linejoin="round"/><path d="M15 6q5 6 10 0" stroke="#2a1c10" fill="none"/><path d="M20 12v20M13 20h14" stroke="#2a1c10" opacity=".35"/>`,
+};
+const gearIcon = k => { const id = 'gg' + k.gicon + k.col.slice(1); return `<svg viewBox="0 0 40 40" class="gearic"${k.glow ? ` style="filter:drop-shadow(0 0 3px ${k.glow})"` : ''}>${gGrad(k, id)}${(GEAR_IC[k.gicon] || GEAR_IC.shield)(`url(#${id})`)}</svg>`; };
 function itemIcon(id) {
   const it = ITEMS[id], k = it.look || {};
   if (k.iconImg) return `<img class="iimg" src="${k.iconImg}" alt="" draggable="false" loading="lazy" decoding="async">`;   // hand-painted icon
+  if (k.gicon) return gearIcon(k);   // forged gear without its painted icon yet
   if (k.icon && ICONS.res[k.icon] && it.type !== 'resource') return `<svg viewBox="0 0 40 40">${ICONS.res[k.icon]}</svg>`;   // drawn icon for gear
   if (it.type === 'resource') return k.ore ? ICONS.ore(k) : k.bar ? ICONS.bar(k) : k.icon ? `<svg viewBox="0 0 40 40">${ICONS.res[k.icon]}</svg>` : ICONS.log(k);
   if (it.slot === 'mainHand') return (ICONS[k.tool] || ICONS.axe)(k);
