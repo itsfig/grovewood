@@ -104,6 +104,7 @@ function applyLook() {
   document.body.toggleAttribute('data-noscene', S.set.scene === false);   // Scenery setting off
   document.body.dataset.text = S.set.text || 'normal';
   setLook();   // Experimental look setting
+  if (typeof stackBox === 'function') applyStack();   // landscape layout (after loading a save too)
 }
 /* Day and night follow the player's clock */
 function phase() {
@@ -683,7 +684,7 @@ function rSettings() {
       <span class="sglbl">Combat B/G</span><div class="seg songs one" role="radiogroup" aria-label="Combat background song"><button role="radio" aria-checked="true" aria-selected="true" data-csong="${COMBAT_SONG.id}">${COMBAT_SONG.name}</button></div></div>
     ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
   ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
-    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
+    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character')}${sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
   ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting started'))}
   ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
     <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
@@ -732,6 +733,7 @@ function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHo
 function applyName() { $('brand').textContent = GAME_NAME; if (!/claude/.test(location.hostname)) document.title = GAME_NAME; document.querySelector('meta[name=apple-mobile-web-app-title]')?.setAttribute('content', GAME_NAME); }
 applyName();
 function setLook() {
+  if (S.set.autoBack === undefined) S.set.autoBack = true;   // on unless turned off
   const q = new URLSearchParams(location.search).get('look');
   document.body.classList.toggle('calm', q !== 'off');
 }
@@ -883,14 +885,14 @@ function onTap(e) {
   if (d.qs) { const own = S.inv[sheetId] || 0; setQty(d.qs === 'keep1' ? own - 1 : own, d.qs === 'all'); return; }
   if (d.skill) { openSkill(d.skill); return; }
   if (d.toskills) { go('skills'); return; }
-  if (d.sub) { skillTab = d.sub; rSkill(); return; }
+  if (d.sub) { skillTab = d.sub; rSkill(); scrollToList(); return; }
   if (d.slot) { gearSlot = d.slot; rSkill(); return; }
   if (d.song) { S.set.song = d.song; setSong(); rSettings(); save(); return; }
   if (d.prof) { openProfile(d.prof); return; }
   if (d.ptab) { openProfile(d.ptab); return; }
   if (d.title) { S.title = d.title === 'none' ? '' : d.title; profUp() ? openProfile() : rSettings(); save(); if (typeof pushRank === 'function') pushRank().catch(() => {}); toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
   if (d.text) { S.set.text = d.text; applyLook(); rSettings(); save(); return; }
-  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'music') audioOn(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
+  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'landSide') applyStack(); if (d.set === 'music') audioOn(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
   if (d.reset) {
     if (d.reset === 'ask') confirmReset = true;
     else if (d.reset === 'no') confirmReset = false;
@@ -1241,13 +1243,40 @@ $('nowPause').addEventListener('click', e => {
 });
 /* Full-screen scene: hides the side panel, keeps menu, title and banner */
 function setFull(on) {
-  S.set.full = on; on = on && !phonePortrait.matches;   // the choice is kept, but only applies in landscape/desktop
+  S.set.full = on; on = on && !phonePortrait.matches && !!S.set.landSide;   // the choice is kept, but only applies in the side-by-side landscape layout
   document.body.toggleAttribute('data-full', on); requestAnimationFrame(fitView);
   $('fullBtn').setAttribute('aria-pressed', on); $('fullBtn').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen scene');
   save();
 }
 $('fullBtn').addEventListener('click', () => setFull(!S.set.full));
-phonePortrait.addEventListener('change', () => setFull(S.set.full));   // rotating the phone turns full screen off/on
+/* Landscape layout: "scene on top" (default, like portrait: the list is under the scene) or side by side (Settings > Display) */
+function applyStack() {
+  document.body.toggleAttribute('data-stack', !phonePortrait.matches && !S.set.landSide);
+  setFull(S.set.full); rTabSel(); requestAnimationFrame(fitView);
+}
+phonePortrait.addEventListener('change', applyStack);   // rotating the phone switches layouts
+applyStack();
+
+/* ---------- Scene on top (portrait, and landscape by default): the list lives under the scene ----------
+   Tapping the list's tabs (Trees / Logging gear, Rocks / Mining gear...) scrolls down to it, and after
+   5 seconds without a tap the screen glides back up to your character (Settings > Display > Back to the scene). */
+const stackBox = () => phonePortrait.matches || document.body.hasAttribute('data-stack') ? $('scroller') : null;
+function scrollToList() {
+  const box = stackBox(), seg = $('p-trees')?.querySelector('.seg'); if (!box || !seg || !stageView()) return;
+  const y = box.scrollTop + seg.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+  if (Math.abs(y - box.scrollTop) > 4) { autoScrolling = Date.now(); box.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
+  lastTouch = Date.now();
+}
+let lastTouch = Date.now(), autoScrolling = 0;
+['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, () => lastTouch = Date.now(), { passive: true, capture: true }));
+$('scroller').addEventListener('scroll', () => { if (Date.now() - autoScrolling > 900) lastTouch = Date.now(); }, { passive: true });   // your own scrolling counts as activity
+setInterval(() => {
+  const box = stackBox();
+  if (!box || S.set.autoBack === false || !stageView() || document.hidden || box.scrollTop < 30) return;
+  if (!$('sheet').hidden || !$('modal').hidden || document.querySelector('.modal:not([hidden]),#moreMenu:not([hidden])')) { lastTouch = Date.now(); return; }   // a pop-up is open: wait
+  if (Date.now() - lastTouch < 5000) return;
+  autoScrolling = Date.now(); box.scrollTo({ top: 0, behavior: 'smooth' });
+}, 500);
 $('verLink').textContent = `${GAME_VERSION} · What's new`;
 $('verLink').addEventListener('click', () => openNotes());
 

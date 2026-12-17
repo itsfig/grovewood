@@ -90,6 +90,9 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.18', notes: ['Landscape now works like portrait: the scene fills the screen and the list is underneath it. Prefer the old side-by-side view? Turn on Settings > Display > Side by side in landscape',
+    'Tapping a skill\'s list tabs (like Trees or Logging gear) scrolls down to the list, and after 5 seconds without a tap the screen glides back up to your character. Turn this off in Settings > Display > Back to the scene',
+    'The action banner is back to how it was'] },
   { v: '0.1.17b', notes: ['Landscape: the action banner is back in its full-width row (still slimmer)', 'Tablets and larger screens: Rankings and Settings have their own menu buttons again. The More menu is only used where space is tight'] },
   { v: '0.1.17a', notes: ['Landscape on phones and small tablets: a much slimmer top, the scene sits right under it, and the side menu fits every button with full names'] },
   { v: '0.1.17', notes: ['The gold-rimmed look is now the game\'s official look for everyone. Thanks to everyone who tried it and shared feedback',

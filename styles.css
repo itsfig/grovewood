@@ -1372,14 +1372,9 @@ svg.plat{width:16px;height:16px;flex:none;vertical-align:-3px}
 .sortby{justify-self:stretch}
 .set.off{opacity:.45;cursor:default}.set.off:active{transform:none}
 
-/* ---------- Landscape with the side menu (phones and small tablets): a slimmer top ----------
-   Tighter spacing around the name row and the action banner, the scene starts right under them,
-   and the side menu packs its buttons at the top. */
+/* ---------- Landscape with the side menu (phones and small tablets) ----------
+   The scene starts right under the banner, and the side menu packs its buttons at the top. */
 @media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){
- .top{padding:6px calc(14px + env(safe-area-inset-right)) 4px 14px;min-width:0}
- .brand{font-size:19px}.verlink{font-size:11px}
- .top .chips{gap:6px}
- .app .nowwrap{padding:2px calc(14px + env(safe-area-inset-right)) 8px 14px!important}
  body[data-stage]:not([data-full]) .stage{justify-content:flex-start;padding-top:4px}
  .scene{width:min(100%,calc((100dvh - 150px) * 1.5))}
  .tabs{justify-content:flex-start;gap:6px;overflow-y:auto;scrollbar-width:none;padding-top:calc(8px + env(safe-area-inset-top))}
@@ -1391,3 +1386,22 @@ svg.plat{width:16px;height:16px;flex:none;vertical-align:-3px}
 @media (orientation:landscape) and (max-height:500px) and (min-width:700px){.tabs{gap:4px;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}.tabs button{min-height:44px;gap:1px}.tabs svg,.tabs .ntic,.tabs .ntic .si{width:18px;height:18px}}
 @media (orientation:landscape) and (max-height:400px) and (min-width:700px){.tabs button{min-height:40px}.tabs .lbl{font-size:10.5px}}
 
+
+/* ---------- Landscape, "scene on top" (the default): like portrait. The scene fills the screen under the banner,
+   and the list is underneath it: scroll down (or tap its tabs) to reach it. Settings > Display can switch back to side by side.
+   body[data-stack] is set by the game in landscape when that setting is off. ---------- */
+@media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){
+ body[data-stack][data-stage] .app{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"nav top" "nav now" "nav scroll"}
+}
+@media (min-width:1024px) and (min-height:600px){
+ body[data-stack][data-stage] .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"top" "now" "nav" "scroll"}
+ body[data-stack][data-stage] .tabs{border-radius:0;padding:10px max(20px,calc((100% - 1100px) / 2))}
+}
+@media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px),(min-width:1024px) and (min-height:600px){
+ body[data-stack][data-stage] .scroller{display:block;grid-area:scroll;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;background:var(--bg)}
+ body[data-stack][data-stage] .stage{height:calc(100% - 62px);container-type:size;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px 14px 12px;border-radius:0;background:var(--forest)}
+ body[data-stack][data-stage] .scene{width:min(100%,300cqh)!important;max-width:none;height:min(100cqh,100cqw);aspect-ratio:auto;flex:none;margin:0}
+ body[data-stack][data-stage]:not([data-noscene]) .status{display:none}
+ body[data-stack][data-stage] main{overflow:visible;max-width:1100px;margin:0 auto;padding:8px 20px calc(24px + env(safe-area-inset-bottom));padding-right:calc(20px + env(safe-area-inset-right))}
+ body[data-stack][data-stage] .fullbtn{display:none}
+}
