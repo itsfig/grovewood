@@ -238,7 +238,7 @@ function rNowTab() {
 }
 /* Which tab is lit: the training tab on the screen of the skill you're training, Skills on any other skill */
 function rTabSel() {
-  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : ['rankings', 'settings', 'guilds'].includes(view) ? 'more' : view;   // pages in the More menu light up More
+  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : ['rankings', 'settings', 'guilds'].includes(view) && !document.querySelector('.tabs [data-tab=more]').hidden ? 'more' : view;   // pages in the More menu light up More (when More is shown)
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
 }
 /* Under the scene: one line saying what unlocks next (health and food here when Scenery is off) */
@@ -1267,6 +1267,17 @@ setInterval(() => checkQuest(), 3000);   // catch quests finished anywhere
 function catsFade(el) { if (!el) return; const more = el.scrollWidth - el.clientWidth; el.classList.toggle('more-r', el.scrollLeft < more - 4); el.classList.toggle('more-l', el.scrollLeft > 4); }
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('cats')) catsFade(e.target); }, true);
 new MutationObserver(() => document.querySelectorAll('.cats').forEach(catsFade)).observe(document.body, { childList: true, subtree: true });
+/* Rankings and Settings get their own buttons wherever there's room (the side menu on taller screens and the top menu on big screens);
+   the More (☰) menu holds them only on the bottom bar and on short side menus */
+const roomyTabs = matchMedia('(orientation:landscape) and (min-width:700px) and (max-width:1023px) and (min-height:560px), (min-width:1024px) and (min-height:600px)');
+function fitTabs() {
+  const roomy = roomyTabs.matches;
+  ['rankings', 'settings'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).hidden = !roomy);
+  document.querySelector('.tabs [data-tab=more]').hidden = roomy;
+  if (roomy) closeMore();
+  rTabSel();
+}
+roomyTabs.addEventListener('change', fitTabs); fitTabs();
 addEventListener('resize', () => document.querySelectorAll('.cats').forEach(catsFade));
 
 /* No zooming: Safari ignores the page's "no zoom" setting, so pinches are stopped here too (double-tap zoom is off in styles.css) */

@@ -1373,18 +1373,13 @@ svg.plat{width:16px;height:16px;flex:none;vertical-align:-3px}
 .set.off{opacity:.45;cursor:default}.set.off:active{transform:none}
 
 /* ---------- Landscape with the side menu (phones and small tablets): a slimmer top ----------
-   The name and coins sit above the scene and the action banner above the list, in one row, instead of two full-width rows.
-   The scene starts right under them, and the side menu packs its buttons at the top. */
+   Tighter spacing around the name row and the action banner, the scene starts right under them,
+   and the side menu packs its buttons at the top. */
 @media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){
- .app{grid-template-rows:auto minmax(0,1fr);grid-template-areas:"nav top now" "nav stage main"}
- body:not([data-stage]) .app{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"nav top now" "nav main main"}
- .top{padding:6px 10px 6px 14px;align-items:center;min-width:0}
- .titlebox{flex-direction:column!important;align-items:flex-start!important;gap:0!important;min-width:0}
+ .top{padding:6px calc(14px + env(safe-area-inset-right)) 4px 14px;min-width:0}
  .brand{font-size:19px}.verlink{font-size:11px}
  .top .chips{gap:6px}
- .app .nowwrap{padding:6px calc(12px + env(safe-area-inset-right)) 6px 4px!important;border-radius:0;display:flex;align-items:center;min-width:0}
- .app .nowwrap>.nowpager{width:100%}
- .npdots{bottom:1px}
+ .app .nowwrap{padding:2px calc(14px + env(safe-area-inset-right)) 8px 14px!important}
  body[data-stage]:not([data-full]) .stage{justify-content:flex-start;padding-top:4px}
  .scene{width:min(100%,calc((100dvh - 150px) * 1.5))}
  .tabs{justify-content:flex-start;gap:6px;overflow-y:auto;scrollbar-width:none;padding-top:calc(8px + env(safe-area-inset-top))}
@@ -1395,3 +1390,4 @@ svg.plat{width:16px;height:16px;flex:none;vertical-align:-3px}
 }
 @media (orientation:landscape) and (max-height:500px) and (min-width:700px){.tabs{gap:4px;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}.tabs button{min-height:44px;gap:1px}.tabs svg,.tabs .ntic,.tabs .ntic .si{width:18px;height:18px}}
 @media (orientation:landscape) and (max-height:400px) and (min-width:700px){.tabs button{min-height:40px}.tabs .lbl{font-size:10.5px}}
+
