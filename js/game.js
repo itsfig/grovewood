@@ -144,18 +144,20 @@ const FRAME_AT = [0, .30, .48, .62, .82];
 /* When each frame starts in a longer sheet, by frame count.
    7 (fishing): hold, wind back, cast, splash, wait (two frames), then pull back as the catch lands (IMPACT .7) */
 const FRAME_AT_N = {};
-/* Fishing with a rod: one cast for each catch, not one per swing. Frame 1 is standing still (not fishing);
-   each catch plays frames 2-5 (wind up, cast, splash), waits on 5 (the float in the water), then 4 and 3 to reel in as the catch or miss lands */
+/* Fishing with a rod or net: one cast for each catch, not one per swing. Frame 1 is standing still (not fishing);
+   each catch plays its "in" frames, waits on the last one, then its "out" frames, finishing as the catch or miss lands.
+   Rod: 2-5, wait on 5, then 4, 3. Net: 2-5 (crouch and dip), wait on 5, then 4, 3, 2, 1 (stand back up) */
 const CAST_MS = 170;   // each moving frame
 const castMode = () => !!ITEMS[loadout(S.act.skill).mainHand]?.look?.cast && S.act.skill === vs;
 function castFrame(now) {
   if (!S.on || !watching() || downAt) return 0;
+  const look = ITEMS[loadout(S.act.skill).mainHand]?.look || {}, seq = look.castSeq || { in: [1, 2, 3, 4], out: [3, 2] };
   const T = swingT() * 1000, sw = swingsFor(action());
   const catchAt = start + (done + (sw - hits) - 1 + IMPACT) * T, from = Math.max(start, catchAt - sw * T);
-  const d = Math.min(CAST_MS, (catchAt - from) / 7), t = now - from, rem = catchAt - now;
-  if (t < 4 * d) return [1, 2, 3, 4][Math.max(0, Math.floor(t / d))];
-  if (rem <= 2 * d) return [3, 2][Math.min(1, Math.max(0, Math.floor((2 * d - rem) / d)))];
-  return 4;
+  const n = seq.in.length, m = seq.out.length, d = Math.min(CAST_MS, (catchAt - from) / (n + m + 1)), t = now - from, rem = catchAt - now;
+  if (t < n * d) return seq.in[Math.max(0, Math.floor(t / d))];
+  if (rem <= m * d) return seq.out[Math.min(m - 1, Math.max(0, Math.floor((m * d - rem) / d)))];
+  return seq.in[n - 1];
 }
 function heroFrame(now) {
   const els = document.querySelectorAll('#hero .frames'); if (!els.length) return;
