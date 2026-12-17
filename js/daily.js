@@ -10,7 +10,7 @@ const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1
 function dailyState() {
   const D = S.daily || {}, today = dayKey(), y = new Date(); y.setDate(y.getDate() - 1);
   const due = D.last !== today, kept = D.last === dayKey(y);
-  const streak = due ? (kept ? D.streak || 0 : 0) : D.streak || 0;   // days in a row before today's claim
+  const streak = due ? (kept ? D.streak || 0 : 0) : D.streak || 1;   // days in a row before today's claim
   return { due, streak, broke: due && !!D.last && !kept && (D.streak || 0) > 1, day: (due ? streak : streak - 1) % 7 };   // day: today's spot in the week (0-6)
 }
 const dailyGift = g => g.plat ? `${PLAT}<b>${g.plat}</b>` : `${COIN}<b>${fmt(g.coins)}</b>`;
@@ -35,7 +35,7 @@ function claimDaily() {
   const t = $('daily').querySelector('.dday.today'); t?.classList.add('claimed');
   $('daily').querySelector('[data-daily=claim]').disabled = true;
   toast(g.plat ? `+${g.plat} Platinum` : `+${fmt(g.coins)} coins`);
-  rTop(); checkAch(); save();
+  rTop(); checkAch(); save(); if (view === 'quests') rQuests();
   setTimeout(() => { $('daily').hidden = true; }, 900);
 }
 /* Shown when it's a new day and nothing else is open (after Welcome back, not over another pop-up).

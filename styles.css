@@ -1449,3 +1449,28 @@ img.coin,img.plat{width:16px;height:16px;object-fit:contain;flex:none;vertical-a
 .achcathead{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
 .achcathead .si{width:56px;height:56px;border-radius:14px;flex:none}.achcathead>div{flex:1;min-width:0;display:grid;gap:3px}
 .achcathead b{font-size:19px}.achcathead small{color:var(--mute)}
+/* ---------- Events ---------- */
+.evdaily{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.evdaily>.si{width:44px;height:44px;border-radius:12px;flex:none}
+.evdaily>div{flex:1;min-width:0;display:grid}.evdaily b{font-size:15px}.evdaily small{color:var(--mute);font-size:12.5px}
+.evdaily .btn{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;min-height:38px;padding:0 12px}.evdaily .btn img,.evnext img{width:18px;height:18px}
+.evnext{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--mute);white-space:nowrap}
+.evcard{position:relative;overflow:hidden;display:grid;gap:12px;padding:18px 16px 16px;border-radius:18px;border:1.5px solid var(--gold);box-shadow:0 0 18px rgba(232,184,74,.18)}
+.evcard.yule{background:radial-gradient(120% 90% at 85% 0%,rgba(255,215,122,.16),transparent 55%),linear-gradient(160deg,#1d4a33,#173826 55%,#5a1d1d)}
+.evcard>*{position:relative;z-index:1}
+.evtop h3{margin:2px 0 4px;font-size:26px;font-family:Cinzel,Georgia,serif;color:#ffe7a8;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.evtop p{margin:0;color:#f3ead2;line-height:1.45}.evtop p b{color:#ffd77a}
+.evtag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#1c130a;background:#ffd77a;border-radius:99px;padding:2px 9px}
+.evstate{display:grid;justify-items:center;gap:2px;padding:12px;border-radius:14px;background:rgba(0,0,0,.28);text-align:center;color:#f3ead2}
+.evstate b{font-size:15px}.evstate small{color:#d7cbaa}
+.evstate.on b{color:#9be37e}.evstate.on span{font-size:28px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.evgo{font-size:16px}.evhint{text-align:center;color:#d7cbaa;font-size:12.5px;margin-top:-4px}
+.snow{position:absolute!important;inset:0;z-index:0!important;pointer-events:none}
+.snow i{position:absolute;top:-10px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.7;animation:snowfall linear infinite}
+.snow i:nth-child(3n){width:3px;height:3px;opacity:.5}.snow i:nth-child(4n){width:7px;height:7px;opacity:.35}
+@keyframes snowfall{to{transform:translate(18px,360px)}}
+@media (prefers-reduced-motion:reduce){.snow{display:none}}
+/* The 2× XP pill under the title */
+.boostpill{font:inherit;font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px;border:0;background:linear-gradient(135deg,#2f8a4a,#1d6b36);color:#fff;cursor:pointer;white-space:nowrap;min-height:0;box-shadow:0 0 0 1px rgba(255,215,122,.5);font-variant-numeric:tabular-nums}
+.boostpill.ready{background:linear-gradient(135deg,#b8862f,#8a5a1e);animation:bpulse 2s ease-in-out infinite}
+@keyframes bpulse{50%{box-shadow:0 0 0 1px rgba(255,215,122,.5),0 0 12px rgba(255,215,122,.6)}}

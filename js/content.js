@@ -104,6 +104,9 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.20', notes: ['NEW EVENT: Yuletide! Every day until December 31, start 2 hours of double XP in every skill whenever you like. It keeps going while you\'re away. Find it in Journal > Events',
+    'A 2× XP tag under the title shows when your double XP is ready or running, with a countdown',
+    'The daily reward now also lives in Journal > Events, so you can check your streak and what\'s next'] },
   { v: '0.1.19a', notes: ['Achievements are tidier: each category is now a tile showing its progress. Tap one to see its achievements, with the closest to done at the top'] },
   { v: '0.1.19', notes: ['NEW: Daily reward! Come back each day for coins and Platinum. Keep your streak going for bigger gifts, with 5 Platinum on day 7',
     'NEW achievements: a Homestead set (unlocking it, building, upgrading and Rocky Hills), plus Lucky find, Platinum hoard and daily streaks of 3, 7 and 30 days',

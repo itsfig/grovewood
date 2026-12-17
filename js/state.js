@@ -275,7 +275,7 @@ function grant(a, times) {
   }
   let n = times;
   for (let i = 0; i < times; i++) if (Math.random() < m.dbl) n++;
-  const x = Math.round(times * a.xp * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1));   // devXp: dev panel boost
+  const x = Math.round(times * a.xp * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1));   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
   n = addItem(a.drop, n);   // 0 if the Bag was full
   const extra = (a.extra || []).map(e => { let k = rolls(times, e.p); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
   /* rare gear drops, rolled once per action */

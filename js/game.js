@@ -228,7 +228,9 @@ function offline() {
   const a = action(), tries0 = Math.floor(away / (swingsFor(a) * swingT())), tries = a.inputs ? Math.min(tries0, canMake(a)) : tries0, times = rolls(tries, successFor(a));
   spend(a, tries - times);
   if (!times && !tries) return;
+  if (typeof xpBoostAvg === 'function') xpBoostOverride = xpBoostAvg(Date.now() - away * 1000, Date.now());   // double XP only for the part of the time it was on
   const r = times ? grant(a, times) : null;
+  if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
   if (a.inputs && canMake(a) < 1) S.on = false;   // used up the materials while away
   S.stats.away += away;
   report({ sec: away, a, done: times, failed: tries - times, r, out: a.inputs && !S.on, closed: true });
@@ -239,7 +241,9 @@ function offlineFight(away) {
   S.hp = f.hp;
   if (f.died) { S.on = false; S.hp = Math.min(hpMax(), hpMax() * REGEN_REST * (away - f.t)); }   // rested after being knocked out
   if (!f.kills && !f.died) return;
+  if (typeof xpBoostAvg === 'function') xpBoostOverride = xpBoostAvg(Date.now() - away * 1000, Date.now());
   const r = f.kills ? grant(a, f.kills) : null;
+  if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
   S.stats.away += away;
   report({ sec: away, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate, closed: true });
 }
