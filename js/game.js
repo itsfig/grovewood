@@ -96,7 +96,7 @@ function impact() {
   const w = watching(), fight = !!a.hp;
   if (fight) { attack(a, w); return; }
   hits++;
-  if (w) { if (fight) { hitFx(dmg()); sfx(skill().hitSfx); } else { chips(skill().fx); sfx(skill().fx); } shake(); }
+  if (w && (!castMode() || hits >= swingsFor(a))) { if (fight) { hitFx(dmg()); sfx(skill().hitSfx); } else { chips(skill().fx); sfx(skill().fx); } shake(); }   // casting a rod: just one splash, at the catch
   if (hits >= swingsFor(a)) {
     hits = 0;
     /* the full set of swings is done: one roll decides whether the log comes off */
@@ -143,7 +143,20 @@ function bulk(k) {
 const FRAME_AT = [0, .30, .48, .62, .82];
 /* When each frame starts in a longer sheet, by frame count.
    7 (fishing): hold, wind back, cast, splash, wait (two frames), then pull back as the catch lands (IMPACT .7) */
-const FRAME_AT_N = { 7: [0, .07, .14, .22, .30, .50, .70] };
+const FRAME_AT_N = {};
+/* Fishing with a rod: one cast for each catch, not one per swing. Frames 1-4 play (wind up and cast),
+   frame 5 (the float in the water) waits, then 4, 3, 2 play backwards to reel in just as the catch lands */
+const CAST_MS = 300;   // each moving frame
+const castMode = () => !!ITEMS[loadout(S.act.skill).mainHand]?.look?.cast && S.act.skill === vs;
+function castFrame(now) {
+  if (!S.on || !watching() || downAt) return 0;
+  const T = swingT() * 1000, sw = swingsFor(action());
+  const catchAt = start + (done + (sw - hits) - 1 + IMPACT) * T, from = Math.max(start, catchAt - sw * T);
+  const d = Math.min(CAST_MS, (catchAt - from) / 7), t = now - from, rem = catchAt - now;
+  if (t < 4 * d) return Math.max(0, Math.floor(t / d));
+  if (rem <= 3 * d) return [3, 2, 1][Math.min(2, Math.max(0, Math.floor((3 * d - rem) / d)))];
+  return 4;
+}
 function heroFrame(now) {
   const els = document.querySelectorAll('#hero .frames'); if (!els.length) return;
   const p = S.on && watching() && !downAt ? (((now - start) / (swingT() * 1000)) % 1 + 1) % 1 : 0;
@@ -151,7 +164,7 @@ function heroFrame(now) {
   els.forEach(el => {
     /* 5-frame sheets keep their tuned timing; longer sheets (like 7-frame fishing) use their own list, or even steps */
     const n = +el.dataset.n || 5, at = n === 5 ? FRAME_AT : FRAME_AT_N[n] || Array.from({ length: n }, (_, k) => k / n);
-    const f = p ? at.filter(x => p >= x).length - 1 : 0; if (n === 5) i = f;
+    const f = el.dataset.mode === 'cast' ? castFrame(now) : p ? at.filter(x => p >= x).length - 1 : 0; if (n === 5 && !el.dataset.mode) i = f;
     if (el.dataset.f != f) { el.dataset.f = f; el.setAttribute('x', -(+el.dataset.w || 453) * f); }
   });
   panFood(i, now);
