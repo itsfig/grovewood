@@ -1,4 +1,4 @@
-/* ---------- Homestead (prototype, placeholder shapes until the art is made) ----------
+/* ---------- Homestead ----------
    A clearing with five buildings. Each has 3 stages, built in order with materials you've gathered (plus coins).
    Skill buildings give +3% XP per stage to their skill; the Home lets your character keep working longer while you're away.
    S.home holds each building's stage (0 = empty plot). It opens when you finish the quest story "A Place to Call Home". */
@@ -55,7 +55,7 @@ function canBuild(b) {
 
 /* ---------- the map: a top-down village, one area on screen at a time ----------
    The land is a 3 x 3 grid of 300 x 300 areas; the Clearing is the middle one. Arrows slide the view to the next area.
-   Everything is placeholder shapes until the art is made. */
+   */
 const AREAS = {
   center: { name: 'The Clearing', at: [300, 300], quest: 'home1' },
   north:  { name: 'Rocky Hills',  at: [300, 0], quest: 'home2' },
@@ -66,39 +66,11 @@ const AREAS = {
 const lockNote = k => { const q = AREAS[k]?.quest && QUEST_LINES.find(L => L.id === AREAS[k].quest); return q ? `Finish “${q.name}”` : 'Explore in a future update'; };
 const AREA_NEXT = { center: { n: 'north', e: 'east', w: 'west', s: 'south' }, north: { s: 'center' }, east: { w: 'center' }, west: { e: 'center' }, south: { n: 'center' } };
 let homeArea = 'center', homeJust = '', homeAnim = 0;
-const C = { grass: '#7cbf5e', grass2: '#6aad50', path: '#d9b47a', path2: '#c49a5e', tree: '#3f8a45', tree2: '#2f6e37', water: '#4a9fd8', water2: '#3a86c0',
-  rock: '#9a948a', rock2: '#7a756c', wall: '#e8d9b8', wood: '#8a5a2e', wood2: '#6b4423', roof: '#b0482f', roof2: '#8c3624', thatch: '#e0b44a', thatch2: '#c2952f', stone: '#a7a196', ol: '#2a1a0c' };
-const OL = `stroke="${C.ol}" stroke-width="1.6" stroke-linejoin="round"`;
-const tree = (x, y, r = 12) => `<circle cx="${x + 2}" cy="${y + 3}" r="${r}" fill="#000" opacity=".18"/><circle cx="${x}" cy="${y}" r="${r}" fill="${C.tree}" ${OL}/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .45}" fill="#5aa65a"/>`;
-const rock = (x, y, r = 9) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .75}" fill="${C.rock}" ${OL}/><ellipse cx="${x - r * .3}" cy="${y - r * .25}" rx="${r * .35}" ry="${r * .22}" fill="#c4beb2"/>`;
-/* A house seen from above and a little in front: roof on top, front wall below */
-const house = (w, h, roof, roof2, opt = {}) => `<rect x="${-w / 2}" y="${-h * .35}" width="${w}" height="${h * .35}" fill="${opt.wall || C.wall}" ${OL}/>
-  <path d="M${-w / 2 - 3} ${-h * .35}L${-w / 2 + 4} ${-h}h${w - 8}L${w / 2 + 3} ${-h * .35}z" fill="${roof}" ${OL}/><path d="M0 ${-h}V${-h * .35}" stroke="${roof2}" stroke-width="2"/>
-  <rect x="-5" y="${-h * .3}" width="10" height="${h * .3}" fill="${C.wood2}" ${OL}/>
-  ${opt.win ? `<rect x="${-w / 2 + 5}" y="${-h * .28}" width="8" height="7" fill="#ffd77a" ${OL}/><rect x="${w / 2 - 13}" y="${-h * .28}" width="8" height="7" fill="#ffd77a" ${OL}/>` : ''}
-  ${opt.chim ? `<rect x="${w / 4}" y="${-h - 6}" width="7" height="12" fill="${C.stone}" ${OL}/><circle cx="${w / 4 + 4}" cy="${-h - 12}" r="4" fill="#ddd" opacity=".6" class="smoke"/>` : ''}`;
-const fire = (x, y) => `<g transform="translate(${x} ${y})">${[0, 60, 120, 180, 240, 300].map(a => `<circle cx="${Math.cos(a / 57.3) * 9}" cy="${Math.sin(a / 57.3) * 6}" r="3.2" fill="${C.rock}" ${OL}/>`).join('')}<path d="M0 2q-7-4-3-12q1 4 3 4q1-5-1-8q8 6 4 16z" fill="#ff8a3a" class="flick"/></g>`;
 const BS = 104;   // a building picture's size on the map (the pictures are 512 x 512, standing on a line 455 down)
 function buildingArt(b, st) {
   if (b.soon) return `<rect x="-26" y="-22" width="52" height="30" rx="4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="4 3"/><text y="-3" text-anchor="middle" class="hsoon">Soon</text>`;
-  if (!st) return `<rect x="-24" y="-24" width="48" height="30" rx="4" fill="${C.path}" fill-opacity=".45" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M0 -15v12M-6 -9h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`;
+  if (!st) return `<rect x="-24" y="-24" width="48" height="30" rx="4" fill="#d9b47a" fill-opacity=".45" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M0 -15v12M-6 -9h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`;
   return `<image href="art/home/b/${b.id}-${st}.webp?v=${HOME_V}" x="${-BS / 2}" y="${12 - BS * 455 / 512}" width="${BS}" height="${BS}"/>`;
-  const art = {   // the old placeholder shapes, kept in case a picture is ever missing
-    home: [`<ellipse cx="0" cy="2" rx="22" ry="5" fill="#000" opacity=".15"/><path d="M-20 0L0-30L20 0z" fill="#efe2c2" ${OL}/><path d="M0-30L-5 0h10z" fill="#5a4a30" ${OL}/>`,
-      house(48, 40, C.roof, C.roof2, { win: 1 }), house(60, 48, C.thatch, C.thatch2, { win: 1, chim: 1 })],
-    kitchen: [fire(0, -6), `${fire(-8, -4)}<path d="M-20-24v26M4-24v26M-22-24h28" stroke="${C.wood2}" stroke-width="3"/><circle cx="-8" cy="-12" r="7" fill="#333" ${OL}/>`,
-      house(50, 40, C.roof, C.roof2, { win: 1, chim: 1 })],
-    woodshed: [[[-10, -4], [0, -4], [10, -4], [-5, -12], [5, -12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#c9a06a" ${OL}/><circle cx="${x}" cy="${y}" r="2" fill="#a27c4a"/>`).join(''),
-      `${house(44, 34, C.wood, C.wood2, { wall: '#8a5a2e' })}${[-14, 14].map(x => `<circle cx="${x + (x > 0 ? 12 : -12)}" cy="-4" r="5" fill="#c9a06a" ${OL}/>`).join('')}`,
-      `${house(58, 42, C.roof, C.roof2, { wall: '#9a6a3a' })}${[-36, -28, 28, 36].map(x => `<circle cx="${x}" cy="-5" r="5" fill="#c9a06a" ${OL}/>`).join('')}`],
-    forge: [`<path d="M-12-10h24l-5 5h-14z" fill="#5a6069" ${OL}/><rect x="-4" y="-5" width="8" height="5" fill="#5a6069" ${OL}/>`,
-      `<rect x="-20" y="-30" width="30" height="30" fill="${C.stone}" ${OL}/><rect x="-12" y="-16" width="14" height="10" fill="#ff8a3a" ${OL} class="flick"/><path d="M14-8h14l-4 4h-6z" fill="#5a6069" ${OL}/>`,
-      house(60, 46, '#6e6a62', '#55524c', { wall: C.stone, chim: 1, win: 1 })],
-    mine: [`${rock(-8, -6, 10)}${rock(8, -4, 8)}<circle cx="-6" cy="-8" r="2" fill="#d98a4a"/><circle cx="9" cy="-5" r="2" fill="#ccc"/>`,
-      `<path d="M-24 2h48M-24-6h48" stroke="${C.wood2}" stroke-width="2"/>${[-18, -6, 6, 18].map(x => `<rect x="${x - 1.5}" y="-8" width="3" height="12" fill="${C.wood}"/>`).join('')}<rect x="-12" y="-18" width="24" height="12" rx="2" fill="#5a6069" ${OL}/><path d="M-9-18q4-6 9-2q5-5 9 2" fill="#d98a4a" ${OL}/>`,
-      `<path d="M-34 0q-2-30 34-34q36 4 34 34z" fill="${C.rock}" ${OL}/><path d="M-12 0v-14q12-10 24 0v14z" fill="#1e1a16" ${OL}/><path d="M-14-16h28M-14-16v16M14-16v16" stroke="${C.wood}" stroke-width="3"/>`],
-  };
-  return art[b.id][st - 1];
 }
 /* A wooden sign with the name; a red dot when you can build or upgrade it now */
 function plaque(b) {

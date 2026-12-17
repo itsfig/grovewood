@@ -19,7 +19,7 @@ function showUpdate(latest) {
   /* Came back from an update but still got the old files (the site can take a minute to update everywhere) */
   const tried = new URLSearchParams(location.search).get('v') === latest;
   el.innerHTML = `<div class="updbox"><span class="ic notesic">${TROPHY}</span><b>${tried ? 'Almost ready' : 'Update available'}</b>
-    <p>${tried ? `Grovewood ${esc(latest)} is still on its way to your device. Wait a minute, then try again.` : `Grovewood ${esc(latest)} is out! Update to keep playing. Your progress is saved first.`}</p>
+    <p>${tried ? `${GAME_NAME} ${esc(latest)} is still on its way to your device. Wait a minute, then try again.` : `${GAME_NAME} ${esc(latest)} is out! Update to keep playing. Your progress is saved first.`}</p>
     <button class="btn gold" id="updGo">${tried ? 'Try again' : 'Update now'}</button><small>You have ${esc(MY_VER)}</small></div>`;
   document.getElementById('updGo').onclick = doUpdate;
 }

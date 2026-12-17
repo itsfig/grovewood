@@ -85,7 +85,7 @@ function cloudAsk() {
 function accountHTML() {
   const head = '<h2>Account</h2>';
   if (CLOUD.state === 'loading') return head + '<div class="set col"><span><b>Connecting…</b></span></div>';
-  if (CLOUD.state === 'off' || CLOUD.state === 'blocked') return head + `<div class="set col"><span><b>Accounts aren't available here</b><small>${CLOUD.state === 'blocked' ? 'This preview can\'t connect to accounts. ' : ''}Your progress saves in this browser only. Use the save code under Save data in Settings to move it.${SITE_URL ? ' To save to an account, play on the Grovewood site.' : ''}</small></span>${SITE_URL ? `<a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the Grovewood site</a>` : ''}</div>`;
+  if (CLOUD.state === 'off' || CLOUD.state === 'blocked') return head + `<div class="set col"><span><b>Accounts aren't available here</b><small>${CLOUD.state === 'blocked' ? 'This preview can\'t connect to accounts. ' : ''}Your progress saves in this browser only. Use the save code under Save data in Settings to move it.${SITE_URL ? ` To save to an account, play on the ${GAME_NAME} site.` : ''}</small></span>${SITE_URL ? `<a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the Grovewood site</a>` : ''}</div>`;
   const err = CLOUD.err ? `<p class="acerr" role="alert">${esc(CLOUD.err)}</p>` : '';
   if (CLOUD.state === 'in') {
     const u = CLOUD.user, ago = CLOUD.last ? (Date.now() - CLOUD.last < 60e3 ? 'just now' : `${dur((Date.now() - CLOUD.last) / 1000)} ago`) : 'not yet';

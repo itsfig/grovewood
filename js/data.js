@@ -14,7 +14,11 @@ const BAG_CAP = 50;
 const PLAT_P = 1 / 2500;          // chance per successful action
 const PLAT_STORY = 10;            // for finishing a quest story
 const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement: 5 pts = 1, 100 pts = 20
-const GAME_VERSION = 'Alpha 0.1.16d';
+/* THE GAME'S NAME: change it here and the game uses it everywhere it's shown (title bar, top of the screen, messages).
+   A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
+   the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
+const GAME_NAME = 'Grovewood';
+const GAME_VERSION = 'Alpha 0.1.17';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -110,7 +114,7 @@ const ITEMS = {
   bar_steel:  { name: 'Steel bar',      type: 'resource', value: 40,  desc: 'Strong, light metal for steel gear.',         look: { iconImg: 'art/icons/bar-steel.webp', bar: '#c4ced6' } },
   bar_silver: { name: 'Silver bar',     type: 'resource', value: 45,  desc: 'Jewelcrafting will set gems in it.',          look: { iconImg: 'art/icons/bar-silver.webp', bar: '#eef3f6' } },
   bar_moon:   { name: 'Moonsilver bar', type: 'resource', value: 100, desc: 'Forge it into moonsilver tools.',             look: { iconImg: 'art/icons/bar-moon.webp', bar: '#7fb8f0' } },
-  bar_ember:  { name: 'Emberforged bar', type: 'resource', value: 200, desc: 'The finest metal in Grovewood.',             look: { iconImg: 'art/icons/bar-ember.webp', bar: '#f06a2a' } },
+  bar_ember:  { name: 'Emberforged bar', type: 'resource', value: 200, desc: `The finest metal in ${GAME_NAME}.`,             look: { iconImg: 'art/icons/bar-ember.webp', bar: '#f06a2a' } },
 
   /* Mining gear */
   pick_bronze: { name: 'Bronze pickaxe',      type: 'tool', slot: 'mainHand', skill: 'mining', req: 1,  cost: 0,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/pick-bronze.webp', layer: 'art/hero/mine-layer-bronze.webp', tool: 'pick', col: '#c8843e' } },

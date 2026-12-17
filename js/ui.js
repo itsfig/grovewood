@@ -303,7 +303,7 @@ function skillCards(list) {
   }).join('')}</div>`;
 }
 function rSkills() {
-  const tip = S.tipDone ? '' : `<div class="tip"><b>Welcome to Grovewood!</b><span>Your character is already at work, and keeps going while you're away for up to 8 hours. Follow the quest guide to learn your way around. The first tab in the menu always takes you to the skill you're training, and you can tap any item to see what it does.</span><button class="btn gold" data-tip="1">Got it</button></div>`;
+  const tip = S.tipDone ? '' : `<div class="tip"><b>Welcome to ${GAME_NAME}!</b><span>Your character is already at work, and keeps going while you're away for up to 8 hours. Follow the quest guide to learn your way around. The first tab in the menu always takes you to the skill you're training, and you can tap any item to see what it does.</span><button class="btn gold" data-tip="1">Got it</button></div>`;
   /* Current quest, one line: the full card with hints lives in the Journal */
   const q = curQuest(), qi = S.qstep || 0, qp = q ? Math.min(q.goal, qProg(q)) : 0;
   const qc = q ? `<button class="qbar" data-qgo="${q.go}"><span class="qlbl">Current quest</span><b>${q.name}</b><small>${lineOf(q).name} · Step ${lineOf(q).quests.indexOf(q) + 1} · ${q.desc}${q.goal > 1 ? ` (${fmt(qp)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${qp / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
@@ -485,14 +485,6 @@ function sourcesOf(id) {
 /* Signs that a row opens the details sheet */
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const INFO = '<svg class="info" viewBox="0 0 24 24" aria-label="Tap for details"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-function bagRow(id) {
-  const it = ITEMS[id], res = it.type === 'resource';
-  const marks = `${S.newItems[id] ? '<span class="pill new">New</span>' : ''}${S.locked[id] ? LOCK : ''}`;
-  if (res) return `<div class="card" data-item="${id}">${rIcon(id)}<div><b>${plural(id, 2)}</b><small>×${fmt(S.inv[id])} · ${it.value} each</small><span class="gv">${COIN}${fmt(S.inv[id] * it.value)}</span></div><span class="end">${marks}${CHEV}</span></div>`;
-  const sl = SLOTS.find(x => x.id === it.slot), sk = SKILL[it.skill];
-  const slotName = it.slot === 'mainHand' ? (sk.group === 'combat' ? 'Weapon' : 'Tool') : sl.name;
-  return `<div class="card" data-item="${id}">${rIcon(id)}<div><b>${it.name}</b><small>${S.inv[id] > 1 ? `×${S.inv[id]} · ` : ''}${slotName} · Lv ${it.req}</small>${sellValue(id) ? `<span class="gv">${COIN}${fmt(sellValue(id))}</span>` : ''}</div><span class="end">${marks}${isEquipped(id) ? '<span class="pill">Equipped</span>' : ''}${CHEV}</span></div>`;
-}
 /* Bag as a grid of tiles (default): the picture, how many, and the name underneath. Tap one for its details */
 function bagTile(id) {
   const it = ITEMS[id], res = it.type === 'resource', name = res ? plural(id, 2) : it.name, n = S.inv[id], v = sellValue(id) * n;
@@ -691,7 +683,7 @@ function rSettings() {
       <span class="sglbl">Combat B/G</span><div class="seg songs one" role="radiogroup" aria-label="Combat background song"><button role="radio" aria-checked="true" aria-selected="true" data-csong="${COMBAT_SONG.id}">${COMBAT_SONG.name}</button></div></div>
     ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
   ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
-    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${sw('newui', 'Experimental look', 'A new design we\'re testing. Tell us what you think in Discord')}`)}
+    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
   ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting started'))}
   ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
     <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
@@ -701,7 +693,7 @@ function rSettings() {
     <span class="row2">${confirmRestore ? '<span class="warn">Replace your current progress?</span><button class="btn ghost" data-backup="cancel">Cancel</button><button class="btn red" data-backup="restore2">Restore</button>' : '<button class="btn ghost" data-backup="restore">Restore</button>'}</span></div>`}
     <div class="set"><span><b>${confirmReset ? 'Erase everything?' : 'Reset progress'}</b><small>${confirmReset ? 'This cannot be undone.' : 'Start over from level 1 with no coins or items'}</small></span><span style="display:flex;gap:8px">${confirmReset ? '<button class="btn ghost" data-reset="no">Cancel</button><button class="btn red" data-reset="yes">Erase</button>' : '<button class="btn ghost redtxt" data-reset="ask">Reset</button>'}</span></div>`)}
   </div>
-  <button class="ver" data-notes="1">Grovewood · ${GAME_VERSION} · What's new</button>`;
+  <button class="ver" data-notes="1">${GAME_NAME} · ${GAME_VERSION} · What's new</button>`;
 }
 
 /* Placeholders for features that arrive with multiplayer */
@@ -734,14 +726,14 @@ function rGuilds() {
   $('p-guilds').innerHTML = `<h2>Guilds</h2>${soon('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5zm0 4.5L9.5 9 12 15l2.5-6z"/></svg>', 'Guilds arrive with multiplayer', 'Team up with friends, share a guild bank, take on guild quests together and climb the guild rankings.')}`;
 }
 function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHome, shop: rShop, bag: rBag, quests: rQuests, rankings: rRankings, guilds: rGuilds, settings: rSettings })[view](); }
-/* Experimental look: off by default, players turn it on in Settings > Display (S.set.newui).
-   For testing, ?look=calm, ?look=toon (bold painted) or ?look=real (textured) in the address shows that one; ?look=off shows the current look. */
+/* The look: the gold-rimmed design (body.calm) is the game's look. ?look=off in the address shows the plain older one, to compare.
+   The "Experimental look" switch in Settings stays (greyed out) for future designs to try. */
+/* The name on screen and in the browser tab come from GAME_NAME */
+function applyName() { $('brand').textContent = GAME_NAME; if (!/claude/.test(location.hostname)) document.title = GAME_NAME; document.querySelector('meta[name=apple-mobile-web-app-title]')?.setAttribute('content', GAME_NAME); }
+applyName();
 function setLook() {
   const q = new URLSearchParams(location.search).get('look');
-  const look = q ? (q === 'off' ? '' : q) : S.set.newui ? 'calm' : '';
-  document.body.classList.toggle('calm', look === 'calm');
-  document.body.classList.toggle('skin', look === 'toon' || look === 'real');
-  document.body.classList.toggle('toon', look === 'toon');
+  document.body.classList.toggle('calm', q !== 'off');
 }
 setLook();
 function rAll() { rTop(); rStatus(); rSegs(); rPanel(); }
@@ -898,7 +890,7 @@ function onTap(e) {
   if (d.ptab) { openProfile(d.ptab); return; }
   if (d.title) { S.title = d.title === 'none' ? '' : d.title; profUp() ? openProfile() : rSettings(); save(); if (typeof pushRank === 'function') pushRank().catch(() => {}); toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
   if (d.text) { S.set.text = d.text; applyLook(); rSettings(); save(); return; }
-  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'newui') { setLook(); requestAnimationFrame(fitView); } if (d.set === 'music') audioOn(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
+  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'music') audioOn(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
   if (d.reset) {
     if (d.reset === 'ask') confirmReset = true;
     else if (d.reset === 'no') confirmReset = false;

@@ -144,7 +144,7 @@ const fetched = new Set();
 function preloadArt(sk) {
   const s = SKILL[sk]; if (!s?.actions) return;
   const stage = typeof shown === 'function' && vs === sk ? shown().stage : null;
-  const acts = s.group === 'combat' ? s.actions.filter(a => a.stage === (stage || action().stage)) : s.actions;
+  const L = lvl(sk).L, acts = (s.group === 'combat' ? s.actions.filter(a => a.stage === (stage || action().stage)) : s.actions).filter(a => a.lvl <= L || a.id === S.act.action);   // only what you can use now: locked ones load when you get there
   const urls = [s.heroBase];
   acts.forEach(a => urls.push(a.look?.img, a.look?.bg, a.look?.attack, a.look?.death));
   Object.values(loadout(sk)).forEach(id => { const k = ITEMS[id]?.look; if (k) urls.push(k.layer, k.sprite, k.full); });
