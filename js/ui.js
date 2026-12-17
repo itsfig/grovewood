@@ -949,19 +949,19 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && sheetId) closeSheet
 /* 0.0.72 < 0.0.72a < 0.0.72b < 0.0.73: small fixes get a letter instead of a new number */
 const verNum = v => { const [, a = 0, b = 0, c = 0, l = ''] = (v || '').match(/(\d+)\.(\d+)\.(\d+)([a-z]?)/) || []; return ((+a * 1000 + +b) * 1000 + +c) * 27 + (l ? l.charCodeAt(0) - 96 : 0); };
 let notesShown = false;
-/* What's new: updates grouped by their main number (0.1.19), with its smaller follow-ups (0.1.19a, 0.1.19b) listed under it.
-   The group you're on is highlighted and its follow-ups are open; older groups keep theirs folded. */
+/* What's new, like an app store's version history: one block per main version (0.1.19) with its follow-ups (0.1.19a, b...)
+   merged into the same list. The latest is open in a gold card; older ones are one line each (tap to open).
+   Everything from before the Alpha (0.0.x) sits folded inside one "Pre-Alpha" block. */
 function notesHTML(list, cur) {
   const groups = [];
-  list.forEach(c => { const k = c.v.replace(/[a-z]+$/, ''); let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, main: null, subs: [] }); c.v === k ? g.main = c : g.subs.push(c); });
-  const ul = c => `<ul>${c.notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
-  return groups.map(g => {
-    const isCur = g.k === cur.replace(/[a-z]+$/, '');
-    const subs = g.subs.map(c => `<div class="nsub${c.v === cur ? ' here' : ''}"><h4>${c.v}${c.v === cur ? ' <span class="pill">You\'re here</span>' : ''}</h4>${ul(c)}</div>`).join('');
-    const subBlock = !g.subs.length ? '' : isCur || !g.main ? `<div class="nsubs">${subs}</div>`
-      : `<details class="nsubs"><summary>${g.subs.length} smaller update${g.subs.length > 1 ? 's' : ''}</summary>${subs}</details>`;
-    return `<section class="nv${isCur ? ' cur' : ''}"><h3>${g.k}${isCur ? ' <span class="pill">Latest</span>' : ''}</h3>${g.main ? ul(g.main) : ''}${subBlock}</section>`;
-  }).join('');
+  list.forEach(c => { const k = c.v.replace(/[a-z]+$/, ''); let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, notes: [], main: null }); g.notes.push(...c.notes); if (c.v === k) g.main = c; });
+  const ul = g => `<ul>${g.notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
+  const line = g => `<details class="nv"><summary><b>${g.k}</b><span>${(g.main || g).notes[0]}</span></summary>${ul(g)}</details>`;
+  const curK = cur.replace(/[a-z]+$/, ''), latest = groups.find(g => g.k === curK) || groups[0];
+  const alpha = groups.filter(g => g !== latest && !g.k.startsWith('0.0.')), pre = groups.filter(g => g !== latest && g.k.startsWith('0.0.'));
+  return `<section class="nv cur"><h3>${latest.k} <span class="pill">Latest</span></h3>${ul(latest)}</section>`
+    + alpha.map(line).join('')
+    + (pre.length ? `<details class="nvpre"><summary><b>Pre-Alpha</b><span>${pre.length} early updates, from before the Alpha</span></summary>${pre.map(line).join('')}</details>` : '');
 }
 function openNotes(onlyNew) {
   const cur = GAME_VERSION.split(' ').pop(), since = verNum(S.lastVer);
