@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.29d';
+const GAME_VERSION = 'Alpha 0.1.29e';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -197,6 +197,11 @@ const ITEMS = {
   fl_willow_bow:   { name: 'Willow longbow',  type: 'resource', value: 90,  desc: 'A springy willow longbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-willow-longbow.webp' } },
   fl_maple_bow:    { name: 'Maple longbow',   type: 'resource', value: 180, desc: 'A fine maple longbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-maple-longbow.webp' } },
   fl_yew_bow:      { name: 'Yew longbow',     type: 'resource', value: 320, desc: 'The finest bow there is. Dexterity (ranged combat) will put it to use when it arrives.', look: { iconImg: 'art/icons/bow-yew-longbow.webp' } },
+  fl_longbow:      { name: 'Longbow',         type: 'resource', value: 15,  desc: 'A tall, plain longbow. Dexterity (ranged combat) will put it to use when it arrives.', look: { iconImg: 'art/icons/bow-longbow.webp' } },
+  fl_oak_longbow:  { name: 'Oak longbow',     type: 'resource', value: 55,  desc: 'A long oak bow with a strong pull, for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-oak-longbow.webp' } },
+  fl_willow_short: { name: 'Willow shortbow', type: 'resource', value: 70,  desc: 'A quick, light willow bow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-willow-shortbow.webp' } },
+  fl_maple_short:  { name: 'Maple shortbow',  type: 'resource', value: 150, desc: 'A handsome maple shortbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-maple-shortbow.webp' } },
+  fl_yew_short:    { name: 'Yew shortbow',    type: 'resource', value: 270, desc: 'A swift yew shortbow. Dexterity (ranged combat) will put it to use when it arrives.', look: { iconImg: 'art/icons/bow-yew-shortbow.webp' } },
   /* Strength gear: atk adds damage per hit */
   sword_training: { name: 'Training sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 1,  cost: 0,    mods: {}, stats: { atk: 2 },  look: { layer: 'art/hero/str-sword-training.webp', iconImg: 'art/icons/sword-training.webp', tool: 'sword', col: '#c9b48a' } },
   sword_bronze:   { name: 'Bronze sword',   type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 5,  cost: 80,   mods: {}, stats: { atk: 5 },  look: { layer: 'art/hero/str-sword-bronze.webp', iconImg: 'art/icons/sword-bronze.webp', tool: 'sword', col: '#d09050' } },
@@ -337,9 +342,14 @@ const SKILLS = [
       { id: 'fl_iron',     group: 'Arrows', name: 'Iron arrows',     lvl: 20, base: 1, max: 1, swings: 3, xp: 50,  drop: 'fl_arrow_iron',   qty: 15, inputs: { fl_headless: 15, bar_iron: 1 },   look: { bench: '#8c959e' } },
       { id: 'fl_steel',    group: 'Arrows', name: 'Steel arrows',    lvl: 35, base: 1, max: 1, swings: 4, xp: 90,  drop: 'fl_arrow_steel',  qty: 15, inputs: { fl_headless: 15, bar_steel: 1 },  look: { bench: '#c9d3dc' } },
       { id: 'fl_short',    group: 'Bows',   name: 'Shortbow',        lvl: 1,  base: 1, max: 1, swings: 3, xp: 12,  drop: 'fl_shortbow',   inputs: { log_normal: 2 }, look: { bench: '#b88850' } },
+      { id: 'fl_long',     group: 'Bows',   name: 'Longbow',         lvl: 5,  base: 1, max: 1, swings: 3, xp: 18,  drop: 'fl_longbow',      inputs: { log_normal: 2 }, look: { bench: '#b88850' } },
       { id: 'fl_oak',      group: 'Bows',   name: 'Oak shortbow',    lvl: 15, base: 1, max: 1, swings: 4, xp: 30,  drop: 'fl_oak_bow',    inputs: { log_oak: 2 },    look: { bench: '#a0703a' } },
+      { id: 'fl_oak_long', group: 'Bows',   name: 'Oak longbow',     lvl: 20, base: 1, max: 1, swings: 4, xp: 38,  drop: 'fl_oak_longbow',  inputs: { log_oak: 2 },    look: { bench: '#a0703a' } },
+      { id: 'fl_willow_s', group: 'Bows',   name: 'Willow shortbow', lvl: 25, base: 1, max: 1, swings: 4, xp: 45,  drop: 'fl_willow_short', inputs: { log_willow: 2 }, look: { bench: '#c8b070' } },
       { id: 'fl_willow',   group: 'Bows',   name: 'Willow longbow',  lvl: 30, base: 1, max: 1, swings: 5, xp: 55,  drop: 'fl_willow_bow', inputs: { log_willow: 2 }, look: { bench: '#c8b070' } },
+      { id: 'fl_maple_s',  group: 'Bows',   name: 'Maple shortbow',  lvl: 40, base: 1, max: 1, swings: 6, xp: 80,  drop: 'fl_maple_short',  inputs: { log_maple: 2 },  look: { bench: '#c0582a' } },
       { id: 'fl_maple',    group: 'Bows',   name: 'Maple longbow',   lvl: 45, base: 1, max: 1, swings: 6, xp: 95,  drop: 'fl_maple_bow',  inputs: { log_maple: 2 },  look: { bench: '#c0582a' } },
+      { id: 'fl_yew_s',    group: 'Bows',   name: 'Yew shortbow',    lvl: 55, base: 1, max: 1, swings: 7, xp: 140, drop: 'fl_yew_short',    inputs: { log_yew: 2 },    look: { bench: '#4f6e5a' } },
       { id: 'fl_yew',      group: 'Bows',   name: 'Yew longbow',     lvl: 60, base: 1, max: 1, swings: 8, xp: 170, drop: 'fl_yew_bow',    inputs: { log_yew: 2 },    look: { bench: '#4f6e5a' } },
     ],
     icon: '<path d="M6 26L25 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M28 4l-2.5 9-6.5-6.5z"/><path d="M5 27l1.5-7 3.5 3.5zM5 27l7-1.5-3.5-3.5z"/>' },

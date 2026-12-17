@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.29e', notes: ['Fletching: five new bows to make, so every wood now has a shortbow and a longbow. Longbow (Lv 5), Oak longbow (Lv 20), Willow shortbow (Lv 25), Maple shortbow (Lv 40) and Yew shortbow (Lv 55).'] },
   { v: '0.1.29d', notes: ['New painted pictures for all five bows.', 'Item names in pop-ups are now white (the rarity underneath keeps its colour).', 'Arrows are now named the same everywhere: Arrow shafts, Headless arrows, Bronze arrows, Iron arrows and Steel arrows.'] },
   { v: '0.1.29c', notes: ['New painted pictures for Arrow shafts, Headless arrows, and Bronze, Iron and Steel arrows.'] },
   { v: '0.1.29b', notes: ['Shop: tiles are all the same height with rounded Buy buttons, the feather tile uses the usual Feather picture, and item pop-ups in the Shop skip "How to acquire".'] },
@@ -512,6 +513,11 @@ const FLAVOR = {
   fl_willow_bow: 'Long, springy and graceful. The willow finally stopped weeping.',
   fl_maple_bow: 'Strong maple with a beautiful grain. Shoots true and far.',
   fl_yew_bow: 'Dark, gleaming yew. Archers dream about bows like this.',
+  fl_longbow: 'Taller than most people who use it.',
+  fl_oak_longbow: 'Heavy, honest oak. Pull hard.',
+  fl_willow_short: 'Light enough to carry all day, quick enough to matter.',
+  fl_maple_short: 'Warm red maple with a lovely snap.',
+  fl_yew_short: 'Small, dark and deadly. Hard to put down.',
   sword_training: 'Blunt, wooden and mostly good for practice. Still stings, though.',
   sword_bronze: 'Your first real blade. Shiny, if a little soft.',
   sword_iron: 'A solid iron sword. It means business.',
