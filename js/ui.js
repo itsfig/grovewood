@@ -750,7 +750,7 @@ function showPop() {
   let el = $('bigPop'); if (!el) { el = document.createElement('div'); el.id = 'bigPop'; el.className = 'bigpop'; document.body.append(el);
     el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
   el.dataset.go = p.go || '';
-  const ach = p.go?.startsWith('ach:');
+  const ach = p.go?.startsWith('ach:'); if (ach) sfx('achievement');
   el.innerHTML = `<div class="ic">${p.icon}</div><div><small>${p.kind}</small><b>${p.name}</b>${ach && p.next ? `<span class="nx">${p.next}</span>` : ''}<span class="rw">${p.reward}</span>${!ach && p.next ? `<span class="nx">${p.next}</span>` : ''}</div>${p.go ? `<span class="btn popgo">${ach ? 'View' : 'Go'}</span>` : ''}`;
   el.classList.remove('go'); el.getBoundingClientRect(); el.classList.add('go');
   clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('go'); setTimeout(showPop, 300); }, p.next ? 5000 : 3500);
@@ -977,8 +977,8 @@ function bits(color, n, dxMin, dxMax, at = { x: 228, y: '51%' }) { if (S.set.low
 /* ---------- sound effects ----------
    Short clips played through Web Audio so they land right on the hit.
    Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
-const SFX = { shave: 'sfx/shave.mp3', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
-const SFX_GAIN = { shave: .45, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
+const SFX = { achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
+const SFX_GAIN = { levelup: .33, shave: .45, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
 const sbuf = {}; let sfxLoading = false;
 /* Load the effect clips once (decoded clips work in any audio context, so a rebuilt one keeps them) */
 function sfxUnlock() {
@@ -988,10 +988,11 @@ function sfxUnlock() {
   if (sfxLoading) return; sfxLoading = true;
   for (const k in SFX) fetch(SFX[k]).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(buf => sbuf[k] = buf).catch(() => {});
 }
+const JINGLES = new Set(['achievement', 'levelup', 'rare']);   // the little tunes for big moments
 function sfx(kind) {
   if (!S.set.sfx || !actx || !sbuf[kind] || actx.state !== 'running') return;
   const src = actx.createBufferSource(), g = actx.createGain();
-  src.buffer = sbuf[kind]; src.playbackRate.value = .95 + Math.random() * .1;   // slight variation so repeats don't sound robotic
+  src.buffer = sbuf[kind]; src.playbackRate.value = JINGLES.has(kind) ? 1 : .95 + Math.random() * .1;   // slight variation so repeats don't sound robotic (tunes play as written)
   g.gain.value = (S.set.sfxVol ?? .7) * (SFX_GAIN[kind] ?? 1);
   src.connect(g).connect(actx.destination); src.start();
 }
@@ -1241,7 +1242,7 @@ function rareFound(id) {
   el.innerHTML = `<div class="rays"></div><div class="lvcard rarecard"><span class="rareic">${itemIcon(id)}</span><small>Rare drop!</small><b class="rarenm">${it.name}</b>${r ? `<span style="color:${r.c}">${r.name}</span>` : ''}<em>${it.slot ? 'Equip it from your Inventory' : 'Added to your Inventory'}</em></div>`;
   el.querySelector('.lvcard').addEventListener('click', () => { el.remove(); openSheet(id); });   // tap it to see the item
   document.body.append(el); setTimeout(() => el.remove(), 4200);
-  sfx?.('hammer');
+  sfx('rare');
 }
 function sellN(id, n) {
   if (S.locked[id]) return;
@@ -1398,7 +1399,7 @@ function celebrate(sk, from, to) {
   const s = SKILL[sk], u = unlocks(sk, from, to).map(x => x[1]);
   const el = document.createElement('div'); el.className = 'lvlup';
   el.innerHTML = `<div class="rays"></div><div class="lvcard">${skillIcon(s)}<small>Level up!</small><b>${to}</b><span>${s.name}</span>${u.length ? `<em>Unlocked: ${u.join(', ')}</em>` : ''}</div>`;
-  document.body.append(el); setTimeout(() => el.remove(), 3000);
+  document.body.append(el); setTimeout(() => el.remove(), 3000); sfx('levelup');
 }
 /* Wrap each menu label so narrow desktop columns can show icons only (label stays as the tooltip and accessible name) */
 document.querySelectorAll('.tabs button').forEach(b => {
