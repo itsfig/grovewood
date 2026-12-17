@@ -223,6 +223,7 @@ function openBuilding(id, sel) {
 /* Tapping a material you're short of takes you to where you get it (and starts it if you can) */
 function getMore(id) {
   closeSheet();
+  if (typeof shopEntry === 'function' && shopEntry(id)) { go('shop'); return; }   // bait and other supplies: bought in the Shop
   if (id === 'coins') { go('bag'); toast('Sell items in your Inventory for coins'); return; }
   const src = sourceOf(id); if (!src) { toast(`You can't get ${ITEMS[id].name} yet`); return; }
   openSkill(src.sk);

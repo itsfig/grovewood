@@ -889,14 +889,16 @@ function sourceOf(id) {
 }
 function outPop(a) {
   const miss = Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)?.[0]; if (!miss) return;
-  const src = sourceOf(miss), it = ITEMS[miss], can = src && lvl(src.sk).L >= src.a.lvl;
+  const shop = typeof shopEntry === 'function' && shopEntry(miss), src = shop ? null : sourceOf(miss), it = ITEMS[miss], can = src && lvl(src.sk).L >= src.a.lvl;
   const label = !src ? '' : src.verb === 'Fight' ? `Fight ${src.a.name}s` : src.verb === 'Make' ? `Make ${plural(miss, 2)}` : `${src.verb} ${src.a.name.replace(/ rock$/, '')}`;
   let el = $('outPop');
   if (!el) { el = document.createElement('div'); el.id = 'outPop'; el.className = 'modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el);
     el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-out=close]')) el.hidden = true;
+      if (e.target.closest('[data-out=shop]')) { el.hidden = true; go('shop'); return; }
       const g = e.target.closest('[data-out=go]'); if (g) { el.hidden = true; openSkill(g.dataset.sk); if (g.dataset.start) startAction(g.dataset.sk, g.dataset.act); } }); }
   el.innerHTML = `<div class="box outbox"><div class="ic">${itemIcon(miss)}</div><h2>Out of ${plural(miss, 2)}</h2>
-    <p>You need ${plural(miss, 2)} to ${S.act.skill === 'cooking' ? 'cook' : 'make'} ${a.name.replace(/^Cooked /i, '').toLowerCase()}.</p>
+    <p>You need ${plural(miss, 2)} to ${S.act.skill === 'cooking' ? 'cook' : S.act.skill === 'fishing' ? 'catch' : 'make'} ${a.name.replace(/^Cooked /i, '').toLowerCase()}.</p>
+    ${shop ? `<button class="btn" data-out="shop">Buy in the Shop</button>` : ''}
     ${src ? `<button class="btn" data-out="go" data-sk="${src.sk}" data-act="${src.a.id}"${can ? ' data-start="1"' : ''}>${can ? label : `${label} (Lv ${src.a.lvl})`}</button>` : ''}
     <button class="btn ghost" data-out="close">OK</button></div>`;
   el.hidden = false;
@@ -1369,10 +1371,42 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMore();
 
 /* ---------- Shop (coming soon) ---------- */
 const SHOP_IC = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16l1.5 5a3 3 0 0 1-5.25 2A3 3 0 0 1 12 12a3 3 0 0 1-4.25-1A3 3 0 0 1 2.5 9zM4.5 13.4a4.6 4.6 0 0 0 3.3-.6A4.7 4.7 0 0 0 12 14a4.7 4.7 0 0 0 4.2-1.2 4.6 4.6 0 0 0 3.3.6V20H14v-4h-4v4H4.5z"/></svg>';
-function rShop() {
-  $('p-shop').innerHTML = `<h2>Shop</h2><div class="shopbal"><button class="shopcur" data-money="1">${COIN}<b>${fmt(S.coins)}</b><small>Coins</small></button><button class="shopcur plat" data-money="1">${PLAT}<b>${fmt(S.plat || 0)}</b><small>Platinum</small></button></div>
-    ${soon(SHOP_IC, 'The Shop is coming soon', 'Spend your Platinum and coins on special items here. Keep collecting Platinum from achievements, quest stories and lucky finds so you\'re ready when it opens.')}`;
+/* ---------- Shop: supplies for coins (feathers have a daily limit) ---------- */
+const shopEntry = id => SHOP.find(e => e.id === id);
+function shopLeft(e) {   // how many more you can buy today
+  if (!e.daily) return Infinity;
+  const d = S.shopDay || {};
+  return e.daily - (d.day === dayKey() ? d[e.id] || 0 : 0);
 }
+function shopMax(e) { return Math.max(0, Math.min(Math.floor(S.coins / e.price), Math.floor(shopLeft(e) / e.pack))); }   // packs you can afford and are allowed
+function shopBuy(id, packs) {
+  const e = shopEntry(id); if (!e) return;
+  const n = Math.min(packs, shopMax(e));
+  if (n < 1) { toast(S.coins < e.price ? `Not enough coins for ${ITEMS[id].name}` : `That's all the ${plural(id, 2)} for today. More tomorrow!`); return; }
+  if (!addItem(id, n * e.pack)) return;   // inventory full: nothing bought
+  S.coins -= n * e.price;
+  if (e.daily) { if ((S.shopDay || {}).day !== dayKey()) S.shopDay = { day: dayKey() }; S.shopDay[id] = (S.shopDay[id] || 0) + n * e.pack; }
+  toast(`Bought ${fmt(n * e.pack)} ${plural(id, n * e.pack)} for ${fmt(n * e.price)} coins`);
+  save(); rTop(); rShop();
+}
+function rShop() {
+  const card = e => {
+    const it = ITEMS[e.id], left = shopLeft(e), max = shopMax(e), opts = e.daily ? [1, 10] : [1, 10, 100];
+    const btn = k => `<button class="btn sbuy" data-shopbuy="${e.id}" data-n="${k}"${max < k ? ' disabled' : ''}><b>Buy ${fmt(k * e.pack)}</b><small>${COIN}${fmt(k * e.price)}</small></button>`;
+    return `<div class="scard"><div class="sitem" data-item="${e.id}">${itemIcon(e.id)}</div>
+      <div class="sinfo"><b>${it.name}${e.pack > 1 ? ` <small>· pack of ${e.pack}</small>` : ''}</b>
+        <span class="sprice">${COIN}${fmt(e.price)} ${e.pack > 1 ? 'per pack' : 'each'} · You have ${fmt(S.inv[e.id] || 0)}</span>
+        ${e.daily ? `<span class="slimit">${fmt(Math.max(0, left))} / ${fmt(e.daily)} left today · resets at midnight</span>` : ''}</div>
+      <div class="sbuys">${opts.map(btn).join('')}${e.daily ? `<button class="btn sbuy ghost" data-shopbuy="${e.id}" data-n="max"${max < 1 ? ' disabled' : ''}><b>Buy max</b><small>${max ? `${fmt(max * e.pack)} for ${COIN}${fmt(max * e.price)}` : '—'}</small></button>` : ''}</div></div>`;
+  };
+  $('p-shop').innerHTML = `<h2>Shop</h2><div class="shopbal"><button class="shopcur" data-money="1">${COIN}<b>${fmt(S.coins)}</b><small>Coins</small></button><button class="shopcur plat" data-money="1">${PLAT}<b>${fmt(S.plat || 0)}</b><small>Platinum</small></button></div>
+    <h3 class="shoph">Supplies</h3><div class="shoplist">${SHOP.map(card).join('')}</div>
+    <h3 class="shoph">Platinum items</h3>${soon(SHOP_IC, 'Coming soon', 'Special items for Platinum are on the way. Keep collecting it from achievements, quest stories and lucky finds.')}`;
+}
+$('p-shop').addEventListener('click', e => {
+  const b = e.target.closest("[data-shopbuy]"); if (b && !b.disabled) { const en = shopEntry(b.dataset.shopbuy); shopBuy(b.dataset.shopbuy, b.dataset.n === 'max' ? shopMax(en) : +b.dataset.n); return; }
+  const t = e.target.closest('.sitem[data-item]'); if (t) openSheet(t.dataset.item);
+});
 
 /* ---------- Coins and Platinum: tap them for how to earn them and what they're for ---------- */
 function openMoney() {

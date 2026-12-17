@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.28', notes: ['The Shop is open! Buy supplies with coins: Worm bait (2 coins), Fish bait (4 coins) and Feathers (packs of 5 for 10 coins, up to 200 a day).', 'Fishing: herring and trout now use a Fishing pole with Worm bait. Pike, salmon, bass and rays use the Reinforced fishing pole with Fish bait. Each cast uses one bait.', 'The Fishing pole now unlocks at level 10 and the Reinforced pole at level 20.', 'Running out of bait gives you a button straight to the Shop.'] },
   { v: '0.1.27c', notes: ['Fixed time away being undercounted when the game was left open in the background (for example overnight on a phone). It now uses the real time you were gone.'] },
   { v: '0.1.27b', notes: ['The Bag is now called Inventory.', 'Journal now sits right after Skills in the menu.', 'Smithing: the ores and bars sit a little further right on the anvil.'] },
   { v: '0.1.27a', notes: ['Smithing: the ores and bars sit lower and further left on the anvil, and your hammer now passes in front of them.'] },
@@ -489,8 +490,8 @@ const FLAVOR = {
   chef_hat: 'Tall, white and full of confidence. You feel like a better cook already.',
   chef_apron: 'Spotless, somehow. Every great cook needs one.',
   fish_net: 'A simple hoop net. Perfect for scooping up the little ones.',
-  fish_pole: 'A trusty rod with a bobber and a lot of patience.',
-  fish_pole2: 'Steel-banded and strong. It will not snap when the big one bites.',
+  fish_pole: 'A trusty rod with a bobber and a lot of patience. Bring worm bait.',
+  fish_pole2: 'Steel-banded and strong. It will not snap when the big one bites. Bring fish bait.',
   fish_harpoon: 'For fish that are too big to argue with.',
   fish_harpoon2: 'Gold-bound and built for legends of the deep.',
   knife_bronze: 'Small, sharp and very good at making shavings.',

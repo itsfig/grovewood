@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.27c';
+const GAME_VERSION = 'Alpha 0.1.28';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -137,6 +137,8 @@ const ITEMS = {
   raw_shark: { name: 'Raw shark', pl: 'Raw shark', type: 'resource', value: 70, desc: 'Caught with a reinforced harpoon. Cook it (Cooking level 80) to make Cooked shark.', look: { iconImg: 'art/icons/raw-shark.webp' } },
   cooked_shark: { name: 'Cooked shark', pl: 'Cooked shark', short: 'Shark', type: 'resource', value: 140, heal: 60, desc: 'Heals 60 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-shark.webp' } },
   burnt_shark: { name: 'Burnt shark', pl: 'Burnt shark', type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-shark.webp' } },
+  worm_bait:   { name: 'Worm bait', pl: 'Worm bait', type: 'resource', value: 1,  shop: 2, desc: 'A tin of wriggly worms. Fishing poles need it to catch herring and trout. Buy it in the Shop.', look: { icon: 'worm' } },
+  fish_bait:   { name: 'Fish bait', pl: 'Fish bait', type: 'resource', value: 2,  shop: 4, desc: 'Chopped fish that bigger fish can\'t resist. The reinforced pole needs it for pike, salmon, bass and rays. Buy it in the Shop.', look: { icon: 'fishbait' } },
   feather:     { name: 'Feather',     type: 'resource', value: 2,  desc: 'A soft white feather. Fletching uses these to make arrows.', look: { iconImg: 'art/icons/feather.webp', icon: 'feather' } },
   cowhide:     { name: 'Cowhide', pl: 'Cowhides',     type: 'resource', value: 12, desc: 'A sturdy hide. Crafting will turn it into leather gear.', look: { iconImg: 'art/icons/cowhide.webp', icon: 'hide' } },
   wolf_pelt:   { name: 'Wolf pelt',   type: 'resource', value: 30, desc: 'A thick pelt. Crafting will turn it into leather gear.', look: { icon: 'pelt' } },
@@ -177,9 +179,9 @@ const ITEMS = {
   chef_hat:   { name: "Chef's hat",   type: 'armor', slot: 'head', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by Goblins (0.01%)', mods: { xp: .10 }, look: { icon: 'chefhat', iconImg: 'art/icons/chef-hat.webp', layer: 'art/hero/cook-head-chefhat.webp?v=2' } },
   chef_apron: { name: "Chef's apron", type: 'armor', slot: 'body', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by a creature coming later (0.01%)', mods: { acc: .10 }, look: { iconImg: 'art/icons/chef-apron.webp', icon: 'apron', layer: 'art/hero/cook-body-chefapron.webp?v=2' } },
   /* Fishing gear: not upgrades but different tools. Each fishing spot needs its own (the spot's tool) */
-  fish_net:      { name: 'Fishing net',             type: 'tool', slot: 'mainHand', skill: 'fishing', req: 1,  cost: 0,     mods: {}, stats: { atk: 1 }, desc: 'For small catches: crawfish, shrimp and herring.', look: { iconImg: 'art/icons/fish-net.webp?v=3', tool: 'net', col: '#c8a46a', full: 'art/hero/fish-net.webp', frameW: 600, cast: true, castSeq: { in: [1, 2, 3, 4], out: [3, 2, 1, 0] } } },
-  fish_pole:     { name: 'Fishing pole',            type: 'tool', slot: 'mainHand', skill: 'fishing', req: 15, cost: 150,   mods: {}, stats: { atk: 2 }, desc: 'A standard pole for trout and pike.', look: { iconImg: 'art/icons/fish-pole.webp?v=3', tool: 'rod', col: '#c8843e', full: 'art/hero/fish-pole.webp?v=3', frameW: 600, cast: true } },
-  fish_pole2:    { name: 'Reinforced fishing pole', type: 'tool', slot: 'mainHand', skill: 'fishing', req: 25, cost: 800,   mods: {}, stats: { atk: 3 }, desc: 'Strong enough for salmon, bass and rays.', look: { iconImg: 'art/icons/fish-pole2.webp?v=3', tool: 'rod', col: '#8c959e', band: true, full: 'art/hero/fish-pole2.webp', frameW: 600, cast: true } },
+  fish_net:      { name: 'Fishing net',             type: 'tool', slot: 'mainHand', skill: 'fishing', req: 1,  cost: 0,     mods: {}, stats: { atk: 1 }, desc: 'For small catches: crawfish and shrimp.', look: { iconImg: 'art/icons/fish-net.webp?v=3', tool: 'net', col: '#c8a46a', full: 'art/hero/fish-net.webp', frameW: 600, cast: true, castSeq: { in: [1, 2, 3, 4], out: [3, 2, 1, 0] } } },
+  fish_pole:     { name: 'Fishing pole',            type: 'tool', slot: 'mainHand', skill: 'fishing', req: 10, cost: 150,   mods: {}, stats: { atk: 2 }, desc: 'A standard pole for herring and trout. Uses worm bait.', look: { iconImg: 'art/icons/fish-pole.webp?v=3', tool: 'rod', col: '#c8843e', full: 'art/hero/fish-pole.webp?v=3', frameW: 600, cast: true } },
+  fish_pole2:    { name: 'Reinforced fishing pole', type: 'tool', slot: 'mainHand', skill: 'fishing', req: 20, cost: 800,   mods: {}, stats: { atk: 3 }, desc: 'Strong enough for pike, salmon, bass and rays. Uses fish bait.', look: { iconImg: 'art/icons/fish-pole2.webp?v=3', tool: 'rod', col: '#8c959e', band: true, full: 'art/hero/fish-pole2.webp', frameW: 600, cast: true } },
   fish_harpoon:  { name: 'Harpoon',                 soon: true, type: 'tool', slot: 'mainHand', skill: 'fishing', req: 50, cost: 3000,  mods: {}, stats: { atk: 6 }, desc: 'For big fish: tuna and swordfish.', look: { iconImg: 'art/icons/fish-harpoon.webp?v=3', tool: 'harpoon', col: '#8c959e' } },
   fish_harpoon2: { name: 'Reinforced harpoon',      soon: true, type: 'tool', slot: 'mainHand', skill: 'fishing', req: 70, cost: 12000, mods: {}, stats: { atk: 9 }, desc: 'The only thing that will hold a marlin or a shark.', look: { iconImg: 'art/icons/fish-harpoon2.webp?v=3', tool: 'harpoon', col: '#c9d3dc', band: true } },
   /* Fletching gear */
@@ -349,12 +351,12 @@ const SKILLS = [
     actions: [
       { id: 'f_crawfish', name: 'Crawfish', lvl: 1, tool: 'fish_net', base: 0.65, max: 0.95, swings: 3, xp: 10, drop: 'raw_crawfish', look: { spot: '#c0503a', icon: 'art/icons/raw-crawfish.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
       { id: 'f_shrimp', name: 'Shrimp', lvl: 5, tool: 'fish_net', base: 0.6, max: 0.9, swings: 3, xp: 15, drop: 'raw_shrimp', look: { spot: '#e8907a', icon: 'art/icons/raw-shrimp.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
-      { id: 'f_herring', name: 'Herring', lvl: 10, tool: 'fish_net', base: 0.55, max: 0.85, swings: 4, xp: 22, drop: 'raw_herring', look: { spot: '#9fb6cf', icon: 'art/icons/raw-herring.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
-      { id: 'f_trout', name: 'Trout', lvl: 15, tool: 'fish_pole', base: 0.5, max: 0.8, swings: 4, xp: 30, drop: 'raw_trout', look: { spot: '#8f9f6a', icon: 'art/icons/raw-trout.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
-      { id: 'f_pike', name: 'Pike', lvl: 20, tool: 'fish_pole', base: 0.45, max: 0.75, swings: 5, xp: 40, drop: 'raw_pike', look: { spot: '#6f8f4e', icon: 'art/icons/raw-pike.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
-      { id: 'f_salmon', name: 'Salmon', lvl: 25, tool: 'fish_pole2', base: 0.45, max: 0.75, swings: 5, xp: 50, drop: 'raw_salmon', look: { spot: '#c47c6b', icon: 'art/icons/raw-salmon.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
-      { id: 'f_bass', name: 'Bass', lvl: 30, tool: 'fish_pole2', base: 0.4, max: 0.7, swings: 6, xp: 60, drop: 'raw_bass', look: { spot: '#5f7f4a', icon: 'art/icons/raw-bass.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
-      { id: 'f_ray', name: 'Ray', lvl: 40, tool: 'fish_pole2', base: 0.4, max: 0.7, swings: 6, xp: 80, drop: 'raw_ray', look: { spot: '#7a6a5a', icon: 'art/icons/raw-ray.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_herring', name: 'Herring', lvl: 10, tool: 'fish_pole', inputs: { worm_bait: 1 }, base: 0.55, max: 0.85, swings: 4, xp: 22, drop: 'raw_herring', look: { spot: '#9fb6cf', icon: 'art/icons/raw-herring.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_trout', name: 'Trout', lvl: 15, tool: 'fish_pole', inputs: { worm_bait: 1 }, base: 0.5, max: 0.8, swings: 4, xp: 30, drop: 'raw_trout', look: { spot: '#8f9f6a', icon: 'art/icons/raw-trout.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_pike', name: 'Pike', lvl: 20, tool: 'fish_pole2', inputs: { fish_bait: 1 }, base: 0.45, max: 0.75, swings: 5, xp: 40, drop: 'raw_pike', look: { spot: '#6f8f4e', icon: 'art/icons/raw-pike.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_salmon', name: 'Salmon', lvl: 25, tool: 'fish_pole2', inputs: { fish_bait: 1 }, base: 0.45, max: 0.75, swings: 5, xp: 50, drop: 'raw_salmon', look: { spot: '#c47c6b', icon: 'art/icons/raw-salmon.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_bass', name: 'Bass', lvl: 30, tool: 'fish_pole2', inputs: { fish_bait: 1 }, base: 0.4, max: 0.7, swings: 6, xp: 60, drop: 'raw_bass', look: { spot: '#5f7f4a', icon: 'art/icons/raw-bass.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
+      { id: 'f_ray', name: 'Ray', lvl: 40, tool: 'fish_pole2', inputs: { fish_bait: 1 }, base: 0.4, max: 0.7, swings: 6, xp: 80, drop: 'raw_ray', look: { spot: '#7a6a5a', icon: 'art/icons/raw-ray.webp?v=2', bg: 'art/fishing/bg-lake.webp' } },
       { id: 'f_tuna', soon: true, name: 'Tuna', lvl: 50, tool: 'fish_harpoon', base: 0.35, max: 0.65, swings: 7, xp: 100, drop: 'raw_tuna', look: { spot: '#3f5a8a', icon: 'art/icons/raw-tuna.webp', bg: 'art/fishing/bg-lake.webp' } },
       { id: 'f_swordfish', soon: true, name: 'Swordfish', lvl: 60, tool: 'fish_harpoon', base: 0.3, max: 0.6, swings: 8, xp: 125, drop: 'raw_swordfish', look: { spot: '#4f6f9f', icon: 'art/icons/raw-swordfish.webp', bg: 'art/fishing/bg-lake.webp' } },
       { id: 'f_marlin', soon: true, name: 'Marlin', lvl: 70, tool: 'fish_harpoon2', base: 0.3, max: 0.6, swings: 9, xp: 155, drop: 'raw_marlin', look: { spot: '#2f5f9a', icon: 'art/icons/raw-marlin.webp', bg: 'art/fishing/bg-lake.webp' } },
@@ -444,3 +446,10 @@ const BAG_CATS = [
   { id: 'other',     name: 'Other',             one: 'Item',             test: () => true },
 ];
 const catOf = id => BAG_CATS.find(c => c.test(ITEMS[id], id)).id;
+
+/* The Shop: supplies bought with coins. pack: how many you get per buy; daily: most you can buy a day */
+const SHOP = [
+  { id: 'worm_bait', price: 2, pack: 1 },
+  { id: 'fish_bait', price: 4, pack: 1 },
+  { id: 'feather', price: 10, pack: 5, daily: 200 },
+];

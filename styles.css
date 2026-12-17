@@ -1703,3 +1703,18 @@ details.nvpre>details.nv{margin-left:12px}
 @keyframes crumble{to{transform:translateY(20%) scale(.6) rotate(12deg);opacity:0;filter:grayscale(1) brightness(.6)}}
 /* phones: seven tabs share the bottom bar, so labels stay a touch smaller and never run into each other */
 @media (max-width:430px) and (orientation:portrait){ .tabs button{font-size:min(11px,2.7vw);letter-spacing:-.02em;min-width:0} }
+
+/* Shop: supplies */
+.shoph{margin:16px 2px 8px;font:700 15px/1.2 inherit;color:#e9c97f;letter-spacing:.02em}
+.shoplist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.scard{display:grid;grid-template-columns:56px 1fr;gap:6px 12px;align-items:center;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.sitem{width:56px;height:56px;border-radius:12px;background:rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer}
+.sitem>*{width:44px;height:44px}
+.sinfo{display:grid;gap:2px;min-width:0}.sinfo b{font-size:16px}.sinfo b small{font-weight:500;color:var(--mute)}
+.sprice{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:3px;flex-wrap:wrap}.sprice svg{width:14px;height:14px}
+.slimit{font-size:12px;color:#ffd77a}
+.sbuys{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sbuy{display:grid;justify-items:center;gap:1px;padding:7px 4px;min-height:0}
+.sbuy b{font-size:14px}.sbuy small{display:flex;align-items:center;gap:3px;font-size:12px;opacity:.85;white-space:nowrap}.sbuy small svg{width:13px;height:13px}
+.sbuy[disabled]{opacity:.4;pointer-events:none}
+.sprice .coin,.sbuy small .coin{width:14px;height:14px}
