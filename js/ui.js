@@ -355,7 +355,7 @@ function actionRow(a, sk, L, active) {
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
-  return `<div class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}>${icon}
+  return `<div data-card="${a.id}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}>${icon}
     <div><b>${a.name}${a.hp ? INFO : ''}</b><small>${lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
     ${lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
@@ -482,21 +482,36 @@ function usageOf(id) {
   if (!out.length && it.type === 'resource') out.push(it.value <= 1 && /burnt/i.test(id) ? 'Only good for selling' : 'Not used yet. It will be useful in a future update, so you may want to keep some.');
   return out;
 }
+/* How to get an item: each way as { t: text, go: where "Go there" takes you } */
 function sourcesOf(id) {
   const out = [], seen = {};
   SKILLS.forEach(sk => (sk.actions || []).forEach(a => {
     const ex = (a.extra || []).find(e => e.id === id);
-    if (ex && !seen[a.id + ex.id]) { seen[a.id + ex.id] = 1; out.push(`Dropped by ${a.name} (${pct(ex.p)} chance, combat Lv ${a.lvl})`); }
+    if (ex && !seen[a.id + ex.id]) { seen[a.id + ex.id] = 1; out.push({ t: `Combat: ${a.name} (Level ${a.lvl}), ${pct(ex.p)} chance`, go: `act:${sk.id}:${a.id}` }); }
     if (a.drop !== id || seen[a.id]) return; seen[a.id] = 1;
-    out.push(a.hp ? `Dropped by ${a.name} (combat Lv ${a.lvl})` : a.inputs ? `Made with ${sk.name} (Lv ${a.lvl}) from ${Object.entries(a.inputs).map(([i, q]) => `${q} ${ITEMS[i].name}`).join(' + ')}` : `From ${a.name} (${sk.name} Lv ${a.lvl})`);
+    out.push({ t: a.hp ? `Combat: ${a.name} (Level ${a.lvl})` : a.inputs ? `${sk.name}: ${a.name} (Level ${a.lvl}), from ${Object.entries(a.inputs).map(([i, q]) => `${q} ${plural(i, q)}`).join(' + ')}` : `${sk.name}: ${a.name} (Level ${a.lvl})`, go: `act:${sk.id}:${a.id}` });
   }));
   const it = ITEMS[id];
-  if (it.slot && it.cost > 0) out.push(`Buy in ${SKILL[it.skill].gearName || SKILL[it.skill].name} gear (${fmt(it.cost)} coins)`);
-  if (it.drop) out.push(`Rare drop while training ${SKILL[it.skill].name} (${+(it.drop * 100).toFixed(4)}% each ${({ Trees: 'log', Rocks: 'ore', Recipes: 'item made' })[SKILL[it.skill].actionsLabel] || 'action'})`);
-  else if (it.from) out.push(it.from);
-  else if (it.slot && !it.cost) out.push('Starter gear you begin with');
-  if (it.noSell) out.push("Can't be sold");
+  if (it.slot && it.cost > 0) out.push({ t: `Buy in ${SKILL[it.skill].gear ? SKILL[it.skill].toolLabel : `${SKILL[it.skill].gearName || SKILL[it.skill].name} gear`} for ${fmt(it.cost)} coins`, go: `gear:${it.skill}` });
+  if (it.drop) out.push({ t: `Rare find while training ${SKILL[it.skill].name} (${+(it.drop * 100).toFixed(4)}% each ${({ Trees: 'log', Rocks: 'ore', Recipes: 'item made' })[SKILL[it.skill].actionsLabel] || 'action'})`, go: `skill:${it.skill}` });
+  else if (it.from) out.push({ t: it.from });
+  else if (it.slot && !it.cost) out.push({ t: 'Starter gear you begin with' });
+  if (it.noSell) out.push({ t: "Can't be sold" });
   return out;
+}
+/* "Go there": the skill's list (on the right tab and stage), scrolled to the card, which flashes */
+function goThere(to) {
+  const [kind, sk, actId] = to.split(':');
+  closeSheet();
+  if (kind === 'gear') { go('skills'); openSkill(sk); skillTab = 'gear'; gearSlot = 'mainHand'; rSkill(); scrollToList(); return; }
+  const a = actId && SKILL[sk].actions.find(x => x.id === actId);
+  if (isCombat(sk)) { if (a?.stage) S.mstage = a.stage; go('combat'); }
+  else { go('skills'); openSkill(sk); }
+  skillTab = 'actions';
+  if (a?.group) S.rtab = { ...S.rtab, [vs]: a.group };
+  if (a && typeof metalOf === 'function' && METAL_TABS.includes(a.group)) S.rmetal = { ...S.rmetal, [a.group]: metalOf(a) };
+  rSkill(); scrollToList();
+  if (a) setTimeout(() => { const c = document.querySelector(`#p-trees [data-card="${a.id}"]`); if (!c) return; c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }, 350);
 }
 /* Signs that a row opens the details sheet */
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -915,6 +930,7 @@ function onTap(e) {
   if (d.rank) { rankBy = d.rank; rRankings(); return; }
   if (d.tip) { S.tipDone = true; rSkills(); save(); return; }
   if (d.sellgear) { const v = sellValue(d.sellgear); if (sellGear(d.sellgear)) { salePop(d.sellgear, 1, v); checkAch(); checkQuest(); } rTop(); rPanel(); S.inv[d.sellgear] > 0 ? rSheet() : closeSheet(); save(); return; }   // sold the last one: close its details
+  if (d.gothere) { goThere(d.gothere); return; }
   if (d.lock) { if (S.locked[d.lock]) delete S.locked[d.lock]; else S.locked[d.lock] = 1; rSheet(); if (view === 'bag') rBag(true); save(); return; }
   if (d.backup) { backupAction(d.backup); return; }
   if (d.sellq) { sellN(d.sellq, qtyNow()); sheetQty = null; rTop(); rPanel(); S.inv[d.sellq] > 0 ? rSheet() : closeSheet(); checkQuest(); save(); return; }
@@ -1021,7 +1037,7 @@ function sheetLive() {
   const it = ITEMS[sheetId], own = S.inv[sheetId] || 0;
   if (it.type !== 'resource' || !$('qty')) { rSheet(); return; }   // gear, or a resource you had none of: just redraw
   $('shOwn').innerHTML = `Owned <b>${fmt(own)}</b>`;
-  $('qty').max = own;
+  $('qty').max = own; if ($('qtyR')) $('qtyR').max = own;
   setQty(sheetQty ?? own, sheetQty === null, document.activeElement?.id);
 }
 /* Monster details: its stats against you, and every drop with its chance and how many you've got from it */
@@ -1101,6 +1117,7 @@ function rSheet() {
     acts = own && S.locked[id] ? `<p class="note" style="text-align:left;margin:0 0 8px;width:100%">Locked, so it can't be sold.</p>${lockBtn}`
       : own ? `<div class="sellbox"><div class="qrow2"><button class="qb" data-q="-1" aria-label="Less">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="${own}" value="${q}" aria-label="Amount to sell"><button class="qb" data-q="1" aria-label="More">+</button>
           ${own > 1 ? '<button class="qs" data-qs="keep1">All but 1</button>' : ''}<button class="qs" data-qs="all">All</button></div>
+        ${own > 1 ? `<input type="range" id="qtyR" min="1" max="${own}" value="${q}" aria-label="Amount to sell">` : ''}
         <div class="srow"><button class="btn gold sellq" id="sellQ" data-sellq="${id}">${sellLabel(q, it.value)}</button>${lockBtn}</div></div>` : '';
   } else {
     const combat = isCombat(it.skill), sl = SLOTS.find(x => x.id === it.slot), ld = loadout(it.skill), eq = ld[it.slot] === id, meets = meetsReq(id);
@@ -1123,7 +1140,7 @@ function rSheet() {
   $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b style="color:${r.c}">${it.name}</b><small><span class="rname" style="color:${r.c}">${r.name}</span> · ${kind}</small>
       <span class="shmeta">${val ? `<span>Value ${COIN}<b>${fmt(val)}</b></span>` : ''}<span id="shOwn">Owned <b>${fmt(own)}</b></span></span></div><button class="btn ghost" data-close="1">Close</button></div>
     ${it.flavor ? `<p class="flav">${it.flavor}</p>` : ''}${chips.length ? `<div class="chips2">${chips.map(c => `<span>${c}</span>`).join('')}</div>` : ''}
-    ${box('How to acquire', src)}${box('Usage', use)}
+    ${src.length ? `<div class="src"><b>How to acquire</b>${src.map(x => `<span class="srcl"><span>${x.t}</span>${x.go ? `<button class="gothere" data-gothere="${x.go}">Go there</button>` : ''}</span>`).join('')}</div>` : ''}${box('Usage', use)}
     ${acts ? `<div class="sact">${acts}</div>` : ''}`;
 }
 const sellLabel = (q, v) => `Sell ${fmt(q)} for ${COIN}${fmt(q * v)}`;

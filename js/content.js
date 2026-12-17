@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.24a', notes: ['Item details: How to acquire now reads like "Logging: Normal tree (Level 1)" with a Go there button that takes you straight to it', 'The slider is back for picking how many to sell, alongside the − and + buttons', 'Item detail boxes are a darker, neutral colour, and the how-many badges are white'] },
   { v: '0.1.24', notes: ['Item details got a makeover: every item now has its own bit of flavour text, and its Value and how many you\'ve Owned sit right under its name',
     '"Where it comes from" is now How to acquire, and "Used for" is now Usage (food says how much it heals when eaten)',
     'Selling is much more compact: one row to pick the amount (with All but 1 and All), and a single Sell button with Lock beside it'] },
