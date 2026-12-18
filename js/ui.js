@@ -440,7 +440,7 @@ function actionRow(a, sk, L, active) {
   const loot = a.hp ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
     return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
   const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span> · ` : '';
-  const rate = `${safe}${fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))} XP/hr${recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
+  const rate = `${safe}${fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))} XP/hr${recipe ? `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span><span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
   /* Play to start, pause while it's the one you're doing (tap to pause) */
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : soon ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Coming soon">${LOCK}Soon</button>`
@@ -456,12 +456,15 @@ function actionRow(a, sk, L, active) {
 }
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
+/* Recipes: how long your materials keep it going (the same sum the away catch-up uses) */
+function lastsTxt(a) { const c = canMake(a); if (!c || c === Infinity) return ''; const what = Object.keys(a.inputs).length === 1 ? ITEMS[Object.keys(a.inputs)[0]].name : 'Materials'; return ` · ${what} lasts ~${dur(c * swingsFor(a, vs) * swingFor(vs))}`; }
 function liveActions() {
   skovLive();
   if (!stageView() || skillTab !== 'actions') return;
   const p = $('p-trees');
   p.querySelectorAll('[data-have]').forEach(e => { const n = S.inv[e.dataset.have] || 0; e.textContent = fmt(n); e.classList.toggle('zero', !n); });
   p.querySelectorAll('[data-inv]').forEach(e => { const id = e.dataset.inv, n = S.inv[id] || 0; e.textContent = fmt(n); e.parentElement.classList.toggle('short', n < +e.dataset.q); });
+  p.querySelectorAll('[data-lasts]').forEach(e => { const t = lastsTxt(SKILL[vs].actions.find(x => x.id === e.dataset.lasts)); if (e.textContent !== t) e.textContent = t; });
   let flip = false;
   p.querySelectorAll('[data-can]').forEach(e => {
     const a = SKILL[vs].actions.find(x => x.id === e.dataset.can), c = canMake(a), was = e.textContent !== 'can make 0';

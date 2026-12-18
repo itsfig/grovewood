@@ -299,7 +299,8 @@ function offlineRun() {
   if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
   if (a.inputs && canMake(a) < 1) S.on = false;   // used up the materials while away
   S.stats.away += away;
-  report({ sec: away, a, done: times, failed: tries - times, r, out: a.inputs && !S.on, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
+  const out = a.inputs && !S.on;
+  report({ sec: away, a, done: times, failed: tries - times, r, out, ranFor: out ? tries * swingsFor(a) * swingT() : 0, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
 }
 
 function offlineFight(away) {
@@ -334,7 +335,7 @@ function report(o) {
   if (o.r) { rep.xp += o.r.x; rep.from = Math.min(rep.from, o.r.from); if (o.r.up) rep.up = o.r.up; }
   loot.forEach(e => rep.loot[e.id] = (rep.loot[e.id] || 0) + e.n);
   if (o.died) { rep.died = true; rep.tDie = o.tDie; }
-  if (o.out) rep.out = true;
+  if (o.out) { rep.out = true; rep.ranFor = (rep.sec - o.sec) + (o.ranFor || o.sec); }
   if (o.capped) rep.capped = Math.max(rep.capped || 0, o.capped);
   for (const id in o.ate || {}) rep.ate = { ...rep.ate, [id]: (rep.ate?.[id] || 0) + o.ate[id] };
   rAway();
@@ -342,7 +343,7 @@ function report(o) {
 const heartIc = c => `<svg viewBox="0 0 24 24" width="26" height="26" fill="${c}"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>`;
 function rAway() {
   const R = rep, a = R.a, sk = R.sk, fight = !!a.hp, recipe = !!a.inputs;
-  const what = fight ? `fighting the ${a.name}` : recipe ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
+  const what = fight ? `fighting the ${a.name}` : recipe && !a.tool ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
   /* Level: where you are now, and how far this trip took you */
   const l = lvl(sk.id), pctNow = l.max ? 100 : l.into / l.next * 100;
   const lvCard = `<div class="awlv${R.up ? ' up' : ''}">${skillIcon(sk)}<div><span class="awlvt"><b>${sk.name} ${R.up ? `Lv ${R.from} → ${R.up}` : `Lv ${l.L}`}</b>${R.up ? '<em>Level up!</em>' : ''}<span class="awxp">+${fmt(R.xp)} XP</span></span>
@@ -354,12 +355,12 @@ function rAway() {
   const eaten = Object.entries(R.ate || {}).filter(([, n]) => n > 0);
   /* Small notes underneath: misses or burns, health, being knocked out, running out */
   const notes = [
-    R.failed && `${fmt(R.failed)} ${a.fail ? 'burnt' : `failed${recipe ? ' (materials used up)' : ''}`}`,
+    R.failed && `${fmt(R.failed)} ${a.fail ? 'burnt' : a.tool ? 'missed' : 'failed'}${recipe && !a.fail ? ` (each still used ${Object.keys(a.inputs).map(id => ITEMS[id].name.toLowerCase()).join(' and ')})` : ''}`,
     fight && !R.died && `${heartIc('#ff6b5e')}${Math.ceil(S.hp)} / ${hpMax()} health left`,
   ].filter(Boolean);
   const bad = [
     fight && R.died && `<div class="awbad">${heartIc('#8a7f76')}<span><b>Knocked out</b> after ${dur(R.tDie)}. Rest, then try an easier monster or better gear.</span></div>`,
-    R.out && `<div class="awbad"><span class="ic">${itemIcon(Object.keys(a.inputs || {})[0] || a.drop)}</span><span><b>Out of materials</b> for ${a.name}</span></div>`,
+    R.out && `<div class="awbad"><span class="ic">${itemIcon(Object.keys(a.inputs || {})[0] || a.drop)}</span><span><b>Ran out of ${Object.keys(a.inputs || {}).filter(id => (S.inv[id] || 0) < a.inputs[id]).map(id => ITEMS[id].name.toLowerCase()).join(' and ') || 'materials'}</b>${R.ranFor ? ` after ${dur(R.ranFor)}` : ''}. Get more to keep going.</span></div>`,
     bagUsed() >= bagCap() && `<div class="awbad"><span class="ic">${BAG_IC}</span><span><b>Inventory ${bagUsed() > bagCap() ? `over by ${bagUsed() - bagCap()}` : 'full'}</b> (${bagUsed()} / ${bagCap()}). You kept everything, but new kinds of items can't be picked up until you sell some or buy more space.</span></div>`,
   ].filter(Boolean).join('');
   $('away').innerHTML = `<p class="awaysub">Away for <b>${dur(R.sec)}</b> · your character kept ${what}.</p>
