@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.51d', notes: ['Dev Menu: update backups show only the 5 most recent, and the Away log keeps the last 10.'] },
   { v: '0.1.51c', notes: ['Fixed: reopening the game after closing it fully (or a fresh start of the app) could skip your time away.'] },
   { v: '0.1.51b', notes: ['Fixed: coming back could count your time away twice.', 'Dev Menu: an Away log shows each time you left and came back, and what was counted.'] },
   { v: '0.1.51a', notes: ['Fixed: on iPhone, coming back to the game could skip your away time and stop saving to your account.'] },

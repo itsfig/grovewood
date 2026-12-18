@@ -147,8 +147,8 @@ function readCode(code) {
 }
 let S = loadSave();
 let DEVSNAP = null;   // Dev Mode: the real progress, kept while you test. Nothing is saved until it's put back
-/* Away log: the last 30 times the game was left and came back, shown in the Dev Menu, to find out what a phone really did */
-function awayLog(msg) { try { const L = JSON.parse(localStorage.getItem('gw_awaylog') || '[]'); L.push([Date.now(), msg]); localStorage.setItem('gw_awaylog', JSON.stringify(L.slice(-30))); } catch (e) {} }
+/* Away log: the last 10 times the game was left and came back, shown in the Dev Menu, to find out what a phone really did */
+function awayLog(msg) { try { const L = JSON.parse(localStorage.getItem('gw_awaylog') || '[]'); L.push([Date.now(), msg]); localStorage.setItem('gw_awaylog', JSON.stringify(L.slice(-10))); } catch (e) {} }
 var liveAt = 0, booted = false;   // booted: until the game has counted your time away on opening, saves keep the time you left
 const totalXp = () => Object.values(S.skills || {}).reduce((a, k) => a + (k.xp || 0), 0);   // the last time the game actually ran a frame (a closed laptop can wake briefly and save without running the game)
 function save() { if (DEVSNAP) return; /* in the background, or asleep with the lid shut, the time you left stays put */ if (booted) S.seen = document.hidden && S.hiddenAt ? S.hiddenAt : liveAt && Date.now() - liveAt > 15000 ? liveAt : Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }

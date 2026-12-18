@@ -62,7 +62,7 @@ async function cloudBackup() {
 }
 async function cloudBackups() {
   if (!CLOUD.user || !fbDb) return [];
-  const q = await bkCol().orderBy('atMs', 'desc').limit(10).get();
+  const q = await bkCol().orderBy('atMs', 'desc').limit(5).get();
   return q.docs.map(d => ({ k: d.id, ...d.data(), at: d.data().at?.toMillis?.() || d.data().atMs }));
 }
 async function restoreBackup(k) {
@@ -94,7 +94,7 @@ async function adminFind(q) {
   let uid = q, name = '';
   const n = await fbDb.collection('names').doc(q.toLowerCase()).get();
   if (n.exists) { uid = n.data().uid; name = q; }
-  const qs = await fbDb.collection('backups').doc(uid).collection('versions').orderBy('atMs', 'desc').limit(10).get();
+  const qs = await fbDb.collection('backups').doc(uid).collection('versions').orderBy('atMs', 'desc').limit(5).get();
   return { uid, name, list: qs.docs.map(x => ({ k: x.id, ...x.data(), at: x.data().at?.toMillis?.() || x.data().atMs })) };
 }
 async function adminRestore(uid, k) {
