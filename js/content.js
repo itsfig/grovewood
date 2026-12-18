@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.51a', notes: ['Fixed: on iPhone, coming back to the game could skip your away time and stop saving to your account.'] },
   { v: '0.1.51', notes: ['Fixed: closing a laptop lid could cut your away time short. A laptop that briefly wakes while shut no longer resets the clock.', 'Fixed: coming back to a game that was left open on another device now picks up your newest progress from your account, instead of carrying on from (and saving over it with) older progress.', 'Fixed: an iPhone storage error from the sign-in system no longer shows the "Something went wrong" bar. It sorts itself out.'] },
   { v: '0.1.50', notes: ['Text size is now Small, Large or Larger. Small is the old Normal, and Larger is new.', 'Desktop starts on Large. If you had picked Small before, you now get the new Small.', 'Desktop: pages stay the same width at every text size.'] },
   { v: '0.1.49e', notes: ['Desktop: the menu bar no longer shifts when you open a skill, and every page is the same width.'] },

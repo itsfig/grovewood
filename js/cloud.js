@@ -109,10 +109,11 @@ addEventListener('pagehide', () => cloudPush());
 /* Another device saved after this one last saved or loaded: use that (it already includes everything up to when it was saved) */
 async function cloudNewer() {
   if (!CLOUD.user || CLOUD.pending || DEVSNAP || !fbDb) return false;
-  const d = (await fbDb.collection('saves').doc(CLOUD.user.uid).get()).data();
+  const asked = Date.now(), d = (await fbDb.collection('saves').doc(CLOUD.user.uid).get()).data();
   if (!d) return false;
   if (adminRestored(d)) { takeRestore(mergeSave(JSON.parse(d.save)), d); return true; }
   if (!d.by || d.by === SID || !(d.at > (CLOUD.syncAt || 0))) return false;
+  if (Date.now() - asked > 3000) return false;   // answered too late: this device already counted its time away
   useCloud(mergeSave(JSON.parse(d.save)), d); return true;
 }
 

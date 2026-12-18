@@ -388,8 +388,13 @@ function resumeAway(left) {
   if (Date.now() - left < 15000) return save();
   restart(); lastNow = 0;   // the time away is worked out below, not by the animation catching up
   const here = () => { if (S.on) { S.seen = left; offline(); restart(); lastNow = 0; rScene(); rAll(); } liveAt = Date.now(); save(); };
-  if (typeof cloudNewer === 'function' && CLOUD.user) { CLOUD.hold = true; cloudNewer().then(took => { CLOUD.hold = false; if (!took) here(); else liveAt = Date.now(); }, () => { CLOUD.hold = false; here(); }); }
-  else here();
+  if (typeof cloudNewer === 'function' && CLOUD.user) {
+    /* At most 3 seconds: an iPhone waking the app can leave the account check hanging, and then the time away counts here as usual */
+    let settled = false; CLOUD.hold = true;
+    const done = took => { if (settled) return; settled = true; CLOUD.hold = false; if (!took) here(); else liveAt = Date.now(); };
+    setTimeout(() => done(false), 3000);
+    cloudNewer().then(done, () => done(false));
+  } else here();
 }
 setInterval(save, 5000);
 setInterval(() => { if (!document.hidden) S.stats.played++; }, 1000);
