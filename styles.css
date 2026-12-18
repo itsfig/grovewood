@@ -1917,3 +1917,11 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
 .card.ach.anew{border-color:rgba(229,72,58,.6)}
 .achtile{position:relative}
 .card.ach.anew,.card.ach.anew *{opacity:1!important}
+
+/* 0.1.48: desktop shows the skill and quest bars side by side (no swiping), each half the width */
+@media (min-width:1024px) and (min-height:600px){
+  .nowpager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;overflow:visible;scroll-snap-type:none;border-radius:0;max-width:none}
+  .nowpager:has(#qTrack[hidden]){grid-template-columns:minmax(0,1fr)}
+  .nowpager>.now{flex:none;min-width:0}
+  #npDots{display:none!important}
+}

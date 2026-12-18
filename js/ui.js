@@ -241,7 +241,7 @@ function rTop() {
    When the quest goes up while you're looking at the skill page, the quest dot pulses. Tap either page to expand it. */
 let qtLast = '';
 function qtShow() {
-  const d = $('npDots').children[1]; if (npPage() === 1) return;
+  const d = $('npDots').children[1]; if (npPage() === 1 || deskBanner.matches) return;   // side by side: nothing hidden to point at
   d.classList.remove('ping'); d.getBoundingClientRect(); d.classList.add('ping');
 }
 const npPage = () => { const p = $('nowPager'); return p.clientWidth ? Math.round(p.scrollLeft / p.clientWidth) : 0; };
@@ -966,8 +966,14 @@ function startAction(sk, actId) {
 /* Phones held upright (and narrow phones sideways, like a folding phone's outer display) */
 const phonePortrait = matchMedia('(orientation:portrait) and (max-width:1023px), (orientation:landscape) and (max-height:540px) and (max-width:699px)');
 /* ---------- the top banner: compact (default) or expanded; tap it to switch (remembered) ---------- */
+/* Desktop (wide screens): the skill and quest bars sit side by side, and the banner starts expanded.
+   Expanded or not is remembered separately for desktop, so a phone's choice doesn't change it */
+const deskBanner = matchMedia('(min-width:1024px) and (min-height:600px)');
+const bigKey = () => deskBanner.matches ? 'bigBannerDesk' : 'bigBanner';
+const isBig = () => deskBanner.matches ? S.set.bigBannerDesk !== false : !!S.set.bigBanner;
+deskBanner.addEventListener('change', () => { setCompact(); $('nowPager').scrollLeft = 0; npDots(); requestAnimationFrame(fitView); });
 function setCompact() {
-  const big = !!S.set.bigBanner;
+  const big = isBig();
   $('now').classList.toggle('compact', !big); $('qTrack').classList.toggle('compact', !big); $('now').setAttribute('aria-expanded', big);
 }
 const headRO = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.querySelector('.top').offsetHeight + 'px'));
@@ -1588,7 +1594,7 @@ document.addEventListener('click', e => {
   closeSheet(); if (g.dataset.moneyGo === 'ach') { questTab = 'ach'; go('quests'); } else go('bag');
 });
 nowTabKey = ''; rNowTab();   // labels are wrapped now, so fill the training tab in
-$('now').addEventListener('click', e => { if (e.target.closest('#nowPause')) return; S.set.bigBanner = !S.set.bigBanner; setCompact(); save(); requestAnimationFrame(fitView); });
+$('now').addEventListener('click', e => { if (e.target.closest('#nowPause')) return; S.set[bigKey()] = !isBig(); setCompact(); save(); requestAnimationFrame(fitView); });
 $('now').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === $('now')) { e.preventDefault(); $('now').click(); } });
 /* Pause or resume whatever the character is doing */
 $('qTrack').addEventListener('click', () => $('now').click());   // tapping the quest page expands or shrinks the banner too

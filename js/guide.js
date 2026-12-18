@@ -39,7 +39,7 @@ const GUIDES = {
   gs1: () => {
     if (doing('logging') && gSeen('chop')) return null;
     return gToSkill('logging', 'Your first quest: chop 10 logs. Logging is on the Skills screen.', () => doing('logging')
-      ? { sel: '#scene', say: "You're chopping!", why: 'Your character keeps going on their own, even while you\'re away. Swipe the bar at the top to see your quest progress: 10 logs finishes this step.', soft: true, once: 'chop' }
+      ? { sel: '#scene', say: "You're chopping!", why: `Your character keeps going on their own, even while you're away. ${typeof deskBanner !== 'undefined' && deskBanner.matches ? 'Your quest progress is in the bar at the top right' : 'Swipe the bar at the top to see your quest progress'}: 10 logs finishes this step.`, soft: true, once: 'chop' }
       : { sel: '#p-trees [data-act=normal]', say: 'Tap Start on Normal tree', why: 'Your character will chop on their own. Logs sell for coins and are used for crafting later.' });
   },
   gs2: () => gTab('bag', 'Tap Inventory', 'Everything you gather goes into your Inventory. Let\'s take a look at your logs.'),
