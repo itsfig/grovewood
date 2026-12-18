@@ -137,7 +137,7 @@ async function cloudPull() {
   } catch (e) { cloudErr(e); }
 }
 function useCloud(cs, d, test) {
-  CLOUD.pending = null; if (DEVSNAP && !test) { DEVSNAP = null; devSpeed = devXp = 1; document.body.removeAttribute('data-devmode'); }
+  CLOUD.pending = null; if (DEVSNAP && !test) { DEVSNAP = null; devSpeed = devXp = devDmg = devLuck = devRegen = 1; devGod = false; document.body.removeAttribute('data-devmode'); }
   S = cs; hits = 0; vs = S.act.skill; S.set.dev = test ? true : !!CLOUD.admin; devPill();   // a save never turns the Dev Menu on; only an admin account does
   /* What your character did since that save, on any device. Count it before saving (a save marks "now" as the time you were last here),
      and drop any catch-up this device already showed for its own older copy, which has just been replaced */

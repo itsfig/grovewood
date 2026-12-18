@@ -149,6 +149,7 @@ let S = loadSave();
 let DEVSNAP = null;   // Dev Mode: the real progress, kept while you test. Nothing is saved until it's put back
 /* Away log: the last 10 times the game was left and came back, shown in the Dev Menu, to find out what a phone really did */
 function awayLog(msg) { try { const L = JSON.parse(localStorage.getItem('gw_awaylog') || '[]'); L.push([Date.now(), msg]); localStorage.setItem('gw_awaylog', JSON.stringify(L.slice(-10))); } catch (e) {} }
+var devDmg = 1, devLuck = 1, devRegen = 1, devGod = false;   // Dev Mode boosts (the Developer menu sets them; they go back to normal when Dev Mode turns off)
 var liveAt = 0, booted = false;   // booted: until the game has counted your time away on opening, saves keep the time you left
 const totalXp = () => Object.values(S.skills || {}).reduce((a, k) => a + (k.xp || 0), 0);   // the last time the game actually ran a frame (a closed laptop can wake briefly and save without running the game)
 function save() { if (DEVSNAP) return; /* in the background, or asleep with the lid shut, the time you left stays put */ if (booted) S.seen = document.hidden && S.hiddenAt ? S.hiddenAt : liveAt && Date.now() - liveAt > 15000 ? liveAt : Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -249,7 +250,7 @@ const attackOf = (sk = S.act.skill) => Math.round(lvlBonus(sk) * weaponSpd(sk)) 
    average hit at Spirit 1 matches that. Spirit tilts rolls toward the top: the roll is u^(1/n)
    with n going from 1 at Spirit 1 to 4 at Spirit 90 (average 50% of the range up to 80%). */
 const DMG_FLOOR = .25, DMG_MAX = 1.6;
-const maxHit = (sk = S.act.skill) => Math.max(1, Math.round((1 + attackOf(sk) * .5) * DMG_MAX));
+const maxHit = (sk = S.act.skill) => Math.max(1, Math.round((1 + attackOf(sk) * .5) * DMG_MAX * devDmg));
 const minHit = (sk = S.act.skill) => Math.max(1, Math.round(maxHit(sk) * DMG_FLOOR));
 const luckN = () => 1 + 3 * (lvl('spirit').L - 1) / 89;
 const avgHit = (sk = S.act.skill) => { const lo = minHit(sk), hi = maxHit(sk), n = luckN(); return lo + (hi - lo) * n / (n + 1); };
@@ -266,10 +267,10 @@ const defenseOf = (sk = S.act.skill) => lvlBonus(sk) + stats(sk).def;
 const dmgCut = (sk = S.act.skill) => Math.min(.75, defenseOf(sk) * .0025);
 const maxHp = (sk = S.act.skill) => 100 + 10 * (lvl(sk).L - 1);
 const hpMax = () => maxHp(S.style);   // your health belongs to the combat style you picked
-const monHit = (a, sk = S.act.skill) => Math.max(1, Math.round(a.hit * (1 - dmgCut(sk))));   // damage a monster's attack does to you
+const monHit = (a, sk = S.act.skill) => devGod ? 0 : Math.max(1, Math.round(a.hit * (1 - dmgCut(sk))));   // damage a monster's attack does to you
 const REGEN_FIGHT = .0075, REGEN_REST = .05;
 /* Health lost per second fighting a monster, after healing (0 or less: you can fight it forever) */
-const drainOf = (a, sk = S.act.skill) => monHit(a, sk) / a.spd - maxHp(sk) * REGEN_FIGHT;
+const drainOf = (a, sk = S.act.skill) => monHit(a, sk) / a.spd - maxHp(sk) * REGEN_FIGHT * devRegen;
 /* Average seconds to beat a monster: hits needed, divided by the chance each one lands */
 const RESPAWN = 1;   // seconds before a beaten monster comes back
 const killTime = (a, sk = S.act.skill) => Math.max(1, a.hp / avgDmg(sk) + .5) / hitChance(a, sk) * weaponSpd(sk) + RESPAWN;   // hits needed on average (+0.5 for overkill on the last one)
@@ -341,15 +342,15 @@ function grant(a, times) {
   n *= a.qty || 1;   // batch recipes (15 arrows a go)
   const x = Math.round(times * a.xp * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1));   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
   n = addItem(a.drop, n);   // 0 if the Bag was full
-  const extra = (a.extra || []).map(e => { let k = rolls(times, e.p); if (k && e.amt) k = dropAmt(e.amt, k); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
+  const extra = (a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck)); if (k && e.amt) k = dropAmt(e.amt, k); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
   /* Mining: a small chance of a gem with every ore */
   if (sk === 'mining' && typeof GEM_P === 'number') {
-    const k = rolls(n, GEM_P), got = {};
+    const k = rolls(n, Math.min(1, GEM_P * devLuck)), got = {};
     for (let i = 0; i < k; i++) { const g = rollGem(a); got[g] = (got[g] || 0) + 1; }
     for (const g in got) { const c = addItem(g, got[g]); if (c) { extra.push({ id: g, n: c }); if (GEM_LIST.find(x => x.id === g).big && !afkGrant && typeof rareFound === 'function') rareFound(g); } }
   }
   /* rare gear drops, rolled once per action */
-  rareDrops(sk).forEach(id => { for (let i = 0; i < times; i++) if (Math.random() < ITEMS[id].drop) { addItem(id, 1, true); if (typeof rareFound === 'function') rareFound(id); } });
+  rareDrops(sk).forEach(id => { for (let i = 0; i < times; i++) if (Math.random() < ITEMS[id].drop * devLuck) { addItem(id, 1, true); if (typeof rareFound === 'function') rareFound(id); } });
   S.skills[sk].xp += x;
   S.stats.acts[sk] = (S.stats.acts[sk] || 0) + times;
   S.stats.targets[a.id] = (S.stats.targets[a.id] || 0) + times;

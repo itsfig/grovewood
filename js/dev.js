@@ -7,7 +7,7 @@
 let devSpeed = 1, devXp = 1, devAt = 0;
 /* The DEV button beside the title: shows when Dev Mode is on, and any boosts */
 function devPill() {
-  const on = !!S.set.dev, tags = [devSpeed > 1 && `×${devSpeed}`, devXp > 1 && `×${devXp} XP`].filter(Boolean);
+  const on = !!S.set.dev, tags = [devSpeed > 1 && `×${devSpeed}`, devXp > 1 && `×${devXp} XP`, devDmg > 1 && `×${devDmg} damage`, devLuck > 1 && `×${devLuck} luck`, devRegen > 1 && `×${devRegen} regen`, devGod && 'God Mode'].filter(Boolean);
   document.body.toggleAttribute('data-dev', on);
   document.body.toggleAttribute('data-devmode', !!DEVSNAP);
   $('devPill').textContent = (DEVSNAP ? 'DEV MODE ON' : 'DEV MENU') + (tags.length ? ' · ' + tags.join(' · ') : '');
@@ -33,7 +33,7 @@ function devModeOn() {
 function devModeOff(quiet) {
   if (!DEVSNAP) return;
   const real = mergeSave(JSON.parse(DEVSNAP));
-  DEVSNAP = null; devSpeed = devXp = 1;
+  DEVSNAP = null; devSpeed = devXp = devDmg = devLuck = devRegen = 1; devGod = false;
   S = real; S.seen = Date.now(); hits = 0; vs = S.act.skill;
   save(); restart(); rScene(); rAll(); rDots(); devPill();
   if (!$('dev').hidden) rDev();
@@ -74,7 +74,11 @@ function rDev() {
 
     <section class="dvcard"><h3>Boosts</h3>
       <label>Game speed</label>${seg('speed', [1, 5, 20, 100], devSpeed)}
-      <label>XP</label>${seg('xp', [1, 2, 5, 20, 100], devXp)}</section>
+      <label>XP</label>${seg('xp', [1, 2, 5, 20, 100], devXp)}
+      <label>Damage</label>${seg('dmg', [1, 2, 5, 10, 100], devDmg)}
+      <label>Luck <span class="dim">(chance of extra and rare drops, and gems)</span></label>${seg('luck', [1, 2, 5, 10, 100], devLuck)}
+      <label>Health regen</label>${seg('regen', [1, 2, 5, 10, 100], devRegen)}
+      <button class="set dvgod${devGod ? ' live' : ''}" role="switch" aria-checked="${devGod}" data-dev="god"><span><b>God Mode</b><small>Monsters can't hurt you</small></span><span class="sw"></span></button></section>
 
     <section class="dvcard"><h3>Coins <span class="dim">${fmt(S.coins)}</span></h3>
       <div class="dvbtns">${[100, 1000, 10000, 100000].map(x => `<button class="btn ghost" data-dev="coins:${x}">+${x >= 1000 ? x / 1000 + 'k' : x}</button>`).join('')}<button class="btn ghost" data-dev="coins:0">Set 0</button></div></section>
@@ -189,6 +193,10 @@ $('dev').addEventListener('click', e => {
   if (!DEVSNAP) return;   // every tool needs Dev Mode, so your real progress can't be changed by accident
   if (a === 'speed') { devSpeed = +v; devPill(); devRefresh(); return; }
   if (a === 'xp') { devXp = +v; devPill(); rDev(); return; }
+  if (a === 'dmg') { devDmg = +v; devPill(); rDev(); rAll(); return; }
+  if (a === 'luck') { devLuck = +v; devPill(); rDev(); return; }
+  if (a === 'regen') { devRegen = +v; devPill(); rDev(); rAll(); return; }
+  if (a === 'god') { devGod = !devGod; if (devGod) S.hp = hpMax(); devPill(); rDev(); rAll(); rSegs(); return; }
   if (a === 'coins') { S.coins = +v ? S.coins + +v : 0; }
   if (a === 'setlvl' || a === 'lvlup') {
     const sk = $('devSk').value, L = a === 'lvlup' ? Math.min(MAX_LVL, lvl(sk).L + 1) : Math.max(1, Math.min(MAX_LVL, +$('devLv').value || 1));

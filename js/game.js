@@ -48,6 +48,7 @@ function attack(a, w) {
 /* The monster attacks you; Defense takes some of it off */
 function struck(a, w) {
   const d = monHit(a);
+  if (!d) return;   // God Mode: no damage
   S.hp = Math.max(0, S.hp - d);
   rSegs();
   if (w) { float(`-${d}`, 'hurt', '30%', 0, px(150)); hurtFx(); }
@@ -71,7 +72,7 @@ function heal(sec) {
   const fighting = S.on && isCombat(S.act.skill), max = hpMax();
   if (S.hp >= max) { S.hp = max; return; }
   const before = Math.floor(S.hp);
-  S.hp = Math.min(max, S.hp + max * (fighting ? REGEN_FIGHT : REGEN_REST) * sec * devK());
+  S.hp = Math.min(max, S.hp + max * (fighting ? REGEN_FIGHT : REGEN_REST) * sec * devK() * devRegen);
   if (Math.floor(S.hp) !== before) rSegs();
 }
 /* Fighting while the tab was hidden */
