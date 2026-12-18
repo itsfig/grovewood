@@ -15,6 +15,7 @@ function devPill() {
 $('devPill').addEventListener('click', openDev);
 
 const devSkills = () => SKILLS.filter(s => s.actions);   // includes locked ones like Dexterity and Spirit, so their levels can be tested
+let devTab = 'tools';   // Dev Menu tab: test tools, or your account
 let devSk = 'logging', devItem = Object.keys(ITEMS)[0];
 
 function openDev() { rDev(); $('dev').hidden = false; }
@@ -59,8 +60,10 @@ function rDev() {
   const seg = (k, list, cur) => `<div class="dvseg">${list.map(x => `<button class="${cur === x ? 'on' : ''}" data-dev="${k}:${x}">×${x}</button>`).join('')}</div>`;
   const when = on ? new Date(devAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   $('devBody').innerHTML = `
-  <div class="shead"><span class="ic devic">DEV</span><div><b>Developer panel</b><small>${GAME_VERSION}</small></div><button class="btn ghost" data-dev="close">Close</button></div>
+  <div class="shead"><span class="ic devic">DEV</span><div><b>Developer menu</b><small>${GAME_VERSION}</small></div><button class="btn ghost" data-dev="close">Close</button></div>
 
+  <div class="seg dvtabs" role="tablist">${[['tools', 'Dev tools'], ['account', 'Account']].map(([k, t]) => `<button role="tab" aria-selected="${devTab === k}" class="${devTab === k ? 'on' : ''}" data-dev="tab:${k}">${t}</button>`).join('')}</div>
+  ${devTab === 'tools' ? `
   <button class="set dvmode${on ? ' live' : ''}" role="switch" aria-checked="${on}" data-dev="mode">
     <span><b>Dev Mode</b><small>${on ? `On since ${when}. Turn it off or refresh the page to put your progress back.` : 'Turn on to use the tools below. Your progress is copied first and put back afterwards, so nothing you test is kept.'}</small></span><span class="sw"></span></button>
 
@@ -95,7 +98,8 @@ function rDev() {
       <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
   </div>
 
-  <h4 class="dvreal">Account tools <span>Real changes · these don't need Dev Mode and aren't undone by it</span></h4>
+` : `
+  <p class="dvnote">Real changes to your account. These work without Dev Mode, and turning Dev Mode off doesn't undo them.</p>
   <div class="dvgrid dvone">
     <section class="dvcard real"><h3>Your update backups<span class="dim">The 5 most recent · one is saved each time you update</span></h3>
       <div id="devBk" class="dvbk"><small class="dim">${typeof CLOUD !== 'undefined' && CLOUD.user ? 'Loading…' : 'Sign in to an account to see its backups'}</small></div></section>
@@ -105,8 +109,8 @@ function rDev() {
     ${typeof CLOUD !== 'undefined' && CLOUD.admin ? `<section class="dvcard real"><h3>Restore a player's save<span class="dim">Admins only · find them by Rankings name or account ID</span></h3>
       <div class="dvrow"><input id="admWho" type="text" placeholder="Player name or ID" autocomplete="off" autocapitalize="off" spellcheck="false" value="${admWho.replace(/"/g, '&quot;')}"><button class="btn" data-dev="admfind">Find</button></div>
       <div id="admBk" class="dvbk">${admList}</div></section>` : ''}
-  </div>`;
-  devBackups();
+  </div>`}`;
+  if (devTab === 'account') devBackups();
 }
 
 function devRefresh() { restart(); rScene(); rAll(); rDots(); save(); rDev(); }
@@ -117,6 +121,7 @@ $('dev').addEventListener('click', e => {
   const b = e.target.closest('[data-dev]'); if (!b || b === document.body) return;   // only the panel's controls (the page itself carries data-dev)
   const [a, v] = b.dataset.dev.split(':');
   if (a === 'close') { closeDev(); return; }
+  if (a === 'tab') { devTab = v; rDev(); $('devBody').scrollTop = 0; return; }
   if (a === 'mode') { DEVSNAP ? devModeOff() : devModeOn(); return; }
   if (a === 'admfind') { admWho = $('admWho').value; admFind(); return; }
   if (a === 'admrestore') { const who = b.dataset.who; if (confirm(`Replace ${who}'s progress with their save from before ${b.dataset.ver}? Their game picks it up the next time it opens (or within a minute if it's open). This can't be undone.`)) adminRestore(admUid, v).then(() => { toast(`Restored ${who}'s save`); }).catch(e => toast('Restore failed: ' + (e.code || e.message))); return; }
