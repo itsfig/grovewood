@@ -55,7 +55,7 @@ function rDots() {
   { const t = document.querySelector('.tabs [data-tab=skills]'), u = any(false) || any(true); t.classList.toggle('dot', u); }   // combat lives on the Skills screen now
   document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.keys(S.newItems).length > 0 || gearUpgrades().some(id => !S.upSeen?.[id]));   // new items, or better gear you haven't looked at yet
   /* Journal: a red number for quests finished and achievements earned since you last looked */
-  const jt = document.querySelector('.tabs [data-tab=quests]'), jn = S.jNew || 0;
+  const jt = document.querySelector('.tabs [data-tab=quests]'), jn = (S.jNew || 0) + Object.keys(S.achNew || {}).length;   // quest news, plus achievements not looked at yet
   jt.classList.toggle('dot', false); jt.classList.toggle('badge', jn > 0); jt.dataset.count = jn > 9 ? '9+' : jn;
 }
 function modsText(m) {
@@ -698,7 +698,7 @@ function checkAch(quiet) {
   checkQuest(quiet);
   let any = false;
   ACHIEVEMENTS.forEach(a => { if (S.ach[a.id] === 'done') S.ach[a.id] = 'claimed';   // older saves: unclaimed ones count as earned
-    if (!S.ach[a.id] && a.progress() >= a.goal) { S.ach[a.id] = 'claimed'; S.plat = (S.plat || 0) + platOf(a); any = true; S.jNew = (S.jNew || 0) + 1; if (!quiet) bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points · ${PLAT}+${platOf(a)} Platinum`, achIcon(a), a.desc, 'ach:' + a.id); } });
+    if (!S.ach[a.id] && a.progress() >= a.goal) { S.ach[a.id] = 'claimed'; S.plat = (S.plat || 0) + platOf(a); any = true; (S.achNew ||= {})[a.id] = 1; if (!quiet) bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points · ${PLAT}+${platOf(a)} Platinum`, achIcon(a), a.desc, 'ach:' + a.id); } });
   if (any) rDots();
   if (any) { rDots(); if (view === 'quests') rQuests(); }
 }
@@ -756,7 +756,7 @@ function showPop() {
   clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('go'); setTimeout(showPop, 300); }, p.next ? 5000 : 3500);
 }
 function rQuests() {
-  const seg = `<div class="seg seg3" role="tablist"><button data-qtab="quests" aria-selected="${questTab === 'quests'}">Quests</button><button data-qtab="events" aria-selected="${questTab === 'events'}">Events</button><button data-qtab="ach" aria-selected="${questTab === 'ach'}">Achievements</button></div>`;
+  const seg = `<div class="seg seg3" role="tablist"><button data-qtab="quests" aria-selected="${questTab === 'quests'}">Quests</button><button data-qtab="events" aria-selected="${questTab === 'events'}">Events</button><button data-qtab="ach" aria-selected="${questTab === 'ach'}"${Object.keys(S.achNew || {}).length ? ' class="dot"' : ''}>Achievements</button></div>`;
   if (questTab === 'events') { $('p-quests').innerHTML = seg + eventsHTML(); return; }
   if (questTab === 'quests') {
     const lines = QUEST_LINES.map(L => {
@@ -781,20 +781,22 @@ function rQuests() {
   const C = achCat && ACH_CATS.find(c => c.id === achCat);
   if (!C) {
     const tiles = ACH_CATS.map(c => { const k = catInfo(c); if (!k.list.length) return ''; const done = k.got.length === k.list.length;
-      return `<button class="achtile${done ? ' done' : ''}" data-achcat="${c.id}">${catIcon(c)}<b>${c.name}</b><small>${k.got.length} / ${k.list.length}${done ? ' ✓' : ''}</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span><small class="atpts">${k.pts} / ${k.all} pts</small></button>`; }).join('');
+      return `<button class="achtile${done ? ' done' : ''}${k.list.some(a => S.achNew?.[a.id]) ? ' dot' : ''}" data-achcat="${c.id}">${catIcon(c)}<b>${c.name}</b><small>${k.got.length} / ${k.list.length}${done ? ' ✓' : ''}</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span><small class="atpts">${k.pts} / ${k.all} pts</small></button>`; }).join('');
     $('p-quests').innerHTML = seg + head + `<p class="note" style="text-align:left;margin:-4px 0 12px">Achievement points count toward your rank in Rankings. Tap a category to see its achievements.</p><div class="achgrid">${tiles}</div>`;
     return;
   }
   const k = catInfo(C);
   /* In progress first (closest to done at the top), then the ones you've earned */
   const pct = a => Math.min(1, a.progress() / a.goal);
-  const rows = [...k.list].sort((a, b) => (!!S.ach[a.id] - !!S.ach[b.id]) || pct(b) - pct(a)).map(a => {
+  const rows = [...k.list].sort((a, b) => (!!S.achNew?.[b.id] - !!S.achNew?.[a.id]) || (!!S.ach[a.id] - !!S.ach[b.id]) || pct(b) - pct(a)).map(a => {   // just earned at the top
     const has = !!S.ach[a.id], p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
-    return `<div class="card ach${has ? ' got' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}</b><small>${a.desc}</small>${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small></span></div>`;
+    return `<div class="card ach${has ? ' got' : ''}${S.achNew?.[a.id] ? ' anew' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}${S.achNew?.[a.id] ? '<span class="newtag">NEW</span>' : ''}</b><small>${a.desc}</small>${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small></span></div>`;
   }).join('');
   $('p-quests').innerHTML = seg + `<button class="achback" data-achcat="">‹ All achievements</button>
     <div class="achcathead">${catIcon(C)}<div><b>${C.name}</b><small>${k.got.length} / ${k.list.length} earned · ${k.pts} / ${k.all} pts</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span></div></div>
     <div class="list">${rows}</div>`;
+  /* seen now: their NEW marks show this time, then clear (the Journal's number and tab badge too) */
+  if (k.list.some(a => S.achNew?.[a.id])) { k.list.forEach(a => delete S.achNew[a.id]); save(); setTimeout(rDots); }
 }
 let achCat = null;   // the achievement category open in the Journal (null: the tiles)
 function statsHTML() {
@@ -901,7 +903,7 @@ setLook();
 function rAll() { rTop(); rStatus(); rSegs(); rPanel(); }
 
 function go(v) {
-  if (v === 'quests' && S.jNew) { S.jNew = 0; save(); setTimeout(rDots); }   // opening the Journal clears its number
+  if (v === 'quests' && S.jNew && questTab === 'quests') { S.jNew = 0; save(); setTimeout(rDots); }   // seeing the Quests clears their part of the number; achievements wait until you look at them
   if (v === 'bag') { S.stats.bagOpens = (S.stats.bagOpens || 0) + 1; checkQuest(); }
   if (view === 'bag' && v !== 'bag') { bagShown.forEach(id => delete S.newItems[id]); rDots(); }   // leaving the Bag: what you saw is no longer new
   view = v;
@@ -1049,7 +1051,7 @@ function onTap(e) {
   if (d.pickfood) { S.set.food = d.pickfood; save(); openFood(); rSegs(); return; }
 
   if (d.notes) { openNotes(); return; }
-  if (d.qtab) { if (d.qtab === 'ach' && questTab === 'ach') achCat = null; questTab = d.qtab; rQuests(); return; }   // tapping Achievements again goes back to the categories
+  if (d.qtab) { if (d.qtab === 'ach' && questTab === 'ach') achCat = null; questTab = d.qtab; if (d.qtab === 'quests' && S.jNew) { S.jNew = 0; save(); } rQuests(); rDots(); return; }   // tapping Achievements again goes back to the categories
   if (d.achcat !== undefined) { achCat = d.achcat || null; rQuests(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; return; }
   if (d.qgo) { if (d.closeAfter) closeSheet(); questGo(d.qgo); return; }
   if (d.qclaim) { const q = curQuest(); if (q && q.progress() >= q.goal) { S.coins += q.reward; S.qstep = (S.qstep || 0) + 1; questWasReady = false; salePopText({ icon: 'trophy', name: q.name }, q.reward); rTop(); checkQuest(true); if (view === 'quests') rQuests(); else rSkills(); save(); } return; }

@@ -355,7 +355,7 @@ rRankings = function () {
   if ((!c || Date.now() - c.t > 60e3) && rankBusy !== b.id && CLOUD.state !== 'loading') loadBoard(b);
   const medal = i => i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : `<span class="medal">#${i + 1}</span>`;
   const ttl = d => { const t = TITLES.find(x => x.id === d.title); return t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''; };
-  const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}" role="button" tabindex="0" data-rkp="${mine ? 'me' : d.id}" aria-label="See ${esc(d.name || 'Adventurer')}'s stats">${i == null ? '<span class="medal">You</span>' : medal(i)}<span class="who">${b.icon ? skillIcon(b.icon) : ''}<b>${esc(d.name || 'Adventurer')}</b>${ttl(d)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span><small>${b.sub ? b.sub(d) : '&nbsp;'}</small></span></div>`;
+  const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}" ${mine ? '' : ` role="button" tabindex="0" data-rkp="${d.id}" aria-label="See ${esc(d.name || 'Adventurer')}'s stats"`}>${i == null ? '<span class="medal">You</span>' : medal(i)}<span class="who">${b.icon ? skillIcon(b.icon) : ''}<b>${esc(d.name || 'Adventurer')}</b>${ttl(d)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span><small>${b.sub ? b.sub(d) : '&nbsp;'}</small></span></div>`;
   let body;
   if (c?.err) body = `<p class="note">The Rankings couldn't load. Check your connection.</p><button class="btn ghost" data-rkreload="1">Try again</button>`;
   else if (!c) body = '<p class="note">Loading the Rankings…</p>';
@@ -393,7 +393,7 @@ function openPlayer(id) {
   const skills = [...LIVE_SKILLS()].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => { const x = d['x_' + s.id] || 0;
     return `<div class="card prow">${skillIcon(s)}<div><b>${s.name}</b><small>${fmt(x)} XP</small></div><span class="plv">Lv ${lvlFrom(x).L}</span></div>`; }).join('');
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic pav">${esc((d.name || 'A')[0].toUpperCase())}</span><div><b>${esc(d.name || 'Adventurer')}</b><small>${t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : 'Player'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <div class="slist pstats">${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', fmt(d.tx || 0))}${stat('Wealth', `${COIN}${fmt(d.gold || 0)}`)}${stat('Achievement points', fmt(d.ap || 0))}</div>
+    <div class="slist pstats">${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString())}${stat('Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}</div>
     <h3 class="psh">Skills</h3><div class="list">${skills}</div>`;
   $('sheet').hidden = false;
 }

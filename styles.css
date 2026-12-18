@@ -1908,3 +1908,12 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
 .bagworth small{grid-column:1/-1;font-size:11px!important;line-height:1.2}
 .shead .ic.pav{background:var(--gold);color:#2a1a08;border-radius:50%}
 .bagworth{grid-template-columns:1fr auto auto!important}.bagworth>img,.bagworth>.coin{grid-column:2;grid-row:2}.bagworth>b{grid-column:3;grid-row:2}
+/* 0.1.47: player stats tidy-up; NEW marks in the Journal */
+.board .brow.me{cursor:default}.board .brow.me:active{transform:none}
+#sheetBody .shead small .ttl{margin-left:0}
+.pstats{margin-top:18px!important}.pstats b{display:inline-flex;align-items:center;gap:5px}
+.card.prow{grid-template-columns:auto 1fr auto;column-gap:12px}.card.prow>.si{margin:0}
+.newtag{display:inline-block;margin-left:6px;padding:0 5px;border-radius:6px;background:#e5483a;color:#fff;font-size:9px;font-weight:800;line-height:14px;letter-spacing:.03em;vertical-align:2px}
+.card.ach.anew{border-color:rgba(229,72,58,.6)}
+.achtile{position:relative}
+.card.ach.anew,.card.ach.anew *{opacity:1!important}
