@@ -1939,10 +1939,10 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
 .itip[hidden]{display:none}.itip b{font-size:14px}.itip .ttr{font-size:11px;font-weight:700;letter-spacing:.02em}
 .itip small{color:#cdb68f;font-size:12px}.itip .ttf{display:flex;justify-content:space-between;gap:12px;margin-top:2px;padding-top:5px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;font-weight:700;color:var(--gold)}
 .itip .ttf img{width:14px;height:14px;vertical-align:-2px;margin-right:3px}.itip .ttf span{color:#cdb68f;font-weight:500}
-/* Wider Inventory and Shop on big screens: more tiles per row */
-@media (min-width:1024px) and (min-height:600px){
-  body[data-view=bag]:not([data-stage]) main,body[data-view=shop]:not([data-stage]) main{padding-inline:max(20px,calc((100% - 1400px) / 2))}
-  body[data-view=shop] .stiles{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
-}
 /* Desktop: nav bar centered on the screen */
 @media (min-width:1024px) and (min-height:600px){.tabs{justify-content:center}}
+/* Desktop: the menu bar sits at the same height on every page, scene or not */
+@media (min-width:1024px) and (min-height:600px){
+  body[data-stack][data-stage] .tabs,body[data-stage][data-full] .tabs{padding-top:16px;padding-bottom:4px}
+}
+@media (min-width:1024px) and (min-height:600px){body[data-stack][data-stage] main{max-width:1140px}}   /* list under the scene: same 1100 width as other pages */
