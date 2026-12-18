@@ -391,7 +391,7 @@ body[data-low] .bird,body[data-low] .leaf,body[data-low] .dust,body[data-low] .s
 body[data-low] .leaf,body[data-low] .dust,body[data-low] .bird{display:none}
 
 /* Text size: lists, sheets and pop-ups scale; the scene stays the same */
-body[data-text=small] main,body[data-text=small] .sbox{zoom:.9}
+body[data-text=larger] main,body[data-text=larger] .sbox{zoom:1.3}
 body[data-text=large] main,body[data-text=large] .sbox{zoom:1.15}
 .seg.tsz{max-width:420px;grid-template-columns:repeat(3,minmax(0,1fr))}
 
@@ -1793,7 +1793,7 @@ details.nvpre>details.nv{margin-left:12px}
 /* Pop-ups with Small or Large text: the text size setting scales the pop-up, so its height limit is scaled back
    to still fit the screen (it was overflowing top and bottom with Large text) */
 body[data-text=large] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 1.15)}
-body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / .9)}
+body[data-text=larger] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 1.3)}
 .sbox{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 /* Journal: the "Quest story complete" pill keeps its full size; the quest name wraps beside it */
 .qstory{flex:none}
@@ -1946,3 +1946,9 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
   body[data-stack][data-stage] .tabs,body[data-stage][data-full] .tabs{padding-top:16px;padding-bottom:4px}
 }
 @media (min-width:1024px) and (min-height:600px){body[data-stack][data-stage] main{max-width:1140px}}   /* list under the scene: same 1100 width as other pages */
+/* Bigger text zooms the page, so shrink the width limit to match: pages stay 1100 wide on screen at every text size */
+body{--tz:1}body[data-text=large]{--tz:1.15}body[data-text=larger]{--tz:1.3}
+@media (min-width:1024px) and (min-height:600px){
+  body:not([data-stage]) main{padding-inline:max(20px,calc((100% - 1100px / var(--tz)) / 2))}
+  body[data-stack][data-stage] main{max-width:calc(1100px / var(--tz) + 40px)}
+}

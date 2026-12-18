@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.50', notes: ['Text size is now Small, Large or Larger. Small is the old Normal, and Larger is new.', 'Desktop starts on Large. If you had picked Small before, you now get the new Small.', 'Desktop: pages stay the same width at every text size.'] },
   { v: '0.1.49e', notes: ['Desktop: the menu bar no longer shifts when you open a skill, and every page is the same width.'] },
   { v: '0.1.49d', notes: ['Desktop: the menu bar is centered.'] },
   { v: '0.1.49c', notes: ['Desktop: item details are back to the pop-up in the middle, and skills always show the scene with the list below.'] },

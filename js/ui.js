@@ -121,10 +121,12 @@ function placeMhp() {
   p.style.left = (h.x - sr.left - nw / 2) + 'px'; p.style.top = (h.y - sr.top) + 'px'; p.style.width = bw + 'px';
 }
 /* Battery saver and text size live on the page itself */
+/* Text size: Small (the old Normal), Large, Larger. Desktop starts on Large until the player picks one; the old Small became Small too */
+const textSize = () => { const t = S.set.text === 'small' ? 'normal' : S.set.text; return t || (matchMedia('(min-width:1024px) and (min-height:600px)').matches ? 'large' : 'normal'); };
 function applyLook() {
   document.body.toggleAttribute('data-low', !!S.set.low);
   document.body.toggleAttribute('data-noscene', S.set.scene === false);   // Scenery setting off
-  document.body.dataset.text = S.set.text || 'normal';
+  document.body.dataset.text = textSize();
   setLook();   // Experimental look setting
   if (typeof stackBox === 'function') applyStack();   // landscape layout (after loading a save too)
 }
@@ -835,7 +837,7 @@ function rSettings() {
   const sw = (k, t, d) => `<button class="set" role="switch" aria-checked="${!!S.set[k]}" data-set="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`;
   const slider = (id, t, v) => `<label class="set"><span><b>${t}</b><small>${Math.round(v * 100)}%</small></span><input type="range" id="${id}" min="0" max="100" value="${Math.round(v * 100)}" aria-label="${t}"></label>`;
   const grp = (t, body) => `<section class="sgw"><h3 class="sgh">${t}</h3><div class="sgrp">${body}</div></section>`;
-  const song = S.set.song || 'whimsical', txt = S.set.text || 'normal';
+  const song = S.set.song || 'whimsical', txt = textSize();
   const signed = typeof CLOUD !== 'undefined' && CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Signed in') : 'Guest adventurer';
   $('p-settings').innerHTML = `<h2>Settings</h2>
   <button class="set profrow" data-prof="profile"><span class="pav">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span><span><b>${esc(nm)}</b><small>${signed ? 'Title, account and combat stats' : 'Sign in to save your progress'}</small></span><span class="chev">›</span></button>
@@ -845,7 +847,7 @@ function rSettings() {
       <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${SONGS.map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
       <span class="sglbl">Combat B/G</span><div class="seg songs one" role="radiogroup" aria-label="Combat background song"><button role="radio" aria-checked="true" aria-selected="true" data-csong="${COMBAT_SONG.id}">${COMBAT_SONG.name}</button></div></div>
     ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
-  ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
+  ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['normal', 'Small'], ['large', 'Large'], ['larger', 'Larger']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
     ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
   ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting started'))}
   ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
@@ -969,6 +971,7 @@ const phonePortrait = matchMedia('(orientation:portrait) and (max-width:1023px),
 /* Desktop (wide screens): the skill and quest bars sit side by side, and the banner starts expanded.
    Expanded or not is remembered separately for desktop, so a phone's choice doesn't change it */
 const deskBanner = matchMedia('(min-width:1024px) and (min-height:600px)');
+deskBanner.addEventListener('change', () => { if (!S.set.text) applyLook(); });   // default text size follows the screen until the player picks one
 const bigKey = () => deskBanner.matches ? 'bigBannerDesk' : 'bigBanner';
 const isBig = () => deskBanner.matches ? S.set.bigBannerDesk !== false : !!S.set.bigBanner;
 deskBanner.addEventListener('change', () => { setCompact(); $('nowPager').scrollLeft = 0; npDots(); requestAnimationFrame(fitView); });
