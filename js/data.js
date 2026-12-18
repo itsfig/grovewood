@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.45';
+const GAME_VERSION = 'Alpha 0.1.46';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -539,6 +539,15 @@ const SWINGS_TUNE = { f_axe_iron: 8, f_pick_iron: 8, f_dagger_iron: 4, f_helm_ir
    Feathers and raw meat count as the time to win them in fights; bait (from the Shop) costs coins, not time. */
 const CRAFT_K = { smithing: 2.45, cooking: 2.7, fletching: 4.2 };   // 0.1.44a: counts every material's source, fights for feathers and beef included, with players picking the best XP for their total time
 SKILLS.forEach(s => (s.actions || []).forEach(a => { if (XP_TUNE[a.id] != null) a.xp = Math.round(XP_TUNE[a.id] * (CRAFT_K[s.id] || 1)); if (SWINGS_TUNE[a.id] != null) a.swings = SWINGS_TUNE[a.id]; }));
+/* 0.1.46: recipes that unlock at the same level in a skill give the same XP and take the same time
+   (each one's XP had come from its own list, so Cooked beef and Cooked shrimp, both Lv 5, differed) */
+SKILLS.filter(s => s.actions && !s.group).forEach(s => {
+  const by = {}; s.actions.filter(a => !a.soon && !a.hp).forEach(a => (by[a.lvl] ||= []).push(a));
+  Object.values(by).filter(l => l.length > 1).forEach(l => {
+    const sw = Math.round(l.reduce((t, a) => t + a.swings, 0) / l.length), perSw = l.reduce((t, a) => t + a.xp / a.swings, 0) / l.length;
+    l.forEach(a => { a.swings = sw; a.xp = Math.round(perSw * sw); });
+  });
+});
 MONSTERS.forEach(m => { const L = m.lvl + 4; m.xp = Math.round(m.xp * (30 * L ** 2.25) / (40 * L ** 1.6)); });
 /* Gems: every ore mined has a small chance of a gem. Higher rocks lean toward the rarer gems
    (the odds slide from the Copper column at Lv 1 to the Ember column at Lv 60) */

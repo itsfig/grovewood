@@ -635,7 +635,7 @@ const bagHeadHTML = have => { const used = have.length, cap = bagCap(), f = Math
   /* the bar warms up as it fills: green until half full, then through yellow and orange to red */
   const hue = Math.round(120 * Math.min(1, Math.max(0, (1 - f) / .5)));
   return `<div class="baghead" id="bagHead"><span class="bagspace${full ? ' full' : near ? ' near' : ''}" title="Each different item takes one space"><small>Space</small><span class="bsbar"><i style="width:${f * 100}%;background:hsl(${hue} 62% 52%)"></i></span><b>${used} / ${cap}</b>${full ? `<em>${used > cap ? `+${used - cap} over` : 'Full'}</em>` : near ? `<em class="nearb">${cap - used} left</em>` : ''}<button class="bagplus" data-slots="1" aria-label="Buy more Inventory space">${PLUS_IC}</button></span>
-    <span class="bagworth" title="What everything in your Inventory would sell for"><small>Worth</small>${COIN}<b>${fmt(worthOf(have))}</b></span></div>`; };
+    <span class="bagworth" title="What everything in your Inventory would sell for"><small>Total inventory value</small>${COIN}<b>${fmt(worthOf(have))}</b></span></div>`; };
 const PLUS_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
 /* Bag full: a new kind of item couldn't be picked up (said at most every 30 seconds) */
 let bagFullShown = false;   // the pop-up shows once each time you fill up (again after you make room)
@@ -1462,9 +1462,10 @@ function rShop(listOnly) {
   if ((listOnly || document.activeElement?.id === 'shopSearch') && $('shopList')) { $('shopList').innerHTML = shopListHTML(list, tile); matchTiles(); return; }   // typing: leave the search box alone
   $('p-shop').innerHTML = `<div class="shopsign"><img src="art/shop-sign.webp" alt="Shop" draggable="false"></div>
     <input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
-    <div id="shopList">${shopListHTML(list, tile)}</div>
     <h3 class="shoph">Upgrades</h3>
-    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IC}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><span class="btn gold sbtn">Buy</span></button></div>`;
+    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IC}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><span class="btn gold sbtn">Buy</span></button></div>
+    <div id="shopList">${shopListHTML(list, tile)}</div>
+`;
   requestAnimationFrame(matchTiles);
 }
 /* Platinum upgrade: more Inventory space, +25 for 50 Platinum, as many times as you like */
