@@ -846,7 +846,7 @@ function rSettings() {
       <span class="sglbl">Combat B/G</span><div class="seg songs one" role="radiogroup" aria-label="Combat background song"><button role="radio" aria-checked="true" aria-selected="true" data-csong="${COMBAT_SONG.id}">${COMBAT_SONG.name}</button></div></div>
     ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
   ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
-    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
+    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
   ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting started'))}
   ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
     <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
@@ -1114,11 +1114,7 @@ $('main').addEventListener('input', e => {
   if (e.target.id === 'sfxVol') { S.set.sfxVol = e.target.value / 100; e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; sfx(skill().fx); save(); return; }
   if (e.target.id === 'vol') { S.set.vol = e.target.value / 100; setVol(); e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; save(); } });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden && !e.target.closest?.('input,textarea,select')) closeSheet(); });   // any pop-up, not only items
-/* Desktop: pop-ups open as a panel on the right; the page moves over so nothing is hidden behind it */
-const deskPanel = matchMedia('(min-width:1200px) and (min-height:600px)');
-const panelSync = () => document.body.toggleAttribute('data-panel', deskPanel.matches && !$('sheet').hidden);
-new MutationObserver(panelSync).observe($('sheet'), { attributes: true, attributeFilter: ['hidden'] });
-deskPanel.addEventListener('change', panelSync);
+
 
 /* ---------- patch notes ---------- */
 /* Version strings like 0.0.45 compared part by part */
@@ -1620,12 +1616,13 @@ function setFull(on) {
 }
 $('fullBtn').addEventListener('click', () => setFull(!S.set.full));
 /* Landscape layout: "scene on top" (default, like portrait: the list is under the scene) or side by side (Settings > Display) */
+const mouseDesk = matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)');   // a computer, not a tablet
 function applyStack() {
-  if (!S.set.side149) { if (deskBanner.matches) S.set.landSide = false; S.set.side149 = true; }   // 0.1.49b: undo the desktop side-by-side default from 0.1.49 (here so it also runs after a cloud save loads)
-  document.body.toggleAttribute('data-stack', !phonePortrait.matches && !S.set.landSide);
+  if (!S.set.side149c) { S.set.landSide = false; S.set.side149c = true; }   // 0.1.49c: clear the side-by-side that 0.1.49 switched on (runs after a cloud save loads too)
+  document.body.toggleAttribute('data-stack', !phonePortrait.matches && (!S.set.landSide || mouseDesk.matches));   // computers always get the scene with the list below
   setFull(S.set.full); rTabSel(); requestAnimationFrame(fitView);
 }
-phonePortrait.addEventListener('change', applyStack);   // rotating the phone switches layouts
+phonePortrait.addEventListener('change', applyStack); mouseDesk.addEventListener('change', applyStack);   // rotating the phone switches layouts
 applyStack();
 
 /* ---------- Scene on top (portrait, and landscape by default): the list lives under the scene ----------
