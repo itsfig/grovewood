@@ -38,8 +38,8 @@ const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img 
 const isCombat = id => SKILL[id].group === 'combat';
 /* Things that unlock in a skill between two levels (from, to] */
 function unlocks(sk, from, to) {
-  return [...SKILL[sk].actions.filter(a => a.lvl > from && a.lvl <= to).map(a => [a.lvl, a.name]),
-    ...Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && ITEMS[id].req > from && ITEMS[id].req <= to).map(id => [ITEMS[id].req, ITEMS[id].name])];
+  return [...SKILL[sk].actions.filter(a => !a.soon && !a.dev && a.lvl > from && a.lvl <= to).map(a => [a.lvl, a.name]),   // not "Coming soon" things: they can't be used yet
+    ...Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && !ITEMS[id].soon && !ITEMS[id].drop && ITEMS[id].req > from && ITEMS[id].req <= to).map(id => [ITEMS[id].req, ITEMS[id].name])];
 }
 function nextUnlock(sk) {
   const L = lvl(sk).L, c = unlocks(sk, L, MAX_LVL);
@@ -1113,7 +1113,12 @@ $('main').addEventListener('change', e => {
 $('main').addEventListener('input', e => {
   if (e.target.id === 'sfxVol') { S.set.sfxVol = e.target.value / 100; e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; sfx(skill().fx); save(); return; }
   if (e.target.id === 'vol') { S.set.vol = e.target.value / 100; setVol(); e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; save(); } });
-addEventListener('keydown', e => { if (e.key === 'Escape' && sheetId) closeSheet(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden && !e.target.closest?.('input,textarea,select')) closeSheet(); });   // any pop-up, not only items
+/* Desktop: pop-ups open as a panel on the right; the page moves over so nothing is hidden behind it */
+const deskPanel = matchMedia('(min-width:1200px) and (min-height:600px)');
+const panelSync = () => document.body.toggleAttribute('data-panel', deskPanel.matches && !$('sheet').hidden);
+new MutationObserver(panelSync).observe($('sheet'), { attributes: true, attributeFilter: ['hidden'] });
+deskPanel.addEventListener('change', panelSync);
 
 /* ---------- patch notes ---------- */
 /* Version strings like 0.0.45 compared part by part */
@@ -1615,6 +1620,7 @@ function setFull(on) {
 }
 $('fullBtn').addEventListener('click', () => setFull(!S.set.full));
 /* Landscape layout: "scene on top" (default, like portrait: the list is under the scene) or side by side (Settings > Display) */
+if (S.set.landSide == null && deskBanner.matches) S.set.landSide = true;   // 0.1.49: on desktop the list sits beside the scene unless you've chosen otherwise
 function applyStack() {
   document.body.toggleAttribute('data-stack', !phonePortrait.matches && !S.set.landSide);
   setFull(S.set.full); rTabSel(); requestAnimationFrame(fitView);
@@ -1753,3 +1759,31 @@ setTimeout(() => {
   el.addEventListener('click', e => { if (e.target.closest('[data-rs]')) el.remove(); });
   document.body.append(el);
 }, 2500);
+
+/* Hover tips (mouse only): point at an item anywhere to see its name, value, how many you have and what it's for */
+const hoverOK = matchMedia('(hover: hover) and (pointer: fine)');
+let tipEl = null, tipFor = null, tipT = 0;
+function itemTip(id) {
+  const it = ITEMS[id]; if (!it) return '';
+  const r = rar(id), v = sellValue(id), own = S.inv[id] || 0, uses = usesOf(id);
+  const st = it.slot ? [it.twoHand && 'Two-handed', it.stats?.atk && `Attack +${it.stats.atk}`, it.spd && `${it.spd}s per attack`, it.stats?.def && `Defense +${it.stats.def}`, it.req > 1 && `Needs ${SKILL[it.skill]?.name || ''} Lv ${it.req}`].filter(Boolean).join(' · ') : '';
+  return `<b>${it.name}</b><span class="ttr" style="color:${r.c}">${r.name}</span>
+    ${st ? `<small>${st}</small>` : ''}${uses.length ? `<small>Used for: ${uses.slice(0, 2).map(u => u.split(' (')[0]).join(', ')}${uses.length > 2 ? ` and ${uses.length - 2} more` : ''}</small>` : it.desc && !it.slot ? `<small>${it.desc}</small>` : ''}
+    <span class="ttf">${v ? `${COIN}${fmt(v)} each` : 'Can\'t be sold'}<span>You have ${fmt(own)}</span></span>`;
+}
+document.addEventListener('mouseover', e => {
+  if (!hoverOK.matches) return;
+  const el = e.target.closest('[data-item],[data-have],[data-inv]'), id = el && (el.dataset.item || el.dataset.have || el.dataset.inv);
+  if (el === tipFor) return;
+  clearTimeout(tipT); tipFor = el; if (tipEl) tipEl.hidden = true;
+  if (!id || !ITEMS[id] || el.closest('#sheet .shead')) return;
+  tipT = setTimeout(() => {
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'itip'; tipEl.setAttribute('role', 'tooltip'); document.body.append(tipEl); }
+    tipEl.innerHTML = itemTip(id); tipEl.hidden = false;
+    const b = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let x = b.left + b.width / 2 - w / 2, y = b.top - h - 8;
+    if (y < 8) y = b.bottom + 8;
+    tipEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + 'px'; tipEl.style.top = y + 'px';
+  }, 350);
+});
+['scroll', 'mousedown', 'keydown'].forEach(ev => addEventListener(ev, () => { clearTimeout(tipT); tipFor = null; if (tipEl) tipEl.hidden = true; }, true));
