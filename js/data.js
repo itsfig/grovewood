@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.54';
+const GAME_VERSION = 'Alpha 0.1.54a';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -323,12 +323,12 @@ const anvil = c => ({ anvil: true, glow: c, img: 'art/smithing/anvil-bare.webp',
 const RECIPES = [
   { id: 'r_bronze', group: 'Bars', name: 'Bronze bar',      lvl: 1,  base: .60, max: .90, swings: 3, xp: 8,   drop: 'bar_bronze', inputs: { ore_copper: 1, ore_tin: 1 }, look: anvil('#ff9a4a') },
   { id: 'r_iron',   group: 'Bars', name: 'Iron bar',        lvl: 10, base: .50, max: .80, swings: 3, xp: 18,  drop: 'bar_iron',   inputs: { ore_iron: 1 },               look: anvil('#ff8a3d') },
-  { id: 'r_steel',  group: 'Bars', name: 'Steel bar',       lvl: 20, base: .45, max: .75, swings: 4, xp: 30,  drop: 'bar_steel',  inputs: { ore_iron: 1, coal: 2 },      look: anvil('#ffb04a') },
+  { id: 'r_steel',  group: 'Bars', name: 'Steel bar',       lvl: 20, base: .45, max: .75, swings: 4, xp: 30,  drop: 'bar_steel',  inputs: { ore_iron: 1, coal: 1 },      look: anvil('#ffb04a') },
   { id: 'r_silver', soon: true, group: 'Bars', name: 'Silver bar',      lvl: 30, base: .40, max: .70, swings: 4, xp: 35,  drop: 'bar_silver', inputs: { ore_silver: 1 },             look: anvil('#ffd27a') },
   { id: 'r_gold', soon: true,  group: 'Bars', name: 'Gold bar', lvl: 40, base: .20, max: .50, swings: 6, xp: 45, drop: 'bar_gold',  inputs: { ore_gold: 1 },     look: anvil('#ff6a2a') },
-  { id: 'r_moon',   group: 'Bars', name: 'Moonsilver bar',  lvl: 50, base: .30, max: .60, swings: 5, xp: 60,  drop: 'bar_moon',   inputs: { ore_moon: 1, coal: 3 },      look: anvil('#9fd0ff') },
-  { id: 'r_ember',  group: 'Bars', name: 'Emberforged bar', lvl: 60, base: .20, max: .50, swings: 6, xp: 110, drop: 'bar_ember',  inputs: { ore_ember: 1, coal: 4 },     look: anvil('#ff6a2a') },
-  { id: 'r_star', soon: true,  group: 'Bars', name: 'Starmetal bar', lvl: 70, base: .20, max: .50, swings: 6, xp: 180, drop: 'bar_star',  inputs: { ore_star: 1, coal: 5 },     look: anvil('#ff6a2a') },
+  { id: 'r_moon',   group: 'Bars', name: 'Moonsilver bar',  lvl: 50, base: .30, max: .60, swings: 5, xp: 60,  drop: 'bar_moon',   inputs: { ore_moon: 1, coal: 2 },      look: anvil('#9fd0ff') },
+  { id: 'r_ember',  group: 'Bars', name: 'Emberforged bar', lvl: 60, base: .20, max: .50, swings: 6, xp: 110, drop: 'bar_ember',  inputs: { ore_ember: 1, coal: 3 },     look: anvil('#ff6a2a') },
+  { id: 'r_star', soon: true,  group: 'Bars', name: 'Starmetal bar', lvl: 70, base: .20, max: .50, swings: 6, xp: 180, drop: 'bar_star',  inputs: { ore_star: 1, coal: 4 },     look: anvil('#ff6a2a') },
   { id: 'f_axe_iron',     group: 'Tools',   name: 'Iron axe',         lvl: 13, base: .50, max: .80, swings: 5, xp: 50,  drop: 'axe_iron',     inputs: { bar_iron: 2 },   look: anvil('#ff8a3d') },
   { id: 'f_pick_iron',    group: 'Tools',   name: 'Iron pickaxe',     lvl: 13, base: .50, max: .80, swings: 5, xp: 50,  drop: 'pick_iron',    inputs: { bar_iron: 2 },   look: anvil('#ff8a3d') },
   { id: 'f_axe_steel',    group: 'Tools',   name: 'Steel axe',        lvl: 23, base: .45, max: .75, swings: 6, xp: 95,  drop: 'axe_steel',    inputs: { bar_steel: 2 },  look: anvil('#ffb04a') },
@@ -539,22 +539,7 @@ const SWINGS_TUNE = { f_axe_iron: 8, f_pick_iron: 8, f_dagger_iron: 4, f_helm_ir
    Feathers and raw meat count as the time to win them in fights; bait (from the Shop) costs coins, not time. */
 const CRAFT_K = { smithing: 2.45, cooking: 2.7, fletching: 4.2 };   // 0.1.44a: counts every material's source, fights for feathers and beef included, with players picking the best XP for their total time
 SKILLS.forEach(s => (s.actions || []).forEach(a => { if (XP_TUNE[a.id] != null) a.xp = Math.round(XP_TUNE[a.id] * (CRAFT_K[s.id] || 1)); if (SWINGS_TUNE[a.id] != null) a.swings = SWINGS_TUNE[a.id]; }));
-/* 0.1.54: gentler success chances. Gathering went from 60% (low tiers) to 20% (Ember) at unlock, topping out at 90% to 50%;
-   now 75% to 50% at unlock, topping out at 95% to 80% (tools still add their accuracy). Cooking starts at 75% instead of 60%
-   and still reaches 100% at the same levels. Crafting (Smithing, Fletching) always succeeds.
-   XP per success drops by the same factor the chance rose (measured 10 levels after unlock, with the best tool you could make or buy),
-   so XP per hour and the time to max level stay as they were */
-const SUCC_V2 = { base: b => .50 + .625 * (b - .20), max: m => m >= 1 ? 1 : .80 + .375 * (m - .50), never: ['smithing', 'fletching'] };
-SKILLS.forEach(s => (s.actions || []).forEach(a => {
-  if (a.base == null || a.hp) return;
-  const L = a.lvl + 10, tools = Object.values(ITEMS).filter(t => t.skill === s.id && t.slot === 'mainHand' && t.mods?.acc && !t.drop && !t.from && t.rarity !== 'legendary' && (t.req || 1) <= L);   // tools anyone can make or buy
-  const acc = a.tool ? ITEMS[a.tool]?.mods?.acc || 0 : Math.max(0, ...tools.map(t => t.mods.acc));
-  const at = (b, m) => Math.min(1, (a.maxAt && L >= a.maxAt ? m : Math.min(m, b + (L - a.lvl) * .01)) + acc);
-  const before = at(a.base, a.max);
-  if (SUCC_V2.never.includes(s.id)) { a.base = a.max = 1; delete a.maxAt; }
-  else { a.base = +SUCC_V2.base(a.base).toFixed(3); a.max = +SUCC_V2.max(a.max).toFixed(3); }
-  a.xp = Math.max(1, Math.round(a.xp * before / at(a.base, a.max)));
-}));
+
 /* 0.1.46: recipes that unlock at the same level in a skill give the same XP and take the same time
    (each one's XP had come from its own list, so Cooked beef and Cooked shrimp, both Lv 5, differed) */
 SKILLS.filter(s => s.actions && !s.group).forEach(s => {
@@ -564,6 +549,24 @@ SKILLS.filter(s => s.actions && !s.group).forEach(s => {
     l.forEach(a => { a.swings = sw; a.xp = Math.round(perSw * sw); });
   });
 });
+/* 0.1.54: gentler success chances. Gathering went from 60% (low tiers) to 20% (Ember) at unlock, topping out at 90% to 50%;
+   now 75% to 50% at unlock, topping out at 95% to 80% (tools still add their accuracy). Cooking starts at 75% instead of 60%
+   and still reaches 100% at the same levels. Fletching and making Smithing gear always succeed.
+   0.1.54a: smelting Bronze and Iron bars never fails; Steel bars and up can (a fail uses up the ore and coal), and cost 1 less coal than before
+   XP per success drops by the same factor the chance rose (measured 10 levels after unlock, with the best tool you could make or buy),
+   so XP per hour and the time to max level stay as they were. Runs after the same-level matching above,
+   so a recipe that can fail keeps its own higher XP per success */
+const SUCC_V2 = { base: b => .50 + .625 * (b - .20), max: m => m >= 1 ? 1 : .80 + .375 * (m - .50), never: ['fletching'] };   // Smithing: see the line below (only Steel bars and up can fail)
+SKILLS.forEach(s => (s.actions || []).forEach(a => {
+  if (a.base == null || a.hp) return;
+  const L = a.lvl + 10, tools = Object.values(ITEMS).filter(t => t.skill === s.id && t.slot === 'mainHand' && t.mods?.acc && !t.drop && !t.from && t.rarity !== 'legendary' && (t.req || 1) <= L);   // tools anyone can make or buy
+  const acc = a.tool ? ITEMS[a.tool]?.mods?.acc || 0 : Math.max(0, ...tools.map(t => t.mods.acc));
+  const at = (b, m) => Math.min(1, (a.maxAt && L >= a.maxAt ? m : Math.min(m, b + (L - a.lvl) * .01)) + acc);
+  const before = at(a.base, a.max);
+  if (SUCC_V2.never.includes(s.id) || (s.id === 'smithing' && !(a.group === 'Bars' && a.lvl >= 20))) { a.base = a.max = 1; delete a.maxAt; }
+  else { a.base = +SUCC_V2.base(a.base).toFixed(3); a.max = +SUCC_V2.max(a.max).toFixed(3); }
+  a.xp = Math.max(1, Math.round(a.xp * before / at(a.base, a.max)));
+}));
 MONSTERS.forEach(m => { const L = m.lvl + 4; m.xp = Math.round(m.xp * (30 * L ** 2.25) / (40 * L ** 1.6)); });
 /* Gems: every ore mined has a small chance of a gem. Higher rocks lean toward the rarer gems
    (the odds slide from the Copper column at Lv 1 to the Ember column at Lv 60) */
