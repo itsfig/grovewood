@@ -1944,3 +1944,5 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
   body[data-view=bag]:not([data-stage]) main,body[data-view=shop]:not([data-stage]) main{padding-inline:max(20px,calc((100% - 1400px) / 2))}
   body[data-view=shop] .stiles{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 }
+/* Desktop: nav bar centered on the screen */
+@media (min-width:1024px) and (min-height:600px){.tabs{justify-content:center}}

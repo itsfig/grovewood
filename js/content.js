@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.49d', notes: ['Desktop: the menu bar is centered.'] },
   { v: '0.1.49c', notes: ['Desktop: item details are back to the pop-up in the middle, and skills always show the scene with the list below.'] },
   { v: '0.1.49b', notes: ['Fixed: desktop skills could still show side by side after loading a cloud save.'] },
   { v: '0.1.49a', notes: ['Desktop: skills are back to the scene with the list below it.'] },
