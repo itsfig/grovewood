@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.53', notes: ['Developer menu, Account tab: Sync (what\'s in your account and which device saved it, plus Save now and Load from account), Version (Check for update, Clear cache and reload) and Copy debug info.', 'Developer menu, Dev tools: the test pop-ups are at the top, and Time skip can also test a full close and reopen.', 'The Developer menu remembers which tab you were on.'] },
   { v: '0.1.52a', notes: ['Developer menu: tabs for Dev tools and Account, and a red frame.'] },
   { v: '0.1.52', notes: ['Fixed: when the game loaded your account\'s save on opening, it skipped your time away (and could show a Welcome back for this device\'s older copy instead).', 'Fixed: a new character\'s XP could be converted to the new level curve twice, raising its levels.'] },
   { v: '0.1.51e', notes: ['Anything that uses materials now shows how long they last, for example "Fish bait lasts ~2h".', 'Welcome back says when you ran out and of what, and that missed or failed attempts still use materials.', 'Fixed: the Welcome back report said your character was "making" fish.'] },

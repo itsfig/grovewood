@@ -15,7 +15,8 @@ function devPill() {
 $('devPill').addEventListener('click', openDev);
 
 const devSkills = () => SKILLS.filter(s => s.actions);   // includes locked ones like Dexterity and Spirit, so their levels can be tested
-let devTab = 'tools';   // Dev Menu tab: test tools, or your account
+let devTab = (() => { try { return localStorage.getItem('gw_devtab') || 'tools'; } catch (e) { return 'tools'; } })();   // Dev Menu tab (remembered): test tools, or your account
+let devPullAsk = false;   // "Load from account" asks for a second tap
 let devSk = 'logging', devItem = Object.keys(ITEMS)[0];
 
 function openDev() { rDev(); $('dev').hidden = false; }
@@ -68,6 +69,9 @@ function rDev() {
     <span><b>Dev Mode</b><small>${on ? `On since ${when}. Turn it off or refresh the page to put your progress back.` : 'Turn on to use the tools below. Your progress is copied first and put back afterwards, so nothing you test is kept.'}</small></span><span class="sw"></span></button>
 
   <div class="dvgrid${on ? '' : ' dvlock'}"${on ? '' : ' inert'}>
+    <section class="dvcard"><h3>Test and reset</h3>
+      <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
+
     <section class="dvcard"><h3>Boosts</h3>
       <label>Game speed</label>${seg('speed', [1, 5, 20, 100], devSpeed)}
       <label>XP</label>${seg('xp', [1, 2, 5, 20, 100], devXp)}</section>
@@ -89,18 +93,29 @@ function rDev() {
       <div class="dvbtns"><button class="btn ghost" data-dev="slots:1">+1 upgrade</button><button class="btn ghost" data-dev="slots:-1">−1 upgrade</button><button class="btn ghost" data-dev="slots:0">Remove all</button><button class="btn ghost" data-dev="fill">Fill to the limit</button></div></section>
 
     <section class="dvcard"><h3>Time skip <span class="dim">tests away progress</span></h3>
-      <div class="dvbtns">${[['10 min', 600], ['1 hour', 3600], ['8 hours', 28800]].map(([t, s]) => `<button class="btn ghost" data-dev="skip:${s}">${t}</button>`).join('')}</div></section>
+      <label>Left in the background, then came back</label>
+      <div class="dvbtns">${[['10 min', 600], ['1 hour', 3600], ['8 hours', 28800]].map(([t, s]) => `<button class="btn ghost" data-dev="skip:${s}">${t}</button>`).join('')}</div>
+      <label>Closed fully, then reopened (loads your account's copy too, like a real reopen)</label>
+      <div class="dvbtns">${[['10 min', 600], ['1 hour', 3600], ['8 hours', 28800]].map(([t, s]) => `<button class="btn ghost" data-dev="reopen:${s}">${t}</button>`).join('')}</div></section>
 
     <section class="dvcard"><h3>Homestead <span class="dim">${homeOn() ? 'unlocked' : 'locked'}</span></h3>
       <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div></section>
 
-    <section class="dvcard"><h3>Test and reset</h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
+
   </div>
 
 ` : `
   <p class="dvnote">Real changes to your account. These work without Dev Mode, and turning Dev Mode off doesn't undo them.</p>
   <div class="dvgrid dvone">
+    <section class="dvcard real"><h3>Sync<span class="dim">Your progress on this device and in your account</span></h3>
+      <div id="devSync" class="dvbk"><small class="dim">${typeof CLOUD !== 'undefined' && CLOUD.user ? 'Loading…' : 'Not signed in. Your progress is only on this device.'}</small></div>
+      ${typeof CLOUD !== 'undefined' && CLOUD.user ? `<div class="dvbtns"><button class="btn ghost" data-dev="syncpush"${DEVSNAP ? ' disabled' : ''}>Save to account now</button><button class="btn ${devPullAsk ? 'danger' : 'ghost'}" data-dev="syncpull"${DEVSNAP ? ' disabled' : ''}>${devPullAsk ? 'Tap again to replace this device\'s progress' : 'Load from account'}</button></div>${DEVSNAP ? '<small class="dim">Turn Dev Mode off to save or load.</small>' : ''}` : ''}</section>
+    <section class="dvcard real"><h3>Version<span class="dim">This device has ${MY_VER}</span></h3>
+      <div class="dvbtns"><button class="btn ghost" data-dev="updcheck">Check for update</button><button class="btn ghost" data-dev="hardreload">Clear cache and reload</button></div>
+      <small class="dim">Clear cache and reload saves first, then loads every file fresh. Use it when a device seems stuck on an old version.</small></section>
+    <section class="dvcard real"><h3>Debug info<span class="dim">For bug reports</span></h3>
+      <div class="dvbtns"><button class="btn ghost" data-dev="dbgcopy">Copy debug info</button></div>
+      <small class="dim">Version, device, sign-in and sync state, save size and the Away log, ready to paste.</small></section>
     <section class="dvcard real"><h3>Your update backups<span class="dim">The 5 most recent · one is saved each time you update</span></h3>
       <div id="devBk" class="dvbk"><small class="dim">${typeof CLOUD !== 'undefined' && CLOUD.user ? 'Loading…' : 'Sign in to an account to see its backups'}</small></div></section>
     <section class="dvcard real"><h3>Away log<span class="dim">The last 10 times you left or came back on this device, newest first</span></h3>
@@ -110,7 +125,47 @@ function rDev() {
       <div class="dvrow"><input id="admWho" type="text" placeholder="Player name or ID" autocomplete="off" autocapitalize="off" spellcheck="false" value="${admWho.replace(/"/g, '&quot;')}"><button class="btn" data-dev="admfind">Find</button></div>
       <div id="admBk" class="dvbk">${admList}</div></section>` : ''}
   </div>`}`;
-  if (devTab === 'account') devBackups();
+  if (devTab === 'account') { devBackups(); devSync(); }
+}
+
+/* Sync card: what's in your account and which device put it there */
+async function devSync() {
+  const el = $('devSync'); if (!el || typeof CLOUD === 'undefined' || !CLOUD.user || !fbDb) return;
+  const ago = t => t ? `${dur(Math.max(0, (Date.now() - t) / 1000))} ago` : 'not yet';
+  try {
+    const d = (await fbDb.collection('saves').doc(CLOUD.user.uid).get()).data();
+    if (!$('devSync')) return;
+    const at = d?.updated?.toMillis?.() || d?.at || 0, from = !d ? '' : d.by === SID ? 'this device' : d.by ? 'another device' : 'an older version';
+    el.innerHTML = `<div><b>Account</b> ${CLOUD.name ? `${CLOUD.name} · ` : ''}${d ? `saved ${ago(at)} from ${from} · ${d.ver || ''} · Total level ${fmt(d.total || 0)}` : 'nothing saved yet'}</div>
+      <div><b>This device</b> last saved to the account ${ago(CLOUD.last)} · ${({ saved: 'up to date', pending: 'changes waiting to save', saving: 'saving…', error: 'last save failed' })[CLOUD.sync] || CLOUD.sync}${CLOUD.err ? ` (${CLOUD.err})` : ''}</div>`;
+  } catch (e) { el.innerHTML = '<small class="dim">Couldn\'t reach your account</small>'; }
+}
+/* Save, then load every file fresh: drops the offline copy (service worker and its cache) */
+async function devHardReload() {
+  toast('Saving, then reloading…');
+  try { save(); } catch (e) {}
+  try { if (typeof CLOUD !== 'undefined' && CLOUD.user) { CLOUD.dirty = true; await Promise.race([cloudPush(), new Promise(r => setTimeout(r, 4000))]); } } catch (e) {}
+  try { for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister(); } catch (e) {}
+  try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+  const u = new URL(location.href); u.searchParams.set('t', Date.now()); location.replace(u.toString());
+}
+/* Everything useful for a bug report in one block */
+function debugInfo() {
+  let L = [], size = 0; try { L = JSON.parse(localStorage.getItem('gw_awaylog') || '[]'); size = (localStorage.getItem(KEY) || '').length; } catch (e) {}
+  const c = typeof CLOUD !== 'undefined' ? CLOUD : {}, t = x => x ? new Date(x).toLocaleString() : 'never';
+  return [`Grovewood ${GAME_VERSION}`, `Time: ${new Date().toLocaleString()}`,
+    `Device: ${navigator.userAgent}`, `Screen: ${innerWidth}x${innerHeight} @${devicePixelRatio}x · ${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'installed app' : 'browser'} · text ${document.body.dataset.text}`,
+    `Account: ${c.user ? `signed in${c.name ? ` as ${c.name}` : ''} (${c.user.uid.slice(0, 8)}…)${c.admin ? ' · admin' : ''}` : 'not signed in'} · this copy ${typeof SID !== 'undefined' ? SID : '?'}`,
+    `Sync: ${c.sync || '?'} · last saved to account ${t(c.last)}${c.err ? ` · error: ${c.err}` : ''}`,
+    `Save: ${(size / 1024).toFixed(1)} KB · last seen ${t(S.seen)} · doing ${S.on ? `${SKILL[S.act.skill]?.name} ${action()?.name}` : 'nothing'} · Dev Mode ${DEVSNAP ? 'on' : 'off'}`,
+    '', 'Away log (newest first):', ...L.slice().reverse().map(([w, m]) => `${new Date(w).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} ${m}`)].join('\n');
+}
+/* Dev test of a full close and reopen: this device's copy is caught up first, then your account's copy is loaded and caught up, just like opening the app */
+function devReopen(sec) {
+  const t = Date.now() - sec * 1000, acct = JSON.parse(JSON.stringify(S)); acct.seen = t;
+  S.seen = t; rep = null; booted = false;
+  const x0 = totalXp(); offline(); booted = true; awayLog(`Dev test: reopened after ${dur(sec)} · this device's copy counted +${fmt(totalXp() - x0)} XP`);
+  useCloud(mergeSave(acct), { updated: null }, true);
 }
 
 function devRefresh() { restart(); rScene(); rAll(); rDots(); save(); rDev(); }
@@ -121,11 +176,16 @@ $('dev').addEventListener('click', e => {
   const b = e.target.closest('[data-dev]'); if (!b || b === document.body) return;   // only the panel's controls (the page itself carries data-dev)
   const [a, v] = b.dataset.dev.split(':');
   if (a === 'close') { closeDev(); return; }
-  if (a === 'tab') { devTab = v; rDev(); $('devBody').scrollTop = 0; return; }
+  if (a === 'tab') { devTab = v; devPullAsk = false; try { localStorage.setItem('gw_devtab', v); } catch (e) {} rDev(); $('devBody').scrollTop = 0; return; }
   if (a === 'mode') { DEVSNAP ? devModeOff() : devModeOn(); return; }
   if (a === 'admfind') { admWho = $('admWho').value; admFind(); return; }
   if (a === 'admrestore') { const who = b.dataset.who; if (confirm(`Replace ${who}'s progress with their save from before ${b.dataset.ver}? Their game picks it up the next time it opens (or within a minute if it's open). This can't be undone.`)) adminRestore(admUid, v).then(() => { toast(`Restored ${who}'s save`); }).catch(e => toast('Restore failed: ' + (e.code || e.message))); return; }
   if (a === 'bkrestore') { if (confirm(`Replace your current progress with the save from before ${b.dataset.ver}? This can't be undone.`)) { closeDev(); restoreBackup(v); } return; }   // real: changes your account
+  if (a === 'syncpush') { (async () => { CLOUD.dirty = true; await cloudPush(); toast(CLOUD.err ? 'Couldn\'t save to your account' : 'Saved to your account'); devSync(); })(); return; }
+  if (a === 'syncpull') { if (!devPullAsk) { devPullAsk = true; rDev(); return; } devPullAsk = false; (async () => { try { const d = (await fbDb.collection('saves').doc(CLOUD.user.uid).get()).data(); if (!d) return toast('Nothing saved in your account yet'); closeDev(); useCloud(mergeSave(JSON.parse(d.save)), d); } catch (e) { toast('Couldn\'t load from your account'); } })(); return; }
+  if (a === 'updcheck') { (async () => { try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }), latest = String((await r.json()).v || ''); if (latest && isNewer(latest)) { closeDev(); showUpdate(latest); } else toast(`You're on the latest version (${MY_VER})`); } catch (e) { toast('Couldn\'t check. Are you online?'); } })(); return; }
+  if (a === 'hardreload') { devHardReload(); return; }
+  if (a === 'dbgcopy') { navigator.clipboard?.writeText(debugInfo()).then(() => toast('Copied'), () => toast('Couldn\'t copy')); return; }
   if (!DEVSNAP) return;   // every tool needs Dev Mode, so your real progress can't be changed by accident
   if (a === 'speed') { devSpeed = +v; devPill(); devRefresh(); return; }
   if (a === 'xp') { devXp = +v; devPill(); rDev(); return; }
@@ -137,7 +197,8 @@ $('dev').addEventListener('click', e => {
   if (a === 'give') { const id = $('devItem').value, n = Math.max(1, +$('devQty').value || 1); addItem(id, ITEMS[id].slot ? 1 : n, true); toast(`Gave ${ITEMS[id].name}`); }
   if (a === 'allgear') Object.keys(ITEMS).filter(id => ITEMS[id].slot).forEach(id => { if (!(S.inv[id] > 0)) addItem(id, 1, true); });
   if (a === 'allres') Object.keys(ITEMS).filter(id => ITEMS[id].type === 'resource').forEach(id => addItem(id, 100, true));
-  if (a === 'skip') { S.seen = Date.now() - +v * 1000; closeDev(); offline(); }
+  if (a === 'skip') { closeDev(); liveAt = Date.now(); resumeAway(Date.now() - +v * 1000, 'Dev test'); return; }
+  if (a === 'reopen') { closeDev(); devReopen(+v); return; }
   if (a === 'tip') S.tipDone = false;
   if (a === 'quests') { S.qstep = 0; S.qbase = {}; toast('Quests restarted'); }
   /* Homestead: reset takes away every building and locks it again (back to the start of its quest story if you'd finished it) */
