@@ -139,7 +139,11 @@ async function cloudPull() {
 function useCloud(cs, d) {
   CLOUD.pending = null; if (DEVSNAP) { DEVSNAP = null; devSpeed = devXp = 1; document.body.removeAttribute('data-devmode'); }
   S = cs; hits = 0; vs = S.act.skill; S.set.dev = !!CLOUD.admin; devPill();   // a save never turns the Dev Menu on; only an admin account does
-  _localSave(); { const g = S.seen ? Date.now() - S.seen : 0; offline(); awayLog(`Loaded your account's save (from ${dur(g / 1000)} ago)`); }   // what your character did since that save, on any device
+  /* What your character did since that save, on any device. Count it before saving (a save marks "now" as the time you were last here),
+     and drop any catch-up this device already showed for its own older copy, which has just been replaced */
+  { const g = S.seen ? Date.now() - S.seen : 0, x0 = totalXp(); rep = null; $('modal').hidden = true; offline();
+    awayLog(`Loaded your account's save (from ${dur(g / 1000)} ago) · counted +${fmt(totalXp() - x0)} XP${S.on || g < 15000 ? '' : ' (no activity running)'}`); }
+  _localSave();
   CLOUD.last = d.updated?.toMillis?.() || Date.now(); CLOUD.syncAt = Date.now();
   restart(); applyLook(); rScene(); rAll(); if (view === 'settings') rSettings();
   toast('Loaded your saved progress');
