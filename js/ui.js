@@ -1620,8 +1620,8 @@ function setFull(on) {
 }
 $('fullBtn').addEventListener('click', () => setFull(!S.set.full));
 /* Landscape layout: "scene on top" (default, like portrait: the list is under the scene) or side by side (Settings > Display) */
-if (!S.set.side149) { if (deskBanner.matches) S.set.landSide = false; S.set.side149 = true; }   // 0.1.49a: undo the desktop side-by-side default that 0.1.49 switched on
 function applyStack() {
+  if (!S.set.side149) { if (deskBanner.matches) S.set.landSide = false; S.set.side149 = true; }   // 0.1.49b: undo the desktop side-by-side default from 0.1.49 (here so it also runs after a cloud save loads)
   document.body.toggleAttribute('data-stack', !phonePortrait.matches && !S.set.landSide);
   setFull(S.set.full); rTabSel(); requestAnimationFrame(fitView);
 }

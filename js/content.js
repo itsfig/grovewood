@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.49b', notes: ['Fixed: desktop skills could still show side by side after loading a cloud save.'] },
   { v: '0.1.49a', notes: ['Desktop: skills are back to the scene with the list below it.'] },
   { v: '0.1.49', notes: ['Desktop: item details open in a panel on the right, so the list stays in view. Click another item to switch, or press Esc to close.', 'Desktop: point at any item to see its name, value, how many you have and what it is used for.', 'Desktop: Inventory and the Shop use more of a wide screen, and the Skills page shows skills in even rows.', 'Fixed: "Next unlock" no longer points to things that are still Coming soon.'] },
   { v: '0.1.48a', notes: ['Desktop: the progress and quest bars now stretch across the full width on every screen.'] },
