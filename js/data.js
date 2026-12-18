@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.53a';
+const GAME_VERSION = 'Alpha 0.1.54';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -539,6 +539,22 @@ const SWINGS_TUNE = { f_axe_iron: 8, f_pick_iron: 8, f_dagger_iron: 4, f_helm_ir
    Feathers and raw meat count as the time to win them in fights; bait (from the Shop) costs coins, not time. */
 const CRAFT_K = { smithing: 2.45, cooking: 2.7, fletching: 4.2 };   // 0.1.44a: counts every material's source, fights for feathers and beef included, with players picking the best XP for their total time
 SKILLS.forEach(s => (s.actions || []).forEach(a => { if (XP_TUNE[a.id] != null) a.xp = Math.round(XP_TUNE[a.id] * (CRAFT_K[s.id] || 1)); if (SWINGS_TUNE[a.id] != null) a.swings = SWINGS_TUNE[a.id]; }));
+/* 0.1.54: gentler success chances. Gathering went from 60% (low tiers) to 20% (Ember) at unlock, topping out at 90% to 50%;
+   now 75% to 50% at unlock, topping out at 95% to 80% (tools still add their accuracy). Cooking starts at 75% instead of 60%
+   and still reaches 100% at the same levels. Crafting (Smithing, Fletching) always succeeds.
+   XP per success drops by the same factor the chance rose (measured 10 levels after unlock, with the best tool you could make or buy),
+   so XP per hour and the time to max level stay as they were */
+const SUCC_V2 = { base: b => .50 + .625 * (b - .20), max: m => m >= 1 ? 1 : .80 + .375 * (m - .50), never: ['smithing', 'fletching'] };
+SKILLS.forEach(s => (s.actions || []).forEach(a => {
+  if (a.base == null || a.hp) return;
+  const L = a.lvl + 10, tools = Object.values(ITEMS).filter(t => t.skill === s.id && t.slot === 'mainHand' && t.mods?.acc && !t.drop && !t.from && t.rarity !== 'legendary' && (t.req || 1) <= L);   // tools anyone can make or buy
+  const acc = a.tool ? ITEMS[a.tool]?.mods?.acc || 0 : Math.max(0, ...tools.map(t => t.mods.acc));
+  const at = (b, m) => Math.min(1, (a.maxAt && L >= a.maxAt ? m : Math.min(m, b + (L - a.lvl) * .01)) + acc);
+  const before = at(a.base, a.max);
+  if (SUCC_V2.never.includes(s.id)) { a.base = a.max = 1; delete a.maxAt; }
+  else { a.base = +SUCC_V2.base(a.base).toFixed(3); a.max = +SUCC_V2.max(a.max).toFixed(3); }
+  a.xp = Math.max(1, Math.round(a.xp * before / at(a.base, a.max)));
+}));
 /* 0.1.46: recipes that unlock at the same level in a skill give the same XP and take the same time
    (each one's XP had come from its own list, so Cooked beef and Cooked shrimp, both Lv 5, differed) */
 SKILLS.filter(s => s.actions && !s.group).forEach(s => {
