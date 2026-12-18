@@ -1925,3 +1925,5 @@ body[data-text=small] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(saf
   .nowpager>.now{flex:none;min-width:0}
   #npDots{display:none!important}
 }
+/* 0.1.48a: on desktop the progress and quest bars span the full width on every screen, not just inside a skill */
+@media (min-width:1024px) and (min-height:600px){body:not([data-stage]) .nowwrap{padding-left:28px;padding-right:28px}}

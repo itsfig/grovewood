@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.48a', notes: ['Desktop: the progress and quest bars now stretch across the full width on every screen.'] },
   { v: '0.1.48', notes: ['Desktop: your skill progress and current quest now sit side by side at the top, and start expanded. Tap either one to shrink them; desktop remembers its own choice.'] },
   { v: '0.1.47', notes: ['Journal: new achievements keep their badge until you look at them. The Achievements tab, the category and the achievement itself all show NEW, and new ones sit at the top.', 'Rankings: tidier player details with full numbers, and your own row no longer opens.'] },
   { v: '0.1.46', notes: ['Recipes that unlock at the same level now give the same XP and take the same time (like Cooked beef and Cooked shrimp).', 'Shop: Upgrades are now above Supplies.', 'Rankings: tap any player to see all their stats, including every skill.', 'Rankings: Gold is now Wealth, your coins plus what everything in your Inventory would sell for.', 'Inventory: Worth is now called Total inventory value.'] },
