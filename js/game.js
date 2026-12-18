@@ -249,7 +249,7 @@ function foeBar() {
 }
 function frame(now) {
   const wall = Date.now();
-  if (liveAt && wall - liveAt > 15000 && !document.hidden) { resumeAway(liveAt); requestAnimationFrame(frame); return; }   // the device was asleep (a closed lid) without the page being hidden
+  if (liveAt && wall - liveAt > 15000 && !document.hidden) { const left = S.hiddenAt || liveAt; S.hiddenAt = 0; resumeAway(left, 'woke from sleep'); requestAnimationFrame(frame); return; }   // the device was asleep (a closed lid) without the page being hidden
   liveAt = wall;
   const gap = lastNow ? (now - lastNow) / 1000 : 0; lastNow = now;
   if (S.on && isCombat(S.act.skill)) {
@@ -377,24 +377,27 @@ function rAway() {
    game's own timer while they sleep, so coming back works out the time away the same way as reopening
    the game, from that real time, instead of counting only the minutes the phone was awake */
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { S.hiddenAt = Date.now(); save(); return; }
+  if (document.hidden) { S.hiddenAt = Date.now(); save(); awayLog('Left the game (hidden)'); return; }
   const left = S.hiddenAt; S.hiddenAt = 0;
-  if (left) resumeAway(left);
+  if (left) resumeAway(left, 'back from the background');
 });
 /* Coming back after 15 seconds or more (from the background or from sleep). If you're signed in, first ask the account
    whether another device saved since: if so, carry on from that progress instead of this device's older copy */
-function resumeAway(left) {
-  liveAt = Date.now();
+let resuming = false;   // one catch-up at a time (a phone can report coming back two ways at once)
+function resumeAway(left, how = '') {
+  liveAt = Date.now(); S.hiddenAt = 0;
+  if (resuming) return;
   if (Date.now() - left < 15000) return save();
-  restart(); lastNow = 0;   // the time away is worked out below, not by the animation catching up
-  const here = () => { if (S.on) { S.seen = left; offline(); restart(); lastNow = 0; rScene(); rAll(); } liveAt = Date.now(); save(); };
+  resuming = true; restart(); lastNow = 0;   // the time away is worked out below, not by the animation catching up
+  const mins = dur((Date.now() - left) / 1000);
+  const here = why => { resuming = false; if (S.on) { S.seen = left; const x0 = totalXp(); offline(); restart(); lastNow = 0; rScene(); rAll(); awayLog(`Came back after ${mins} (${how}) · ${why} · counted +${fmt(totalXp() - x0)} XP`); } else awayLog(`Came back after ${mins} (${how}) · ${why} · nothing counted: no activity was running`); liveAt = Date.now(); save(); };
   if (typeof cloudNewer === 'function' && CLOUD.user) {
     /* At most 3 seconds: an iPhone waking the app can leave the account check hanging, and then the time away counts here as usual */
     let settled = false; CLOUD.hold = true;
-    const done = took => { if (settled) return; settled = true; CLOUD.hold = false; if (!took) here(); else liveAt = Date.now(); };
-    setTimeout(() => done(false), 3000);
-    cloudNewer().then(done, () => done(false));
-  } else here();
+    const done = (took, why) => { if (settled) return; settled = true; CLOUD.hold = false; if (!took) here(why); else { resuming = false; liveAt = Date.now(); awayLog(`Came back after ${mins} (${how}) · another device saved since: loaded that progress`); } };
+    setTimeout(() => done(false, 'account check timed out'), 3000);
+    cloudNewer().then(t => done(t, 'account check: nothing newer'), e => done(false, 'account check failed'));
+  } else here(CLOUD?.user ? 'signed in' : 'not signed in');
 }
 setInterval(save, 5000);
 setInterval(() => { if (!document.hidden) S.stats.played++; }, 1000);
@@ -411,7 +414,8 @@ applyLook(); preloadArt(S.act.skill);
 devPill();
 sceneRO.observe($('scene'));
 S.hiddenAt = 0;
-offline();                          // first, so nothing saves over the time you were away
+{ const g = S.seen ? Date.now() - S.seen : 0, x0 = totalXp(); offline(); if (g > 15000) awayLog(`Opened the game after ${dur(g / 1000)} · counted +${fmt(totalXp() - x0)} XP${S.on ? '' : ' (no activity running)'}`); }
+/* (above) first, so nothing saves over the time you were away */
 if (S.set.full) setFull(true);
 /* Patch notes once after an update (not for brand-new players) */
 const curVer = GAME_VERSION.split(' ').pop();

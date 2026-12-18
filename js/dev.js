@@ -99,6 +99,9 @@ function rDev() {
   <div class="dvgrid dvone">
     <section class="dvcard real"><h3>Your update backups<span class="dim">One is saved each time you update</span></h3>
       <div id="devBk" class="dvbk"><small class="dim">${typeof CLOUD !== 'undefined' && CLOUD.user ? 'Loading…' : 'Sign in to an account to see its backups'}</small></div></section>
+    <section class="dvcard real"><h3>Away log<span class="dim">The last times you left and came back on this device, newest first</span></h3>
+      <div class="dvbk awlog">${(() => { let L = []; try { L = JSON.parse(localStorage.getItem('gw_awaylog') || '[]'); } catch (e) {} return L.length ? L.slice().reverse().map(([t, m]) => `<div><b>${new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b> ${m}</div>`).join('') : '<small class="dim">Nothing yet. Leave the game for a minute and come back.</small>'; })()}</div>
+      <div class="dvbtns"><button class="btn ghost" data-dev="awcopy">Copy log</button></div></section>
     ${typeof CLOUD !== 'undefined' && CLOUD.admin ? `<section class="dvcard real"><h3>Restore a player's save<span class="dim">Admins only · find them by Rankings name or account ID</span></h3>
       <div class="dvrow"><input id="admWho" type="text" placeholder="Player name or ID" autocomplete="off" autocapitalize="off" spellcheck="false" value="${admWho.replace(/"/g, '&quot;')}"><button class="btn" data-dev="admfind">Find</button></div>
       <div id="admBk" class="dvbk">${admList}</div></section>` : ''}
@@ -110,6 +113,7 @@ function devRefresh() { restart(); rScene(); rAll(); rDots(); save(); rDev(); }
 
 $('dev').addEventListener('click', e => {
   if (e.target.id === 'dev') { closeDev(); return; }
+  if (e.target.closest('[data-dev=awcopy]')) { const t = [...document.querySelectorAll('.awlog div')].map(d => d.innerText).join('\n'); navigator.clipboard?.writeText(`Grovewood ${GAME_VERSION}\n${t}`).then(() => toast('Copied'), () => toast('Couldn\'t copy')); return; }
   const b = e.target.closest('[data-dev]'); if (!b || b === document.body) return;   // only the panel's controls (the page itself carries data-dev)
   const [a, v] = b.dataset.dev.split(':');
   if (a === 'close') { closeDev(); return; }

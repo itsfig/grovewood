@@ -1952,3 +1952,4 @@ body{--tz:1}body[data-text=large]{--tz:1.15}body[data-text=larger]{--tz:1.3}
   body:not([data-stage]) main{padding-inline:max(20px,calc((100% - 1100px / var(--tz)) / 2))}
   body[data-stack][data-stage] main{max-width:calc(1100px / var(--tz) + 40px)}
 }
+.awlog{display:grid;gap:6px;max-height:260px;overflow:auto;font-size:13px;line-height:1.35}.awlog b{color:var(--gold);margin-right:4px}
