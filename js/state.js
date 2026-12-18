@@ -147,7 +147,8 @@ function readCode(code) {
 }
 let S = loadSave();
 let DEVSNAP = null;   // Dev Mode: the real progress, kept while you test. Nothing is saved until it's put back
-function save() { if (DEVSNAP) return; /* in the background, the time you left stays put */ S.seen = document.hidden && S.hiddenAt ? S.hiddenAt : Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+var liveAt = 0;   // the last time the game actually ran a frame (a closed laptop can wake briefly and save without running the game)
+function save() { if (DEVSNAP) return; /* in the background, or asleep with the lid shut, the time you left stays put */ S.seen = document.hidden && S.hiddenAt ? S.hiddenAt : liveAt && Date.now() - liveAt > 15000 ? liveAt : Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ---------- levels ---------- */
 const MAX_LVL = 70;   // level cap for every skill (for now: raised as new tiers like Starmetal arrive)

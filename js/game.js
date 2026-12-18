@@ -248,6 +248,9 @@ function foeBar() {
   $('nowTxt').textContent = downAt ? `The ${a.name} died!` : `${a.name} · ${hp} / ${a.hp} HP`;
 }
 function frame(now) {
+  const wall = Date.now();
+  if (liveAt && wall - liveAt > 15000 && !document.hidden) { resumeAway(liveAt); requestAnimationFrame(frame); return; }   // the device was asleep (a closed lid) without the page being hidden
+  liveAt = wall;
   const gap = lastNow ? (now - lastNow) / 1000 : 0; lastNow = now;
   if (S.on && isCombat(S.act.skill)) {
     if (gap > 3) { bulkFight(gap); restart(); }   // the tab was hidden: work out the fight in one go
@@ -376,10 +379,18 @@ function rAway() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { S.hiddenAt = Date.now(); save(); return; }
   const left = S.hiddenAt; S.hiddenAt = 0;
-  if (!left) return;
-  if (Date.now() - left >= 15000 && S.on) { S.seen = left; offline(); restart(); lastNow = 0; rScene(); rAll(); }
-  save();
+  if (left) resumeAway(left);
 });
+/* Coming back after 15 seconds or more (from the background or from sleep). If you're signed in, first ask the account
+   whether another device saved since: if so, carry on from that progress instead of this device's older copy */
+function resumeAway(left) {
+  liveAt = Date.now();
+  if (Date.now() - left < 15000) return save();
+  restart(); lastNow = 0;   // the time away is worked out below, not by the animation catching up
+  const here = () => { if (S.on) { S.seen = left; offline(); restart(); lastNow = 0; rScene(); rAll(); } liveAt = Date.now(); save(); };
+  if (typeof cloudNewer === 'function' && CLOUD.user) { CLOUD.hold = true; cloudNewer().then(took => { CLOUD.hold = false; if (!took) here(); else liveAt = Date.now(); }, () => { CLOUD.hold = false; here(); }); }
+  else here();
+}
 setInterval(save, 5000);
 setInterval(() => { if (!document.hidden) S.stats.played++; }, 1000);
 setInterval(rTime, 60000);

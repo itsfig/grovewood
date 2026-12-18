@@ -4,6 +4,7 @@
    browser exactly as before. One document per player: saves/<their account id>, which only they can read or write. */
 const FB_VER = '10.12.2', SITE_URL = window.GROVEWOOD_SITE || '';
 const CLOUD = { state: 'loading', user: null, last: 0, dirty: false, err: '', pending: null, mode: 'signin', name: null, sync: 'saved', acctOpen: false };
+const SID = Math.random().toString(36).slice(2);   // this open copy of the game, so it can tell its own saves from another device's
 let fbAuth = null, fbDb = null, cloudTimer = 0, acEmail = '', acPass = '';
 
 /* The Dev Menu is for admin accounts only: off until an admin signs in (so it's never left on for anyone else) */
@@ -32,7 +33,7 @@ save = function () { if (DEVSNAP) return; _localSave(); if (CLOUD.user && !CLOUD
 function setSync(s) { if (CLOUD.sync === s) return; CLOUD.sync = s; cloudChip(); }
 async function cloudPush() {
   clearTimeout(cloudTimer); cloudTimer = 0;
-  if (!CLOUD.user || CLOUD.pending || !CLOUD.dirty || DEVSNAP) return;   // Dev Mode changes never reach your account
+  if (!CLOUD.user || CLOUD.pending || CLOUD.hold || !CLOUD.dirty || DEVSNAP) return;   // Dev Mode changes never reach your account
   CLOUD.dirty = false; setSync('saving');
   try {
     if (Date.now() - (CLOUD.rsCheck || 0) > 60000) {   // an admin may have restored this account since: take that instead of saving over it
@@ -42,10 +43,10 @@ async function cloudPush() {
     }
     if (CLOUD.name) pushRank().catch(() => {});   // your row in the Rankings (doesn't hold up the save)
     await fbDb.collection('saves').doc(CLOUD.user.uid).set({
-      save: JSON.stringify(S), total: totalLvl(), played: Math.floor(S.stats.played || 0), ver: GAME_VERSION,
+      save: JSON.stringify(S), total: totalLvl(), played: Math.floor(S.stats.played || 0), ver: GAME_VERSION, by: SID, at: Date.now(),
       updated: firebase.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });   // merge: keeps the update backups stored beside the save
-    CLOUD.last = Date.now(); CLOUD.err = ''; setSync(CLOUD.dirty ? 'pending' : 'saved'); if (view === 'settings') rSettings();
+    CLOUD.last = CLOUD.syncAt = Date.now(); CLOUD.err = ''; setSync(CLOUD.dirty ? 'pending' : 'saved'); if (view === 'settings') rSettings();
   } catch (e) { CLOUD.dirty = true; setSync('error'); cloudErr(e); }
 }
 /* Update backups: when a new version is installed, a copy of the save as it was goes to the account first.
@@ -105,6 +106,16 @@ async function adminRestore(uid, k) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudPush(); });
 addEventListener('pagehide', () => cloudPush());
 
+/* Another device saved after this one last saved or loaded: use that (it already includes everything up to when it was saved) */
+async function cloudNewer() {
+  if (!CLOUD.user || CLOUD.pending || DEVSNAP || !fbDb) return false;
+  const d = (await fbDb.collection('saves').doc(CLOUD.user.uid).get()).data();
+  if (!d) return false;
+  if (adminRestored(d)) { takeRestore(mergeSave(JSON.parse(d.save)), d); return true; }
+  if (!d.by || d.by === SID || !(d.at > (CLOUD.syncAt || 0))) return false;
+  useCloud(mergeSave(JSON.parse(d.save)), d); return true;
+}
+
 /* ---------- loading from your account ---------- */
 /* On sign-in: keep whichever save is further along (total level, then time played).
    A brand new game always gives way to the account's save. If one has the higher level and the other more
@@ -117,6 +128,7 @@ async function cloudPull() {
     const d = snap.data(), cs = (() => { try { return mergeSave(JSON.parse(d.save)); } catch (e) { return null; } })();
     if (!cs) return;
     if (adminRestored(d)) return takeRestore(cs, d);   // an admin put back one of your backups: it wins over this device's save
+    CLOUD.syncAt = Date.now();
     const lt = totalLvl(), lp = S.stats.played || 0, ct = d.total || 0, cp = d.played || 0;
     if (fresh0(S) || (ct >= lt && cp >= lp)) return useCloud(cs, d);
     if (lt >= ct && lp >= cp) { CLOUD.dirty = true; return cloudPush(); }
@@ -127,7 +139,7 @@ function useCloud(cs, d) {
   CLOUD.pending = null; if (DEVSNAP) { DEVSNAP = null; devSpeed = devXp = 1; document.body.removeAttribute('data-devmode'); }
   S = cs; hits = 0; vs = S.act.skill; S.set.dev = !!CLOUD.admin; devPill();   // a save never turns the Dev Menu on; only an admin account does
   _localSave(); offline();   // what your character did since that save, on any device
-  CLOUD.last = d.updated?.toMillis?.() || Date.now();
+  CLOUD.last = d.updated?.toMillis?.() || Date.now(); CLOUD.syncAt = Date.now();
   restart(); applyLook(); rScene(); rAll(); if (view === 'settings') rSettings();
   toast('Loaded your saved progress');
 }
