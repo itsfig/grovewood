@@ -143,7 +143,7 @@ function impact() {
 }
 /* A recipe ran out of materials: stop and say so */
 function outOf(a) {
-  if (S.tq?.length && typeof tqNext === 'function') { S.goal = null; if (tqNext()) { rAll(); save(); return; } }   // the Task queue moves on to the next task
+  if (typeof tqRunning === 'function' && tqRunning()) { if (tqFinish()) { rAll(); save(); return; } }   // the Task queue moves on to the next task
   S.on = false; hits = 0; restart(); rScene(); rAll(); save();
   outPop(a);   // pop-up with a button to go and get more
 }
@@ -302,8 +302,8 @@ function offlineRun() {
     const r = isCombat(S.act.skill) ? offlineFight(left, g, away) : offlineSeg(left, g, away);
     left -= Math.max(1, r.used); died = r.died;
     if (died) break;
-    if (g && tqDone(g)) { S.goal = null; if (!tqNext(true)) { S.on = false; break; } continue; }
-    if (!S.on) { if (r.out && S.tq?.length && tqNext(true)) continue; break; }   // out of materials: next in the queue, if any
+    if (g && tqDone(g)) { if (!tqFinish(true)) { S.on = false; break; } continue; }
+    if (!S.on) { if (r.out && g && tqFinish(true)) continue; break; }   // out of materials: next in the queue, if any
     if (!g || !r.used) break;   // no goal: this task had all the time
   }
   S.stats.away += away;
@@ -324,7 +324,7 @@ function offlineSeg(left, g, away) {
   if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
   const out = !!a.inputs && canMake(a) < 1; if (out) S.on = false;   // used up the materials while away
   const used = tries * swing;
-  report({ sec: used, a, done: times, failed: tries - times, r, out: out && !S.tq?.length, ranFor: used, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
+  report({ sec: used, a, done: times, failed: tries - times, r, out: out && !(typeof tqRunning === 'function' && S.tq?.length > 1), ranFor: used, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
   return { used, out };
 }
 
