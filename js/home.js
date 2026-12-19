@@ -207,10 +207,32 @@ function goArea(k) {
 /* ---------- top summary: every bonus you're getting ---------- */
 function homeSummary() {
   const house = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 3l9 8h-2.5v9h-5v-6h-3v6h-5v-9H3z"/></svg>`;
-  const chips = [`<span class="hbuff" title="Your character keeps working up to ${hrs(awayHours())} while you're away">${house}<b>${hrs(awayHours())}</b></span>`,
-    ...BUILDINGS.filter(b => b.skill && levelOf(b.id)).map(b => `<span class="hbuff" title="${pctX(homeXp(b.skill))} ${SKILL[b.skill].name} XP">${skillIcon(SKILL[b.skill])}<b>${pctX(homeXp(b.skill))}</b></span>`)];
+  const chips = [`<button class="hbuff" data-hbonus="1" title="Your character keeps working up to ${hrs(awayHours())} while you're away">${house}<b>${hrs(awayHours())}</b></button>`,
+    ...BUILDINGS.filter(b => b.skill && levelOf(b.id)).map(b => `<button class="hbuff" data-hbonus="1" title="${pctX(homeXp(b.skill))} ${SKILL[b.skill].name} XP">${skillIcon(SKILL[b.skill])}<b>${pctX(homeXp(b.skill))}</b></button>`)];
   return `<div class="hbuffs">${chips.join('')}</div>`;
 }
+/* Tapping a bonus: every bonus the Homestead gives, where it comes from and what's next */
+function openBonuses() {
+  const rows = BUILDINGS.filter(b => !b.soon).map(b => {
+    const L = levelOf(b.id), j = jobOf(b.id), nx = L < H_MAX ? levelCost(b, L + 1) : null;
+    const ic = b.skill ? skillIcon(SKILL[b.skill]) : `<span class="si hicon"><svg viewBox="-31 -44 62 58">${buildingArt(b, Math.max(1, lookOf(L)))}</svg></span>`;
+    const what = b.home ? 'AFK time while you\'re away' : `${SKILL[b.skill].name} XP`;
+    const now = L ? bonusAt(b, L) : b.home ? hrs(8) : '+0%';
+    const src = !bOpen(b) ? `🔒 ${AREAS[areaAt(...b.at)].name} isn't open yet` : !L ? 'Not built yet' : `${b.name} · Level ${L} (${b.stages[lookOf(L) - 1].name})`;
+    const more = j ? `<span class="hbnext">⏱ ${!L ? 'Building' : levelCost(b, j.to).big ? 'Upgrading' : 'Renovating'} to Level ${j.to}: <b data-hcd="${j.end}" data-pre="">${leftTxt(j.end - Date.now())}</b> → ${bonusAt(b, j.to)}</span>`
+      : nx && bOpen(b) ? `<span class="hbnext">Next: Level ${nx.L} → ${bonusAt(b, nx.L)}</span>` : L >= H_MAX ? `<span class="hbnext">Max for now · Level ${H_SOON} coming soon</span>` : '';
+    return `<button class="card hbrow" data-hbopen="${b.id}">${ic}<div><b>${what}</b><small>${src}</small>${more}</div><span class="hbval">${now}</span></button>`;
+  }).join('');
+  const base = `<p class="note" style="text-align:left;margin:4px 2px 10px">Skill buildings add XP to their skill. Your Home adds to the 8 hours your character keeps working while you're away (6 minutes a level).</p>`;
+  const crew = `<div class="hbcrew"><img src="art/icons/builder.webp" alt=""><span><b>Builders: ${busyBuilders()} of ${builders()} working</b><small>${builders() < BUILDERS_MAX ? 'Hire a second builder in the Shop to build two things at once.' : 'You have every builder there is for now.'}</small></span></div>`;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic"><svg viewBox="0 0 24 24" width="36" height="36" fill="#e8b84a"><path d="M12 3l9 8h-2.5v9h-5v-6h-3v6h-5v-9H3z"/></svg></span><div><b>Homestead bonuses</b><small>What your buildings give you</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    ${base}<div class="list">${rows}</div>${crew}`;
+  $('sheet').hidden = false; homeOpen = '';
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-hbonus]')) { openBonuses(); return; }
+  const o = e.target.closest('[data-hbopen]'); if (o) { const b = B(o.dataset.hbopen); if (bOpen(b)) openBuilding(b.id); else toast(`${AREAS[areaAt(...b.at)].name}: ${lockNote(areaAt(...b.at))}`); }
+});
 
 /* ---------- a building's pop-up: arrows step through every tier; the next one can be built ---------- */
 const costChips = x => Object.entries(x.cost || {}).map(([it, q]) => { const short = (S.inv[it] || 0) < q;
@@ -335,7 +357,7 @@ function finishBuilds(quiet) {
 setInterval(() => {
   if (typeof S === 'undefined' || !S) return;
   finishBuilds();
-  document.querySelectorAll('[data-hcd]').forEach(el => { const t = leftTxt(+el.dataset.hcd - Date.now()); if (el.dataset.pre) el.textContent = el.dataset.pre + t; else el.textContent = '⏱ ' + t; });
+  document.querySelectorAll('[data-hcd]').forEach(el => { const t = leftTxt(+el.dataset.hcd - Date.now()); el.textContent = ('pre' in el.dataset ? el.dataset.pre : '⏱ ') + t; });
   document.querySelectorAll('[data-hbar]').forEach(el => { const [a, z] = el.dataset.hbar.split(':').map(Number); el.style.width = Math.min(100, (Date.now() - a) / (z - a) * 100) + '%'; });
 }, 1000);
 /* The builder: your character's smithing swing (5 frames), standing to the left of the building */
