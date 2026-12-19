@@ -117,12 +117,17 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
-  { v: '0.1.55y', notes: ['Homestead: new players now pitch their own Tent as the first step of "Into the Hills" (30 Normal logs, ready in a minute). If you already have a home, you keep it.'] },
-  { v: '0.1.55x', notes: ['Homestead: your builder now works on every building under scaffolding, hammering away and hopping around it every few seconds.'] },
-  { v: '0.1.55w', notes: ['Homestead: the bar with your bonuses stays at the top while you scroll the map.', 'Tap any bonus to see every Homestead bonus, which building gives it, what the next level adds, what\'s being built and how many builders you have.'] },
-  { v: '0.1.55v', notes: ['Homestead: renovations and upgrades now take time to build, from 5 minutes for the first levels up to 8 hours for the last. Builds keep going while the game is closed, and scaffolding goes up while they work.', 'Levels 10 and 20 are now called upgrades (a new look and Platinum); the levels between are renovations.', 'Shop: hire a second builder for 100 Platinum to work on two buildings at once.', 'Changed your mind? Cancel a build to get everything it cost back.'] },
-  { v: '0.1.55u', notes: ['Homestead upgrades now cost about three times as much, and the rebuilds at levels 10 and 20 are big projects of their own. Levels 21 to 29 need late-game materials: Maple logs, Steel bars, Coal and Cooked ray.'] },
-  { v: '0.1.55t', notes: ['Homestead: buildings now have levels 1 to 29 instead of 3 tiers (level 30 is coming later). Every level makes its bonus a little bigger: the Home adds 6 minutes of AFK time a level, and skill buildings add 0.4% XP.', 'At levels 10 and 20 a building is rebuilt into its next look, and you get Platinum (20 and 40).', 'Upgrades cost a lot more than before, and later levels need better materials.', 'Your buildings keep the look they had: tier 2 is now level 10 and tier 3 level 20. The Home\'s AFK time is lower than before for now: 9h at level 10 and 10h at level 20.'] },
+  { v: '0.1.56', notes: [
+    'Homestead: buildings now have levels 1 to 29 instead of 3 tiers (level 30 is coming later). Every level makes its bonus a little bigger: the Home adds 6 minutes of AFK time a level, and skill buildings add 0.4% XP.',
+    'Levels 10 and 20 are upgrades: the building gets a new look and you get Platinum (20, then 40). The levels in between are renovations.',
+    'Upgrades cost much more than before, and later levels need better materials. Levels 21 to 29 need late-game materials: Maple logs, Steel bars, Coal and Cooked ray.',
+    'Every renovation and upgrade takes time to build, from 5 minutes for the first levels up to 8 hours for the last. Builds keep going while the game is closed.',
+    'Scaffolding goes up while something is being built, and your builder works on it, hammering and hopping around the building.',
+    'Shop: hire a second builder for 100 Platinum to work on two buildings at once.',
+    'Changed your mind? Cancel a build to get everything it cost back.',
+    'The bar with your Homestead bonuses stays at the top while you scroll the map. Tap any bonus to see every bonus, which building gives it, what the next level adds and what\'s being built.',
+    'New players now pitch their own Tent as the first step of "Into the Hills" (30 Normal logs, ready in a minute).',
+    'Your buildings keep the look they had: tier 2 is now level 10 and tier 3 level 20. The Home\'s AFK time is lower than before for now: 9h at level 10 and 10h at level 20.'] },
   { v: '0.1.55s', notes: ['Combat XP rebalanced: monsters now give 40% of the XP they did, so Strength levels at the same pace as the other skills. Levels you already have are kept.'] },
   { v: '0.1.55r', notes: ['Armor is much stronger: a full set now takes about 9% off monster damage in Bronze, 17% in Iron, 23% in Steel, 38% in Moonsilver and 44% in Emberforged, on top of your level\'s Defense (never more than 75% in all).'] },
   { v: '0.1.55q', notes: ['Weapons and armor can no longer be bought: forge them in Smithing.', 'Only swords can be used in fights for now. Daggers, warhammers, great swords and battle axes are disabled, and anyone holding one has their best sword put back in their hand.', 'Armor can be worn in every slot (head, body, legs, hands and feet), and your body armor can be taken off.', 'Defense now counts every point: monster hits are no longer rounded, so even a little armor takes damage off over time. Sometimes armor blocks a hit completely.'] },

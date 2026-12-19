@@ -43,7 +43,9 @@ function levelCost(b, L) {
 /* Build times (0.1.55v): every level takes real time, counted while the game is closed too.
    Renovations (levels 1-9, 11-19, 21-29) grow from 5 min to 45 min, 1h to 3h and 3h to 8h; the upgrades at 10 and 20 take 2h and 6h */
 const H_TIME = [[5, 45], [60, 180], [180, 480]], H_BIG_TIME = { 10: 120, 20: 360 };
+let devFastBuild = false;   // Dev Menu: every build takes 10 seconds
 function buildMins(L, b) {
+  if (devFastBuild) return 1 / 6;
   if (H_BIG_TIME[L]) return H_BIG_TIME[L];
   if (L === 1 && b?.home) return 1;   // pitching your Tent: a minute
   const t = hTier(L), n = L - t * 10, [a, z] = H_TIME[t], k = t ? (n - 1) / 8 : (n - 1) / 8;

@@ -1,3 +1,4 @@
+let devHb = 'woodshed', devHl = 10;   // the Homestead tools' building and level, kept while the menu redraws
 /* =========================================================
    DEVELOPER PANEL (for testing; players won't find it)
    Only for admin accounts (marked admin in Firebase): the DEV MENU button shows beside the title whenever one
@@ -33,7 +34,7 @@ function devModeOn() {
 function devModeOff(quiet) {
   if (!DEVSNAP) return;
   const real = mergeSave(JSON.parse(DEVSNAP));
-  DEVSNAP = null; devSpeed = devXp = devDmg = devLuck = devRegen = 1; devGod = false;
+  DEVSNAP = null; devSpeed = devXp = devDmg = devLuck = devRegen = 1; devGod = false; devFastBuild = false;
   S = real; S.seen = Date.now(); hits = 0; vs = S.act.skill;
   save(); restart(); rScene(); rAll(); rDots(); devPill();
   if (!$('dev').hidden) rDev();
@@ -73,7 +74,7 @@ function rDev() {
 
   <div class="dvgrid${on ? '' : ' dvlock'}"${on ? '' : ' inert'}>
     <section class="dvcard"><h3>Test and reset</h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="ko">Knock me out</button><button class="btn ghost" data-dev="hfinish">Finish Homestead builds</button><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
+      <div class="dvbtns"><button class="btn ghost" data-dev="ko">Knock me out</button><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
 
     <section class="dvcard"><h3>Boosts</h3>
       <label>Game speed</label>${seg('speed', [1, 5, 20, 100], devSpeed)}
@@ -106,7 +107,13 @@ function rDev() {
       <div class="dvbtns">${[['10 min', 600], ['1 hour', 3600], ['8 hours', 28800]].map(([t, s]) => `<button class="btn ghost" data-dev="reopen:${s}">${t}</button>`).join('')}</div></section>
 
     <section class="dvcard"><h3>Homestead <span class="dim">${homeOn() ? 'unlocked' : 'locked'}</span></h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div></section>
+      <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div>
+      <div class="dvrow"><select id="dvHb">${BUILDINGS.filter(b => !b.soon).map(b => `<option value="${b.id}"${devHb === b.id ? ' selected' : ''}>${b.name} (Lv ${levelOf(b.id)}${jobOf(b.id) ? ', building' : ''})</option>`).join('')}</select>
+        <input id="dvHl" type="number" min="0" max="${H_MAX}" value="${devHl}" style="width:70px" aria-label="Level"><button class="btn" data-dev="hset">Set level</button></div>
+      <div class="dvbtns"><button class="btn ghost" data-dev="hmats:1">Give materials: next level</button><button class="btn ghost" data-dev="hmats:10">Give materials: next 10</button><button class="btn ghost" data-dev="hall">Every building to this level</button></div>
+      <div class="dvbtns"><button class="btn ghost" data-dev="hfinish">Finish all builds</button><button class="btn ghost" data-dev="hcancelall">Clear all builds</button><button class="btn ghost" data-dev="hplat">+500 Platinum</button></div>
+      <button class="set dvgod${devFastBuild ? ' live' : ''}" role="switch" aria-checked="${devFastBuild}" data-dev="hfast"><span><b>Fast builds</b><small>Every build started now takes 10 seconds</small></span><span class="sw"></span></button>
+      <div class="dvbtns"><span class="dim">Builders: ${builders()} of ${BUILDERS_MAX}</span><button class="btn ghost" data-dev="hbuilders:1">Use 1</button><button class="btn ghost" data-dev="hbuilders:2">Use 2</button></div></section>
 
 
   </div>
@@ -218,6 +225,16 @@ $('dev').addEventListener('click', e => {
   if (a === 'tip') S.tipDone = false;
   if (a === 'quests') { S.qstep = 0; S.qbase = {}; toast('Quests restarted'); }
   /* Homestead: reset takes away every building and locks it again (back to the start of its quest story if you'd finished it) */
+  if (a.startsWith('h') && $('dvHb')) { devHb = $('dvHb').value; devHl = +$('dvHl').value || 0; }
+  if (a === 'hset' || a === 'hall') { const L = Math.max(0, Math.min(H_MAX, +$('dvHl').value || 0)), ids = a === 'hall' ? BUILDINGS.filter(x => !x.soon).map(x => x.id) : [$('dvHb').value];
+    ids.forEach(id => { S.home[id] = L; delete hJobs()[id]; }); save(); homeTab(); if (view === 'home') rHome(); rDev(); toast(`${ids.length > 1 ? 'Every building' : B(ids[0]).name} set to Level ${L}`); return; }
+  if (a === 'hmats') { const bb = B($('dvHb').value), L0 = levelOf(bb.id); let n = 0;
+    for (let L = L0 + 1; L <= Math.min(H_MAX, L0 + +v); L++) { const c = levelCost(bb, L); for (const [it, q] of Object.entries(c.cost)) S.inv[it] = (S.inv[it] || 0) + q; S.coins += c.coins; n++; }
+    save(); rTop(); toast(n ? `Gave ${bb.name} materials and coins for ${n} level${n > 1 ? 's' : ''}` : 'Already at the top level'); return; }
+  if (a === 'hcancelall') { S.hbuild = {}; save(); homeTab(); if (view === 'home') rHome(); rDev(); toast('All builds cleared (nothing refunded)'); return; }
+  if (a === 'hplat') { S.plat = (S.plat || 0) + 500; save(); rTop(); toast('+500 Platinum'); return; }
+  if (a === 'hfast') { devFastBuild = !devFastBuild; rDev(); toast(devFastBuild ? 'Builds now take 10 seconds' : 'Builds take their normal time'); return; }
+  if (a === 'hbuilders') { S.builders = +v - 1; save(); rDev(); if (view === 'shop') rShop(); toast(`${v} builder${+v > 1 ? 's' : ''}`); return; }
   if (a === 'homereset') { S.home = {}; S.homeSeen = 0; S.hAreas = []; homeArea = 'center'; homeCam = null; const L = HOME_LINE(); if ((S.qstep || 0) > L.start) S.qstep = L.start; S.qbase = {}; homeTab(); toast('Homestead reset'); }
   if (a === 'homequest') { S.qstep = HOME_LINE().start; S.qbase = {}; homeTab(); toast(`Started ${HOME_LINE().name}`); }
   if (a === 'hillsunlock') { const L = QUEST_LINES.find(x => x.id === 'home2'); S.qstep = Math.max(S.qstep || 0, L.start + L.quests.length); S.qbase = {}; homeTab(); toast('Rocky Hills unlocked'); }
