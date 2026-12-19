@@ -471,7 +471,7 @@ setInterval(() => document.querySelectorAll('[data-rkend]').forEach(e => { const
 document.addEventListener('click', e => { const t = e.target.closest('[data-rkscope]'); if (t) { rkScope = t.dataset.rkscope; rRankings(); if (rkScope !== 'all') checkPrizes(); } });
 const BOARDS = () => [
   { id: 'total', name: 'Total level', field: 'score', show: d => `Lv ${fmt(d.tl || 0)}`, sub: d => `${fmt(d.tx || 0)} XP`, mine: () => ({ tl: totalLvl(), tx: LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0) }) },
-  { id: 'gold', name: 'Wealth', field: 'gold', coin: true, show: d => fmt(d.gold || 0), sub: () => 'Coins + items', mine: () => ({ gold: wealth() }) },
+  { id: 'gold', name: 'Total Wealth', field: 'gold', coin: true, show: d => fmt(d.gold || 0), sub: () => 'Coins + items', mine: () => ({ gold: wealth() }) },
   { id: 'ach', name: 'Achievement points', field: 'ap', show: d => `${fmt(d.ap || 0)} pts`, mine: () => ({ ap: achPoints() }) },
   ...[...LIVE_SKILLS()].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => ({ id: s.id, name: s.name, icon: s, field: 'x_' + s.id, show: d => `Lv ${lvlFrom(d['x_' + s.id] || 0).L}`, sub: d => `${fmt(d['x_' + s.id] || 0)} XP`, mine: () => ({ ['x_' + s.id]: S.skills[s.id]?.xp || 0 }) })),
 ];
@@ -497,8 +497,20 @@ rRankings = function () {
       const key = d => b.field === 'score' ? (d.tl || 0) * 1e9 + Math.min(d.tx || 0, 999999999) : d[b.field] || 0;
       rows = [...rows.filter(d => d.id !== me), ...(!per || key(mine) > 0 ? [mine] : [])].sort((x, y) => key(y) - key(x)).slice(0, 50); }
     body = rows.map((d, i) => row(d, i, d.id === me)).join('');
+    /* You, pinned above #1: your place and how far it is to the next one up */
+    if (me && CLOUD.name) {
+      const i = rows.findIndex(d => d.id === me), mine = i >= 0 ? rows[i] : { name: CLOUD.name, title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', ...b.mine() };
+      const up = i > 0 ? rows[i - 1] : i < 0 && rows.length >= 50 ? rows[rows.length - 1] : null, to = i > 0 ? i : 50;
+      let gap = '';
+      if (i === 0) gap = 'You\'re #1!';
+      else if (up) {
+        const unit = b.field === 'score' ? ((up.tl || 0) > (mine.tl || 0) ? ['tl', 'level', 'levels'] : ['tx', 'XP', 'XP']) : b.field === 'gold' ? ['gold', 'coin', 'coins'] : b.field === 'ap' ? ['ap', 'point', 'points'] : [b.field, 'XP', 'XP'];
+        const n = Math.max(1, Math.ceil((up[unit[0]] || 0) - (mine[unit[0]] || 0) + (unit[0] === 'tl' ? 0 : 1)));
+        gap = `${fmt(n)} ${n === 1 ? unit[1] : unit[2]} to #${to}`;
+      } else if (per && i < 0) gap = 'Gain XP to get on the board';
+      body = `<div class="brow me mepin" role="button" tabindex="0" data-rkp="me" aria-label="See your stats"><span class="medal mepos">${i >= 0 ? '#' + (i + 1) : rows.length >= 50 ? '50+' : '–'}</span><span class="who"><b>You</b><small class="megap">${gap}</small></span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(mine)}</span><small>${b.sub ? b.sub(mine) : '&nbsp;'}</small></span></div>` + body;
+    }
     if (per && !c.rows.length) body = `<p class="note">No one has gained XP this ${rkScope} yet. Get going!</p>`;
-    if (me && CLOUD.name && !rows.some(d => d.id === me) && !per) body += `<div class="bgap">⋯</div>` + row({ name: CLOUD.name, title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', ...b.mine() }, null, true);
   }
   const foot = CLOUD.state === 'out' ? `<div class="tip acask"><b>Want to be on the board?</b><span>Sign in and pick a player name to appear in the Rankings.</span><button class="btn gold" data-acct="open">Sign in</button></div>`
     : CLOUD.state === 'in' && !CLOUD.name ? `<div class="tip acask"><b>Pick a player name</b><span>You need a name to appear in the Rankings.</span><button class="btn gold" data-acct="name">Pick a name</button></div>`
@@ -530,8 +542,8 @@ function openPlayer(id) {
   const skills = [...LIVE_SKILLS()].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => { const x = d['x_' + s.id] || 0;
     return `<div class="card prow">${skillIcon(s)}<div><b>${s.name}</b><small>${fmt(x)} XP</small></div><span class="plv">Lv ${lvlFrom(x).L}</span></div>`; }).join('');
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic pav">${esc((d.name || 'A')[0].toUpperCase())}</span><div><b>${esc(d.name || 'Adventurer')}</b><small>${t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : 'Player'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <div class="slist pstats">${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString())}${stat('Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}</div>
-    <h3 class="psh">Skills</h3><div class="list">${skills}</div>`;
+    <div class="slist pstats">${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString())}${stat('Total Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}</div>
+    <h3 class="psh">Skills</h3><div class="list pskills">${skills}</div>`;
   $('sheet').hidden = false;
 }
 document.addEventListener('click', e => { const r = e.target.closest('[data-rkp]'); if (r && view === 'rankings') openPlayer(r.dataset.rkp); });

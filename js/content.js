@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.55k', notes: ['Rankings: your own place is now pinned above #1, with how far you are from the next spot up. Tap it to see your stats.', 'Rankings: your row in the list stands out more.', 'Player cards: skills show two to a row on wider screens.', '"Wealth" is now "Total Wealth".'] },
   { v: '0.1.55j', notes: ['Rankings: fixed newer players\' progress not showing up for others.'] },
   { v: '0.1.55i', notes: ['Settings: new Report a problem button under Help. It copies details about your game and device to send with a bug report.'] },
   { v: '0.1.55h', notes: ['Fixed new players sometimes getting "That name couldn\'t be saved" when picking a player name.'] },
