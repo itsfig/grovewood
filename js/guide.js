@@ -34,6 +34,8 @@ function gFight(id, say, why) {
 /* Inside a pop-up: point at a button in it, or at Close */
 const gInSheet = (sel, say, why) => document.querySelector('#sheet ' + sel) ? { sel: '#sheet ' + sel, say, why } : { sel: '#sheet [data-close]', say: 'Tap Close', why: "This one can't be sold. Pick something else from your Inventory." };
 const sheetUp = () => !$('sheet').hidden;
+/* Any pop-up that's showing (the guide steps aside for all of them, not just a few) */
+const gCover = () => [...document.querySelectorAll('#sheet, #modal, #dev, .modal, .tabsleep, .fullpop')].find(c => !c.hidden && c.offsetParent !== null && getComputedStyle(c).display !== 'none');
 
 const GUIDES = {
   gs1: () => {
@@ -102,7 +104,7 @@ function guideTarget() {
   const el = t.el || document.querySelector(t.sel);
   if (!el || !el.isConnected) return null;
   /* hidden behind a pop-up */
-  const cover = ['sheet', 'modal', 'dev'].map($).find(c => c && !c.hidden);
+  const cover = gCover();
   if (cover && !cover.contains(el)) return null;
   if (document.querySelector('.lvlup')) return null;   // a level-up celebration is showing
   return { ...t, el };
@@ -115,7 +117,7 @@ function guideFrame(ts) {
     gLast = ts;
     const t = guideTarget();
     if (t) gMiss = 0; else if (!gMiss) gMiss = ts;
-    const cover = ['sheet', 'modal', 'dev'].map($).find(c => c && !c.hidden);
+    const cover = gCover();
     if (!t && gNow && ((cover && !cover.contains(gNow.el)) || document.querySelector('.lvlup'))) gMiss = ts - 1000;   // a pop-up or level-up opened over it: hide right away   // a pop-up opened over it: hide right away
     if (t || !gNow || ts - gMiss > 500) {
       const key = t ? (t.sel || t.el.dataset.item) + '|' + t.say : '';

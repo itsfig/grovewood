@@ -10,19 +10,24 @@ const $ = id => document.getElementById(id);
 /* The real screen height, kept in --appH. iPhones launched from the Home Screen can report a short 100dvh until you rotate,
    which leaves a gap under the menu; measuring the window ourselves (and again a moment after launch) avoids it */
 function fitHeight() {
-  let h = innerHeight;
-  /* From the Home Screen an iPhone fills the whole screen, but can report a shorter window at launch: trust the screen's own size then */
-  if ((navigator.standalone || matchMedia('(display-mode: standalone)').matches) && /iPhone|iPod/.test(navigator.userAgent)) {
+  /* Browsers can report a window shorter than what's on screen at launch (iPhone Home Screen apps, Firefox, folding phones),
+     so take the tallest of the readings that describe the window itself (the keyboard only shrinks innerHeight, so it still fits) */
+  const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches, ios = /iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let h = Math.max(innerHeight, document.documentElement.clientHeight || 0);
+  if (app && outerHeight > h && outerHeight - h < 200) h = outerHeight;   // a Home Screen app has no browser bars, so its outer height is the screen it fills
+  if (app && ios) {   // and an iPhone can still report a shorter window: its screen size, when that's close enough to be the same screen
     const portrait = innerHeight >= innerWidth, full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-    if (Math.abs(full - h) < 140) h = Math.max(h, full);
+    if (full > h && full - h < 200) h = full;
   }
+  fitHeight.read = { inner: innerHeight, client: document.documentElement.clientHeight, outer: outerHeight, vv: Math.round(visualViewport?.height || 0), screen: `${screen.width}x${screen.height}`, used: h };
   document.documentElement.style.setProperty('--appH', h + 'px');
 }
 fitHeight();
 ['resize', 'orientationchange', 'pageshow'].forEach(ev => addEventListener(ev, () => { fitHeight(); setTimeout(fitHeight, 300); }));
 visualViewport?.addEventListener('resize', fitHeight);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(fitHeight, 100); });
-[100, 500, 1500].forEach(t => setTimeout(fitHeight, t));
+[100, 500, 1500, 3000, 6000, 10000].forEach(t => setTimeout(fitHeight, t));
+addEventListener('pointerdown', fitHeight, { once: true, passive: true });   // the first tap: by then the real size is usually known
 function fmt(n) {
   n = Math.round(n); const a = Math.abs(n);
   if (a >= 1e6) return +(n / 1e6).toFixed(a < 1e7 ? 1 : 0) + 'M';

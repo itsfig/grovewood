@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.55f', notes: ['Journal: NEW tags on achievement categories sit in the top-right corner like everywhere else.', 'Journal: the Events tab shows a 2× XP tag when today\'s Double XP is ready.', 'The quest guide no longer shows on top of pop-ups like "Out of materials".', 'Fixed a gap under the menu bar on some phones and Home Screen apps.'] },
   { v: '0.1.55e', notes: ['Rankings: this week\'s and this month\'s boards show everyone\'s progress again.'] },
   { v: '0.1.55d', notes: ['Behind-the-scenes improvements to Rankings and accounts.'] },
   { v: '0.1.55c', notes: ['Rankings: behind-the-scenes improvements to keep the weekly and monthly competition fair.'] },
