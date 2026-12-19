@@ -323,6 +323,7 @@ document.addEventListener('submit', async e => {
   const n = cleanName(nameVal), bad = nameProblem(n);
   if (bad) { nameErr = bad; return openName(!CLOUD.name); }
   const uid = CLOUD.user.uid, key = n.toLowerCase(), old = CLOUD.name?.toLowerCase();
+  if (!CLOUD.name && S.rk) { delete S.rk.week; delete S.rk.month; rkBase(); }   // first time on the board: this week's and month's XP count from here
   try {
     await fbDb.runTransaction(async t => {
       const ref = fbDb.collection('names').doc(key), snap = await t.get(ref);
@@ -346,6 +347,8 @@ function rankDoc(name) {
   const t = TITLES.find(x => x.id === S.title && x.has()), tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), tl = totalLvl();
   const d = { name, title: t ? t.id : '', tl, tx, score: tl * 1e9 + Math.min(tx, 999999999), gold: wealth(), ap: achPoints(), updated: firebase.firestore.FieldValue.serverTimestamp() };
   LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0);
+  /* This week's and month's XP gained, in the same save as the totals */
+  for (const k of ['week', 'month']) { const id = perNow(k), g = gained(k); d[k === 'week' ? 'wk' : 'mo'] = id; d['g_' + id] = g.x; d['l_' + id] = g.l; }
   return d;
 }
 async function pushRank() {
@@ -356,12 +359,6 @@ async function pushRank() {
     catch (e) { if (d.title === 'founder') { d.title = ''; await ref.set(d, { merge: true }); } else throw e; }   // Founder needs an admin mark in Firebase
     CLOUD.rankErr = '';
   } catch (e) { CLOUD.rankErr = e.code || 'error'; }
-  /* This week's and month's gains, sent on their own so a problem with them never stops the main board. Older periods
-     (beyond last week and last month, which decide the prizes) are cleared out */
-  const per = {}, del = firebase.firestore.FieldValue.delete();
-  for (const k of ['week', 'month']) { const id = perNow(k), g = gained(k); per['g_' + id] = g.x; per['l_' + id] = g.l;
-    for (let n = 2; n <= (k === 'week' ? 8 : 4); n++) { per['g_' + perPrev(k, n)] = del; per['l_' + perPrev(k, n)] = del; } }
-  try { await ref.set(per, { merge: true }); CLOUD.perErr = ''; } catch (e) { CLOUD.perErr = e.code || 'error'; }
 }
 /* Prizes: once a week or month is over, the top 3 get Platinum the next time they open the game (checked once each) */
 async function checkPrizes() {

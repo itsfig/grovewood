@@ -158,10 +158,12 @@ const PER = {
   week: { start: (t = Date.now()) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7); }, next: s => s + 7 * 864e5, prev: s => s - 7 * 864e5 },
   month: { start: (t = Date.now()) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); }, next: s => { const d = new Date(s); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); }, prev: s => { const d = new Date(s); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1); } }
 };
-const perId = (k, s) => (k === 'week' ? 'w' : 'm') + new Date(s).toISOString().slice(0, 10).replace(/-/g, '');
+/* Period names, worked out the same way by the game and the server: weeks are counted from Monday 5 January 1970 (w2919...), months are year and month (m202612) */
+const perId = (k, s) => { const d = new Date(s); return k === 'week' ? 'w' + Math.floor((s - 345600000) / 604800000) : 'm' + (d.getUTCFullYear() * 100 + d.getUTCMonth() + 1); };
+const perOld = (k, s) => (k === 'week' ? 'w' : 'm') + new Date(s).toISOString().slice(0, 10).replace(/-/g, '');   // 0.1.55's names, carried over once
 const perNow = k => perId(k, PER[k].start()), perPrev = (k, n = 1) => { let s = PER[k].start(); for (let i = 0; i < n; i++) s = PER[k].prev(s); return perId(k, s); };
 const allXp = () => SKILLS.filter(s => s.actions && !s.soon).reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0);
-function rkBase() { if (typeof DEVSNAP !== 'undefined' && DEVSNAP) return; S.rk ||= {}; for (const k of ['week', 'month']) { const id = perNow(k); if (S.rk[k]?.id !== id) S.rk[k] = { id, x: allXp(), l: totalLvl() }; } }
+function rkBase() { if (typeof DEVSNAP !== 'undefined' && DEVSNAP) return; S.rk ||= {}; for (const k of ['week', 'month']) { const id = perNow(k); if (S.rk[k]?.id === perOld(k, PER[k].start())) S.rk[k].id = id; if (S.rk[k]?.id !== id) S.rk[k] = { id, x: allXp(), l: totalLvl() }; } }
 const gained = k => { rkBase(); const b = S.rk?.[k]; return b && b.id === perNow(k) ? { x: Math.max(0, allXp() - b.x), l: Math.max(0, totalLvl() - b.l) } : { x: 0, l: 0 }; };
 /* One copy of the game saves at a time on this device. The newest tab or window to open takes over; any other one pauses
    (a tab left in the background kept saving its older progress over the newer one) */
