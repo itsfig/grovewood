@@ -871,7 +871,7 @@ function rSettings() {
     ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
   ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['normal', 'Small'], ['large', 'Large'], ['larger', 'Larger']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
     ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
-  ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting started'))}
+  ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting started') + `<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device (no passwords or save data) to paste in a message to the developer.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>`)}
   ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
     <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
     ${showCode ? `<textarea id="saveOut" readonly rows="3">${saveCode()}</textarea>` : ''}</div>
@@ -1809,3 +1809,14 @@ document.addEventListener('mouseover', e => {
   }, 350);
 });
 ['scroll', 'mousedown', 'keydown'].forEach(ev => addEventListener(ev, () => { clearTimeout(tipT); tipFor = null; if (tipEl) tipEl.hidden = true; }, true));
+
+/* Settings: Copy debug info, for any player to send with a problem report */
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-dbg=copy]') || typeof debugInfo !== 'function') return;
+  const txt = debugInfo();
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Debug info copied. Paste it in your message.'), () => {
+    /* no clipboard access: show it to copy by hand */
+    const ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 8; ta.value = txt; ta.className = 'dbgout';
+    e.target.closest('.set').append(ta); ta.select(); toast('Select the text and copy it');
+  });
+});

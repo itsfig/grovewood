@@ -2004,3 +2004,4 @@ body .seg [data-qtab=events].yglow::after{content:"2X EXP READY";position:absolu
   html.pin body{height:auto}
   html.pin .app{position:fixed;inset:0;height:auto}
 }
+.dbgout{width:100%;font:12px/1.4 ui-monospace,monospace;margin-top:8px}

@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.55i', notes: ['Settings: new Report a problem button under Help. It copies details about your game and device to send with a bug report.'] },
   { v: '0.1.55h', notes: ['Fixed new players sometimes getting "That name couldn\'t be saved" when picking a player name.'] },
   { v: '0.1.55g', notes: ['Journal: the Events tab tag now reads "2X EXP READY" and no longer flickers when you tap the tab.', 'Android and Firefox: the menu sits right at the bottom of the screen, with no empty space under it.', 'The quest guide steps aside for every pop-up.'] },
   { v: '0.1.55f', notes: ['Journal: NEW tags on achievement categories sit in the top-right corner like everywhere else.', 'Journal: the Events tab shows a 2× XP tag when today\'s Double XP is ready.', 'The quest guide no longer shows on top of pop-ups like "Out of materials".', 'Fixed a gap under the menu bar on some phones and Home Screen apps.'] },

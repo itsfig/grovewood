@@ -371,13 +371,13 @@ document.addEventListener('submit', async e => {
     try { await claim(true); }
     catch (e) {
       if (e.code !== 'permission-denied') throw e;
-      CLOUD.nameDiag = 'full entry refused';
+      CLOUD.nameDiag = 'full entry refused'; try { localStorage.setItem('gw_namediag', CLOUD.nameDiag + ' (' + new Date().toLocaleString() + ')'); } catch (x) {}
       await claim(false);
       setTimeout(() => pushRank().catch(() => {}), 500);
     }
     CLOUD.name = n; nameErr = ''; nameVal = ''; closeSheet(); cloudUI(); rankCache = {}; toast(`Hello, ${n}!`);
   } catch (er) {
-    CLOUD.nameDiag = (CLOUD.nameDiag ? CLOUD.nameDiag + ', then ' : '') + (er.code || er.message || 'error');
+    CLOUD.nameDiag = (CLOUD.nameDiag ? CLOUD.nameDiag + ', then ' : '') + (er.code || er.message || 'error'); try { localStorage.setItem('gw_namediag', CLOUD.nameDiag + ' (' + new Date().toLocaleString() + ')'); } catch (x) {}
     nameErr = er.code === 'name-taken' ? 'That name is taken. Try another.' : er.code === 'permission-denied' ? "That name couldn't be saved. Try another." : 'Something went wrong. Please try again.';
     openName(!CLOUD.name);
   }
