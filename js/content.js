@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.55m', notes: ['New painted icons for every forged weapon and shield: daggers, swords, warhammers, great swords, battle axes and shields in Bronze, Iron, Steel, Moonsilver and Emberforged.'] },
   { v: '0.1.55l', notes: ['New painted icons for all forged armor: helmets, gloves, boots, platelegs and platebodies in Bronze, Iron, Steel, Moonsilver and Emberforged.'] },
   { v: '0.1.55k', notes: ['Rankings: your own place is now pinned above #1, with how far you are from the next spot up. Tap it to see your stats.', 'Rankings: your row in the list stands out more.', 'Player cards: skills show two to a row on wider screens.', '"Wealth" is now "Total Wealth".'] },
   { v: '0.1.55j', notes: ['Rankings: fixed newer players\' progress not showing up for others.'] },

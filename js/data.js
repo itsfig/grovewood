@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.55l';
+const GAME_VERSION = 'Alpha 0.1.55m';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -294,7 +294,7 @@ FORGE_METALS.forEach(m => {
     const look = { ...(old?.look || {}), col: m.col, dk: m.dk, glow: m.glow, gicon: pc.p };
     if (pc.weapon && !look.layer) look.layer = `art/hero/str-sword-${m.k}.webp`;   // stand-in until its own art: the same metal's sword
     if (pc.weapon) look.tool = 'sword';
-    if (!pc.weapon && pc.p !== 'shield') look.iconImg = `art/icons/armor-${m.k}-${pc.p}.webp`;   // painted armor icons (0.1.55l)
+    look.iconImg = pc.weapon || pc.p === 'shield' ? `art/icons/wep-${m.k}-${pc.p}.webp` : `art/icons/armor-${m.k}-${pc.p}.webp`;   // painted icons (armor 0.1.55l, weapons and shields 0.1.55m)
     const st = pc.weapon ? { atk: Math.max(1, Math.round(m.atk * pc.atk)) } : { def: Math.max(1, Math.round(m.def * pc.def)) };
     if (pc.acc) st.acc = pc.acc * (FORGE_METALS.indexOf(m) + 1);
     if (pc.crit) st.crit = pc.crit; if (pc.critDmg) st.critDmg = pc.critDmg;
