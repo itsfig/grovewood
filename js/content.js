@@ -117,6 +117,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.57b', notes: ['Task queue: a Start queue button starts working through your queue. The queue no longer waits on what you started yourself.', 'The queue now shows whether it\'s running (with the current task\'s progress) or idle.', 'Adding a task: the quick buttons (+50, +100, +500, +1,000 and +1, +5, +10 levels) now add to the number instead of replacing it.', 'New Top of queue button puts a task first in line.'] },
   { v: '0.1.57a', notes: ['Fixed the Task queue pop-up that couldn\'t be closed: tapping anywhere in it, even Close, opened it again.'] },
   { v: '0.1.57', notes: [
     'New: the Task queue! Line up tasks one after another, each with a goal: an amount to gather, make or defeat, or a level to reach. When one is done, the next one starts.',

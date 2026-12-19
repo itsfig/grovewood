@@ -1875,7 +1875,7 @@ function tqStart(e, quiet) {
   if (quiet) { if (a.tool) S.load[e.sk].mainHand = a.tool; S.act = { skill: e.sk, action: e.id }; S.last = { ...S.last, [e.sk]: e.id }; S.on = true; }
   else startAction(e.sk, e.id);
   if (!(S.on && S.act.skill === e.sk && S.act.action === e.id)) return false;
-  S.goal = { sk: e.sk, id: e.id, mode: e.mode, target: e.target, base: S.stats.targets[e.id] || 0 };
+  S.goal = { sk: e.sk, id: e.id, mode: e.mode, target: e.target, base: S.stats.targets[e.id] || 0, xp0: S.skills[e.sk]?.xp || 0 };
   return true;
 }
 /* The current task is done: start the next one that can start (ones that can't are skipped) */
@@ -1927,21 +1927,23 @@ function openTqAdd(sk, id) {
     body = `<div class="seg seg2 tqmode" role="tablist"><button role="tab" data-tqmode="n" aria-selected="${tqMode === 'n'}">${a.hp ? 'Number of kills' : 'Amount'}</button><button role="tab" data-tqmode="lvl" aria-selected="${tqMode === 'lvl'}">Reach a level</button></div>
       <label class="tqnum"><span>${tqMode === 'lvl' ? `${SKILL[sk].name} level to reach (now ${L})` : a.hp ? `How many ${a.name}s to defeat` : `How many to ${a.inputs ? 'make' : 'get'}`}</span>
         <input id="tqN" type="number" inputmode="numeric" min="${tqMode === 'lvl' ? L + 1 : 1}" max="${tqMode === 'lvl' ? MAX_LVL : 99999}" value="${def}"></label>
-      <div class="qrow2 tqqs">${(tqMode === 'lvl' ? [1, 5, 10] : [50, 100, 500, 1000]).map(v => `<button class="qs" data-tqq="${v}">${tqMode === 'lvl' ? `+${v}` : fmt(v)}</button>`).join('')}</div>
-      <button class="btn gold sellq" data-tqput="${sk}:${id}">${idle ? 'Start now' : `Add to queue (${n + 1} of ${cap})`}</button>
-      <p class="note">${idle ? 'Nothing is running, so it starts right away.' : `It starts when everything before it is done.${!tqGoal() && S.on ? ' What you\'re doing now has no goal yet: set one in the Task queue so it can move on.' : ''}`}</p>`;
+      <div class="tqqs${tqMode === 'lvl' ? ' three' : ''}">${(tqMode === 'lvl' ? [1, 5, 10] : [50, 100, 500, 1000]).map(v => `<button class="qs" data-tqq="${v}">+${fmt(v)}</button>`).join('')}</div>
+      ${idle ? `<button class="btn gold sellq" data-tqput="${sk}:${id}">Start now</button>`
+        : `<div class="tqputs"><button class="btn gold" data-tqput="${sk}:${id}">Add to queue</button><button class="btn ghost" data-tqput="${sk}:${id}" data-tqtop="1"${n ? '' : ' disabled'}>Top of queue</button></div>`}
+      <p class="note">${idle ? 'Nothing is running, so it starts right away.' : `Slot ${n + 1} of ${cap}. ` + (tqGoal() ? 'It starts when the queue reaches it.' : 'Your queue is idle: tap Start queue in the Task queue when you\'re ready.')}</p>`;
   }
   $('sheetBody').innerHTML = `<div class="shead">${ic}<div><b>${a.name}</b><small>${SKILL[sk].name} · Task queue</small></div><button class="btn ghost" data-close="1">Close</button></div>${body}`;
   $('sheet').hidden = false;
   tqFor = `${sk}:${id}`;
 }
-function tqPut(sk, id) {
+function tqPut(sk, id, top) {
   const a = tqAct(sk, id), L = lvl(sk).L; let t = Math.floor(+$('tqN')?.value || 0);
   if (tqMode === 'lvl') { if (t <= L) { toast(`Pick a level above ${L}`); return; } t = Math.min(MAX_LVL, t); } else if (t < 1) { toast('Pick at least 1'); return; }
   const e = { sk, id, mode: tqMode, target: t };
   if (!S.on && !tqList().length) { if (tqStart(e)) { toast(`Started: ${tqGoalTxt(e)} · ${a.name}`); closeSheet(); } else toast(`${a.name} can't start right now`); save(); rTq(); return; }
   if (tqList().length >= tqCap()) { openTqAdd(sk, id); return; }
-  tqList().push(e); save(); rTq(); closeSheet(); toast(`Queued: ${tqGoalTxt(e)} · ${a.name}`);
+  if (top) tqList().unshift(e); else tqList().push(e);
+  save(); rTq(); closeSheet(); toast(`${top ? 'Top of the queue' : 'Queued'}: ${tqGoalTxt(e)} · ${a.name}`);
 }
 /* Managing the queue: what's running now (with its goal), then the queue in order */
 function openTq() {
@@ -1949,21 +1951,18 @@ function openTq() {
   const cap = tqCap(), list = tqList(), g = tqGoal(), a = action(), sk = S.act.skill;
   const got = gg => Math.max(0, (S.stats.targets[gg.id] || 0) - gg.base);
   const prog = gg => gg.mode === 'lvl' ? `level ${lvl(gg.sk).L} of ${gg.target}` : `${fmt(got(gg))} of ${fmt(gg.target)}`;
-  const pct = gg => gg.mode === 'lvl' ? Math.min(100, lvl(gg.sk).L / gg.target * 100) : Math.min(100, got(gg) / gg.target * 100);
-  const keep = document.activeElement?.id === 'tqNowN' ? $('tqNowN').value : null;
-  const now = S.on ? `<div class="card tqnow"><span class="tqlbl">Now</span><b>${SKILL[sk].name}: ${a.name}</b>
-      ${g ? `<small>${tqGoalTxt(g)} · ${prog(g)}</small><span class="nbar"><i style="width:${pct(g)}%"></i></span><button class="linkbtn" data-tqgoaloff="1">Remove its goal</button>`
-        : `<small>No goal: it keeps going until you change it${list.length ? ', so the queue waits for it' : ''}.</small><div class="tqset"><input id="tqNowN" type="number" inputmode="numeric" min="1" value="${keep ?? (a.hp ? 50 : 100)}" aria-label="Amount or level"><button class="btn ghost" data-tqgoal="n">Stop after this many</button><button class="btn ghost" data-tqgoal="lvl">Stop at this level</button></div>`}</div>`
-    : `<div class="card tqnow"><span class="tqlbl">Now</span><b>Nothing running</b>${list.length ? '<button class="btn gold" data-tqgo="1">Start the queue</button>' : ''}</div>`;
+  const pct = gg => gg.mode === 'lvl' ? Math.min(100, Math.max(0, ((S.skills[gg.sk]?.xp || 0) - (gg.xp0 || 0)) / Math.max(1, xpTo(gg.target) - (gg.xp0 || 0)) * 100)) : Math.min(100, got(gg) / gg.target * 100);
+  const running = !!g && S.on;
+  const now = running ? `<div class="card tqnow run"><span class="tqlbl">Queue running</span><small>${tqGoalTxt(g)} · ${a.name} · ${prog(g)}</small><span class="nbar"><i style="width:${pct(g)}%"></i></span><button class="linkbtn" data-tqstop="1">Stop the queue (keep ${a.name.toLowerCase()} going)</button></div>`
+    : `<div class="card tqnow idle"><span class="tqlbl">Queue is idle</span>${list.length ? `<small>Start it and your character works through the tasks below, one after another.</small><button class="btn gold" data-tqgo="1">Start queue</button>` : '<small>Add tasks to start a queue.</small>'}</div>`;
   const rows = list.map((e, i) => `<div class="card tqrow"><span class="tqi">${i + 1}</span>${skillIcon(SKILL[e.sk])}<div><b>${tqName(e)}</b><small>${tqGoalTxt(e)}</small></div>
       <span class="tqbtns"><button class="qb" data-tqup="${i}" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button class="qb" data-tqdown="${i}" aria-label="Move down"${i < list.length - 1 ? '' : ' disabled'}>↓</button><button class="qb" data-tqdel="${i}" aria-label="Remove">✕</button></span></div>`).join('');
   const empty = Array.from({ length: Math.max(0, cap - list.length) }, () => `<div class="tqempty">Empty slot · tap ${TQ_ADD_IC} next to any task to add it</div>`).join('');
   const up = cap < TQ_MAX ? `<button class="btn ghost sellq" data-tqshop="1">${cap ? `Upgrade to ${cap + 1} slots in the Shop` : 'Get the Task queue in the Shop'}</button>` : '';
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic"><img class="iimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>${cap ? `${list.length} of ${cap} slot${cap > 1 ? 's' : ''} used` : 'Not unlocked yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     ${now}<h3 class="psh">Up next</h3>${cap ? `<div class="list">${rows}${empty}</div>` : '<p class="note" style="text-align:left">Line up jobs one after another, like “Chop 500 Oak logs, then mine Coal until level 40”. It keeps going while you\'re away.</p>'}
-    ${list.length ? `<div class="tqfoot"><button class="linkbtn" data-tqclear="1">Clear the queue</button>${S.on ? '<button class="linkbtn" data-tqskip="1">Skip to the next task now</button>' : ''}</div>` : ''}${up}`;
+    ${list.length ? `<div class="tqfoot"><button class="linkbtn" data-tqclear="1">Clear the queue</button>${running ? '<button class="linkbtn" data-tqskip="1">Skip to the next task now</button>' : ''}</div>` : ''}${up}`;
   $('sheet').hidden = false;
-  if (keep != null) $('tqNowN')?.focus();
 }
 function openTqShop() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
@@ -1975,12 +1974,12 @@ function openTqShop() {
   $('sheet').hidden = false;
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tqadd],[data-tqput],[data-tqmode],[data-tqq],[data-tqshop],[data-tqbuy],[data-tqopen],[data-tqup],[data-tqdown],[data-tqdel],[data-tqclear],[data-tqskip],[data-tqgo],[data-tqgoal],[data-tqgoaloff]'); if (!t) return;
+  const t = e.target.closest('[data-tqadd],[data-tqput],[data-tqmode],[data-tqq],[data-tqshop],[data-tqbuy],[data-tqopen],[data-tqup],[data-tqdown],[data-tqdel],[data-tqclear],[data-tqskip],[data-tqgo],[data-tqgoal],[data-tqgoaloff],[data-tqstop]'); if (!t) return;
   const d = t.dataset;
   if (d.tqadd) { e.stopPropagation(); const [sk, id] = d.tqadd.split(':'); openTqAdd(sk, id); return; }
   if (d.tqmode) { tqMode = d.tqmode; const [sk, id] = tqFor.split(':'); openTqAdd(sk, id); return; }
-  if (d.tqq) { const i = $('tqN'); if (!i) return; i.value = tqMode === 'lvl' ? Math.min(MAX_LVL, lvl(tqFor.split(':')[0]).L + +d.tqq) : +d.tqq; return; }
-  if (d.tqput) { const [sk, id] = d.tqput.split(':'); tqPut(sk, id); return; }
+  if (d.tqq) { const i = $('tqN'); if (!i) return; const v = (Math.floor(+i.value) || 0) + +d.tqq; i.value = tqMode === 'lvl' ? Math.min(MAX_LVL, v) : Math.min(99999, v); return; }   // the quick buttons add to the number
+  if (d.tqput) { const [sk, id] = d.tqput.split(':'); tqPut(sk, id, !!d.tqtop); return; }
   if (d.tqshop) { closeSheet(); go('shop'); openTqShop(); return; }
   if (d.tqbuy) { if (tqCap() >= TQ_MAX || (S.plat || 0) < TQ_PLAT) return; S.plat -= TQ_PLAT; S.qslots = tqCap() + 1; save(); rTop(); if (view === 'shop') rShop(); rTq(); openTqShop(); sfx?.('hammer'); toast(`Task queue: ${tqCap()} slot${tqCap() > 1 ? 's' : ''}`); return; }
   if (d.tqopen) { openTq(); return; }
@@ -1994,7 +1993,7 @@ document.addEventListener('click', e => {
   if (d.tqgoal) { const n = Math.floor(+$('tqNowN')?.value || 0), sk = S.act.skill, Lv = lvl(sk).L;
     if (d.tqgoal === 'lvl' ? n <= Lv : n < 1) { toast(d.tqgoal === 'lvl' ? `Pick a level above ${Lv}` : 'Pick at least 1'); return; }
     S.goal = { sk, id: S.act.action, mode: d.tqgoal, target: Math.min(d.tqgoal === 'lvl' ? MAX_LVL : 99999, n), base: S.stats.targets[S.act.action] || 0 }; }
-  if (d.tqgoaloff) S.goal = null;
+  if (d.tqgoaloff || d.tqstop) { S.goal = null; toast('Queue stopped. What you were doing keeps going'); }
   save(); rTq(); openTq();
 });
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) tqOpen = false; }, true);

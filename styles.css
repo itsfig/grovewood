@@ -2079,3 +2079,8 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
 .nbtns{display:flex;align-items:center;gap:8px;flex:none}.nqueue{margin:0}
 .card.tqnow{display:flex;flex-direction:column;align-items:stretch;gap:6px}
 .tqset .btn{flex:1 1 auto;white-space:nowrap}
+.tqqs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.tqqs.three{grid-template-columns:repeat(3,1fr)}.tqqs .qs{width:100%}
+.tqputs{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}.tqputs .btn{width:100%;margin:0}.tqputs small{font-weight:600;opacity:.8}
+.tqnow.idle .btn{margin-top:4px}.tqnow.run .linkbtn{justify-self:start;align-self:flex-start}
+.tqqs .qs{height:44px;min-height:0;padding:0;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}.tqqs .qs:active{transform:scale(.96)}
+.tqputs{grid-template-columns:1fr 1fr}.tqputs .btn{white-space:nowrap;padding-left:8px;padding-right:8px}
