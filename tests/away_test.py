@@ -1,0 +1,95 @@
+"""Away-time tests for Grovewood. Run before every update:
+   python3 -m http.server 8766   (in the repo folder)   then   python3 tests/away_test.py
+Each test leaves and comes back in a different way and checks the game counted the right amount of time, once."""
+import sys, json
+from playwright.sync_api import sync_playwright
+
+import os
+URL = os.environ.get('GW_URL', 'http://localhost:8766/')
+KEY = 'grovewood.v2'
+results = []
+
+def check(name, ok, detail=''):
+    results.append((name, ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  ({detail})' if detail else ''))
+
+# A character that's mining with nothing that can run out, so XP should come in at a steady rate
+SETUP = """(()=>{S.set.guide=false; S.skills.mining.xp=xpTo(25); const a=SKILL.mining.actions.find(x=>x.id==='coal'); S.inv.pick_steel=1; loadout('mining').mainHand='pick_steel';
+  S.act={skill:'mining',action:'coal'}; S.on=true; S.cap=1e6; restart(); save(); return 1})()"""
+RATE = "(()=>{const a=action(); return 3600*successFor(a,'mining')/(swingsFor(a,'mining')*swingT('mining'))*a.xp*(1+mods('mining').xp)})()"   # XP per hour, no boosts
+XP = "S.skills.mining.xp"
+CLOSE = "document.querySelector('#ok')?.click()"
+
+def fresh(ctx):
+    pg = ctx.new_page(); pg.on('pageerror', lambda e: check('no page errors', False, str(e)[:150]))
+    pg.goto(URL); pg.wait_for_timeout(1400); pg.evaluate("xpBoostOverride = 1"); return pg
+
+def saved(pg): return json.loads(pg.evaluate(f"localStorage['{KEY}']"))
+
+def near(got, want, tol=.12): return abs(got - want) <= max(1, want * tol)
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome')
+
+    # 1. Background for an hour
+    ctx = b.new_context(); pg = fresh(ctx); pg.evaluate(SETUP); rate = pg.evaluate(RATE)
+    x0 = pg.evaluate(XP); pg.evaluate("S.hiddenAt = Date.now() - 3600e3; document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(500)
+    got = pg.evaluate(XP) - x0; check('1. background 1h counts 1h', near(got, rate), f'{got:.0f} XP, expected ~{rate:.0f}')
+    pg.evaluate(CLOSE); ctx.close()
+
+    # 2. Lid closed 3h: no hidden event, frames just stop; a brief wake saves in the middle
+    ctx = b.new_context(); pg = fresh(ctx); pg.evaluate(SETUP)
+    x0 = pg.evaluate(XP); pg.evaluate("liveAt = Date.now() - 3*3600e3; save()")
+    kept = pg.evaluate(f"Date.now() - JSON.parse(localStorage['{KEY}']).seen > 3*3600e3 - 5000")
+    pg.wait_for_timeout(600); got = pg.evaluate(XP) - x0
+    check('2. lid closed 3h: a brief wake keeps the time', kept); check('2. lid closed 3h counts 3h', near(got, rate * 3), f'{got:.0f} XP, expected ~{rate*3:.0f}')
+    pg.evaluate(CLOSE); ctx.close()
+
+    # 3 + 9. Closed fully, reopened 1h later (startup saves before the catch-up must not reset the clock)
+    ctx = b.new_context(); pg = fresh(ctx); pg.evaluate(SETUP)
+    s = saved(pg); s['seen'] -= 3600e3; x0 = s['skills']['mining']['xp']; raw = json.dumps(s); pg.close()
+    pg = ctx.new_page(); pg.add_init_script(f"if(!sessionStorage.t){{localStorage.setItem('{KEY}', {json.dumps(raw)}); sessionStorage.t=1}}")
+    pg.goto(URL); pg.wait_for_timeout(1500)
+    got = pg.evaluate(XP) - x0; check('3. reopen after 1h counts 1h', near(got, rate), f'{got:.0f} XP')
+    check('3. saved right after the catch-up', pg.evaluate(f"Date.now() - JSON.parse(localStorage['{KEY}']).seen < 4000"))
+    # 4. A 1-second look (Collect not tapped), then the app is killed with no warning (iOS): take what's saved at that moment, as is, to a new browser
+    after = pg.evaluate(XP); store = pg.evaluate("JSON.stringify(Object.assign({}, localStorage))"); ctx.close()
+    ctx = b.new_context(); pg = ctx.new_page()
+    pg.add_init_script(f"if(!sessionStorage.k){{const o={store}; for (const k in o) if (k !== 'gw_tab') localStorage.setItem(k, o[k]); sessionStorage.k=1}}")
+    pg.goto(URL); pg.wait_for_timeout(1400)
+    again = pg.evaluate(XP) - after
+    check('4. quick visit then reopen: no recount', again < rate * .02, f'{again:.0f} XP more')
+    ctx.close()
+
+    # 5. Reopen where your account's copy wins: count its time once, with its items
+    ctx = b.new_context(); pg = fresh(ctx); pg.evaluate(SETUP)
+    r = pg.evaluate("""(()=>{const acct = JSON.parse(JSON.stringify(S)); acct.seen = Date.now() - 40*60e3; acct.inv.coal = 7777;
+       S.seen = Date.now() - 40*60e3; rep = null; booted = false; offline(); booted = true;
+       const cs = mergeSave(acct), x0 = cs.skills.mining.xp; useCloud(cs, { updated: null });
+       return { got: S.skills.mining.xp - x0, items: S.inv.coal >= 7777, reportSec: rep && rep.sec }})()""")
+    check('5. account copy wins: counts 40m once', near(r['got'], rate * 40 / 60), f"{r['got']:.0f} XP, expected ~{rate*40/60:.0f}")
+    check('5. account copy wins: keeps its items', r['items']); check('5. one report, for 40m', r['reportSec'] and abs(r['reportSec'] - 2400) < 30, str(r['reportSec']))
+    pg.evaluate(CLOSE); ctx.close()
+
+    # 6. Signed in and the account check hangs (iPhone): still counts after 3s, and saving resumes
+    ctx = b.new_context(); pg = fresh(ctx); pg.evaluate(SETUP); x0 = pg.evaluate(XP)
+    pg.evaluate("CLOUD.user = { uid: 'test' }; window.cloudNewer = () => new Promise(() => {}); resumeAway(Date.now() - 1800e3, 'test')"); pg.wait_for_timeout(3600)
+    got = pg.evaluate(XP) - x0; check('6. account check hangs: counts 30m', near(got, rate / 2), f'{got:.0f} XP'); check('6. saving to the account resumes', not pg.evaluate("CLOUD.hold"))
+    pg.evaluate("CLOUD.user = null"); pg.evaluate(CLOSE); ctx.close()
+
+    # 7. An older copy of the game (another tab) can't save over the newer one
+    ctx = b.new_context(); t1 = fresh(ctx); t1.evaluate(SETUP); t1.evaluate("S.hiddenAt = Date.now() - 2*3600e3; save()")
+    t2 = fresh(ctx); t2.evaluate("save()"); before = saved(t2)['seen']; t1.evaluate("save()")
+    check('7. older copy cannot overwrite the save', saved(t2)['seen'] == before); check('7. older copy pauses', t1.evaluate("tabAsleep"))
+    ctx.close()
+
+    # 8. Away longer than the limit: counts the limit and says so
+    ctx = b.new_context(); pg = fresh(ctx); pg.evaluate(SETUP); hrs = pg.evaluate("typeof awayHours === 'function' ? awayHours() : 8"); x0 = pg.evaluate(XP)
+    pg.evaluate("resumeAway(Date.now() - 40*3600e3, 'test')"); pg.wait_for_timeout(500)
+    got = pg.evaluate(XP) - x0; check(f'8. 40h away counts the {hrs}h limit', near(got, rate * hrs), f'{got:.0f} XP'); check('8. report says it was capped', bool(pg.evaluate("rep && rep.capped")))
+    ctx.close()
+
+    b.close()
+
+bad = [n for n, ok in results if not ok]
+print(f"\n{len(results) - len(bad)}/{len(results)} passed")
+sys.exit(1 if bad else 0)
