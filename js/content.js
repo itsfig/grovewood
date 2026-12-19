@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.55', notes: ['Rankings: new This week and This month tabs. Whoever gains the most XP wins Platinum: 30, 20 and 10 each week, and 120, 80 and 40 each month. Prizes arrive the next time you open the game. Weeks start Monday 00:00 UTC.', 'The old boards are under All-time.', 'When today\'s 2× XP hasn\'t been started yet, the Journal and its Events tab glow, and Welcome back has a Start 2× XP button.'] },
   { v: '0.1.54c', notes: ['Fixed: opening the game for only a few seconds didn\'t save, so the next open counted the same time away again and anything done in that visit was lost. It now saves right after Welcome back, and again when the app closes.'] },
   { v: '0.1.54b', notes: ['Fixed: with the game open in two tabs or windows on one device, the one in the background could save its older progress over the newer one. Now the newest one takes over and any older one pauses, with a "Play here instead" button.'] },
   { v: '0.1.54a', notes: ['Smithing: Bronze and Iron bars never fail. Steel bars and up can fail (66% to 50% at unlock, rising as you level), and a failed smelt uses up its ore and coal.', 'Steel, Moonsilver, Emberforged and Starmetal bars each need 1 less coal.', 'Making weapons, armor and tools never fails.'] },

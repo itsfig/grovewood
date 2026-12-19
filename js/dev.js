@@ -160,7 +160,7 @@ function debugInfo() {
   return [`Grovewood ${GAME_VERSION}`, `Time: ${new Date().toLocaleString()}`,
     `Device: ${navigator.userAgent}`, `Screen: ${innerWidth}x${innerHeight} @${devicePixelRatio}x · ${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'installed app' : 'browser'} · text ${document.body.dataset.text}`,
     `Account: ${c.user ? `signed in${c.name ? ` as ${c.name}` : ''} (${c.user.uid.slice(0, 8)}…)${c.admin ? ' · admin' : ''}` : 'not signed in'} · this copy ${typeof SID !== 'undefined' ? SID : '?'}`,
-    `Sync: ${c.sync || '?'} · last saved to account ${t(c.last)}${c.err ? ` · error: ${c.err}` : ''}`,
+    `Sync: ${c.sync || '?'} · last saved to account ${t(c.last)}${c.err ? ` · error: ${c.err}` : ''} · weekly/monthly rankings ${c.perErr ? `not saving (${c.perErr})` : 'ok'}`,
     `Save: ${(size / 1024).toFixed(1)} KB · last seen ${t(S.seen)} · doing ${S.on ? `${SKILL[S.act.skill]?.name} ${action()?.name}` : 'nothing'} · Dev Mode ${DEVSNAP ? 'on' : 'off'}`,
     '', 'Away log (newest first):', ...L.slice().reverse().map(([w, m]) => `${new Date(w).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} ${m}`)].join('\n');
 }

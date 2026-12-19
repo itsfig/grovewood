@@ -151,6 +151,18 @@ let DEVSNAP = null;   // Dev Mode: the real progress, kept while you test. Nothi
 function awayLog(msg) { try { const L = JSON.parse(localStorage.getItem('gw_awaylog') || '[]'); L.push([Date.now(), msg]); localStorage.setItem('gw_awaylog', JSON.stringify(L.slice(-10))); } catch (e) {} }
 var devDmg = 1, devLuck = 1, devRegen = 1, devGod = false;   // Dev Mode boosts (the Developer menu sets them; they go back to normal when Dev Mode turns off)
 var liveAt = 0, booted = false;
+/* Weekly and monthly rankings: XP gained since the week (Monday 00:00 UTC) or month (the 1st, 00:00 UTC) started.
+   S.rk keeps your totals at the start of each, set the first time the game runs in a new week or month */
+const PRIZES = { week: [30, 20, 10], month: [120, 80, 40] };   // Platinum for 1st, 2nd and 3rd
+const PER = {
+  week: { start: (t = Date.now()) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7); }, next: s => s + 7 * 864e5, prev: s => s - 7 * 864e5 },
+  month: { start: (t = Date.now()) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); }, next: s => { const d = new Date(s); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); }, prev: s => { const d = new Date(s); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1); } }
+};
+const perId = (k, s) => (k === 'week' ? 'w' : 'm') + new Date(s).toISOString().slice(0, 10).replace(/-/g, '');
+const perNow = k => perId(k, PER[k].start()), perPrev = (k, n = 1) => { let s = PER[k].start(); for (let i = 0; i < n; i++) s = PER[k].prev(s); return perId(k, s); };
+const allXp = () => SKILLS.filter(s => s.actions && !s.soon).reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0);
+function rkBase() { if (typeof DEVSNAP !== 'undefined' && DEVSNAP) return; S.rk ||= {}; for (const k of ['week', 'month']) { const id = perNow(k); if (S.rk[k]?.id !== id) S.rk[k] = { id, x: allXp(), l: totalLvl() }; } }
+const gained = k => { rkBase(); const b = S.rk?.[k]; return b && b.id === perNow(k) ? { x: Math.max(0, allXp() - b.x), l: Math.max(0, totalLvl() - b.l) } : { x: 0, l: 0 }; };
 /* One copy of the game saves at a time on this device. The newest tab or window to open takes over; any other one pauses
    (a tab left in the background kept saving its older progress over the newer one) */
 var TAB_ID = Math.random().toString(36).slice(2), tabAsleep = false;
@@ -166,7 +178,7 @@ function tabSleep() {
 try { localStorage.setItem('gw_tab', TAB_ID); } catch (e) {}
 addEventListener('storage', e => { if (e.key === 'gw_tab' && e.newValue && e.newValue !== TAB_ID) tabSleep(); });   // booted: until the game has counted your time away on opening, saves keep the time you left
 const totalXp = () => Object.values(S.skills || {}).reduce((a, k) => a + (k.xp || 0), 0);   // the last time the game actually ran a frame (a closed laptop can wake briefly and save without running the game)
-function save() { if (DEVSNAP) return; if (tabAsleep || !ownsTab()) return tabSleep(); /* in the background, or asleep with the lid shut, the time you left stays put */ if (booted) S.seen = document.hidden && S.hiddenAt ? S.hiddenAt : liveAt && Date.now() - liveAt > 15000 ? liveAt : Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { if (DEVSNAP) return; if (tabAsleep || !ownsTab()) return tabSleep(); if (booted) rkBase(); /* in the background, or asleep with the lid shut, the time you left stays put */ if (booted) S.seen = document.hidden && S.hiddenAt ? S.hiddenAt : liveAt && Date.now() - liveAt > 15000 ? liveAt : Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ---------- levels ---------- */
 const MAX_LVL = 70;   // level cap for every skill (for now: raised as new tiers like Starmetal arrive)

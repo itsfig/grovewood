@@ -21,7 +21,7 @@ async function cloudStart() {
     firebase.initializeApp(cfg);
     fbAuth = firebase.auth(); fbDb = firebase.firestore();
     try { await fbAuth.getRedirectResult(); } catch (e) { cloudErr(e); }   // coming back from a Google sign-in page
-    fbAuth.onAuthStateChanged(async u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; CLOUD.name = null; CLOUD.admin = false; if (!u) setDev(false); cloudUI(); if (u) { await cloudPull(); await loadProfile(); } });
+    fbAuth.onAuthStateChanged(async u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; CLOUD.name = null; CLOUD.admin = false; if (!u) setDev(false); cloudUI(); if (u) { await cloudPull(); await loadProfile(); setTimeout(checkPrizes, 2500); } });
   } catch (e) { CLOUD.state = 'blocked'; cloudUI(); }   // this host doesn't allow Firebase (the claude.ai preview)
 }
 
@@ -353,10 +353,54 @@ async function pushRank() {
   const ref = fbDb.collection('ranks').doc(CLOUD.user.uid), d = rankDoc(CLOUD.name);
   try { await ref.set(d, { merge: true }); }
   catch (e) { if (d.title === 'founder') { d.title = ''; await ref.set(d, { merge: true }); } else throw e; }   // Founder needs an admin mark in Firebase
+  /* This week's and month's gains, sent on their own so a problem with them never stops the main board. Older periods
+     (beyond last week and last month, which decide the prizes) are cleared out */
+  const per = {}, del = firebase.firestore.FieldValue.delete();
+  for (const k of ['week', 'month']) { const id = perNow(k), g = gained(k); per['g_' + id] = g.x; per['l_' + id] = g.l;
+    for (let n = 2; n <= (k === 'week' ? 8 : 4); n++) { per['g_' + perPrev(k, n)] = del; per['l_' + perPrev(k, n)] = del; } }
+  try { await ref.set(per, { merge: true }); CLOUD.perErr = ''; } catch (e) { CLOUD.perErr = e.code || 'error'; }
+}
+/* Prizes: once a week or month is over, the top 3 get Platinum the next time they open the game (checked once each) */
+async function checkPrizes() {
+  if (!CLOUD.user || DEVSNAP || checkPrizes.busy || !fbDb) return; checkPrizes.busy = true;
+  try {
+    S.prz ||= {};
+    for (const k of ['week', 'month']) {
+      const id = perPrev(k); if (S.prz[id] != null) continue;
+      const q = await fbDb.collection('ranks').orderBy('g_' + id, 'desc').limit(3).get();
+      const rows = q.docs.map(x => ({ id: x.id, v: x.data()['g_' + id] || 0 })).filter(r => r.v > 0), i = rows.findIndex(r => r.id === CLOUD.user.uid);
+      S.prz[id] = i + 1;   // 0: didn't place
+      if (i >= 0) { const p = PRIZES[k][i]; if (S.plat == null && typeof platInit === 'function') platInit(); S.plat = (S.plat || 0) + p; S.stats.plat = (S.stats.plat || 0) + p; prizePop(k, i, p, rows[i].v); rTop(); }
+      save();
+    }
+  } catch (e) {}
+  checkPrizes.busy = false;
+}
+function prizePop(k, i, p, xp) {
+  const d = document.createElement('div'); d.className = 'tabsleep prizepop';
+  d.innerHTML = `<div class="tsbox"><span class="medal big m${i + 1}">${i + 1}</span><b>You placed ${['1st', '2nd', '3rd'][i]} last ${k}!</b><p>You gained ${fmt(xp)} XP last ${k}, the ${['most of anyone', 'second most', 'third most'][i]}.</p>
+    <div class="przgot"><img src="art/icons/platinum.webp" alt=""> +${p} Platinum</div><button class="btn gold" type="button">Collect</button></div>`;
+  d.querySelector('button').onclick = () => d.remove();
+  document.body.append(d); try { sfx('achievement'); } catch (e) {}
 }
 
 /* ---------- Rankings screen (live): top 50 of every board, you highlighted ---------- */
 let rankCache = {}, rankBusy = '';
+/* All-time boards, or this week's / this month's XP gained */
+let rkScope = 'all', winners = {};
+const perBoard = k => { const id = perNow(k); return { id: 'g_' + id, per: k, field: 'g_' + id, show: d => `+${fmt(d['g_' + id] || 0)} XP`, sub: d => `+${fmt(d['l_' + id] || 0)} levels`, mine: () => { const g = gained(k); return { ['g_' + id]: g.x, ['l_' + id]: g.l }; } }; };
+function perHead(k) {
+  const end = PER[k].next(PER[k].start()), p = PRIZES[k], g = gained(k);
+  return `<div class="rkprize"><div><b>${k === 'week' ? 'Weekly' : 'Monthly'} prizes</b><span class="przrow">${p.map((v, i) => `<span><span class="medal m${i + 1}">${i + 1}</span>${v}<img src="art/icons/platinum.webp" alt="Platinum"></span>`).join('')}</span></div>
+    <small>Most XP gained this ${k} wins. Ends ${new Date(end).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} (in ${dur((end - Date.now()) / 1000)}). You've gained ${fmt(g.x)} XP so far.</small></div>`;
+}
+async function lastWinners(k) {
+  const id = perPrev(k);
+  if (!winners[id]) { winners[id] = { rows: null }; try { const q = await fbDb.collection('ranks').orderBy('g_' + id, 'desc').limit(3).get(); winners[id].rows = q.docs.map(x => ({ id: x.id, ...x.data() })).filter(d => (d['g_' + id] || 0) > 0); } catch (e) { winners[id].rows = []; } }
+  const w = winners[id].rows, el = document.querySelector('#p-rankings .board'); if (!w || !el || rkScope !== k) return;
+  el.insertAdjacentHTML('afterend', `<div class="lastwin"><b>Last ${k}'s winners</b>${w.length ? w.map((d, i) => `<span><span class="medal m${i + 1}">${i + 1}</span>${esc(d.name || 'Adventurer')}<small>+${fmt(d['g_' + id])} XP</small></span>`).join('') : '<small>No winners yet. This is the first one!</small>'}</div>`);
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-rkscope]'); if (t) { rkScope = t.dataset.rkscope; rRankings(); if (rkScope !== 'all') checkPrizes(); } });
 const BOARDS = () => [
   { id: 'total', name: 'Total level', field: 'score', show: d => `Lv ${fmt(d.tl || 0)}`, sub: d => `${fmt(d.tx || 0)} XP`, mine: () => ({ tl: totalLvl(), tx: LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0) }) },
   { id: 'gold', name: 'Wealth', field: 'gold', coin: true, show: d => fmt(d.gold || 0), sub: () => 'Coins + items', mine: () => ({ gold: wealth() }) },
@@ -366,8 +410,9 @@ const BOARDS = () => [
 const _localRankings = rRankings;
 rRankings = function () {
   if (CLOUD.state === 'off' || CLOUD.state === 'blocked') return _localRankings();   // no accounts here: the old one-player board
-  const list = BOARDS(), b = list.find(x => x.id === rankBy) || list[0];
-  const chips = list.map(x => `<button class="chip2" data-rank="${x.id}" aria-pressed="${x.id === b.id}">${x.name}</button>`).join('');
+  const list = BOARDS(), per = rkScope !== 'all' ? perBoard(rkScope) : null, b = per || list.find(x => x.id === rankBy) || list[0];
+  const chips = per ? '' : list.map(x => `<button class="chip2" data-rank="${x.id}" aria-pressed="${x.id === b.id}">${x.name}</button>`).join('');
+  const scopes = `<div class="seg seg3 rkscope" role="tablist">${[['all', 'All-time'], ['week', 'This week'], ['month', 'This month']].map(([k, t]) => `<button role="tab" data-rkscope="${k}" aria-selected="${rkScope === k}">${t}</button>`).join('')}</div>`;
   const c = rankCache[b.id], me = CLOUD.user?.uid, x0 = document.querySelector('#p-rankings .cats')?.scrollLeft || 0;
   if ((!c || Date.now() - c.t > 60e3) && rankBusy !== b.id && CLOUD.state !== 'loading') loadBoard(b);
   const medal = i => i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : `<span class="medal">#${i + 1}</span>`;
@@ -376,15 +421,17 @@ rRankings = function () {
   let body;
   if (c?.err) body = `<p class="note">The Rankings couldn't load. Check your connection.</p><button class="btn ghost" data-rkreload="1">Try again</button>`;
   else if (!c) body = '<p class="note">Loading the Rankings…</p>';
-  else if (!c.rows.length) body = '<p class="note">No one is ranked here yet. Be the first!</p>';
+  else if (!c.rows.length) body = per ? `<p class="note">No one has gained XP this ${rkScope} yet. Get going!</p>` : '<p class="note">No one is ranked here yet. Be the first!</p>';
   else {
     body = c.rows.map((d, i) => row(d, i, d.id === me)).join('');
+    if (per && !c.rows.length) body = `<p class="note">No one has gained XP this ${rkScope} yet. Get going!</p>`;
     if (me && CLOUD.name && !c.rows.some(d => d.id === me)) body += `<div class="bgap">⋯</div>` + row({ name: CLOUD.name, title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', ...b.mine() }, null, true);
   }
   const foot = CLOUD.state === 'out' ? `<div class="tip acask"><b>Want to be on the board?</b><span>Sign in and pick a player name to appear in the Rankings.</span><button class="btn gold" data-acct="open">Sign in</button></div>`
     : CLOUD.state === 'in' && !CLOUD.name ? `<div class="tip acask"><b>Pick a player name</b><span>You need a name to appear in the Rankings.</span><button class="btn gold" data-acct="name">Pick a name</button></div>`
     : `<p class="note" style="text-align:left">Top 50 players. Your place updates when your progress saves.${c ? ` Updated ${dur(Math.max(1, (Date.now() - c.t) / 1000))} ago.` : ''}</p>`;
-  $('p-rankings').innerHTML = `<div class="rkhead"><h2>Rankings</h2><button class="btn ghost rkre" data-rkreload="1" aria-label="Refresh">↻</button></div><div class="cats" role="group" aria-label="Rank by">${chips}</div><div class="board">${body}</div>${foot}`;
+  $('p-rankings').innerHTML = `<div class="rkhead"><h2>Rankings</h2><button class="btn ghost rkre" data-rkreload="1" aria-label="Refresh">↻</button></div>${scopes}${per ? perHead(rkScope) : `<div class="cats" role="group" aria-label="Rank by">${chips}</div>`}<div class="board">${body}</div>${foot}`;
+  if (per) { lastWinners(rkScope); return; }
   const rw = document.querySelector('#p-rankings .cats'), sel = rw.querySelector('[aria-pressed=true]');
   rw.scrollLeft = x0;
   const l = sel.offsetLeft - rw.offsetLeft, r = l + sel.offsetWidth;
@@ -395,7 +442,7 @@ async function loadBoard(b) {
   try {
     if (CLOUD.user && CLOUD.name) await pushRank().catch(() => {});   // so your newest numbers are on it
     const q = await fbDb.collection('ranks').orderBy(b.field, 'desc').limit(50).get();
-    rankCache[b.id] = { t: Date.now(), rows: q.docs.map(x => ({ id: x.id, ...x.data() })) };
+    rankCache[b.id] = { t: Date.now(), rows: q.docs.map(x => ({ id: x.id, ...x.data() })).filter(d => !b.per || (d[b.field] || 0) > 0) };
   } catch (e) { rankCache[b.id] = { t: Date.now(), rows: [], err: true }; }
   rankBusy = '';
   if (view === 'rankings') rRankings();
