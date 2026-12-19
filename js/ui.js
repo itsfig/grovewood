@@ -474,7 +474,7 @@ function actionRow(a, sk, L, active) {
   return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
     <div><b>${a.name}${soon ? '' : INFO}</b><small>${soon ? `<b class="soontag">Coming soon</b> · Level ${a.lvl}` : a.disabled ? 'Disabled for now: only swords can be used in fights' : lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
-    ${soon || a.disabled ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
+    ${soon || a.disabled ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add ${a.name} to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>`;
 }
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
@@ -1507,7 +1507,7 @@ function rShop(listOnly) {
   $('p-shop').innerHTML = `<div class="shopsign"><img src="art/shop-sign.webp" alt="Shop" draggable="false"></div>
     <input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
     <h3 class="shoph">Upgrades</h3>
-    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><span class="btn gold sbtn">Buy</span></button>${typeof builders === 'function' ? `<button class="stile ptile" data-hire="1" aria-label="Hire a builder for ${BUILDER_PLAT} Platinum"><span class="sic"><img class="iimg" src="art/icons/builder.webp" alt="" draggable="false"><span class="bdg tl">${builders()}/${BUILDERS_MAX}</span></span><b>Hire a builder</b><small>${builders() >= BUILDERS_MAX ? 'Hired' : `${PLAT}${fmt(BUILDER_PLAT)}`}</small>${builders() >= BUILDERS_MAX ? '<span class="btn ghost sbtn">Hired</span>' : '<span class="btn gold sbtn">Hire</span>'}</button>` : ''}</div>
+    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><span class="btn gold sbtn">Buy</span></button>${typeof builders === 'function' ? `<button class="stile ptile" data-hire="1" aria-label="Hire a builder for ${BUILDER_PLAT} Platinum"><span class="sic"><img class="iimg" src="art/icons/builder.webp" alt="" draggable="false"><span class="bdg tl">${builders()}/${BUILDERS_MAX}</span></span><b>Hire a builder</b><small>${builders() >= BUILDERS_MAX ? 'Hired' : `${PLAT}${fmt(BUILDER_PLAT)}`}</small>${builders() >= BUILDERS_MAX ? '<span class="btn ghost sbtn">Hired</span>' : '<span class="btn gold sbtn">Hire</span>'}</button>` : ''}${typeof tqCap === 'function' ? `<button class="stile ptile" data-tqshop="1" aria-label="Task queue: ${tqCap()} of ${TQ_MAX} slots"><span class="sic"><img class="iimg" src="art/icons/task-queue.webp" alt="" draggable="false"><span class="bdg tl">${tqCap()}/${TQ_MAX}</span>${tqCap() < TQ_MAX ? '<span class="bdg br">+1</span>' : ''}</span><b>Task queue</b><small>${tqCap() >= TQ_MAX ? 'Fully upgraded' : `${PLAT}${fmt(TQ_PLAT)}`}</small>${tqCap() >= TQ_MAX ? '<span class="btn ghost sbtn">Maxed</span>' : `<span class="btn gold sbtn">${tqCap() ? 'Upgrade' : 'Buy'}</span>`}</button>` : ''}</div>
     <div id="shopList">${shopListHTML(list, tile)}</div>
 `;
   requestAnimationFrame(matchTiles);
@@ -1631,7 +1631,7 @@ document.addEventListener('click', e => {
   closeSheet(); if (g.dataset.moneyGo === 'ach') { questTab = 'ach'; go('quests'); } else go('bag');
 });
 nowTabKey = ''; rNowTab();   // labels are wrapped now, so fill the training tab in
-$('now').addEventListener('click', e => { if (e.target.closest('#nowPause')) return; S.set[bigKey()] = !isBig(); setCompact(); save(); requestAnimationFrame(fitView); });
+$('now').addEventListener('click', e => { if (e.target.closest('#nowPause') || e.target.closest('#nowQueue')) return; S.set[bigKey()] = !isBig(); setCompact(); save(); requestAnimationFrame(fitView); });
 $('now').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === $('now')) { e.preventDefault(); $('now').click(); } });
 /* Pause or resume whatever the character is doing */
 $('qTrack').addEventListener('click', () => $('now').click());   // tapping the quest page expands or shrinks the banner too
@@ -1849,3 +1849,153 @@ document.addEventListener('click', e => {
     S.plat -= BUILDER_PLAT; S.builders = (S.builders || 0) + 1; save(); rTop(); if (view === 'shop') rShop(); openHire(); homeTab?.(); sfx?.('hammer'); toast('A new builder joins your Homestead!');
   }
 });
+
+/* ---------- Task queue (0.1.57) ----------
+   Bought in the Shop with Platinum: each upgrade lets you line up one more task (up to 5). A queued task has a goal,
+   an amount (logs chopped, bars made, monsters beaten) or a level to reach; when it's met, the next task starts.
+   Crafting that runs out of materials moves on too. It keeps going while you're away. S.tq: the queue; S.goal: the current task's goal */
+const TQ_PLAT = 100, TQ_MAX = 5;
+const tqCap = () => Math.min(TQ_MAX, S.qslots || 0);
+const tqList = () => (S.tq ||= []);
+const tqAct = (sk, id) => SKILL[sk]?.actions?.find(a => a.id === id);
+const tqGoal = () => S.goal && S.goal.sk === S.act.skill && S.goal.id === S.act.action ? S.goal : null;
+const tqLeft = g => Math.max(0, g.target - ((S.stats.targets[g.id] || 0) - g.base));
+const tqDone = g => !!g && (g.mode === 'lvl' ? lvl(g.sk).L >= g.target : tqLeft(g) <= 0);
+const tqVerb = (sk, a) => a.hp ? 'Defeat' : a.inputs ? 'Make' : ({ logging: 'Chop', mining: 'Mine', fishing: 'Catch' })[sk] || 'Do';
+const tqName = e => { const a = tqAct(e.sk, e.id); return a ? a.name : e.id; };
+const tqGoalTxt = e => { const a = tqAct(e.sk, e.id); if (!a) return ''; return e.mode === 'lvl' ? `Until ${SKILL[e.sk].name} level ${e.target}` : `${tqVerb(e.sk, a)} ${fmt(e.target)}`; };
+const TQ_ADD_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h11M4 12h11M4 18h7M18 14v8M14 18h8"/></svg>';
+const TQ_IC = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>';
+/* Start a queue entry as what you're doing now, with its goal (quiet: while working out away time, with no screens to draw) */
+function tqStart(e, quiet) {
+  const a = tqAct(e.sk, e.id); if (!a || a.soon || a.disabled || lvl(e.sk).L < a.lvl) return false;
+  if (a.inputs && canMake(a) < 1) return false;
+  if (!a.hp && needTool(e.sk, a)) return false;
+  if (e.mode === 'lvl' && lvl(e.sk).L >= e.target) return false;
+  if (quiet) { if (a.tool) S.load[e.sk].mainHand = a.tool; S.act = { skill: e.sk, action: e.id }; S.last = { ...S.last, [e.sk]: e.id }; S.on = true; }
+  else startAction(e.sk, e.id);
+  if (!(S.on && S.act.skill === e.sk && S.act.action === e.id)) return false;
+  S.goal = { sk: e.sk, id: e.id, mode: e.mode, target: e.target, base: S.stats.targets[e.id] || 0 };
+  return true;
+}
+/* The current task is done: start the next one that can start (ones that can't are skipped) */
+function tqNext(quiet) {
+  while (tqList().length) {
+    const e = tqList().shift();
+    if (tqStart(e, quiet)) { if (!quiet) toast(`Task queue: ${tqGoalTxt(e)} · ${tqName(e)}`); rTq(); return true; }
+    if (!quiet) toast(`Skipped ${tqName(e)}: it can't start right now`);
+  }
+  S.goal = null; rTq(); return false;
+}
+function tqCheck() {
+  if (typeof S === 'undefined' || !S?.goal) return;
+  const g = S.goal;
+  if (S.act.skill !== g.sk || S.act.action !== g.id) { S.goal = null; rTq(); return; }   // you switched to something else yourself
+  if (!S.on || !tqDone(g)) { if (tqOpen && !$('sheet').hidden) openTq(); return; }
+  S.goal = null;
+  if (!tqNext()) { S.on = false; restart(); rScene(); rAll(); toast('Task queue finished'); }
+  save(); rAll(); rTq();
+}
+setInterval(() => { try { tqCheck(); } catch (e) {} }, 1000);
+/* The queue button in the progress bar, next to pause */
+function rTq() {
+  let b = $('nowQueue');
+  if (!b) {   // the queue button and pause share one spot in the bar, so its layout stays the same
+    b = document.createElement('button'); b.id = 'nowQueue'; b.type = 'button'; b.className = 'nqueue'; b.setAttribute('aria-label', 'Task queue');
+    const pb = $('nowPause'), wrap = document.createElement('span'); wrap.className = 'nbtns'; pb.before(wrap); wrap.append(b, pb);
+    b.addEventListener('click', e => { e.stopPropagation(); openTq(); }); }
+  const n = tqList().length, g = tqGoal();
+  b.innerHTML = TQ_IC + (n ? `<span class="nqn">${n}</span>` : '');
+  b.classList.toggle('on', !!n || !!g);
+  if (tqOpen && !$('sheet').hidden) openTq();
+}
+let tqOpen = false;
+/* Adding a task: pick an amount or a level to reach */
+let tqMode = 'n';
+function openTqAdd(sk, id) {
+  const a = tqAct(sk, id); if (!a) return;
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+  const cap = tqCap(), n = tqList().length, idle = !S.on && !n, L = lvl(sk).L;
+  const ic = a.hp ? `<span class="ic">${miniTarget(a.look)}</span>` : a.drop ? rIcon(a.drop) : skillIcon(SKILL[sk]);
+  let body;
+  if (!cap) body = `<p class="sdesc">The Task queue lines up jobs one after another, like “Chop 500 Oak logs, then mine Coal until level 40”, and keeps going while you're away.</p>
+      <button class="btn gold sellq" data-tqshop="1">Get the Task queue in the Shop</button>`;
+  else if (n >= cap && !idle) body = `<p class="sdesc">Your Task queue is full (${n} of ${cap}).${cap < TQ_MAX ? ' Upgrade it in the Shop to queue more tasks.' : ''}</p>
+      ${cap < TQ_MAX ? '<button class="btn gold sellq" data-tqshop="1">Upgrade in the Shop</button>' : ''}<button class="btn ghost sellq" data-tqopen="1">See your queue</button>`;
+  else {
+    const def = tqMode === 'lvl' ? Math.min(MAX_LVL, L + 1) : a.hp ? 50 : 100;
+    body = `<div class="seg seg2 tqmode" role="tablist"><button role="tab" data-tqmode="n" aria-selected="${tqMode === 'n'}">${a.hp ? 'Number of kills' : 'Amount'}</button><button role="tab" data-tqmode="lvl" aria-selected="${tqMode === 'lvl'}">Reach a level</button></div>
+      <label class="tqnum"><span>${tqMode === 'lvl' ? `${SKILL[sk].name} level to reach (now ${L})` : a.hp ? `How many ${a.name}s to defeat` : `How many to ${a.inputs ? 'make' : 'get'}`}</span>
+        <input id="tqN" type="number" inputmode="numeric" min="${tqMode === 'lvl' ? L + 1 : 1}" max="${tqMode === 'lvl' ? MAX_LVL : 99999}" value="${def}"></label>
+      <div class="qrow2 tqqs">${(tqMode === 'lvl' ? [1, 5, 10] : [50, 100, 500, 1000]).map(v => `<button class="qs" data-tqq="${v}">${tqMode === 'lvl' ? `+${v}` : fmt(v)}</button>`).join('')}</div>
+      <button class="btn gold sellq" data-tqput="${sk}:${id}">${idle ? 'Start now' : `Add to queue (${n + 1} of ${cap})`}</button>
+      <p class="note">${idle ? 'Nothing is running, so it starts right away.' : `It starts when everything before it is done.${!tqGoal() && S.on ? ' What you\'re doing now has no goal yet: set one in the Task queue so it can move on.' : ''}`}</p>`;
+  }
+  $('sheetBody').innerHTML = `<div class="shead">${ic}<div><b>${a.name}</b><small>${SKILL[sk].name} · Task queue</small></div><button class="btn ghost" data-close="1">Close</button></div>${body}`;
+  $('sheet').hidden = false;
+  $('sheet').dataset.tqadd = `${sk}:${id}`;
+}
+function tqPut(sk, id) {
+  const a = tqAct(sk, id), L = lvl(sk).L; let t = Math.floor(+$('tqN')?.value || 0);
+  if (tqMode === 'lvl') { if (t <= L) { toast(`Pick a level above ${L}`); return; } t = Math.min(MAX_LVL, t); } else if (t < 1) { toast('Pick at least 1'); return; }
+  const e = { sk, id, mode: tqMode, target: t };
+  if (!S.on && !tqList().length) { if (tqStart(e)) { toast(`Started: ${tqGoalTxt(e)} · ${a.name}`); closeSheet(); } else toast(`${a.name} can't start right now`); save(); rTq(); return; }
+  if (tqList().length >= tqCap()) { openTqAdd(sk, id); return; }
+  tqList().push(e); save(); rTq(); closeSheet(); toast(`Queued: ${tqGoalTxt(e)} · ${a.name}`);
+}
+/* Managing the queue: what's running now (with its goal), then the queue in order */
+function openTq() {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = true;
+  const cap = tqCap(), list = tqList(), g = tqGoal(), a = action(), sk = S.act.skill;
+  const got = gg => Math.max(0, (S.stats.targets[gg.id] || 0) - gg.base);
+  const prog = gg => gg.mode === 'lvl' ? `level ${lvl(gg.sk).L} of ${gg.target}` : `${fmt(got(gg))} of ${fmt(gg.target)}`;
+  const pct = gg => gg.mode === 'lvl' ? Math.min(100, lvl(gg.sk).L / gg.target * 100) : Math.min(100, got(gg) / gg.target * 100);
+  const keep = document.activeElement?.id === 'tqNowN' ? $('tqNowN').value : null;
+  const now = S.on ? `<div class="card tqnow"><span class="tqlbl">Now</span><b>${SKILL[sk].name}: ${a.name}</b>
+      ${g ? `<small>${tqGoalTxt(g)} · ${prog(g)}</small><span class="nbar"><i style="width:${pct(g)}%"></i></span><button class="linkbtn" data-tqgoaloff="1">Remove its goal</button>`
+        : `<small>No goal: it keeps going until you change it${list.length ? ', so the queue waits for it' : ''}.</small><div class="tqset"><input id="tqNowN" type="number" inputmode="numeric" min="1" value="${keep ?? (a.hp ? 50 : 100)}" aria-label="Amount or level"><button class="btn ghost" data-tqgoal="n">Stop after this many</button><button class="btn ghost" data-tqgoal="lvl">Stop at this level</button></div>`}</div>`
+    : `<div class="card tqnow"><span class="tqlbl">Now</span><b>Nothing running</b>${list.length ? '<button class="btn gold" data-tqgo="1">Start the queue</button>' : ''}</div>`;
+  const rows = list.map((e, i) => `<div class="card tqrow"><span class="tqi">${i + 1}</span>${skillIcon(SKILL[e.sk])}<div><b>${tqName(e)}</b><small>${tqGoalTxt(e)}</small></div>
+      <span class="tqbtns"><button class="qb" data-tqup="${i}" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button class="qb" data-tqdown="${i}" aria-label="Move down"${i < list.length - 1 ? '' : ' disabled'}>↓</button><button class="qb" data-tqdel="${i}" aria-label="Remove">✕</button></span></div>`).join('');
+  const empty = Array.from({ length: Math.max(0, cap - list.length) }, () => `<div class="tqempty">Empty slot · tap ${TQ_ADD_IC} next to any task to add it</div>`).join('');
+  const up = cap < TQ_MAX ? `<button class="btn ghost sellq" data-tqshop="1">${cap ? `Upgrade to ${cap + 1} slots in the Shop` : 'Get the Task queue in the Shop'}</button>` : '';
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic"><img class="iimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>${cap ? `${list.length} of ${cap} slot${cap > 1 ? 's' : ''} used` : 'Not unlocked yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    ${now}<h3 class="psh">Up next</h3>${cap ? `<div class="list">${rows}${empty}</div>` : '<p class="note" style="text-align:left">Line up jobs one after another, like “Chop 500 Oak logs, then mine Coal until level 40”. It keeps going while you\'re away.</p>'}
+    ${list.length ? `<div class="tqfoot"><button class="linkbtn" data-tqclear="1">Clear the queue</button>${S.on ? '<button class="linkbtn" data-tqskip="1">Skip to the next task now</button>' : ''}</div>` : ''}${up}`;
+  $('sheet').hidden = false;
+  if (keep != null) $('tqNowN')?.focus();
+}
+function openTqShop() {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+  const cap = tqCap(), have = S.plat || 0, ok = have >= TQ_PLAT, done = cap >= TQ_MAX;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>Platinum upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="sdesc">Line up tasks one after another: an amount to gather, make or defeat, or a level to reach. When one is done, the next one starts, even while you're away. Each upgrade adds one more slot, up to ${TQ_MAX}.</p>
+    <div class="slotnow"><span><small>Slots now</small><b>${cap}</b></span><i>→</i><span class="up"><small>After</small><b>${Math.min(TQ_MAX, cap + 1)}</b></span></div>
+    ${done ? '<p class="slotdone">✓ Your Task queue is fully upgraded</p>' : `<button class="btn gold sellq" data-tqbuy="1"${ok ? '' : ' disabled'}>${ok ? `${cap ? 'Upgrade' : 'Buy'} for ${PLAT}${fmt(TQ_PLAT)}` : `Need ${PLAT}${fmt(TQ_PLAT)} Platinum (you have ${fmt(have)})`}</button>`}`;
+  $('sheet').hidden = false;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tqadd],[data-tqput],[data-tqmode],[data-tqq],[data-tqshop],[data-tqbuy],[data-tqopen],[data-tqup],[data-tqdown],[data-tqdel],[data-tqclear],[data-tqskip],[data-tqgo],[data-tqgoal],[data-tqgoaloff]'); if (!t) return;
+  const d = t.dataset;
+  if (d.tqadd) { e.stopPropagation(); const [sk, id] = d.tqadd.split(':'); openTqAdd(sk, id); return; }
+  if (d.tqmode) { tqMode = d.tqmode; const [sk, id] = $('sheet').dataset.tqadd.split(':'); openTqAdd(sk, id); return; }
+  if (d.tqq) { const i = $('tqN'); if (!i) return; i.value = tqMode === 'lvl' ? Math.min(MAX_LVL, lvl($('sheet').dataset.tqadd.split(':')[0]).L + +d.tqq) : +d.tqq; return; }
+  if (d.tqput) { const [sk, id] = d.tqput.split(':'); tqPut(sk, id); return; }
+  if (d.tqshop) { closeSheet(); go('shop'); openTqShop(); return; }
+  if (d.tqbuy) { if (tqCap() >= TQ_MAX || (S.plat || 0) < TQ_PLAT) return; S.plat -= TQ_PLAT; S.qslots = tqCap() + 1; save(); rTop(); if (view === 'shop') rShop(); rTq(); openTqShop(); sfx?.('hammer'); toast(`Task queue: ${tqCap()} slot${tqCap() > 1 ? 's' : ''}`); return; }
+  if (d.tqopen) { openTq(); return; }
+  const L = tqList();
+  if (d.tqup) { const i = +d.tqup; [L[i - 1], L[i]] = [L[i], L[i - 1]]; }
+  if (d.tqdown) { const i = +d.tqdown; [L[i + 1], L[i]] = [L[i], L[i + 1]]; }
+  if (d.tqdel) L.splice(+d.tqdel, 1);
+  if (d.tqclear) L.length = 0;
+  if (d.tqskip) { S.goal = null; if (!tqNext()) toast('Nothing in the queue could start'); }
+  if (d.tqgo) { if (!tqNext()) toast('Nothing in the queue could start right now'); }
+  if (d.tqgoal) { const n = Math.floor(+$('tqNowN')?.value || 0), sk = S.act.skill, Lv = lvl(sk).L;
+    if (d.tqgoal === 'lvl' ? n <= Lv : n < 1) { toast(d.tqgoal === 'lvl' ? `Pick a level above ${Lv}` : 'Pick at least 1'); return; }
+    S.goal = { sk, id: S.act.action, mode: d.tqgoal, target: Math.min(d.tqgoal === 'lvl' ? MAX_LVL : 99999, n), base: S.stats.targets[S.act.action] || 0 }; }
+  if (d.tqgoaloff) S.goal = null;
+  save(); rTq(); openTq();
+});
+document.addEventListener('click', e => { if (e.target.closest('[data-close]')) tqOpen = false; }, true);
+rTq();

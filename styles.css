@@ -2054,3 +2054,28 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
 .hbigart{align-items:center;text-align:left}.hbigart p{text-align:left;flex:1}.hbigart .hpop-art{width:104px;height:104px;align-self:center}
 .hpop .hbigart svg.hpop-art{width:116px;height:116px;max-width:none;flex:none;margin:0}
 .hpop .hbigart svg.hpop-art.ahead{opacity:1}
+/* Task queue (0.1.57) */
+.nqueue{position:relative;display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;margin-right:6px;border-radius:50%;background:rgba(0,0,0,.25);border:1px solid rgba(232,184,74,.45);color:#f3d99a;flex:none}
+.nqueue.on{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 1px rgba(243,199,90,.4)}
+.nqn{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--gold);color:var(--gold-ink);font-size:11px;font-weight:800;line-height:18px;text-align:center}
+.now.compact .nqueue{width:32px;height:32px}.now.compact .nqueue svg{width:18px;height:18px}
+.abtns{display:flex;align-items:center;gap:6px;flex:none}
+.qadd{display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;border-radius:10px;background:rgba(0,0,0,.2);border:1px solid var(--line);color:var(--mute);flex:none;cursor:pointer}
+.qadd:active{transform:scale(.94)}.qadd:hover{color:var(--gold);border-color:var(--gold)}
+.tqmode{margin:4px 0 12px}
+.tqnum{display:grid;gap:6px;margin-bottom:8px}.tqnum span{color:var(--mute);font-size:14px}.tqnum input{font:inherit;font-size:20px;font-weight:700;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);width:100%;box-sizing:border-box}
+.tqqs{margin-bottom:10px}
+.tqnow{display:grid;gap:6px;text-align:left}.tqnow small{color:var(--mute)}
+.tqlbl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.tqset{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tqset input{width:90px;font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink)}
+.tqrow{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px}.tqrow small{display:block;color:var(--mute)}.tqrow .si{width:36px;height:36px}
+.tqi{font-weight:800;color:var(--gold);width:18px;text-align:center}
+.tqbtns{display:flex;gap:4px}.tqbtns .qb{width:32px;height:32px;min-height:0;padding:0}
+.tqempty{padding:12px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}.tqempty svg{width:16px;height:16px}
+.tqfoot{display:flex;justify-content:space-between;gap:10px;margin:10px 2px}
+.awchain{display:grid;gap:6px;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line);text-align:left}
+.awchain>b{font-size:13px;color:var(--gold)}.awchain span{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}.awchain .si{width:26px;height:26px}.awchain i{font-style:normal}.awchain small{color:var(--mute)}
+.awchain .awnow{display:block;color:var(--mute);font-size:12px}
+.nbtns{display:flex;align-items:center;gap:8px;flex:none}.nqueue{margin:0}
+.card.tqnow{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.tqset .btn{flex:1 1 auto;white-space:nowrap}

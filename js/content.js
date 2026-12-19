@@ -117,6 +117,12 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.57', notes: [
+    'New: the Task queue! Line up tasks one after another, each with a goal: an amount to gather, make or defeat, or a level to reach. When one is done, the next one starts.',
+    'The queue keeps going while you\'re away, task by task, and the Welcome back report shows what each one did.',
+    'Get it in the Shop for 100 Platinum. Each upgrade adds one more slot, up to 5.',
+    'Tap the new list button next to any task to add it to your queue. The queue button next to pause shows what\'s running and what\'s next, and lets you reorder, remove or skip tasks.',
+    'Crafting that runs out of materials moves on to the next task. Tasks that can\'t start (missing materials, tool or level) are skipped.'] },
   { v: '0.1.56a', notes: ['Homestead: fixed the map sometimes showing too small, zoomed out into the fog, after reopening the app.', 'Homestead: the next look shown in a building\'s pop-up is bigger, with its text lined up on the left.'] },
   { v: '0.1.56', notes: [
     'Homestead: buildings now have levels 1 to 29 instead of 3 tiers (level 30 is coming later). Every level makes its bonus a little bigger: the Home adds 6 minutes of AFK time a level, and skill buildings add 0.4% XP.',

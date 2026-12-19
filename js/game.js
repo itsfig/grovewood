@@ -143,6 +143,7 @@ function impact() {
 }
 /* A recipe ran out of materials: stop and say so */
 function outOf(a) {
+  if (S.tq?.length && typeof tqNext === 'function') { S.goal = null; if (tqNext()) { rAll(); save(); return; } }   // the Task queue moves on to the next task
   S.on = false; hits = 0; restart(); rScene(); rAll(); save();
   outPop(a);   // pop-up with a button to go and get more
 }
@@ -293,29 +294,52 @@ function offlineRun() {
   awayRaw = (Date.now() - S.seen) / 1000;
   const away = Math.min(Date.now() - S.seen, (typeof awayHours === 'function' ? awayHours() : 8) * 3600e3) / 1000;   // the Home raises the cap
   if (away < 15) return;
-  if (isCombat(S.act.skill)) return offlineFight(away);
-  const a = action(), tries0 = Math.floor(away / (swingsFor(a) * swingT())), tries = a.inputs ? Math.min(tries0, canMake(a)) : tries0, times = rolls(tries, successFor(a));
+  /* 0.1.57: the away time is worked through task by task. A task with a goal (from the Task queue) stops when it's met
+     and the next queued one starts; crafting that runs out of materials moves on too */
+  let left = away, n = 0, died = false;
+  while (left > 1 && S.on && n++ < 60) {
+    const g = typeof tqGoal === 'function' ? tqGoal() : null;
+    const r = isCombat(S.act.skill) ? offlineFight(left, g, away) : offlineSeg(left, g, away);
+    left -= Math.max(1, r.used); died = r.died;
+    if (died) break;
+    if (g && tqDone(g)) { S.goal = null; if (!tqNext(true)) { S.on = false; break; } continue; }
+    if (!S.on) { if (r.out && S.tq?.length && tqNext(true)) continue; break; }   // out of materials: next in the queue, if any
+    if (!g || !r.used) break;   // no goal: this task had all the time
+  }
+  S.stats.away += away;
+}
+/* xp still needed for a level goal, and about how much one success gives */
+const goalXp = g => Math.max(0, xpTo(g.target) - (S.skills[g.sk]?.xp || 0));
+const xpEach = (a, sk) => Math.max(1, a.xp * (1 + (mods(sk).xp || 0)));
+function offlineSeg(left, g, away) {
+  const a = action(), swing = swingsFor(a) * swingT(), p = successFor(a);
+  let tries = Math.floor(left / swing); if (a.inputs) tries = Math.min(tries, canMake(a));
+  const need = !g ? Infinity : g.mode === 'lvl' ? Math.ceil(goalXp(g) / xpEach(a, g.sk)) : tqLeft(g);
+  if (need < Infinity) tries = Math.min(tries, Math.max(1, Math.ceil(need / Math.max(p, .01))));
+  let times = rolls(tries, p); if (times > need) times = need;
   spend(a, tries - times);
-  if (!times && !tries) return;
+  if (!tries) { const out = !!a.inputs && canMake(a) < 1; if (out) S.on = false; return { used: out ? 0 : left, out }; }
   if (typeof xpBoostAvg === 'function') xpBoostOverride = xpBoostAvg(Date.now() - away * 1000, Date.now());   // double XP only for the part of the time it was on
   const r = times ? grant(a, times) : null;
   if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
-  if (a.inputs && canMake(a) < 1) S.on = false;   // used up the materials while away
-  S.stats.away += away;
-  const out = a.inputs && !S.on;
-  report({ sec: away, a, done: times, failed: tries - times, r, out, ranFor: out ? tries * swingsFor(a) * swingT() : 0, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
+  const out = !!a.inputs && canMake(a) < 1; if (out) S.on = false;   // used up the materials while away
+  const used = tries * swing;
+  report({ sec: used, a, done: times, failed: tries - times, r, out: out && !S.tq?.length, ranFor: used, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
+  return { used, out };
 }
 
-function offlineFight(away) {
-  const a = action(), f = fightFor(a, away);
+function offlineFight(left, g, away) {
+  const a = action(); let sec = left;
+  if (g) { const need = g.mode === 'lvl' ? Math.ceil(goalXp(g) / xpEach(a, g.sk)) : tqLeft(g); sec = Math.min(left, Math.max(1, need) * killTime(a)); }
+  const f = fightFor(a, sec);
   S.hp = f.hp;
-  if (f.died) { S.on = false; S.hp = Math.min(hpMax(), hpMax() * REGEN_REST * (away - f.t)); }   // rested after being knocked out
-  if (!f.kills && !f.died) return;
+  if (f.died) { S.on = false; S.hp = Math.min(hpMax(), hpMax() * REGEN_REST * (left - f.t)); }   // rested after being knocked out
+  if (!f.kills && !f.died) return { used: sec };
   if (typeof xpBoostAvg === 'function') xpBoostOverride = xpBoostAvg(Date.now() - away * 1000, Date.now());
   const r = f.kills ? grant(a, f.kills) : null;
   if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
-  S.stats.away += away;
-  report({ sec: away, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
+  report({ sec: f.died ? f.t : sec, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
+  return { used: f.died ? f.t : sec, died: f.died };
 }
 
 /* What raises the away limit, for the note when you were gone longer than it */
@@ -331,7 +355,13 @@ function report(o) {
   const loot = o.r ? [{ id: o.a.drop, n: o.r.n }, ...o.r.extra] : [];
   if (!o.closed && o.sec < 10 && !rep) return;   // a few seconds: the loot just lands in the bag
   const sk = SKILL[S.act.skill];
-  if (!rep || rep.a.id !== o.a.id) rep = { a: o.a, sk, sec: 0, done: 0, failed: 0, xp: 0, loot: {}, from: lvl(sk.id).L, up: 0 };
+  if (!rep || rep.a.id !== o.a.id) {
+    const chain = rep && o.closed && rep.closed ? [...(rep.chain || []), { a: rep.a, sk: rep.sk, done: rep.done, xp: rep.xp, up: rep.up, from: rep.from }] : null;   // the Task queue moved on while you were away
+    const base = rep && chain ? { sec: rep.sec, capped: rep.capped, plat: rep.plat } : {};
+    rep = { a: o.a, sk, sec: 0, done: 0, failed: 0, xp: 0, loot: chain ? rep.loot : {}, from: lvl(sk.id).L, up: 0, ...base };
+    if (chain) rep.chain = chain;
+  }
+  if (o.closed) rep.closed = true;
   rep.sec += o.sec; rep.done += o.done || 0; rep.failed += o.failed || 0;
   if (o.r?.plat) rep.plat = (rep.plat || 0) + o.r.plat;
   if (o.r) { rep.xp += o.r.x; rep.from = Math.min(rep.from, o.r.from); if (o.r.up) rep.up = o.r.up; }
@@ -366,6 +396,7 @@ function rAway() {
     bagUsed() >= bagCap() && `<div class="awbad"><span class="ic">${BAG_IC}</span><span><b>Inventory ${bagUsed() > bagCap() ? `over by ${bagUsed() - bagCap()}` : 'full'}</b> (${bagUsed()} / ${bagCap()}). You kept everything, but new kinds of items can't be picked up until you sell some or buy more space.</span></div>`,
   ].filter(Boolean).join('');
   $('away').innerHTML = `<p class="awaysub">Away for <b>${dur(R.sec)}</b> · your character kept ${what}.</p>
+    ${R.chain ? `<div class="awchain"><b>Your Task queue while you were away</b>${R.chain.map(c => `<span>${skillIcon(c.sk)}<i>${c.a.name}</i><small>×${fmt(c.done)} · +${fmt(c.xp)} XP${c.up ? ` · Lv ${c.from} → ${c.up}` : ''}</small></span>`).join('')}<span class="awnow">Then: ${a.name}</span></div>` : ''}
     ${lvCard}
     ${got.length || eaten.length || R.plat ? `<div class="awloot">${R.plat ? `<span class="awt plat" title="Platinum">${PLAT}<b>+${fmt(R.plat)}</b></span>` : ''}${got.map(([id, n]) => tile(id, n)).join('')}${eaten.map(([id, n]) => tile(id, n, true)).join('')}</div>` : ''}
     ${worth ? `<p class="awworth">${COIN}Worth ${fmt(worth)} coins</p>` : ''}
