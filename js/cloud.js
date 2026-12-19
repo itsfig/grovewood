@@ -357,16 +357,27 @@ document.addEventListener('submit', async e => {
   if (bad) { nameErr = bad; return openName(!CLOUD.name); }
   const uid = CLOUD.user.uid, key = n.toLowerCase(), old = CLOUD.name?.toLowerCase();
   if (!CLOUD.name && S.rk) { delete S.rk.week; delete S.rk.month; rkBase(); }   // first time on the board: this week's and month's XP count from here
+  /* full: the whole Rankings entry. Otherwise just the name and title, so the name is never blocked by the Rankings numbers;
+     those follow right after in a normal Rankings save, which reports its own problem on the Rankings screen */
+  const claim = full => fbDb.runTransaction(async t => {
+    const ref = fbDb.collection('names').doc(key), snap = await t.get(ref);
+    if (snap.exists && snap.data().uid !== uid) throw { code: 'name-taken' };
+    if (!snap.exists) t.set(ref, { uid });
+    if (old && old !== key) t.delete(fbDb.collection('names').doc(old));
+    const d = rankDoc(n);
+    t.set(fbDb.collection('ranks').doc(uid), full ? d : { name: d.name, title: d.title === 'founder' ? '' : d.title, updated: d.updated }, { merge: true });
+  });
   try {
-    await fbDb.runTransaction(async t => {
-      const ref = fbDb.collection('names').doc(key), snap = await t.get(ref);
-      if (snap.exists && snap.data().uid !== uid) throw { code: 'name-taken' };
-      if (!snap.exists) t.set(ref, { uid });
-      if (old && old !== key) t.delete(fbDb.collection('names').doc(old));
-      t.set(fbDb.collection('ranks').doc(uid), rankDoc(n), { merge: true });
-    });
+    try { await claim(true); }
+    catch (e) {
+      if (e.code !== 'permission-denied') throw e;
+      CLOUD.nameDiag = 'full entry refused';
+      await claim(false);
+      setTimeout(() => pushRank().catch(() => {}), 500);
+    }
     CLOUD.name = n; nameErr = ''; nameVal = ''; closeSheet(); cloudUI(); rankCache = {}; toast(`Hello, ${n}!`);
   } catch (er) {
+    CLOUD.nameDiag = (CLOUD.nameDiag ? CLOUD.nameDiag + ', then ' : '') + (er.code || er.message || 'error');
     nameErr = er.code === 'name-taken' ? 'That name is taken. Try another.' : er.code === 'permission-denied' ? "That name couldn't be saved. Try another." : 'Something went wrong. Please try again.';
     openName(!CLOUD.name);
   }
