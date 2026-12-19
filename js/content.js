@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.55u', notes: ['Homestead upgrades now cost about three times as much, and the rebuilds at levels 10 and 20 are big projects of their own. Levels 21 to 29 need late-game materials: Maple logs, Steel bars, Coal and Cooked ray.'] },
   { v: '0.1.55t', notes: ['Homestead: buildings now have levels 1 to 29 instead of 3 tiers (level 30 is coming later). Every level makes its bonus a little bigger: the Home adds 6 minutes of AFK time a level, and skill buildings add 0.4% XP.', 'At levels 10 and 20 a building is rebuilt into its next look, and you get Platinum (20 and 40).', 'Upgrades cost a lot more than before, and later levels need better materials.', 'Your buildings keep the look they had: tier 2 is now level 10 and tier 3 level 20. The Home\'s AFK time is lower than before for now: 9h at level 10 and 10h at level 20.'] },
   { v: '0.1.55s', notes: ['Combat XP rebalanced: monsters now give 40% of the XP they did, so Strength levels at the same pace as the other skills. Levels you already have are kept.'] },
   { v: '0.1.55r', notes: ['Armor is much stronger: a full set now takes about 9% off monster damage in Bronze, 17% in Iron, 23% in Steel, 38% in Moonsilver and 44% in Emberforged, on top of your level\'s Defense (never more than 75% in all).'] },

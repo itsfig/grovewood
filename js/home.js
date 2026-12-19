@@ -9,32 +9,34 @@ const H_BIG = { 10: 20, 20: 40 };   // levels that rebuild into the next look, a
 /* stages: the looks (level 1, 10 and 20). mats: what each third of the levels is built from, with each material's share of the work */
 const BUILDINGS = [
   { id: 'kitchen', name: 'Kitchen', skill: 'cooking', at: [528, 378], stages: [{ name: 'Campfire' }, { name: 'Cooking pot' }, { name: 'Kitchen' }],
-    mats: [{ cooked_shrimp: .6, log_normal: .4 }, { cooked_trout: .6, log_oak: .2, bar_iron: .2 }, { cooked_bass: .6, log_willow: .2, bar_steel: .2 }] },
+    mats: [{ cooked_shrimp: .6, log_normal: .4 }, { cooked_trout: .6, log_oak: .2, bar_iron: .2 }, { cooked_ray: .6, log_maple: .2, bar_steel: .2 }] },
   { id: 'forge', name: 'Forge', skill: 'smithing', at: [378, 538], stages: [{ name: 'Anvil' }, { name: 'Forge' }, { name: 'Smithy' }],
-    mats: [{ bar_bronze: .7, log_normal: .3 }, { bar_iron: .6, coal: .4 }, { bar_steel: .7, log_willow: .3 }] },
+    mats: [{ bar_bronze: .7, log_normal: .3 }, { bar_iron: .6, coal: .4 }, { bar_steel: .6, coal: .4 }] },
   { id: 'home', name: 'Home', home: true, at: [360, 392], stages: [{ name: 'Tent' }, { name: 'Log cabin' }, { name: 'Cottage' }],   // you start with the Tent (level 1)
-    mats: [{ log_normal: .5, bar_bronze: .3, ore_copper: .2 }, { log_oak: .5, bar_iron: .3, coal: .2 }, { log_willow: .5, bar_steel: .3, log_maple: .2 }] },
+    mats: [{ log_normal: .5, bar_bronze: .3, ore_copper: .2 }, { log_oak: .5, bar_iron: .3, coal: .2 }, { log_maple: .5, bar_steel: .3, coal: .2 }] },
   { id: 'woodshed', name: 'Woodshed', skill: 'logging', at: [356, 112], stages: [{ name: 'Log pile' }, { name: 'Woodshed' }, { name: 'Lumber shed' }],
-    mats: [{ log_normal: .8, bar_bronze: .2 }, { log_oak: .75, bar_iron: .25 }, { log_willow: .7, bar_steel: .3 }] },
+    mats: [{ log_normal: .8, bar_bronze: .2 }, { log_oak: .75, bar_iron: .25 }, { log_maple: .7, bar_steel: .3 }] },
   { id: 'mine', name: 'Mine', skill: 'mining', at: [452, 82], stages: [{ name: 'Rock pile' }, { name: 'Mine cart' }, { name: 'Mine entrance' }],
-    mats: [{ ore_copper: .4, ore_tin: .4, log_normal: .2 }, { ore_iron: .5, coal: .3, log_oak: .2 }, { coal: .5, bar_steel: .3, log_willow: .2 }] },
+    mats: [{ ore_copper: .4, ore_tin: .4, log_normal: .2 }, { ore_iron: .5, coal: .3, log_oak: .2 }, { coal: .5, bar_steel: .3, log_maple: .2 }] },
   { id: 'fishing', name: 'Fishing hut', soon: 'Fishing', soonText: 'Riverside', at: [744, 372], stages: [{ name: 'Fishing hut' }] },   // comes with the Fishing skill
 ];
 /* What each level costs. Amounts come from how many of each material you get in an hour at the level it needs
    (bars and cooked food count the gathering behind them), so every level is real work, not pocket change:
-   about 7h of gathering for levels 1-9, 11h for 11-19 and 16h for 21-29 per building, plus 3-5h for each rebuild */
+   about 20h of gathering for levels 1-9, 32h for 11-19 and 48h for 21-29 per building, plus about 19h and 29h for the two rebuilds (~147h in all).
+   Levels 21-29 use late-game materials (Maple logs, Steel bars, Coal, Cooked ray) so old stockpiles don't carry you */
 const H_RATE = { log_normal: 873, log_oak: 604, log_willow: 442, log_maple: 334, ore_copper: 873, ore_tin: 873, ore_iron: 604, coal: 578,
-  bar_bronze: 285, bar_iron: 227, bar_steel: 195, cooked_shrimp: 436, cooked_trout: 357, cooked_bass: 259 };
+  bar_bronze: 285, bar_iron: 227, bar_steel: 195, cooked_shrimp: 436, cooked_trout: 357, cooked_ray: 259 };
+const H_COST_K = 3;   // 0.1.55u: everything x3, so a building to level 29 is about 120 hours of gathering
 const H_HOURS = [.5, .8, 1.2];
 const hTier = L => L < 10 ? 0 : L < 20 ? 1 : 2;   // which third a level is in (its look)
 const nice = n => n < 100 ? Math.max(5, Math.round(n / 5) * 5) : n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50;
 function levelCost(b, L) {
   if (L < 1 || L > H_MAX) return null;
   const t = hTier(L), n = L - t * 10, big = !!H_BIG[L];
-  const h = L === 1 ? .3 : big ? 4 * H_HOURS[t] : H_HOURS[t] * (1 + .12 * (n - 1));
+  const h = H_COST_K * (L === 1 ? .3 : big ? 8 * H_HOURS[t] : H_HOURS[t] * (1 + .12 * (n - 1)));
   const cost = {}; for (const [id, share] of Object.entries(b.mats[t])) cost[id] = nice(H_RATE[id] * h * share);
-  const coins = nice(60 * 1.2 ** (L - 1) * (big ? 3 : 1));
-  const lvl = b.home ? 10 + (L - 1) * 9 : L === 1 ? 5 : 5 + Math.round((L - 1) * 1.85);   // the Home needs Total level; the others their skill's level
+  const coins = nice(H_COST_K * 60 * 1.2 ** (L - 1) * (big ? 3 : 1));
+  const lvl = b.home ? 10 + (L - 1) * 9 : L === 1 ? 5 : 5 + Math.round((L - 1) * 2);   // the Home needs Total level; the others their skill's level
   return { L, big, plat: H_BIG[L] || 0, name: b.stages[t].name, lvl, coins, cost };
 }
 const B = id => BUILDINGS.find(b => b.id === id);
