@@ -176,6 +176,7 @@ function useCloud(cs, d, test) {
     awayLog(`Loaded your account's save (from ${dur(g / 1000)} ago) · counted +${fmt(totalXp() - x0)} XP${S.on || g < 15000 ? '' : ' (no activity running)'}`); }
   _localSave();
   if (!test) { CLOUD.last = d.updated?.toMillis?.() || Date.now(); CLOUD.syncAt = Date.now(); }
+  if (!test && typeof gift157 === 'function') gift157();
   restart(); applyLook(); rScene(); rAll(); if (view === 'settings') rSettings();
   toast('Loaded your saved progress');
 }

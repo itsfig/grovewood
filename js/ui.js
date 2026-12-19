@@ -2033,7 +2033,8 @@ document.addEventListener('click', e => { if (e.target.closest('[data-close]')) 
 rTq();
 
 /* 0.1.57d: a thank-you for everyone already playing, so they can try the Task queue. New saves start with it marked as given */
-if (!S.mig?.gift157) {
+function gift157() {
+  if (S.mig?.gift157) return;
   const playing = (S.stats?.played || 0) > 0 || (S.skills?.logging?.xp || 0) > 0;
   S.mig = { ...S.mig, gift157: 1 };
   if (playing) {
@@ -2046,6 +2047,7 @@ if (!S.mig?.gift157) {
         <button class="btn gold sellq" data-tqshop="1">See the Task queue in the Shop</button>`;
       $('sheet').hidden = false;
     };
-    setTimeout(show, 2500);
+    if (!gift157.shown) { gift157.shown = 1; setTimeout(show, 2500); }
   }
 }
+gift157();   // also run after a cloud save is loaded, since that replaces this device's save
