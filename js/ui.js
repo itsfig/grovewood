@@ -24,6 +24,7 @@ function fitHeight() {
   const pinned = document.documentElement.classList.contains('pin') && document.querySelector('.app');
   if (pinned) { const a = pinned.getBoundingClientRect().height; if (a > 200) h = Math.round(a); fitHeight.read.pinned = h; }   // pinned: the app's own height is the true one (for pop-up sizes)
   document.documentElement.style.setProperty('--appH', h + 'px');
+  try { if (view === 'home') homeRefit(); } catch (e) {}   // the Homestead map sizes itself to the space left (not yet at startup)
 }
 fitHeight();
 ['resize', 'orientationchange', 'pageshow'].forEach(ev => addEventListener(ev, () => { fitHeight(); setTimeout(fitHeight, 300); }));

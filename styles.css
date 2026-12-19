@@ -2051,3 +2051,6 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
 .hbcrew img{width:44px;height:44px}.hbcrew b{display:block}.hbcrew small{color:var(--mute)}
 #p-home button.hbuff{min-height:0;min-width:0;height:26px;padding:0 8px 0 4px;margin:0;line-height:1}@media (max-width:480px){#p-home button.hbuff{height:24px;padding:0 6px 0 3px}}
 #p-home button.hbuff{font-size:13px}@media (max-width:480px){#p-home button.hbuff{font-size:12px}}
+.hbigart{align-items:center;text-align:left}.hbigart p{text-align:left;flex:1}.hbigart .hpop-art{width:104px;height:104px;align-self:center}
+.hpop .hbigart svg.hpop-art{width:116px;height:116px;max-width:none;flex:none;margin:0}
+.hpop .hbigart svg.hpop-art.ahead{opacity:1}

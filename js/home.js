@@ -219,7 +219,13 @@ function homeVB(x, y) {
   const cl = (v, size) => size >= 900 ? (900 - size) / 2 : Math.max(0, Math.min(900 - size, v));   // never show past the edge of the land
   svg.setAttribute('viewBox', `${cl(x + 150 - vw / 2, vw)} ${cl(y + 150 - vh / 2, vh)} ${vw} ${vh}`);
 }
-new ResizeObserver(() => { homeFit(); homeCam && homeVB(...homeCam); }).observe(document.documentElement);
+/* Re-measure the map whenever the space for it may have changed. After reopening the app the screen size
+   can settle a moment late, which left the map short (and zoomed out to the fog), so it's measured again a few times */
+function homeRefit() { requestAnimationFrame(() => { homeFit(); homeVB(...(homeCam || AREAS[homeArea].at)); }); }
+new ResizeObserver(() => { try { homeRefit(); } catch (e) {} }).observe(document.documentElement);
+{ const ro = new ResizeObserver(() => { try { if (view === 'home') homeRefit(); } catch (e) {} }); const el = document.getElementById('main'); if (el) ro.observe(el); }
+const homeLater = () => { try { if (view !== 'home') return; } catch (e) { return; } [60, 300, 900, 2000].forEach(t => setTimeout(homeRefit, t)); };
+addEventListener('pageshow', homeLater); document.addEventListener('visibilitychange', () => { if (!document.hidden) homeLater(); }); addEventListener('orientationchange', homeLater);
 /* Slide the view to another area */
 function goArea(k) {
   if (!areaOpen(k)) { const q = AREAS[k].quest && QUEST_LINES.find(L => L.id === AREAS[k].quest); toast(q ? `${AREAS[k].name}: finish the quest story “${q.name}”` : `${AREAS[k].name} opens in a future update`); return; }
@@ -301,7 +307,7 @@ function openBuilding(id) {
       const m = rows.filter(r => !r.includes(' ok"')).length;
       const gain = `<div class="hgain"><small>${!L ? 'When it\'s built' : nx.big ? 'Upgrade' : 'Renovation'}</small><span>${L ? `<s>${bonusAt(b, L)}</s><i>→</i>` : ''}<b>${bonusAt(b, nx.L)}</b>${nx.plat ? `<em class="hplat">${PLAT}+${nx.plat}</em>` : ''}</span><small>${bigFor}</small></div>`;
       const label = `${!L ? `Build the ${nx.name}` : nx.big ? `Upgrade to the ${nx.name}` : `Renovate to Level ${nx.L}`} · ${leftTxt(buildMins(nx.L, b) * 60e3)}`;
-      next = `${nx.big ? `<div class="hbigart"><svg viewBox="-56 -82 112 100" class="hpop-art ahead">${buildingArt(b, lookOf(nx.L))}</svg><p><b>Level ${nx.L}: ${nx.name}</b><br>A new look for your ${b.name.toLowerCase()}, and ${nx.plat} Platinum.</p></div>` : ''}
+      next = `${nx.big ? `<div class="hbigart"><svg viewBox="-50 -78 100 100" class="hpop-art ahead">${buildingArt(b, lookOf(nx.L))}</svg><p><b>Level ${nx.L}: ${nx.name}</b><br>A new look for your ${b.name.toLowerCase()}, and ${nx.plat} Platinum.</p></div>` : ''}
         ${gain}<b class="hneedh">To ${L ? (nx.big ? 'upgrade' : 'renovate') : 'build'}, you need</b><div class="hneeds">${rows.join('')}</div>
         <button class="btn wide${c.ok ? (nx.big ? ' gold' : '') : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${c.ok ? label : c.locked ? `${AREAS[areaAt(...b.at)].name} is locked: ${lockNote(areaAt(...b.at))}` : m ? `${m} thing${m > 1 ? 's' : ''} still needed` : 'All your builders are busy'}</button>
         ${!m && !c.free ? `<p class="note hbusy">Your builder${builders() > 1 ? 's are' : ' is'} working on ${Object.keys(hJobs()).map(k => `the ${B(k).name}`).join(' and ')}.${builders() < BUILDERS_MAX ? ' Hire a second builder in the Shop to work on two at once.' : ''}</p>` : ''}`;
@@ -339,7 +345,7 @@ function rHome() {
   if (fresh.length) { S.hAreas = [...seen, ...fresh]; save(); homeLift = fresh; homeArea = fresh[fresh.length - 1]; homeCam = null; S.homeSeen = 1; }
   const reveal = fresh.length ? (fresh.includes('center') ? ['Your land is ready', 'Welcome to your Homestead'] : ['New land unlocked', AREAS[homeArea].name]) : null;
   el.innerHTML = `<div class="hbar"><b class="hbarea" id="homeArea">${AREAS[homeArea].name}</b>${homeSummary()}<button class="hhelp" data-htut="0" aria-label="How the Homestead works">?</button></div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div>${reveal ? `<div class="hreveal"><p><small>${reveal[0]}</small><b>${reveal[1]}</b></p></div>` : ''}</div>`;
-  homeJust = ''; homeFit(); homeVB(...AREAS[homeArea].at); crewStart();
+  homeJust = ''; homeFit(); homeVB(...AREAS[homeArea].at); crewStart(); homeLater();
   if (homeTutAt !== null) homeTut(homeTutAt);
   if (!S.homeTut && homeTutAt === null && !homeTutSoon) { homeTutSoon = 1; setTimeout(() => { homeTutSoon = 0; if (view === 'home' && !S.homeTut) homeTut(0); }, fresh.includes('center') ? 2600 : 300); }   // first visit: how it works (until you finish it)
   if (fresh.length) { const lifted = homeLift; setTimeout(() => { if (homeLift === lifted) homeLift = []; }, 3500); }   // once it has lifted, later redraws leave the fog off

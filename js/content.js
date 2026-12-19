@@ -117,6 +117,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.56a', notes: ['Homestead: fixed the map sometimes showing too small, zoomed out into the fog, after reopening the app.', 'Homestead: the next look shown in a building\'s pop-up is bigger, with its text lined up on the left.'] },
   { v: '0.1.56', notes: [
     'Homestead: buildings now have levels 1 to 29 instead of 3 tiers (level 30 is coming later). Every level makes its bonus a little bigger: the Home adds 6 minutes of AFK time a level, and skill buildings add 0.4% XP.',
     'Levels 10 and 20 are upgrades: the building gets a new look and you get Platinum (20, then 40). The levels in between are renovations.',
