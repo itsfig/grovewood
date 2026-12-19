@@ -35,7 +35,7 @@ function gFight(id, say, why) {
 const gInSheet = (sel, say, why) => document.querySelector('#sheet ' + sel) ? { sel: '#sheet ' + sel, say, why } : { sel: '#sheet [data-close]', say: 'Tap Close', why: "This one can't be sold. Pick something else from your Inventory." };
 const sheetUp = () => !$('sheet').hidden;
 /* Any pop-up that's showing (the guide steps aside for all of them, not just a few) */
-const gCover = () => [...document.querySelectorAll('#sheet, #modal, #dev, .modal, .tabsleep, .fullpop')].find(c => !c.hidden && c.offsetParent !== null && getComputedStyle(c).display !== 'none');
+const gCover = () => [...document.querySelectorAll('#sheet, #modal, #dev, .modal, .tabsleep, .fullpop')].find(c => !c.hidden && c.getClientRects().length > 0 && getComputedStyle(c).visibility !== 'hidden');
 
 const GUIDES = {
   gs1: () => {

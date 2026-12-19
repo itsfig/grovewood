@@ -1994,5 +1994,13 @@ body{--tz:1}body[data-text=large]{--tz:1.15}body[data-text=larger]{--tz:1.3}
 /* Achievement category tiles: NEW sits in the top-right corner like everywhere else (the tile's centred grid was pulling it to the middle) */
 .achtile.dot::after{justify-self:end;left:auto;right:10px;top:-7px}
 /* Journal: the Events tab says when today's 2× XP is waiting */
-.seg [data-qtab=events]{position:relative}
-.seg [data-qtab=events].yglow::after{content:"2× XP";position:absolute;top:3px;right:6px;padding:0 5px;border-radius:6px;background:linear-gradient(135deg,#f3c75a,#d99a2b);color:#3a2408;font-size:9px;font-weight:800;line-height:14px;letter-spacing:.03em;white-space:nowrap;box-shadow:0 0 0 2px rgba(20,13,7,.9)}
+body .seg [data-qtab=events][data-qtab]{position:relative;overflow:visible}
+body .seg [data-qtab=events].yglow::after{content:"2X EXP READY";position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:0 5px;border-radius:6px;background:linear-gradient(135deg,#f3c75a,#d99a2b);color:#3a2408;font-size:9px;font-weight:800;line-height:14px;letter-spacing:.03em;white-space:nowrap;box-shadow:0 0 0 2px rgba(20,13,7,.9)}
+/* room above the Journal tabs for the 2× XP READY tag */
+#p-quests .seg:has(.yglow){margin-top:10px}
+/* Android and other touch browsers: the app is pinned to the edges of the visible screen, so it always fills it exactly,
+   whatever height the browser reports (Firefox and some web apps reported a wrong one, leaving a gap under the menu) */
+@media (orientation:portrait),(orientation:landscape) and (max-height:540px) and (max-width:699px){
+  html.pin body{height:auto}
+  html.pin .app{position:fixed;inset:0;height:auto}
+}

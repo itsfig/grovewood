@@ -9,6 +9,7 @@ const $ = id => document.getElementById(id);
 /* Numbers: 1,234 below 10k, then 12.3k, 123k, 1.2M */
 /* The real screen height, kept in --appH. iPhones launched from the Home Screen can report a short 100dvh until you rotate,
    which leaves a gap under the menu; measuring the window ourselves (and again a moment after launch) avoids it */
+if (!/iPhone|iPod|iPad/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) && matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('pin');
 function fitHeight() {
   /* Browsers can report a window shorter than what's on screen at launch (iPhone Home Screen apps, Firefox, folding phones),
      so take the tallest of the readings that describe the window itself (the keyboard only shrinks innerHeight, so it still fits) */
@@ -20,6 +21,8 @@ function fitHeight() {
     if (full > h && full - h < 200) h = full;
   }
   fitHeight.read = { inner: innerHeight, client: document.documentElement.clientHeight, outer: outerHeight, vv: Math.round(visualViewport?.height || 0), screen: `${screen.width}x${screen.height}`, used: h };
+  const pinned = document.documentElement.classList.contains('pin') && document.querySelector('.app');
+  if (pinned) { const a = pinned.getBoundingClientRect().height; if (a > 200) h = Math.round(a); fitHeight.read.pinned = h; }   // pinned: the app's own height is the true one (for pop-up sizes)
   document.documentElement.style.setProperty('--appH', h + 'px');
 }
 fitHeight();
@@ -777,7 +780,7 @@ function showPop() {
   clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('go'); setTimeout(showPop, 300); }, p.next ? 5000 : 3500);
 }
 function rQuests() {
-  const seg = `<div class="seg seg3" role="tablist"><button data-qtab="quests" aria-selected="${questTab === 'quests'}">Quests</button><button data-qtab="events" aria-selected="${questTab === 'events'}">Events</button><button data-qtab="ach" aria-selected="${questTab === 'ach'}"${Object.keys(S.achNew || {}).length ? ' class="dot"' : ''}>Achievements</button></div>`;
+  const seg = `<div class="seg seg3" role="tablist"><button data-qtab="quests" aria-selected="${questTab === 'quests'}">Quests</button><button data-qtab="events" aria-selected="${questTab === 'events'}"${typeof yuleReady === 'function' && yuleReady() ? ' class="yglow"' : ''}>Events</button><button data-qtab="ach" aria-selected="${questTab === 'ach'}"${Object.keys(S.achNew || {}).length ? ' class="dot"' : ''}>Achievements</button></div>`;
   if (questTab === 'events') { $('p-quests').innerHTML = seg + eventsHTML(); return; }
   if (questTab === 'quests') {
     const lines = QUEST_LINES.map(L => {
