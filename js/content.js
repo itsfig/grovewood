@@ -117,6 +117,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.57f', notes: ['Task queue: when the queue finishes, you go back to whatever you were doing before you started it, even while you\'re away.'] },
   { v: '0.1.57e', notes: ['Fixed the 100 Platinum gift going missing when your account\'s save loaded. If you didn\'t get it, it\'s added now.'] },
   { v: '0.1.57d', notes: ['A gift for everyone already playing: 100 Platinum to try the Task queue.', 'Task queue: pictures no longer blink while the progress updates.', 'The queue button no longer shows a count after its last task is gone.'] },
   { v: '0.1.57c', notes: ['Task queue: a big play/pause button starts or pauses the queue.', 'Starting something yourself now pauses the queue instead of removing the task it was on. That task stays first with its progress, ready to resume.', 'Moving a task to the front makes it the current one. The task it replaces moves down to Up next and keeps its progress.', 'Top of queue starts that task right away when the queue is running.'] },

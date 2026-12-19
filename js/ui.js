@@ -1885,6 +1885,8 @@ function tqStart(quiet) {
   if (a.inputs && canMake(a) < 1) return false;
   if (!a.hp && needTool(e.sk, a)) return false;
   if (tqDone(e)) return false;
+  /* remember what you were doing before the queue took over, to go back to it when the queue is done */
+  if (!tqChain && S.on && S.act?.skill && !tqList().some(x => x.sk === S.act.skill && x.id === S.act.action)) S.tqPrev = { skill: S.act.skill, action: S.act.action };
   if (quiet) { if (a.tool) S.load[e.sk].mainHand = a.tool; S.act = { skill: e.sk, action: e.id }; S.last = { ...S.last, [e.sk]: e.id }; S.on = true; }
   else { S.tqRun = false; startAction(e.sk, e.id); }
   if (!(S.on && S.act.skill === e.sk && S.act.action === e.id)) return false;
@@ -1892,10 +1894,22 @@ function tqStart(quiet) {
   S.tqRun = true; return true;
 }
 /* The front task is finished (or can't go on): drop it and start the next one that can start */
+let tqChain = false;
+/* The queue is empty: go back to what you were doing before it started, if it can still run */
+function tqBack(quiet) {
+  const p = S.tqPrev; delete S.tqPrev; if (!p || tqList().length) return false;
+  const a = tqAct(p.skill, p.action); if (!a || a.soon || a.disabled || lvl(p.skill).L < a.lvl) return false;
+  if (a.inputs && canMake(a) < 1) return false;
+  if (!a.hp && needTool(p.skill, a)) return false;
+  if (quiet) { if (a.tool) S.load[p.skill].mainHand = a.tool; S.act = { ...p }; S.last = { ...S.last, [p.skill]: p.action }; S.on = true; }
+  else startAction(p.skill, p.action);
+  return !!(S.on && S.act.skill === p.skill && S.act.action === p.action);
+}
 function tqFinish(quiet) {
   tqList().shift(); S.tqRun = false;
   while (tqList().length) {
-    if (tqStart(quiet)) { if (!quiet) toast(`Task queue: ${tqGoalTxt(tqHead())} · ${tqName(tqHead())}`); rTq(); return true; }
+    tqChain = true; let ok; try { ok = tqStart(quiet); } finally { tqChain = false; }
+    if (ok) { if (!quiet) toast(`Task queue: ${tqGoalTxt(tqHead())} · ${tqName(tqHead())}`); rTq(); return true; }
     if (!quiet) toast(`Skipped ${tqName(tqHead())}: it can't start right now`);
     tqList().shift();
   }
@@ -1915,7 +1929,11 @@ function tqCheck() {
   const h = tqHead();
   if (!h || !S.on || S.act.skill !== h.sk || S.act.action !== h.id) { tqPause(h ? `Queue paused: ${tqName(h)} keeps its progress` : ''); return; }   // you stopped or switched yourself
   if (!tqDone(h)) { if (tqOpen && !$('sheet').hidden) openTq(); return; }
-  if (!tqFinish()) { S.on = false; restart(); rScene(); rAll(); toast('Task queue finished'); }
+  if (!tqFinish()) {
+    const p = S.tqPrev;
+    if (tqBack()) toast(`Task queue finished · back to ${tqName({ sk: p.skill, id: p.action })}`);
+    else { S.on = false; restart(); rScene(); rAll(); toast('Task queue finished'); }
+  }
   save(); rAll(); rTq();
 }
 setInterval(() => { try { tqCheck(); } catch (e) {} }, 1000);
@@ -2024,7 +2042,7 @@ document.addEventListener('click', e => {
     [L[i], L[j]] = [L[j], L[i]];
     if (front && run) { if (!tqStart()) { toast(`${tqName(L[0])} can't start right now`); [L[i], L[j]] = [L[j], L[i]]; tqStart(); } }
   }
-  else if (d.tqdel) { const i = +d.tqdel; if (i === 0) { tqFlush(); L.shift(); if (run && L.length && !tqStart()) toast(`${tqName(L[0])} can't start right now: tap play when it can`); } else L.splice(i, 1); }
+  else if (d.tqdel) { const i = +d.tqdel; if (i === 0) { tqFlush(); L.shift(); if (run && L.length && !(tqChain = true, (() => { try { return tqStart(); } finally { tqChain = false; } })())) toast(`${tqName(L[0])} can't start right now: tap play when it can`); } else L.splice(i, 1); }
   else if (d.tqclear) { L.splice(1); }
   else if (d.tqskip) { if (!tqFinish()) toast('Nothing in the queue could start'); }
   save(); tqSig = ''; rTq(); openTq();
