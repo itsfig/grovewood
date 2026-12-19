@@ -56,7 +56,8 @@ function rDots() {
   document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.keys(S.newItems).length > 0 || gearUpgrades().some(id => !S.upSeen?.[id]));   // new items, or better gear you haven't looked at yet
   /* Journal: a red number for quests finished and achievements earned since you last looked */
   const jt = document.querySelector('.tabs [data-tab=quests]'), jn = (S.jNew || 0) + Object.keys(S.achNew || {}).length;   // quest news, plus achievements not looked at yet
-  jt.classList.toggle('dot', false); jt.classList.toggle('badge', jn > 0); jt.dataset.count = jn > 9 ? '9+' : jn;
+  const ev = !jn && typeof yuleReady === 'function' && yuleReady();   // nothing else new, but today's 2× XP is waiting
+  jt.classList.toggle('dot', false); jt.classList.toggle('badge', jn > 0 || ev); jt.classList.toggle('evbadge', ev); jt.dataset.count = ev ? 'Event' : jn > 9 ? '9+' : jn;
 }
 function modsText(m) {
   const t = [m.acc && `+${pct(m.acc)} success`, m.save && `${pct(m.save)} chance to keep materials`, m.speed && `+${pct(m.speed)} speed`, m.xp && `+${pct(m.xp)} XP`, m.dbl && `${pct(m.dbl)} double drops`].filter(Boolean);
@@ -151,6 +152,16 @@ function skovLive() {
   $('skovFill').style.width = (l.max ? 100 : l.into / l.next * 100) + '%';
   $('skovNext').textContent = l.max ? 'Max level' : `${Math.ceil(l.next - l.into).toLocaleString('en-US')} XP to ${l.L + 1}`;
 }
+/* In a fight, your health bar sits just under the title corner: the XP bar there ends before it, so both show */
+function fitSkbar() {
+  const bar = document.querySelector('#skov .skbar'), hp = document.querySelector('#scene.combat .php, .scene.combat .php'); if (!bar) return;
+  bar.style.maxWidth = '';
+  if (!hp || !hp.offsetWidth) return;
+  const a = bar.getBoundingClientRect(), h = hp.getBoundingClientRect();
+  if (h.left > a.left && h.top < a.bottom + 14 && h.bottom > a.top - 14) bar.style.maxWidth = Math.max(36, h.left - a.left - 10) + 'px';
+}
+addEventListener('resize', () => requestAnimationFrame(fitSkbar));
+setInterval(fitSkbar, 1000);
 /* A scene picture that fails to load (Safari sometimes drops one on the first visit) tries again once */
 $('scene').addEventListener('error', e => {
   const t = e.target, h = t.getAttribute?.('href') || t.getAttribute?.('src');

@@ -50,6 +50,7 @@ function boostTick() {
   p.classList.toggle('ready', ready);
   /* Not started yet today: the Journal tab and its Events tab glow as a reminder */
   document.querySelectorAll('[data-tab=quests], [data-qtab=events]').forEach(e => e.classList.toggle('yglow', ready));
+  if (boostTick.ready !== ready && typeof rDots === 'function') rDots();
   p.innerHTML = on ? `2× XP · ${hms(yuleEnd() - Date.now())}` : ready ? '🎄 2× XP ready' : '';
   document.querySelectorAll('[data-evtimer=boost]').forEach(e => e.textContent = hms(yuleEnd() - Date.now()));
   document.querySelectorAll('[data-evtimer=midnight]').forEach(e => e.textContent = hms(untilMidnight()));
@@ -60,6 +61,7 @@ setInterval(boostTick, 1000); boostTick();
 $('boostPill')?.addEventListener('click', () => { questTab = 'events'; go('quests'); });
 document.addEventListener('click', e => {
   if (e.target.closest('[data-yule]')) { startYule(); document.querySelectorAll('.awyule').forEach(x => x.remove()); }
+  if (e.target.closest('[data-awevent]')) { $('ok')?.click(); questTab = 'events'; go('quests'); }   // collect what you got while away, then open the event
   if (e.target.closest('[data-evdaily]')) openDaily();
 });
 /* Once a day, a heads-up when today's double XP is waiting (after the daily reward, when nothing else is open) */

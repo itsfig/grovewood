@@ -369,7 +369,7 @@ function rAway() {
     ${got.length || eaten.length || R.plat ? `<div class="awloot">${R.plat ? `<span class="awt plat" title="Platinum">${PLAT}<b>+${fmt(R.plat)}</b></span>` : ''}${got.map(([id, n]) => tile(id, n)).join('')}${eaten.map(([id, n]) => tile(id, n, true)).join('')}</div>` : ''}
     ${worth ? `<p class="awworth">${COIN}Worth ${fmt(worth)} coins</p>` : ''}
     ${notes.length ? `<p class="awnote">${notes.join(' · ')}</p>` : ''}${bad}
-    ${typeof yuleReady === 'function' && yuleReady() ? `<div class="awyule"><span>🎄</span><span><b>You have 2× XP ready</b> · ${YULE.hours} hours of double XP, today only</span><button class="btn ghost awyb" data-yule="1" data-awyule="1">Start 2× XP</button></div>` : ''}
+    ${typeof yuleReady === 'function' && yuleReady() ? `<div class="awyule"><span>🎄</span><span><b>Your daily ${YULE.hours} hours of Double XP are ready to use</b></span><button class="btn ghost awyb" data-awevent="1">Go to event</button></div>` : ''}
     ${R.capped ? `<div class="awcap"><span>⏳</span><span>You were gone <b>${dur(R.capped)}</b>, but your character only works <b>${typeof awayHours === 'function' ? awayHours() : 8}h</b> while you're away. ${capTip()}</span></div>` : ''}
     ${typeof stageOf === 'function' && stageOf('home') > 1 && R.sec > 8 * 3600 && !R.capped ? `<p class="awnote awhome">🏠 Your ${B('home').stages[stageOf('home') - 1].name} let you keep working up to ${awayHours()}h</p>` : ''}`;
   $('modal').hidden = false;
