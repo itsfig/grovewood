@@ -10,14 +10,15 @@ const KEY = 'grovewood.v2', OLD_KEY = 'grovewood.v1';
 function fresh() {
   return {
     v: 2,
+    born: Date.now(),                                 // when this save was started (Date joined in the Rankings)
     coins: 0,
     skills: Object.fromEntries(SKILLS.map(s => [s.id, { xp: 0 }])),
-    inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, fish_net: 1, knife_bronze: 1, }, // item id -> count
+    inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, pick_bronze: 1, hammer_bronze: 1, fish_net: 1, knife_bronze: 1, }, // item id -> count
     load: {                                           // gear set per skill
       logging:   { mainHand: 'axe_bronze', body: null, waist: null },
-      strength:  { mainHand: 'sword_training', offHand: 'shield_training', body: 'str_padded', head: null },
-      dexterity: { mainHand: 'bow_training', body: 'dex_vest', head: null },
-      spirit:    { mainHand: 'staff_apprentice', body: 'spi_novice', head: null },
+      strength:  { mainHand: 'sword_training', offHand: 'shield_training', body: null, head: null },
+      dexterity: { mainHand: null, body: null, head: null },
+      spirit:    { mainHand: null, body: null, head: null },
       mining:    { mainHand: 'pick_bronze', body: null, head: null },
       smithing:  { mainHand: 'hammer_bronze', body: null, head: null },
       fishing:   { mainHand: 'fish_net' },
@@ -29,7 +30,7 @@ function fresh() {
     seen: 0,
     set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'whimsical', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
     seenUp: {},
-    everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, str_padded: 1, bow_training: 1, dex_vest: 1, staff_apprentice: 1, spi_novice: 1, pick_bronze: 1, hammer_bronze: 1, fish_net: 1, knife_bronze: 1, },
+    everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, pick_bronze: 1, hammer_bronze: 1, fish_net: 1, knife_bronze: 1, },
     newItems: {},                                     // items obtained for the first time, not yet seen in the Bag
     locked: {},
     ach: {},                                          // achievement id -> 'done' (finished) or 'claimed'
@@ -37,7 +38,7 @@ function fresh() {
     last: {},                                        // what you last did in each skill (tree, rock, recipe...)
     rtab: {},
     rmetal: {},                                      // material picked on the Weapons and Armor tabs                                        // recipe tab each skill was left on
-    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1 },                              // one-time save fixes already done
+    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1 },                              // one-time save fixes already done
     title: 'alpha',                                        // chosen title id, or '' for none                                      // last version whose patch notes were shown                                       // items protected from selling                                       // upgrades the player has already looked at (clears red dots)
     stats: { played: 0, away: 0, since: Date.now(), acts: {}, targets: {}, coins: 0, sold: 0 },   // for the Statistics page
   };
@@ -86,6 +87,15 @@ function mergeSave(d) {
       n.skills[sk].xp = Math.round(nx + need(L) * (x / needOld(L)));
     }
     n.mig = { ...n.mig, curve143: 1 };
+  }
+  if (!d.born) delete n.born;   // older saves didn't keep a start date: the account's is used instead
+  /* 0.1.55n: Ranged and Magic gear put away until Dexterity and Spirit are ready, and the Padded tunic retired.
+     They were free starter gear, so nothing is paid back; any bought later (none can be yet) would be kept */
+  if (!n.mig?.nogear155) {
+    const gone = id => id === 'str_padded' || ((ITEMS[id]?.skill === 'dexterity' || ITEMS[id]?.skill === 'spirit') && ITEMS[id]?.slot && !ITEMS[id]?.cost);
+    ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => Object.keys(n[k] || {}).forEach(id => { if (gone(id)) delete n[k][id]; }));
+    for (const sk in n.load) for (const sl in n.load[sk]) if (gone(n.load[sk][sl])) n.load[sk][sl] = null;
+    n.mig = { ...n.mig, nogear155: 1 };
   }
   /* Drop items that no longer exist (old logging outfits and hats) and put the starter gear back where they were worn */
   ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => Object.keys(n[k]).forEach(id => { if (!ITEMS[id]) delete n[k][id]; }));

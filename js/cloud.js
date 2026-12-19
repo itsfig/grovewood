@@ -387,6 +387,12 @@ document.addEventListener('submit', async e => {
 const LIVE_SKILLS = () => SKILLS.filter(s => s.actions && !s.soon);
 /* Wealth: your coins plus what everything in your Inventory would sell for */
 const wealth = () => S.coins + worthOf(Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]));
+/* When you started playing: the save's start date, or for older saves (which didn't keep one) when the account was made */
+function joinedAt() {
+  let a = Date.parse(CLOUD.user?.metadata?.creationTime || '') || 0;
+  if (S.born && (!a || S.born < a)) a = S.born;
+  return a ? Math.round(a) : 0;
+}
 function rankDoc(name) {
   const t = TITLES.find(x => x.id === S.title && x.has()), tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), tl = totalLvl();
   const d = { name, title: t ? t.id : '', tl, tx, score: tl * 1e9 + Math.min(tx, 999999999), gold: wealth(), ap: achPoints(), updated: firebase.firestore.FieldValue.serverTimestamp() };
@@ -394,6 +400,8 @@ function rankDoc(name) {
   /* This week's and month's XP gained, in the same save as the totals */
   for (const k of ['week', 'month']) { const id = perNow(k), g = gained(k); d[k === 'week' ? 'wk' : 'mo'] = id; d['g_' + id] = g.x; d['l_' + id] = g.l; }
   d.wn = +perNow('week').slice(1);   // the week's number, so the server can check it with whole-number maths
+  d.qd = S.qstep || 0;               // quests completed
+  const jn = joinedAt(); if (jn) d.jn = jn;   // when they started playing
   return d;
 }
 async function pushRank() {
@@ -407,9 +415,9 @@ async function pushRank() {
   } catch (e) {
     /* Refused: try again without this week's and month's numbers, so the all-time board still updates,
        and note which part was refused for Copy debug info */
-    const code = e.code || 'error', base = { ...d };
-    for (const key of Object.keys(base)) if (/^(wk|mo|wn|g_.*|l_.*)$/.test(key)) delete base[key];
-    try { await ref.set(base, { merge: true }); CLOUD.rankErr = ''; CLOUD.perErr = code; note('weekly/monthly refused (' + code + '), all-time saved'); }
+    const code = e.code || 'error', strip = re => { const o = { ...d }; for (const key of Object.keys(o)) if (re.test(key)) delete o[key]; return o; };
+    try { await ref.set(strip(/^(qd|jn)$/), { merge: true }); CLOUD.rankErr = ''; CLOUD.perErr = ''; note('player card extras refused (' + code + ')'); return; } catch (x) {}
+    try { await ref.set(strip(/^(qd|jn|wk|mo|wn|g_.*|l_.*)$/), { merge: true }); CLOUD.rankErr = ''; CLOUD.perErr = code; note('weekly/monthly refused (' + code + '), all-time saved'); }
     catch (e2) { CLOUD.rankErr = e2.code || code; note('all refused (' + (e2.code || code) + ')'); }
   }
 }
@@ -534,7 +542,7 @@ async function loadBoard(b) {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-rkreload]')) { rankCache = {}; rRankings(); } });
 /* Tap a player: everything the Rankings know about them */
-function myRankDoc() { const tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), d = { name: CLOUD.name || 'You', title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', tl: totalLvl(), tx, gold: wealth(), ap: achPoints() }; LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0); return d; }
+function myRankDoc() { const tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), d = { name: CLOUD.name || 'You', title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', tl: totalLvl(), tx, gold: wealth(), ap: achPoints(), qd: S.qstep || 0, jn: joinedAt() }; LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0); return d; }
 function openPlayer(id) {
   const me = CLOUD.user?.uid, d = id === 'me' || id === me ? myRankDoc() : Object.values(rankCache).flatMap(c => c.rows || []).find(r => r.id === id); if (!d) return;
   sheetId = null; monId = null; nodeId = null;
@@ -542,7 +550,7 @@ function openPlayer(id) {
   const skills = [...LIVE_SKILLS()].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => { const x = d['x_' + s.id] || 0;
     return `<div class="card prow">${skillIcon(s)}<div><b>${s.name}</b><small>${fmt(x)} XP</small></div><span class="plv">Lv ${lvlFrom(x).L}</span></div>`; }).join('');
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic pav">${esc((d.name || 'A')[0].toUpperCase())}</span><div><b>${esc(d.name || 'Adventurer')}</b><small>${t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : 'Player'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <div class="slist pstats">${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString())}${stat('Total Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}</div>
+    <div class="slist pstats">${stat('Date joined', d.jn ? new Date(d.jn).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—')}${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString())}${stat('Total Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}${stat('Quests completed', d.qd != null ? fmt(d.qd) : '—')}</div>
     <h3 class="psh">Skills</h3><div class="list pskills">${skills}</div>`;
   $('sheet').hidden = false;
 }
