@@ -88,7 +88,14 @@ function mergeSave(d) {
     }
     n.mig = { ...n.mig, curve143: 1 };
   }
-  if (!d.born) delete n.born;   // older saves didn't keep a start date: the account's is used instead
+  if (!d.born) delete n.born;
+  /* Weapons switched off for now (only swords): one in hand goes back in the Inventory and the best sword you can use goes on */
+  if (ITEMS[n.load?.strength?.mainHand]?.disabled) {
+    let strL = 1, x = n.skills?.strength?.xp || 0; while (strL < 200 && x >= need(strL)) { x -= need(strL); strL++; }
+    const sw = Object.keys(ITEMS).filter(id => ITEMS[id].skill === 'strength' && ITEMS[id].slot === 'mainHand' && !ITEMS[id].disabled && n.inv[id] > 0 && (ITEMS[id].req || 1) <= strL)
+      .sort((x, y) => (ITEMS[y].req || 0) - (ITEMS[x].req || 0))[0];
+    n.load.strength.mainHand = sw || 'sword_training'; if (!sw) n.inv.sword_training = Math.max(1, n.inv.sword_training || 0);
+  }   // older saves didn't keep a start date: the account's is used instead
   /* 0.1.55n: Ranged and Magic gear put away until Dexterity and Spirit are ready, and the Padded tunic retired.
      They were free starter gear, so nothing is paid back; any bought later (none can be yet) would be kept */
   if (!n.mig?.nogear155) {
@@ -224,7 +231,7 @@ function stats(sk = S.act.skill) {
 
 const meetsReq = id => lvl(ITEMS[id].skill).L >= ITEMS[id].req;
 function equip(id) {
-  if (!(S.inv[id] > 0) || !meetsReq(id)) return false; const it = ITEMS[id], ld = loadout(it.skill);
+  if (!(S.inv[id] > 0) || !meetsReq(id) || ITEMS[id]?.disabled) return false; const it = ITEMS[id], ld = loadout(it.skill);
   /* Two-handed weapons need both hands: a shield comes off when one goes on, and can't go on while one is held */
   if (it.slot === 'offHand' && ITEMS[ld.mainHand]?.twoHand) { if (typeof toast === 'function') toast(`Your ${ITEMS[ld.mainHand].name} needs both hands. Equip a one-handed weapon to use a shield`); return false; }
   if (it.twoHand && ld.offHand) { ld.offHand = null; if (typeof toast === 'function') toast('Shield taken off: two-handed weapons need both hands'); }
@@ -233,7 +240,7 @@ function equip(id) {
 /* Tools and bodies are always worn (equipping another swaps them); hats, belts and shields can be taken off in the Bag */
 const removable = (slot, sk) => slot !== 'mainHand' && (slot !== 'body' || !!SKILL[sk]?.bareBody);
 function unequip(sk, slot) { if (!removable(slot, sk)) return false; loadout(sk)[slot] = null; return true; }
-function buy(id) { const it = ITEMS[id]; if (it.soon || S.inv[id] > 0 || S.coins < it.cost || !meetsReq(id)) return false; S.coins -= it.cost; S.inv[id] = 1; gotNew(id); return true; }
+function buy(id) { const it = ITEMS[id]; if (it.soon || it.noBuy || it.disabled || S.inv[id] > 0 || S.coins < it.cost || !meetsReq(id)) return false; S.coins -= it.cost; S.inv[id] = 1; gotNew(id); return true; }
 /* Gear sells for half its shop price; free starter gear and anything you're wearing can't be sold */
 const sellValue = id => ITEMS[id].noSell ? 0 : ITEMS[id].type === 'resource' ? ITEMS[id].value : Math.floor((ITEMS[id].cost || 0) / 2);
 function sellGear(id) {
@@ -263,7 +270,7 @@ function needTool(sk, a) {
 const bySpot = it => it.slot === 'mainHand' && !!SKILL[it.skill]?.actions?.some(a => a.tool);   // Fishing tools: each spot picks its own
 function betterGear(id) {
   const it = ITEMS[id];
-  if (!it?.slot || !SKILL[it.skill]?.gear || bySpot(it) || !(S.inv[id] > 0) || !meetsReq(id) || isEquipped(id)) return false;
+  if (!it?.slot || it.disabled || !SKILL[it.skill]?.gear || bySpot(it) || !(S.inv[id] > 0) || !meetsReq(id) || isEquipped(id)) return false;
   const cur = ITEMS[loadout(it.skill)[it.slot]];
   if (it.wkind && cur?.wkind && it.wkind !== cur.wkind) return false;   // a different kind of weapon is a choice, not an upgrade
   if (it.slot === 'offHand' && ITEMS[loadout(it.skill).mainHand]?.twoHand) return false;   // no hand free for a shield
@@ -319,7 +326,10 @@ const defenseOf = (sk = S.act.skill) => lvlBonus(sk) + stats(sk).def;
 const dmgCut = (sk = S.act.skill) => Math.min(.75, defenseOf(sk) * .0025);
 const maxHp = (sk = S.act.skill) => 100 + 10 * (lvl(sk).L - 1);
 const hpMax = () => maxHp(S.style);   // your health belongs to the combat style you picked
-const monHit = (a, sk = S.act.skill) => devGod ? 0 : Math.max(1, Math.round(a.hit * (1 - dmgCut(sk))));   // damage a monster's attack does to you
+/* Damage a monster's attack does to you, on average (0.1.55q: not rounded, so every point of Defense counts).
+   A landed hit rounds up or down by chance: 1.6 hits for 2 six times in ten and for 1 the rest */
+const monHit = (a, sk = S.act.skill) => devGod ? 0 : a.hit * (1 - dmgCut(sk));
+const monHitRoll = (a, sk = S.act.skill) => { const x = monHit(a, sk); return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); };
 const REGEN_FIGHT = .0075, REGEN_REST = .05;
 /* Health lost per second fighting a monster, after healing (0 or less: you can fight it forever) */
 const drainOf = (a, sk = S.act.skill) => monHit(a, sk) / a.spd - maxHp(sk) * REGEN_FIGHT * devRegen;

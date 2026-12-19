@@ -444,7 +444,7 @@ const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => { const short = (
 const actSkill = a => a._sk || (a._sk = SKILLS.find(s => s.actions?.includes(a))?.id || S.act.skill);
 const shortSig = a => (!a.hp && needTool(actSkill(a), a) ? 't' : '') + Object.entries(a.inputs || {}).map(([id, q]) => (S.inv[id] || 0) < q ? 1 : 0).join('');
 function actionRow(a, sk, L, active) {
-  const soon = !!a.soon, lock = soon || L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;   // soon: coming in a future update
+  const soon = !!a.soon, lock = soon || !!a.disabled || L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;   // soon: coming in a future update
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
   const dr = a.hp && drainOf(a, vs);
   const info = a.hp ? `<span class="nw">${a.hp} HP</span> · <span class="nw">${a.xp} XP</span> · <span class="nw">${pct(hitChance(a, vs))} hit chance</span>`
@@ -463,6 +463,7 @@ function actionRow(a, sk, L, active) {
   const rate = `${safe}${fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))} XP/hr${recipe ? `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span><span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
   /* Play to start, pause while it's the one you're doing (tap to pause) */
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
+    : a.disabled ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Disabled for now">${LOCK}Disabled</button>`
     : soon ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Coming soon">${LOCK}Soon</button>`
     : lock ? `<button class="btn ghost lkbtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}Lv ${a.lvl}</button>`
     : (!a.hp && needTool(sk, a)) || (recipe && can < 1) ? `<span class="missing" role="status">Missing<br>${!a.hp && needTool(sk, a) && !(recipe && can < 1) ? 'tool' : 'items'}</span>`   // not a button: the Get more pills beside what's missing take you there
@@ -470,9 +471,9 @@ function actionRow(a, sk, L, active) {
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = soon ? '<div class="ic qic soonic">?</div>' : recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
   return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
-    <div><b>${a.name}${soon ? '' : INFO}</b><small>${soon ? `<b class="soontag">Coming soon</b> · Level ${a.lvl}` : lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
+    <div><b>${a.name}${soon ? '' : INFO}</b><small>${soon ? `<b class="soontag">Coming soon</b> · Level ${a.lvl}` : a.disabled ? 'Disabled for now: only swords can be used in fights' : lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
-    ${soon ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
+    ${soon || a.disabled ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${btn}</div>`;
 }
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
@@ -544,7 +545,7 @@ function gearHTML(sk) {
   }).join('');
   const row = id => {
     const it = ITEMS[id], own = S.inv[id] > 0, eq = ld[it.slot] === id, lock = L < it.req;
-    const btn = it.soon ? '<button class="btn ghost" disabled>Coming soon</button>' : bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? '<button class="btn ghost" disabled>Equipped</button>'
+    const btn = it.soon ? '<button class="btn ghost" disabled>Coming soon</button>' : it.disabled ? '<button class="btn ghost" disabled>Disabled</button>' : bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? '<button class="btn ghost" disabled>Equipped</button>'
       : own && !lock ? `<button class="btn" data-equip="${id}">Equip</button>`
       : lock ? `<button class="btn ghost" disabled>Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
@@ -554,7 +555,7 @@ function gearHTML(sk) {
     const m = modsText(it.mods || {});
     const sub = auto && m === 'No bonus' && it.desc ? it.desc : [...st, m !== 'No bonus' || !st.length ? m : ''].filter(Boolean).join(' · ');
     if (it.soon) return `<div class="card locked"><div class="ic qic soonic">?</div><div><b>${it.name}</b><small><b class="soontag">Coming soon</b> · Level ${it.req}</small></div>${btn}</div>`;   // not tappable: nothing to show yet
-    return `<div class="card${eq ? ' cur' : ''}${lock && !own ? ' locked' : ''}" data-item="${id}">${rIcon(id)}<div><b>${it.name}${INFO}</b><small>${sub}${lock ? ` · ${it.req - L} level${it.req - L > 1 ? 's' : ''} away` : ''}</small></div>${btn}</div>`;
+    return `<div class="card${eq ? ' cur' : ''}${(lock && !own) || it.disabled ? ' locked' : ''}" data-item="${id}">${rIcon(id)}<div><b>${it.name}${INFO}</b><small>${sub}${lock ? ` · ${it.req - L} level${it.req - L > 1 ? 's' : ''} away` : ''}</small></div>${btn}</div>`;
   };
   const titles = { mainHand: combat ? 'Weapons' : SKILL[sk].toolLabel || 'Tools', body: combat ? 'Body armor' : 'Outfits', head: combat ? 'Helmets' : 'Hats', waist: 'Belts', offHand: 'Shields', legs: 'Leg armor', hands: 'Gloves', feet: 'Boots' };
   const ids = Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && ITEMS[id].slot === gearSlot).sort((a, b) => ITEMS[a].req - ITEMS[b].req);
@@ -983,6 +984,7 @@ function startAction(sk, actId) {
   const a = SKILL[sk].actions.find(x => x.id === actId);
   if (a && a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; }
   if (a && a.soon) { toast(`${a.name} is coming soon`); return; }
+  if (a && a.disabled) { toast(`${a.name} is disabled for now`); return; }
   const miss = a && !a.hp && needTool(sk, a);
   if (miss) { toast(`You need a ${ITEMS[miss].name.toLowerCase()} for ${SKILL[sk].name}. ${ITEMS[miss].noBuy ? 'Forge one in Smithing' : 'Buy one in the Shop'}`); return; }
   if (a && a.tool) S.load[sk].mainHand = a.tool;   // fishing: pick up the right tool
@@ -1217,7 +1219,7 @@ function openMon(id) {
   const row = e => { const n = got[e.id] || 0, rare = e.p < .01, seen = n > 0 || S.everHad[e.id];
     return `<div class="card drow${rare ? ' rare' : ''}"${seen ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name}s`}${e.amt ? ` · 1-${e.amt.length} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
   const cells = [['Kills per hour', fmt(Math.round(3600 / killTime(a, sk) * devK()))], ['Health', a.hp], ['XP per kill', a.xp], ['Kills', fmt(kills)],
-    ['Your hit chance', pct(hitChance(a, sk))], ['Its Evasion', a.evade], ['Hits you for', `${monHit(a, sk)} <small>every ${a.spd}s</small>`], ['Fighting it', dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`]];
+    ['Your hit chance', pct(hitChance(a, sk))], ['Its Evasion', a.evade], ['Hits you for', `${+monHit(a, sk).toFixed(1)} <small>every ${a.spd}s</small>`], ['Fighting it', dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`]];
   const thumb = `<div class="ic monic">${miniTarget(a.look)}</div>`;
   $('sheetBody').innerHTML = `<div class="shead">${thumb}<div><b>${a.name}</b><small>${st ? st.name + ' · ' : ''}Level ${a.lvl} monster</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="stg monstats">${cells.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
@@ -1332,7 +1334,7 @@ function rSheet() {
     const sellNote = own && S.locked[id] && sv ? '<p class="note" style="text-align:left;margin:8px 0 0;width:100%">Locked. Unlock it to sell.</p>' : own && !sv ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${it.noSell ? 'This item can\'t be sold.' : 'Starter gear can\'t be sold.'}</p>`
       : own && eq ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${bySpot(it) ? 'Fish somewhere else first' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>` : '';
     const upNote = betterGear(id) ? `<p class="note upnote">▲ ${ITEMS[loadout(it.skill)[it.slot]] ? `Better than your ${ITEMS[loadout(it.skill)[it.slot]].name}` : `Nothing is worn here yet. Equip it to get its bonus`}</p>` : '';
-    acts = upNote + (bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? `<button class="btn ghost" disabled>Equipped</button>${removable(it.slot, it.skill) ? `<button class="linkbtn" data-unequip="${it.skill}:${it.slot}">Take it off</button>` : ''}`
+    acts = upNote + (it.disabled ? '<button class="btn ghost" disabled>Disabled for now</button>' : bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? `<button class="btn ghost" disabled>Equipped</button>${removable(it.slot, it.skill) ? `<button class="linkbtn" data-unequip="${it.skill}:${it.slot}">Take it off</button>` : ''}`
       : own && meets ? `<button class="btn" data-equip="${id}">Equip</button>`
       : !meets ? `<button class="btn ghost" disabled>Needs Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'

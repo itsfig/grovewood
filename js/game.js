@@ -47,8 +47,9 @@ function attack(a, w) {
 }
 /* The monster attacks you; Defense takes some of it off */
 function struck(a, w) {
-  const d = monHit(a);
-  if (!d) return;   // God Mode: no damage
+  if (devGod) return;   // God Mode: no damage
+  const d = monHitRoll(a);
+  if (!d) { if (w) float('Blocked', 'hurt', '30%', 0, px(150)); return; }   // armor soaked it all
   S.hp = Math.max(0, S.hp - d);
   rSegs();
   if (w) { float(`-${d}`, 'hurt', '30%', 0, px(150)); hurtFx(); }

@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.55p';
+const GAME_VERSION = 'Alpha 0.1.55q';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -299,7 +299,10 @@ FORGE_METALS.forEach(m => {
     if (pc.acc) st.acc = pc.acc * (FORGE_METALS.indexOf(m) + 1);
     if (pc.crit) st.crit = pc.crit; if (pc.critDmg) st.critDmg = pc.critDmg;
     ITEMS[id] = { ...(old || {}), name, ...(pc.many ? { pl: name } : {}), type: pc.weapon ? 'weapon' : 'armor', slot: pc.weapon ? 'mainHand' : pc.slot, skill: 'strength',
-      ...(pc.weapon ? { spd: pc.spd, wkind: pc.p } : {}), ...(pc.two ? { twoHand: true } : {}), req: m.req, cost: Math.round(m.cost * pc.k / 5) * 5,
+      ...(pc.weapon ? { spd: pc.spd, wkind: pc.p } : {}), ...(pc.two ? { twoHand: true } : {}),
+      noBuy: true,                                                  // 0.1.55q: weapons and armor are forged, never bought
+      ...(pc.weapon && pc.p !== 'sword' ? { disabled: true } : {}), // 0.1.55q: only swords for now
+      req: m.req, cost: Math.round(m.cost * pc.k / 5) * 5,
       mods: {}, stats: st, desc: pc.desc, look };
     FORGED.push([id, pc, m]);
   });
@@ -342,7 +345,7 @@ const RECIPES = [
   { id: 'f_pick_ember',   group: 'Tools',   name: 'Emberforged pickaxe', lvl: 63, base: .20, max: .50, swings: 8, xp: 400, drop: 'pick_ember', inputs: { bar_ember: 2 }, look: anvil('#ff6a2a') },
 ];
 /* Forging recipes for all the Strength gear above */
-FORGED.forEach(([id, pc, m]) => RECIPES.push({ id: 'f_' + id, group: pc.weapon ? 'Weapons' : 'Armor', name: ITEMS[id].name, lvl: Math.max(1, m.lvl + OFF9(pc.off)), base: m.base, max: m.max,
+FORGED.forEach(([id, pc, m]) => RECIPES.push({ ...(ITEMS[id].disabled ? { disabled: true } : {}), id: 'f_' + id, group: pc.weapon ? 'Weapons' : 'Armor', name: ITEMS[id].name, lvl: Math.max(1, m.lvl + OFF9(pc.off)), base: m.base, max: m.max,
   swings: m.sw + (pc.bars >= 4 ? 1 : 0), xp: Math.round(m.xp * pc.bars), drop: id, inputs: { [`bar_${m.k}`]: pc.bars }, look: anvil({ bronze: '#ff9a4a', iron: '#ff8a3d', steel: '#ffb04a', moon: '#9fd0ff', ember: '#ff6a2a' }[m.k]) }));
 
 /* MONSTERS: shared by all three combat styles.
@@ -470,7 +473,7 @@ const SKILLS = [
     icon: '<ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="8" cy="13" rx="3" ry="4"/><ellipse cx="13.5" cy="8" rx="3" ry="4"/><ellipse cx="18.5" cy="8" rx="3" ry="4"/><ellipse cx="24" cy="13" rx="3" ry="4"/>' },
 
   /* Combat skills (group: 'combat') show on the Combat screen */
-  { id: 'strength', iconImg: 'art/icons/skill-strength.webp', hitSfx: 'slash', slots: ['mainHand', 'offHand', 'head', 'body', 'legs', 'hands', 'feet'], heroBase: 'art/hero/str-base-1h.webp', heroRect: [95.5, 67, 148.2], group: 'combat', gearName: 'Melee', scene: 'arena', name: 'Strength', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Swords', actions: MONSTERS, d: 'Melee fighting with swords and shields. Raises Attack and Defense', c: '#a8392e',
+  { id: 'strength', bareBody: true, iconImg: 'art/icons/skill-strength.webp', hitSfx: 'slash', slots: ['mainHand', 'offHand', 'head', 'body', 'legs', 'hands', 'feet'], heroBase: 'art/hero/str-base-1h.webp', heroRect: [95.5, 67, 148.2], group: 'combat', gearName: 'Melee', scene: 'arena', name: 'Strength', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Swords', actions: MONSTERS, d: 'Melee fighting with swords and shields. Raises Attack and Defense', c: '#a8392e',
     icon: '<path d="M28 4v5L15 22l-5-5L23 4z"/><path d="M6 15l11 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M9 23l-5 5" stroke="#f3d9a8" stroke-width="3.4" stroke-linecap="round"/>' },
   { id: 'dexterity', iconImg: 'art/icons/skill-dexterity.webp', soon: true, group: 'combat', gearName: 'Ranged', scene: 'arena', name: 'Dexterity', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Bows', actions: MONSTERS, d: 'Ranged fighting with bows. Raises Accuracy and crit chance', c: '#a0782a',
     icon: '<path d="M9 3q19 13 0 26" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M9 3v26" stroke="#f3d9a8" stroke-width="1.2"/><path d="M5 16h19" stroke="#fff" stroke-width="2.2"/><path d="M29 16l-6-4v8z"/>' },
