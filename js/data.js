@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.55r';
+const GAME_VERSION = 'Alpha 0.1.55s';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -582,6 +582,9 @@ SKILLS.forEach(s => (s.actions || []).forEach(a => {
   a.xp = Math.max(1, Math.round(a.xp * before / at(a.base, a.max)));
 }));
 MONSTERS.forEach(m => { const L = m.lvl + 4; m.xp = Math.round(m.xp * (30 * L ** 2.25) / (40 * L ** 1.6)); });
+/* 0.1.55s: combat was levelling 2.5-3x faster than gathering. Every monster gives 40% of its XP, so Strength keeps pace with the other skills */
+const MON_XP_K = .4;
+MONSTERS.forEach(m => { m.xp = Math.max(1, Math.round(m.xp * MON_XP_K)); });
 /* Gems: every ore mined has a small chance of a gem. Higher rocks lean toward the rarer gems
    (the odds slide from the Copper column at Lv 1 to the Ember column at Lv 60) */
 const GEM_P = 1 / 150;
