@@ -323,7 +323,12 @@ const dmg = avgDmg;   // older callers: the average hit
 const accuracyOf = (sk = S.act.skill) => 5 + 2.5 * (lvl('dexterity').L - 1) + (lvl(sk).L - 1) + stats(sk).acc;
 const hitChance = (a, sk = S.act.skill) => { const ac = accuracyOf(sk); return Math.min(.95, Math.max(.05, ac / (ac + (a.evade || 0) / 2))); };
 const defenseOf = (sk = S.act.skill) => lvlBonus(sk) + stats(sk).def;
-const dmgCut = (sk = S.act.skill) => Math.min(.75, defenseOf(sk) * .0025);
+/* Damage taken off (0.1.55r): gear Defense with diminishing returns, G / (G + 100), so a full set of
+   Bronze takes off ~9%, Iron ~17%, Steel ~23%, Moonsilver ~38%, Emberforged ~44%; plus 0.25% per point of level Defense
+   (up to ~22% at level 90). Never more than 75% in all */
+const GEAR_DEF_K = 100;
+const gearCut = (sk = S.act.skill) => { const g = Math.max(0, stats(sk).def); return g / (g + GEAR_DEF_K); };
+const dmgCut = (sk = S.act.skill) => Math.min(.75, gearCut(sk) + lvlBonus(sk) * .0025);
 const maxHp = (sk = S.act.skill) => 100 + 10 * (lvl(sk).L - 1);
 const hpMax = () => maxHp(S.style);   // your health belongs to the combat style you picked
 /* Damage a monster's attack does to you, on average (0.1.55q: not rounded, so every point of Defense counts).
