@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.55n';
+const GAME_VERSION = 'Alpha 0.1.55o';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -84,11 +84,11 @@ const ITEMS = {
   log_yew:    { name: 'Yew log',    type: 'resource', value: 60, desc: 'Rare yew wood for the finest bows.', look: { img: 'art/logging/log-yew.webp', bark: '#4a2f1c' } },
 
   /* Logging tools */
-  axe_bronze: { name: 'Bronze axe',      type: 'tool', slot: 'mainHand', skill: 'logging', req: 1,  cost: 0,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/axe-bronze.webp', layer: 'art/hero/log-layer-bronze.webp', sprite: 'art/hero/log-bronze.webp', tool: 'axe', col: '#c8843e', edge: '#f0c08a' } },
-  axe_iron:   { name: 'Iron axe',        type: 'tool', slot: 'mainHand', skill: 'logging', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/axe-iron.webp', layer: 'art/hero/log-layer-iron.webp', sprite: 'art/hero/log-iron.webp', tool: 'axe', col: '#7f8992', edge: '#d3d9de' } },
-  axe_steel:  { name: 'Steel axe',       type: 'tool', slot: 'mainHand', skill: 'logging', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/axe-steel.webp', layer: 'art/hero/log-layer-steel.webp', sprite: 'art/hero/log-steel.webp', tool: 'axe', col: '#aebbc4', edge: '#ffffff' } },
-  axe_moon:   { name: 'Moonsilver axe',  type: 'tool', slot: 'mainHand', skill: 'logging', req: 50, cost: 1200, mods: { acc: .15 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/axe-moon.webp', layer: 'art/hero/log-layer-moon.webp', sprite: 'art/hero/log-moon.webp', tool: 'axe', col: '#6fa9e6', edge: '#e2f1ff', glow: '#8cc4ff' } },
-  axe_ember:  { name: 'Emberforged axe', type: 'tool', slot: 'mainHand', skill: 'logging', req: 60, cost: 5000, mods: { acc: .20 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/axe-ember.webp', layer: 'art/hero/log-layer-ember.webp', sprite: 'art/hero/log-ember.webp', tool: 'axe', col: '#e0552b', edge: '#ffd27a', glow: '#ff8a3d' } },
+  axe_bronze: { name: 'Bronze axe',      type: 'tool', slot: 'mainHand', skill: 'logging', req: 1,  cost: 0,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/tool-axe-bronze.webp', layer: 'art/hero/log-layer-bronze.webp', sprite: 'art/hero/log-bronze.webp', tool: 'axe', col: '#c8843e', edge: '#f0c08a' } },
+  axe_iron:   { name: 'Iron axe',        type: 'tool', slot: 'mainHand', skill: 'logging', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/tool-axe-iron.webp', layer: 'art/hero/log-layer-iron.webp', sprite: 'art/hero/log-iron.webp', tool: 'axe', col: '#7f8992', edge: '#d3d9de' } },
+  axe_steel:  { name: 'Steel axe',       type: 'tool', slot: 'mainHand', skill: 'logging', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/tool-axe-steel.webp', layer: 'art/hero/log-layer-steel.webp', sprite: 'art/hero/log-steel.webp', tool: 'axe', col: '#aebbc4', edge: '#ffffff' } },
+  axe_moon:   { name: 'Moonsilver axe',  type: 'tool', slot: 'mainHand', skill: 'logging', req: 50, cost: 1200, mods: { acc: .15 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/tool-axe-moon.webp', layer: 'art/hero/log-layer-moon.webp', sprite: 'art/hero/log-moon.webp', tool: 'axe', col: '#6fa9e6', edge: '#e2f1ff', glow: '#8cc4ff' } },
+  axe_ember:  { name: 'Emberforged axe', type: 'tool', slot: 'mainHand', skill: 'logging', req: 60, cost: 5000, mods: { acc: .20 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/tool-axe-ember.webp', layer: 'art/hero/log-layer-ember.webp', sprite: 'art/hero/log-ember.webp', tool: 'axe', col: '#e0552b', edge: '#ffd27a', glow: '#ff8a3d' } },
 
   /* Logging outfit and belt */
   body_flannel: { name: 'Lumberjack flannel', type: 'armor', slot: 'body',  skill: 'logging', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { xp: .1 },     stats: { def: 2 }, look: { iconImg: 'art/icons/flannel.webp', layer: 'art/hero/log-body-flannel.webp', shirt: 'plaid', pants: '#2f4a6b' } },
@@ -169,11 +169,11 @@ const ITEMS = {
   bar_star:   { name: 'Starmetal bar',  type: 'resource', value: 300, desc: 'A bar of starmetal. What it can become is still a mystery.', look: { iconImg: 'art/icons/bar-star.webp', bar: '#7864e6' } },
 
   /* Mining gear */
-  pick_bronze: { name: 'Bronze pickaxe',      type: 'tool', slot: 'mainHand', skill: 'mining', req: 1,  cost: 0,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/pick-bronze.webp', layer: 'art/hero/mine-layer-bronze.webp', tool: 'pick', col: '#c8843e' } },
-  pick_iron:   { name: 'Iron pickaxe',        type: 'tool', slot: 'mainHand', skill: 'mining', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/pick-iron.webp', layer: 'art/hero/mine-layer-iron.webp', tool: 'pick', col: '#7f8992' } },
-  pick_steel:  { name: 'Steel pickaxe',       type: 'tool', slot: 'mainHand', skill: 'mining', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/pick-steel.webp', layer: 'art/hero/mine-layer-steel.webp', tool: 'pick', col: '#aebbc4' } },
-  pick_moon:   { name: 'Moonsilver pickaxe',  type: 'tool', slot: 'mainHand', skill: 'mining', req: 50, cost: 1200, mods: { acc: .15 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/pick-moon.webp', layer: 'art/hero/mine-layer-moon.webp', tool: 'pick', col: '#6fa9e6', glow: '#8cc4ff' } },
-  pick_ember:  { name: 'Emberforged pickaxe', type: 'tool', slot: 'mainHand', skill: 'mining', req: 60, cost: 5000, mods: { acc: .20 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/pick-ember.webp', layer: 'art/hero/mine-layer-ember.webp', tool: 'pick', col: '#e0552b', glow: '#ff8a3d' } },
+  pick_bronze: { name: 'Bronze pickaxe',      type: 'tool', slot: 'mainHand', skill: 'mining', req: 1,  cost: 0,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/tool-pick-bronze.webp', layer: 'art/hero/mine-layer-bronze.webp', tool: 'pick', col: '#c8843e' } },
+  pick_iron:   { name: 'Iron pickaxe',        type: 'tool', slot: 'mainHand', skill: 'mining', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/tool-pick-iron.webp', layer: 'art/hero/mine-layer-iron.webp', tool: 'pick', col: '#7f8992' } },
+  pick_steel:  { name: 'Steel pickaxe',       type: 'tool', slot: 'mainHand', skill: 'mining', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/tool-pick-steel.webp', layer: 'art/hero/mine-layer-steel.webp', tool: 'pick', col: '#aebbc4' } },
+  pick_moon:   { name: 'Moonsilver pickaxe',  type: 'tool', slot: 'mainHand', skill: 'mining', req: 50, cost: 1200, mods: { acc: .15 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/tool-pick-moon.webp', layer: 'art/hero/mine-layer-moon.webp', tool: 'pick', col: '#6fa9e6', glow: '#8cc4ff' } },
+  pick_ember:  { name: 'Emberforged pickaxe', type: 'tool', slot: 'mainHand', skill: 'mining', req: 60, cost: 5000, mods: { acc: .20 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/tool-pick-ember.webp', layer: 'art/hero/mine-layer-ember.webp', tool: 'pick', col: '#e0552b', glow: '#ff8a3d' } },
   mine_overalls: { name: "Miner's overalls", type: 'armor', slot: 'body', skill: 'mining', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { xp: .1 },         stats: { def: 1 }, look: { iconImg: 'art/icons/overalls.webp', layer: 'art/hero/mine-body-overalls.webp', shirt: '#b8a07a', pants: '#3f4a5a', overalls: '#3f4a5a' } },
   mine_helmet:   { name: 'Mining helmet',    type: 'armor', slot: 'head', skill: 'mining', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 2 }, look: { iconImg: 'art/icons/helmet.webp', layer: 'art/hero/mine-head-helmet.webp', hat: 'minehelm' } },
 

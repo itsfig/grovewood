@@ -2016,3 +2016,4 @@ body.calm .board .brow.me{background:linear-gradient(135deg,rgba(243,199,90,.16)
 /* Rankings: your card stays at the top while you scroll the list */
 .board .brow.mepin{position:sticky;top:6px;z-index:3;box-shadow:inset 0 0 0 1px var(--gold),0 8px 18px rgba(0,0,0,.55)}
 .board .brow.mepin{background:linear-gradient(135deg,rgba(243,199,90,.16),rgba(150,70,30,.22)),var(--card)}
+#sheetBody .shead small:has(> .ttl){display:block;margin-top:7px}
