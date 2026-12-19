@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.55x', notes: ['Homestead: your builder now works on every building under scaffolding, hammering away and hopping around it every few seconds.'] },
   { v: '0.1.55w', notes: ['Homestead: the bar with your bonuses stays at the top while you scroll the map.', 'Tap any bonus to see every Homestead bonus, which building gives it, what the next level adds, what\'s being built and how many builders you have.'] },
   { v: '0.1.55v', notes: ['Homestead: renovations and upgrades now take time to build, from 5 minutes for the first levels up to 8 hours for the last. Builds keep going while the game is closed, and scaffolding goes up while they work.', 'Levels 10 and 20 are now called upgrades (a new look and Platinum); the levels between are renovations.', 'Shop: hire a second builder for 100 Platinum to work on two buildings at once.', 'Changed your mind? Cancel a build to get everything it cost back.'] },
   { v: '0.1.55u', notes: ['Homestead upgrades now cost about three times as much, and the rebuilds at levels 10 and 20 are big projects of their own. Levels 21 to 29 need late-game materials: Maple logs, Steel bars, Coal and Cooked ray.'] },

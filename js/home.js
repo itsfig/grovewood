@@ -111,6 +111,30 @@ function buildingArt(b, st) {
 /* A wooden sign with the name; a gold ▲ UPGRADE (or ▲ BUILD) tag above it when you can do that now */
 const SCAF_W = 58, SCAF_H = SCAF_W * 384 / 269;
 const scaffoldSVG = () => `<image href="art/home/scaffold.webp?v=${HOME_V}" x="${-SCAF_W / 2 + 6}" y="${12 - SCAF_H}" width="${SCAF_W}" height="${SCAF_H}" class="hscaf"/>`;
+/* Your builder at work (0.1.55x): the smithing swing on a loop, hopping to a new spot around the building every few seconds */
+const CREW_SPOTS = [[-40, 6, 1], [36, 6, -1], [-24, 16, 1], [22, 16, -1], [-6, 20, 1]];   // [x, y, facing]: 1 faces right (toward the building from the left)
+const crewSVG = id => `<g class="hcrew" data-crew="${id}" transform="translate(${CREW_SPOTS[0][0]} ${CREW_SPOTS[0][1]})"><g class="hcrewf"><svg x="${-BLD.size / 2}" y="${-BLD.size * 470 / 512}" width="${BLD.size}" height="${BLD.size}" viewBox="0 0 512 512"><image href="${BLD.src}" width="2560" height="512"/></svg></g></g>`;
+const crew = {};   // per building: { spot, from, hopAt, seed }
+function crewTick(now) {
+  const els = document.querySelectorAll('[data-crew]');
+  els.forEach(g => {
+    const id = g.dataset.crew, c = crew[id] ||= { spot: 0, from: 0, hopAt: now + 2500 + Math.random() * 2000, hop0: 0, seed: Math.random() * 1000 };
+    let [x, y, f] = CREW_SPOTS[c.spot], lift = 0;
+    if (now >= c.hopAt && !c.hop0) { c.from = c.spot; c.spot = (c.spot + 1 + Math.floor(Math.random() * (CREW_SPOTS.length - 1))) % CREW_SPOTS.length; c.hop0 = now; }
+    if (c.hop0) {   // hopping over: a quick jump arc between the two spots
+      const p = Math.min(1, (now - c.hop0) / 520), [x0, y0] = CREW_SPOTS[c.from], [x1, y1] = CREW_SPOTS[c.spot], e = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+      x = x0 + (x1 - x0) * e; y = y0 + (y1 - y0) * e; lift = -Math.sin(p * Math.PI) * 14; f = x1 >= x0 ? 1 : -1;
+      if (p >= 1) { c.hop0 = 0; c.hopAt = now + 2600 + Math.random() * 2400; f = CREW_SPOTS[c.spot][2]; }
+    }
+    g.setAttribute('transform', `translate(${x.toFixed(1)} ${(y + lift).toFixed(1)})`);
+    g.firstElementChild.setAttribute('transform', `scale(${f} 1)`);
+    const sv = g.querySelector('svg'), ph = ((now + c.seed) % BLD.swing) / BLD.swing, fr = c.hop0 ? 0 : FRAME_AT.filter(v => ph >= v).length - 1;
+    sv.setAttribute('viewBox', `${fr * 512} 0 512 512`);
+  });
+  if (els.length && typeof view !== 'undefined' && view === 'home') requestAnimationFrame(crewTick); else crewOn = false;
+}
+let crewOn = false;
+function crewStart() { if (!crewOn && document.querySelector('[data-crew]')) { crewOn = true; requestAnimationFrame(crewTick); } }
 const leftTxt = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : m > 1 ? `${m}m` : `${Math.max(0, Math.ceil(ms / 1000))}s`; };
 function plaque(b) {
   const st = shownStage(b.id), lv = homeBuild?.id === b.id ? homeBuild.from : levelOf(b.id), label = b.soon ? b.name : st ? `${b.stages[st - 1].name} · ${lv}` : b.name, w = label.length * 5.6 + 16, c = homeBuild?.id === b.id ? {} : canBuild(b);
@@ -159,7 +183,7 @@ function landSVG() {
 }
 function homeScene() {
   const blds = BUILDINGS.filter(bOpen).map(b => `<g transform="translate(${b.at[0]} ${b.at[1]})" class="hb${homeJust === b.id ? ' just' : ''}" data-hb="${b.id}" role="button" tabindex="0" aria-label="${b.name}">
-    <rect x="-40" y="-66" width="80" height="96" fill="transparent"/>${jobOf(b.id) && !levelOf(b.id) ? '' : buildingArt(b, shownStage(b.id))}${jobOf(b.id) ? scaffoldSVG() : ''}${plaque(b)}</g>`).join('');
+    <rect x="-40" y="-66" width="80" height="96" fill="transparent"/>${jobOf(b.id) && !levelOf(b.id) ? '' : buildingArt(b, shownStage(b.id))}${jobOf(b.id) ? scaffoldSVG() + crewSVG(b.id) : ''}${plaque(b)}</g>`).join('');
   const [x, y] = AREAS[homeArea].at;
   return `<svg viewBox="${x} ${y} 300 300" class="homesvg" id="homeSvg" aria-label="Your homestead: ${AREAS[homeArea].name}">${landSVG()}${blds}</svg>`;
 }
@@ -311,7 +335,7 @@ function rHome() {
   if (fresh.length) { S.hAreas = [...seen, ...fresh]; save(); homeLift = fresh; homeArea = fresh[fresh.length - 1]; homeCam = null; S.homeSeen = 1; }
   const reveal = fresh.length ? (fresh.includes('center') ? ['Your land is ready', 'Welcome to your Homestead'] : ['New land unlocked', AREAS[homeArea].name]) : null;
   el.innerHTML = `<div class="hbar"><b class="hbarea" id="homeArea">${AREAS[homeArea].name}</b>${homeSummary()}<button class="hhelp" data-htut="0" aria-label="How the Homestead works">?</button></div><div class="homescene">${homeScene()}<div id="homeArrows">${homeArrows()}</div>${reveal ? `<div class="hreveal"><p><small>${reveal[0]}</small><b>${reveal[1]}</b></p></div>` : ''}</div>`;
-  homeJust = ''; homeFit(); homeVB(...AREAS[homeArea].at);
+  homeJust = ''; homeFit(); homeVB(...AREAS[homeArea].at); crewStart();
   if (homeTutAt !== null) homeTut(homeTutAt);
   if (!S.homeTut && homeTutAt === null && !homeTutSoon) { homeTutSoon = 1; setTimeout(() => { homeTutSoon = 0; if (view === 'home' && !S.homeTut) homeTut(0); }, fresh.includes('center') ? 2600 : 300); }   // first visit: how it works (until you finish it)
   if (fresh.length) { const lifted = homeLift; setTimeout(() => { if (homeLift === lifted) homeLift = []; }, 3500); }   // once it has lifted, later redraws leave the fog off
