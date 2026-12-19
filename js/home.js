@@ -1,32 +1,42 @@
 /* ---------- Homestead ----------
-   A clearing with five buildings. Each has 3 stages, built in order with materials you've gathered (plus coins).
-   Skill buildings give +3% XP per stage to their skill; the Home lets your character keep working longer while you're away.
-   S.home holds each building's stage (0 = empty plot). It opens when you finish the quest story "A Place to Call Home". */
+   A clearing with five buildings. 0.1.55t: each building has levels 1-29 (30 is coming later), paid for with materials and coins.
+   Every level adds a little to its bonus. Levels 10 and 20 rebuild it into its next look (Log cabin, Cottage...)
+   and give Platinum. Skill buildings give more XP to their skill; the Home lets your character keep working longer while you're away.
+   S.home holds each building's level (0 = empty plot). It opens when you finish the quest story "A Place to Call Home". */
 const HOME_V = GAME_VERSION.split(' ').pop();   // added to the map pictures' addresses so an update never shows old cached ones
-const HOME_XP = .03;   // per stage, for a skill building
+const H_MAX = 29, H_SOON = 30;   // the top level you can reach now, and the one coming later
+const H_BIG = { 10: 20, 20: 40 };   // levels that rebuild into the next look, and the Platinum each gives
+/* stages: the looks (level 1, 10 and 20). mats: what each third of the levels is built from, with each material's share of the work */
 const BUILDINGS = [
-  { id: 'kitchen', name: 'Kitchen', skill: 'cooking', at: [528, 378], stages: [
-    { name: 'Campfire', lvl: 5, coins: 100, cost: { log_normal: 60 } },
-    { name: 'Cooking pot', lvl: 15, coins: 800, cost: { bar_bronze: 15, cooked_chicken: 20 } },
-    { name: 'Kitchen', lvl: 30, coins: 4000, cost: { log_oak: 120, bar_iron: 20, cooked_beef: 40 } }] },
-  { id: 'forge', name: 'Forge', skill: 'smithing', at: [378, 538], stages: [
-    { name: 'Anvil', lvl: 5, coins: 150, cost: { bar_bronze: 10, log_normal: 40 } },
-    { name: 'Forge', lvl: 20, coins: 1200, cost: { bar_iron: 20, coal: 40 } },
-    { name: 'Smithy', lvl: 35, coins: 6000, cost: { bar_steel: 30, log_oak: 150 } }] },
-  { id: 'home', name: 'Home', home: true, at: [360, 392], stages: [
-    { name: 'Tent' },   // you start with it
-    { name: 'Log cabin', lvl: 40, coins: 1000, cost: { log_normal: 150, log_oak: 50 } },
-    { name: 'Cottage', lvl: 100, coins: 8000, cost: { log_oak: 200, log_willow: 100, bar_iron: 20 } }] },
-  { id: 'woodshed', name: 'Woodshed', skill: 'logging', at: [356, 112], stages: [
-    { name: 'Log pile', lvl: 5, coins: 100, cost: { log_normal: 50 } },
-    { name: 'Woodshed', lvl: 20, coins: 1000, cost: { log_oak: 100, bar_bronze: 10 } },
-    { name: 'Lumber shed', lvl: 35, coins: 5000, cost: { log_willow: 150, bar_iron: 25 } }] },
-  { id: 'mine', name: 'Mine', skill: 'mining', at: [452, 82], stages: [
-    { name: 'Rock pile', lvl: 5, coins: 100, cost: { ore_copper: 40, ore_tin: 40 } },
-    { name: 'Mine cart', lvl: 20, coins: 1000, cost: { log_oak: 60, bar_bronze: 20 } },
-    { name: 'Mine entrance', lvl: 35, coins: 5000, cost: { log_willow: 100, bar_iron: 40, coal: 50 } }] },
+  { id: 'kitchen', name: 'Kitchen', skill: 'cooking', at: [528, 378], stages: [{ name: 'Campfire' }, { name: 'Cooking pot' }, { name: 'Kitchen' }],
+    mats: [{ cooked_shrimp: .6, log_normal: .4 }, { cooked_trout: .6, log_oak: .2, bar_iron: .2 }, { cooked_bass: .6, log_willow: .2, bar_steel: .2 }] },
+  { id: 'forge', name: 'Forge', skill: 'smithing', at: [378, 538], stages: [{ name: 'Anvil' }, { name: 'Forge' }, { name: 'Smithy' }],
+    mats: [{ bar_bronze: .7, log_normal: .3 }, { bar_iron: .6, coal: .4 }, { bar_steel: .7, log_willow: .3 }] },
+  { id: 'home', name: 'Home', home: true, at: [360, 392], stages: [{ name: 'Tent' }, { name: 'Log cabin' }, { name: 'Cottage' }],   // you start with the Tent (level 1)
+    mats: [{ log_normal: .5, bar_bronze: .3, ore_copper: .2 }, { log_oak: .5, bar_iron: .3, coal: .2 }, { log_willow: .5, bar_steel: .3, log_maple: .2 }] },
+  { id: 'woodshed', name: 'Woodshed', skill: 'logging', at: [356, 112], stages: [{ name: 'Log pile' }, { name: 'Woodshed' }, { name: 'Lumber shed' }],
+    mats: [{ log_normal: .8, bar_bronze: .2 }, { log_oak: .75, bar_iron: .25 }, { log_willow: .7, bar_steel: .3 }] },
+  { id: 'mine', name: 'Mine', skill: 'mining', at: [452, 82], stages: [{ name: 'Rock pile' }, { name: 'Mine cart' }, { name: 'Mine entrance' }],
+    mats: [{ ore_copper: .4, ore_tin: .4, log_normal: .2 }, { ore_iron: .5, coal: .3, log_oak: .2 }, { coal: .5, bar_steel: .3, log_willow: .2 }] },
   { id: 'fishing', name: 'Fishing hut', soon: 'Fishing', soonText: 'Riverside', at: [744, 372], stages: [{ name: 'Fishing hut' }] },   // comes with the Fishing skill
 ];
+/* What each level costs. Amounts come from how many of each material you get in an hour at the level it needs
+   (bars and cooked food count the gathering behind them), so every level is real work, not pocket change:
+   about 7h of gathering for levels 1-9, 11h for 11-19 and 16h for 21-29 per building, plus 3-5h for each rebuild */
+const H_RATE = { log_normal: 873, log_oak: 604, log_willow: 442, log_maple: 334, ore_copper: 873, ore_tin: 873, ore_iron: 604, coal: 578,
+  bar_bronze: 285, bar_iron: 227, bar_steel: 195, cooked_shrimp: 436, cooked_trout: 357, cooked_bass: 259 };
+const H_HOURS = [.5, .8, 1.2];
+const hTier = L => L < 10 ? 0 : L < 20 ? 1 : 2;   // which third a level is in (its look)
+const nice = n => n < 100 ? Math.max(5, Math.round(n / 5) * 5) : n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50;
+function levelCost(b, L) {
+  if (L < 1 || L > H_MAX) return null;
+  const t = hTier(L), n = L - t * 10, big = !!H_BIG[L];
+  const h = L === 1 ? .3 : big ? 4 * H_HOURS[t] : H_HOURS[t] * (1 + .12 * (n - 1));
+  const cost = {}; for (const [id, share] of Object.entries(b.mats[t])) cost[id] = nice(H_RATE[id] * h * share);
+  const coins = nice(60 * 1.2 ** (L - 1) * (big ? 3 : 1));
+  const lvl = b.home ? 10 + (L - 1) * 9 : L === 1 ? 5 : 5 + Math.round((L - 1) * 1.85);   // the Home needs Total level; the others their skill's level
+  return { L, big, plat: H_BIG[L] || 0, name: b.stages[t].name, lvl, coins, cost };
+}
 const B = id => BUILDINGS.find(b => b.id === id);
 const HOME_LINE = () => QUEST_LINES.find(L => L.id === 'home1');
 /* Each area of the map opens with its own quest story; the Clearing (the middle) opens the whole Homestead */
@@ -34,21 +44,28 @@ const areaOpen = k => !!AREAS[k]?.quest && lineDone(AREAS[k].quest);
 const homeOn = () => areaOpen('center');   // the Dev Menu can reset or unlock it
 const areaAt = (x, y) => ({ '0,0': 'nw', '1,0': 'north', '2,0': 'ne', '0,1': 'west', '1,1': 'center', '2,1': 'east', '0,2': 'sw', '1,2': 'south', '2,2': 'se' })[`${Math.floor(x / 300)},${Math.floor(y / 300)}`];
 const bOpen = b => areaOpen(areaAt(...b.at));   // a building can only be built once its area is open
-const homeBuilt = () => BUILDINGS.reduce((t, b) => t + (b.soon ? 0 : stageOf(b.id) - (b.home ? 1 : 0)), 0);   // everything you've built or upgraded
-const stageOf = id => B(id).soon ? 0 : (S.home ||= {})[id] ?? (B(id).home ? 1 : 0);
-let homeBuild = null;   // { id, from }: a building going up right now (the old stage shows while your character hammers)
-const shownStage = id => homeBuild?.id === id ? homeBuild.from : stageOf(id);
+const levelOf = id => B(id).soon ? 0 : (S.home ||= {})[id] ?? (B(id).home ? 1 : 0);
+const lookOf = L => L < 1 ? 0 : hTier(L) + 1;   // 1 Tent, 2 Log cabin, 3 Cottage...
+const stageOf = id => lookOf(levelOf(id));      // the building's look (its picture and name)
+const homeBuilt = () => BUILDINGS.reduce((t, b) => t + (b.soon ? 0 : levelOf(b.id) - (b.home ? 1 : 0)), 0);   // everything you've built or upgraded
+let homeBuild = null;   // { id, from }: a building going up right now (the old look shows while your character hammers)
+const shownStage = id => homeBuild?.id === id ? lookOf(homeBuild.from) : stageOf(id);
 /* Bonuses, used by the rest of the game */
-const homeXp = sk => { const b = BUILDINGS.find(x => x.skill === sk); return b ? stageOf(b.id) * HOME_XP : 0; };
-const awayHours = () => 8 + (stageOf('home') - 1) * 2;   // Tent 8h, Log cabin 10h, Cottage 12h
-/* The level a stage needs: skill buildings use their skill's level, the Home your Total level */
+const xpAt = L => L ? .02 + .004 * (L - 1) : 0;          // skill buildings: +2% at level 1, +0.4% a level (13.2% at 29)
+const awayAt = L => 8 + .1 * Math.max(0, L);            // the Home: 8h, +6 minutes a level (9h at 10, 10h at 20, 10h 54m at 29)
+const homeXp = sk => { const b = BUILDINGS.find(x => x.skill === sk); return b ? xpAt(levelOf(b.id)) : 0; };
+const awayHours = () => awayAt(levelOf('home'));
+const hrs = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`; };
+const pctX = x => `+${+(x * 100).toFixed(1)}%`;
+const bonusAt = (b, L) => b.home ? hrs(awayAt(L)) : pctX(xpAt(L));
+/* The level it needs: skill buildings use their skill's level, the Home your Total level */
 const reqLvl = b => b.skill ? lvl(b.skill).L : totalLvl();
 const reqName = b => b.skill ? SKILL[b.skill].name : 'Total level';
-const bonusText = (b, st) => b.home ? `${8 + (st - 1) * 2}h AFK time while you're away` : `+${Math.round(st * HOME_XP * 100)}% ${SKILL[b.skill].name} XP`;
+const bonusText = (b, L) => b.home ? `${hrs(awayAt(L))} AFK time while you're away` : `${pctX(xpAt(L))} ${SKILL[b.skill].name} XP`;
 function canBuild(b) {
   if (b.soon) return { soon: true };
   if (!bOpen(b)) return { locked: true };
-  const st = stageOf(b.id), next = b.stages[st]; if (!next) return { done: true };
+  const L = levelOf(b.id), next = levelCost(b, L + 1); if (!next) return { done: true };
   const lvOk = reqLvl(b) >= next.lvl, coinOk = S.coins >= (next.coins || 0), matOk = Object.entries(next.cost || {}).every(([id, q]) => (S.inv[id] || 0) >= q);
   return { next, lvOk, coinOk, matOk, ok: lvOk && coinOk && matOk };
 }
@@ -74,7 +91,7 @@ function buildingArt(b, st) {
 }
 /* A wooden sign with the name; a gold ▲ UPGRADE (or ▲ BUILD) tag above it when you can do that now */
 function plaque(b) {
-  const st = shownStage(b.id), label = b.soon ? b.name : st ? b.stages[st - 1].name : b.name, w = label.length * 5.6 + 16, c = homeBuild?.id === b.id ? {} : canBuild(b);
+  const st = shownStage(b.id), lv = homeBuild?.id === b.id ? homeBuild.from : levelOf(b.id), label = b.soon ? b.name : st ? `${b.stages[st - 1].name} · ${lv}` : b.name, w = label.length * 5.6 + 16, c = homeBuild?.id === b.id ? {} : canBuild(b);
   return `<g transform="translate(0 14)"><rect x="${-w / 2}" y="0" width="${w}" height="15" rx="4" fill="#5a3418" stroke="#2a1608" stroke-width="1.4"/><rect x="${-w / 2 + 1.5}" y="1.5" width="${w - 3}" height="12" rx="3" fill="none" stroke="#a06a34" stroke-width=".8"/>
     <text y="10.6" text-anchor="middle" class="hpl">${label}</text>${c.ok ? `<g class="hup"><rect x="-21" y="-10.5" width="42" height="9" rx="3" fill="#f0b23a" stroke="#5a3418" stroke-width=".9"/><text y="-4" text-anchor="middle">▲ ${st ? 'UPGRADE' : 'BUILD'}</text></g>` : ''}</g>`;
 }
@@ -167,8 +184,8 @@ function goArea(k) {
 /* ---------- top summary: every bonus you're getting ---------- */
 function homeSummary() {
   const house = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 3l9 8h-2.5v9h-5v-6h-3v6h-5v-9H3z"/></svg>`;
-  const chips = [`<span class="hbuff" title="Your character keeps working up to ${awayHours()}h while you're away">${house}<b>${awayHours()}h</b></span>`,
-    ...BUILDINGS.filter(b => b.skill && stageOf(b.id)).map(b => `<span class="hbuff" title="+${Math.round(stageOf(b.id) * HOME_XP * 100)}% ${SKILL[b.skill].name} XP">${skillIcon(SKILL[b.skill])}<b>+${Math.round(stageOf(b.id) * HOME_XP * 100)}%</b></span>`)];
+  const chips = [`<span class="hbuff" title="Your character keeps working up to ${hrs(awayHours())} while you're away">${house}<b>${hrs(awayHours())}</b></span>`,
+    ...BUILDINGS.filter(b => b.skill && levelOf(b.id)).map(b => `<span class="hbuff" title="${pctX(homeXp(b.skill))} ${SKILL[b.skill].name} XP">${skillIcon(SKILL[b.skill])}<b>${pctX(homeXp(b.skill))}</b></span>`)];
   return `<div class="hbuffs">${chips.join('')}</div>`;
 }
 
@@ -176,48 +193,41 @@ function homeSummary() {
 const costChips = x => Object.entries(x.cost || {}).map(([it, q]) => { const short = (S.inv[it] || 0) < q;
     return `<${short ? 'button' : 'span'} class="ing${short ? ' short' : ''}" title="${ITEMS[it].name}"${short ? ` data-getmore="${it}"` : ''}>${itemIcon(it)}<b>${fmt(S.inv[it] || 0)}</b><small>/ ${fmt(q)}</small>${short ? '<i>›</i>' : ''}</${short ? 'button' : 'span'}>`; }).join('')
   + (x.coins ? (S.coins >= x.coins ? `<span class="ing">${COIN}<b>${fmt(x.coins)}</b></span>` : `<button class="ing short" data-getmore="coins">${COIN}<b>${fmt(x.coins)}</b><i>›</i></button>`) : '');
-function openBuilding(id, sel) {
-  const b = B(id), st = stageOf(id), c = canBuild(b), max = b.stages.length;
-  const icon = b.skill ? skillIcon(SKILL[b.skill]) : `<span class="si hicon"><svg viewBox="-31 -44 62 58">${buildingArt(b, Math.max(1, st))}</svg></span>`;   // the Home: a picture of your own home
-  const what = b.home ? 'Boosts how long you work while away' : b.skill ? `Boosts ${SKILL[b.skill].name} XP` : '';
-  /* The bonus as a short headline: "+6%" or "10h", with what it's for underneath */
-  const big = n => b.home ? `${8 + (n - 1) * 2}h` : `+${Math.round(n * HOME_XP * 100)}%`;
-  const bigFor = b.home ? 'AFK time while you\'re away' : b.skill ? `${SKILL[b.skill].name} XP` : '';
+function openBuilding(id) {
+  const b = B(id), L = levelOf(id), c = canBuild(b), look = lookOf(L);
+  const icon = b.skill ? skillIcon(SKILL[b.skill]) : `<span class="si hicon"><svg viewBox="-31 -44 62 58">${buildingArt(b, Math.max(1, look))}</svg></span>`;   // the Home: a picture of your own home
+  const bigFor = b.home ? 'AFK time while you\'re away' : `${SKILL[b.skill]?.name} XP`;
   let body;
   if (b.soon) body = `<svg viewBox="-56 -82 112 100" class="hpop-art">${buildingArt(b, 0)}</svg><p class="note" style="margin:6px 0 14px">${b.name} comes with ${b.soonText || `the ${b.soon} skill`} in a future update.</p>`;
   else {
-    const t = sel ?? Math.min(max, st + 1), x = b.stages[t - 1];   
-    homeSel = t;   // opens on the next tier to build (or the last one when it's all built)
-    /* Where you are: today's tier and bonus */
-    const now = `<div class="hnow2"><div><small>Current</small><b>${st ? `Tier ${st} · ${b.stages[st - 1].name}` : 'Not built yet'}</b></div><div class="hnowb${st ? '' : ' none'}"><b>${st ? big(st) : '—'}</b><small>${st ? bigFor : 'No bonus yet'}</small></div></div>`;
-    /* Every tier as a step: built, next, or locked. Tap one to look at it */
-    const track = `<div class="htrack">${b.stages.map((y, k) => { const n = k + 1, state = n <= st ? 'done' : n === st + 1 ? 'next' : 'later';
-      return `${k ? '<i class="hline' + (n <= st ? ' on' : '') + '"></i>' : ''}<button class="hstep ${state}${n === t ? ' sel' : ''}" data-htier="${id}:${n}" aria-label="Tier ${n}: ${y.name}"><span>${n <= st ? '✓' : n}</span><small>${state === 'done' ? 'Built' : state === 'next' ? 'Next' : `Tier ${n}`}</small></button>`; }).join('')}</div>`;
-    const side = (n, dir) => n < 1 || n > max ? `<span class="harr off"></span>` : `<button class="harr" data-htier="${id}:${n}" aria-label="Tier ${n}: ${b.stages[n - 1].name}"><i>${dir < 0 ? '‹' : '›'}</i><small>Tier ${n}</small></button>`;
-    /* What a tier needs, one line each, with a way to get more of anything you're short of */
-    const need = y => {
-      const rows = Object.entries(y.cost || {}).map(([it, q]) => { const have = S.inv[it] || 0, ok = have >= q;
+    const nx = c.next, t = hTier(Math.max(1, L)), first = t * 10, nextBig = [10, 20, H_SOON].find(x => x > L);
+    /* Where you are: level, look and bonus, and what the next level adds */
+    const now = `<div class="hnow2"><div><small>${L ? `Level ${L} of ${H_MAX}` : 'Not built yet'}</small><b>${L ? b.stages[look - 1].name : b.name}</b></div>
+      <div class="hnowb${L ? '' : ' none'}"><b>${L ? bonusAt(b, L) : '—'}</b><small>${L ? bigFor : 'No bonus yet'}</small></div></div>`;
+    /* The levels in this look as pips, ending in the next rebuild */
+    const pips = `<div class="hlvls">${Array.from({ length: 10 }, (_, k) => { const lv = first + k + 1;
+        if (lv > H_SOON) return '';
+        const done = lv <= L, nxt = lv === L + 1, big = H_BIG[lv] || lv === H_SOON;
+        return `<i class="hpip${done ? ' on' : ''}${nxt ? ' nx' : ''}${big ? ' big' : ''}" title="Level ${lv}">${big ? '★' : ''}</i>`; }).join('')}</div>
+      <div class="hlvlt"><span>Level ${first + 1}</span><span>${nextBig === H_SOON ? `Level ${H_SOON}: coming soon` : `Level ${nextBig}: ${b.stages[hTier(nextBig)].name} · ${PLAT}${H_BIG[nextBig]}`}</span></div>`;
+    /* What the next level needs */
+    let next;
+    if (c.done) next = `<div class="hdone"><b>Level ${H_MAX} reached</b><p>Level ${H_SOON} and a new look are coming in a future update.</p></div>`;
+    else {
+      const rows = Object.entries(nx.cost).map(([it, q]) => { const have = S.inv[it] || 0, ok = have >= q;
         return `<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${itemIcon(it)}</span><span class="hnn">${plural(it, 2)}</span><span class="hnq"><b>${fmt(have)}</b> / ${fmt(q)}</span>${ok ? '<span class="hnok">✓</span>' : `<button class="hnget" data-getmore="${it}">Get more</button>`}</div>`; });
-      if (y.coins) { const ok = S.coins >= y.coins; rows.push(`<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${COIN}</span><span class="hnn">Coins</span><span class="hnq"><b>${fmt(S.coins)}</b> / ${fmt(y.coins)}</span>${ok ? '<span class="hnok">✓</span>' : '<button class="hnget" data-getmore="coins">Get more</button>'}</div>`); }
-      const L = reqLvl(b), lok = L >= y.lvl;
-      rows.push(`<div class="hneed${lok ? ' ok' : ''}"><span class="hni">${b.skill ? skillIcon(SKILL[b.skill]) : TROPHY}</span><span class="hnn">${b.skill ? `${SKILL[b.skill].name} level` : 'Total level'}</span><span class="hnq"><b>${L}</b> / ${y.lvl}</span>${lok ? '<span class="hnok">✓</span>' : b.skill ? `<button class="hnget" data-gothere="skill:${b.skill}">Train</button>` : '<button class="hnget" data-hlvl="1">How</button>'}</div>`);
-      return `<div class="hneeds">${rows.join('')}</div>`;
-    };
-    const missing = y => Object.entries(y.cost || {}).filter(([it, q]) => (S.inv[it] || 0) < q).length + (S.coins < (y.coins || 0) ? 1 : 0) + (reqLvl(b) < y.lvl ? 1 : 0);
-    const detailOf = n => { const y = b.stages[n - 1];
-      const head = `<div class="hthead"><b>Tier ${n} · ${y.name}</b>${n <= st ? '<span class="htag ok">✓ Built</span>' : n === st + 1 ? '<span class="htag next">Next upgrade</span>' : '<span class="htag lock">🔒 Later</span>'}</div>`;
-      const gain = `<div class="hgain"><small>Bonus</small><span>${n > st && st ? `<s>${big(st)}</s><i>→</i>` : ''}<b>${big(n)}</b></span><small>${bigFor}</small></div>`;
-      if (n <= st) return head + gain + `<p class="note" style="margin:0">${n === st ? 'This is the tier you have now.' : 'Already built: you\'re past this tier.'}</p>`;
-      const m = missing(y);
-      return head + gain + `<b class="hneedh">To ${st ? 'upgrade' : 'build'}, you need</b>` + need(y)
-        + (n === st + 1 ? `<button class="btn wide${c.ok ? '' : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${c.ok ? (st ? `Upgrade to Tier ${n}: ${y.name}` : `Build the ${y.name}`) : c.locked ? `${AREAS[areaAt(...b.at)].name} is locked: ${lockNote(areaAt(...b.at))}` : `${m} thing${m > 1 ? 's' : ''} still needed`}</button>`
-          : `<small class="hreq dim">Build Tier ${n - 1} (${b.stages[n - 2].name}) first</small>`); };
-    /* every tier's box is drawn in the same spot (only the one on show is visible), so the pop-up never changes height */
-    const boxes = b.stages.map((_, k) => `<div class="hnextbox${k + 1 === t ? '' : ' ghostbox'}"${k + 1 === t ? '' : ' aria-hidden="true"'}>${detailOf(k + 1)}</div>`).join('');
-    body = track + `<div class="hstage">${side(t - 1, -1)}<svg viewBox="-56 -82 112 100" class="hpop-art${t > st ? ' ahead' : ''}">${buildingArt(b, t)}</svg>${side(t + 1, 1)}</div>
-      <div class="hboxes">${boxes}</div>`;
+      { const ok = S.coins >= nx.coins; rows.push(`<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${COIN}</span><span class="hnn">Coins</span><span class="hnq"><b>${fmt(S.coins)}</b> / ${fmt(nx.coins)}</span>${ok ? '<span class="hnok">✓</span>' : '<button class="hnget" data-getmore="coins">Get more</button>'}</div>`); }
+      { const lv = reqLvl(b), ok = lv >= nx.lvl; rows.push(`<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${b.skill ? skillIcon(SKILL[b.skill]) : TROPHY}</span><span class="hnn">${reqName(b)}${b.skill ? ' level' : ''}</span><span class="hnq"><b>${lv}</b> / ${nx.lvl}</span>${ok ? '<span class="hnok">✓</span>' : b.skill ? `<button class="hnget" data-hskill="${b.skill}">Train</button>` : `<button class="hnget" data-hlvl="1">See levels</button>`}</div>`); }
+      const m = rows.filter(r => !r.includes(' ok"')).length;
+      const gain = `<div class="hgain"><small>${nx.big ? 'Rebuild' : 'Next level'}</small><span>${L ? `<s>${bonusAt(b, L)}</s><i>→</i>` : ''}<b>${bonusAt(b, nx.L)}</b>${nx.plat ? `<em class="hplat">${PLAT}+${nx.plat}</em>` : ''}</span><small>${bigFor}</small></div>`;
+      const label = !L ? `Build the ${nx.name}` : nx.big ? `Rebuild into ${/^[aeiou]/i.test(nx.name) ? 'an' : 'a'} ${nx.name}` : `Upgrade to Level ${nx.L}`;
+      next = `${nx.big ? `<div class="hbigart"><svg viewBox="-56 -82 112 100" class="hpop-art ahead">${buildingArt(b, lookOf(nx.L))}</svg><p><b>Level ${nx.L}: ${nx.name}</b><br>A new look for your ${b.name.toLowerCase()}, and ${nx.plat} Platinum.</p></div>` : ''}
+        ${gain}<b class="hneedh">To ${L ? (nx.big ? 'rebuild' : 'upgrade') : 'build'}, you need</b><div class="hneeds">${rows.join('')}</div>
+        <button class="btn wide${c.ok ? (nx.big ? ' gold' : '') : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${c.ok ? label : c.locked ? `${AREAS[areaAt(...b.at)].name} is locked: ${lockNote(areaAt(...b.at))}` : `${m} thing${m > 1 ? 's' : ''} still needed`}</button>`;
+    }
+    body = `${now}<svg viewBox="-56 -82 112 100" class="hpop-art">${buildingArt(b, Math.max(1, look))}</svg>${L ? pips : ''}${next}`;
   }
-  $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b>${b.soon ? '<small>Coming soon</small>' : ''}</div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead">${icon}<div><b>${b.name}</b>${b.soon ? '<small>Coming soon</small>' : L ? `<small>Level ${L} · ${b.stages[look - 1].name}</small>` : ''}</div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="hpop">${body}</div>`;
   $('sheet').hidden = false; homeOpen = id;
 }
@@ -265,10 +275,17 @@ function homeLockedHTML() {
 function build(id) {
   const b = B(id), c = canBuild(b); if (!c.ok || homeBuild) return;
   for (const [it, q] of Object.entries(c.next.cost || {})) S.inv[it] -= q;
-  const from = stageOf(id); S.coins -= c.next.coins || 0; S.home[id] = from + 1; save();
-  closeSheet(); rTop();
-  /* Your character hammers away for a few swings, then the new building pops up in a puff of dust */
-  homeBuild = { id, from }; rHome(); builderRun(() => { homeBuild = null; homeJust = id; rHome(); dustPuff(id); homeTab(); toast(`Built the ${c.next.name}!`); });
+  const from = levelOf(id), nx = c.next; S.coins -= nx.coins || 0; S.home[id] = from + 1;
+  if (nx.plat) S.plat = (S.plat || 0) + nx.plat;
+  save(); rTop();
+  if (from && !nx.big) {   // a level up: done on the spot, the pop-up stays open for the next one
+    sfx('hammer'); dustPuff(id); openBuilding(id); rHome(); openBuilding(id); homeTab();
+    toast(`${b.name} is now Level ${nx.L}: ${bonusText(b, nx.L)}`); return;
+  }
+  closeSheet();
+  /* Building it or a rebuild: your character hammers away for a few swings, then the new look pops up in a puff of dust */
+  homeBuild = { id, from }; rHome(); builderRun(() => { homeBuild = null; homeJust = id; rHome(); dustPuff(id); homeTab();
+    toast(from ? `Rebuilt into the ${nx.name}! +${nx.plat} Platinum` : `Built the ${nx.name}!`); });
 }
 /* The builder: your character's smithing swing (5 frames), standing to the left of the building */
 const BLD = { src: 'art/hero/smith-hammer-bronze.webp', size: 62, swing: 760, swings: 3 };
@@ -300,7 +317,7 @@ document.addEventListener('click', e => {
   const tu = e.target.closest('[data-htut]'); if (tu) { homeTut(tu.dataset.htut === 'end' ? 99 : +tu.dataset.htut); return; }
   const ar = e.target.closest('[data-go-area]'); if (ar) { goArea(ar.dataset.goArea); return; }
   const gm = e.target.closest('[data-getmore]'); if (gm) { getMore(gm.dataset.getmore); return; }
-  const ht = e.target.closest('[data-htier]'); if (ht) { const [bid, n] = ht.dataset.htier.split(':'); openBuilding(bid, +n); return; }
+  const hs = e.target.closest('[data-hskill]'); if (hs) { closeSheet(); openSkill(hs.dataset.hskill); return; }
   const hb = e.target.closest('[data-hb]'); if (hb) openBuilding(hb.dataset.hb);
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-hb]')) { e.preventDefault(); openBuilding(e.target.closest('[data-hb]').dataset.hb); } });
@@ -309,7 +326,7 @@ document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 
 const HOME_TUT = [
   ['🏡', 'Welcome to your Homestead', 'This land is yours to build on. Your buildings stay here forever and help you on your journey.'],
   ['🪵', 'Build with resources', 'Tap a plot with a + to see what a building needs. Logs, ores, bars and coins from your skills pay for it. Tap a missing material to go and get more.'],
-  ['⬆️', 'Upgrade for bigger bonuses', 'Every building has tiers. Each upgrade costs more but makes its bonus bigger. Use the arrows in a building to see what the next tiers give.'],
+  ['⬆️', 'Upgrade for bigger bonuses', 'Every building has levels. Each level costs more and makes its bonus a little bigger. At levels 10 and 20 it\'s rebuilt into a new look, and you get Platinum.'],
   ['✨', 'Bonuses for your journey', 'Buildings give your skills more XP, like the Woodshed for Logging and the Mine for Mining. Your home lets your character keep working longer while you\'re away. Your bonuses show in the bar at the top.'],
   ['🗺️', 'Explore more land', 'The fog hides more of your land. Finish quest stories to clear it and open new areas to build in.'],
 ];

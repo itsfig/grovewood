@@ -320,8 +320,7 @@ function offlineFight(away) {
 /* What raises the away limit, for the note when you were gone longer than it */
 function capTip() {
   if (typeof homeOn !== 'function' || !homeOn()) return 'Later, your Homestead can raise this.';
-  const h = B('home'), st = stageOf('home');
-  return st < h.stages.length ? `Upgrade your Home on the Homestead to raise it to ${awayHours() + 2}h.` : 'Check in before then to keep earning.';
+  return levelOf('home') < H_MAX ? 'Upgrade your Home on the Homestead to raise it: every level adds 6 minutes.' : 'Check in before then to keep earning.';
 }
 /* ---------- Welcome back report ----------
    Shown in the middle of the screen after the game was closed or the tab was in the background
@@ -371,8 +370,8 @@ function rAway() {
     ${worth ? `<p class="awworth">${COIN}Worth ${fmt(worth)} coins</p>` : ''}
     ${notes.length ? `<p class="awnote">${notes.join(' · ')}</p>` : ''}${bad}
     ${typeof yuleReady === 'function' && yuleReady() ? `<div class="awyule"><span>🎄</span><span><b>Your daily ${YULE.hours} hours of Double XP are ready to use</b></span><button class="btn ghost awyb" data-awevent="1">Go to event</button></div>` : ''}
-    ${R.capped ? `<div class="awcap"><span>⏳</span><span>You were gone <b>${dur(R.capped)}</b>, but your character only works <b>${typeof awayHours === 'function' ? awayHours() : 8}h</b> while you're away. ${capTip()}</span></div>` : ''}
-    ${typeof stageOf === 'function' && stageOf('home') > 1 && R.sec > 8 * 3600 && !R.capped ? `<p class="awnote awhome">🏠 Your ${B('home').stages[stageOf('home') - 1].name} let you keep working up to ${awayHours()}h</p>` : ''}`;
+    ${R.capped ? `<div class="awcap"><span>⏳</span><span>You were gone <b>${dur(R.capped)}</b>, but your character only works <b>${typeof awayHours === 'function' ? hrs(awayHours()) : '8h'}</b> while you're away. ${capTip()}</span></div>` : ''}
+    ${typeof levelOf === 'function' && levelOf('home') > 0 && R.sec > 8 * 3600 && !R.capped ? `<p class="awnote awhome">🏠 Your ${B('home').stages[stageOf('home') - 1].name} (Level ${levelOf('home')}) let you keep working up to ${hrs(awayHours())}</p>` : ''}`;
   $('modal').hidden = false;
   if (S.set.full) setFull(false);   // coming back always starts in the normal view
 }
