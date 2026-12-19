@@ -116,6 +116,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.55a', notes: ['Rankings: your own place always shows where it belongs, using your latest numbers.', 'Weekly and monthly prizes show on their own line, with a clear "Ends in" countdown.', 'Skill boards no longer show skill icons next to names.', 'If your XP can\'t be saved to the Rankings, the board now says so.'] },
   { v: '0.1.55', notes: ['Rankings: new This week and This month tabs. Whoever gains the most XP wins Platinum: 30, 20 and 10 each week, and 120, 80 and 40 each month. Prizes arrive the next time you open the game. Weeks start Monday 00:00 UTC.', 'The old boards are under All-time.', 'When today\'s 2× XP hasn\'t been started yet, the Journal and its Events tab glow, and Welcome back has a Start 2× XP button.'] },
   { v: '0.1.54c', notes: ['Fixed: opening the game for only a few seconds didn\'t save, so the next open counted the same time away again and anything done in that visit was lost. It now saves right after Welcome back, and again when the app closes.'] },
   { v: '0.1.54b', notes: ['Fixed: with the game open in two tabs or windows on one device, the one in the background could save its older progress over the newer one. Now the newest one takes over and any older one pauses, with a "Play here instead" button.'] },

@@ -351,8 +351,11 @@ function rankDoc(name) {
 async function pushRank() {
   if (!CLOUD.user || !CLOUD.name || DEVSNAP) return;
   const ref = fbDb.collection('ranks').doc(CLOUD.user.uid), d = rankDoc(CLOUD.name);
-  try { await ref.set(d, { merge: true }); }
-  catch (e) { if (d.title === 'founder') { d.title = ''; await ref.set(d, { merge: true }); } else throw e; }   // Founder needs an admin mark in Firebase
+  try {
+    try { await ref.set(d, { merge: true }); }
+    catch (e) { if (d.title === 'founder') { d.title = ''; await ref.set(d, { merge: true }); } else throw e; }   // Founder needs an admin mark in Firebase
+    CLOUD.rankErr = '';
+  } catch (e) { CLOUD.rankErr = e.code || 'error'; }
   /* This week's and month's gains, sent on their own so a problem with them never stops the main board. Older periods
      (beyond last week and last month, which decide the prizes) are cleared out */
   const per = {}, del = firebase.firestore.FieldValue.delete();
@@ -391,8 +394,10 @@ let rkScope = 'all', winners = {};
 const perBoard = k => { const id = perNow(k); return { id: 'g_' + id, per: k, field: 'g_' + id, show: d => `+${fmt(d['g_' + id] || 0)} XP`, sub: d => `+${fmt(d['l_' + id] || 0)} levels`, mine: () => { const g = gained(k); return { ['g_' + id]: g.x, ['l_' + id]: g.l }; } }; };
 function perHead(k) {
   const end = PER[k].next(PER[k].start()), p = PRIZES[k], g = gained(k);
-  return `<div class="rkprize"><div><b>${k === 'week' ? 'Weekly' : 'Monthly'} prizes</b><span class="przrow">${p.map((v, i) => `<span><span class="medal m${i + 1}">${i + 1}</span>${v}<img src="art/icons/platinum.webp" alt="Platinum"></span>`).join('')}</span></div>
-    <small>Most XP gained this ${k} wins. Ends ${new Date(end).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} (in ${dur((end - Date.now()) / 1000)}). You've gained ${fmt(g.x)} XP so far.</small></div>`;
+  return `<div class="rkprize"><div class="rkptop"><b>${k === 'week' ? 'Weekly' : 'Monthly'} prizes</b><span class="rkend"><small>Ends in</small><span data-rkend="${end}">${dur((end - Date.now()) / 1000)}</span></span></div>
+    <span class="przrow">${p.map((v, i) => `<span><span class="medal m${i + 1}">${i + 1}</span>${v}<img src="art/icons/platinum.webp" alt="Platinum"></span>`).join('')}</span>
+    <small>Most XP gained this ${k} wins. Ends ${new Date(end).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. You've gained ${fmt(g.x)} XP so far.</small>
+    ${CLOUD.perErr || CLOUD.rankErr ? `<small class="rkwarn">Your ${k}'s XP couldn't be saved to the Rankings (${esc(String(CLOUD.perErr || CLOUD.rankErr))}), so others can't see it yet.</small>` : ''}</div>`;
 }
 async function lastWinners(k) {
   const id = perPrev(k);
@@ -400,6 +405,7 @@ async function lastWinners(k) {
   const w = winners[id].rows, el = document.querySelector('#p-rankings .board'); if (!w || !el || rkScope !== k) return;
   el.insertAdjacentHTML('afterend', `<div class="lastwin"><b>Last ${k}'s winners</b>${w.length ? w.map((d, i) => `<span><span class="medal m${i + 1}">${i + 1}</span>${esc(d.name || 'Adventurer')}<small>+${fmt(d['g_' + id])} XP</small></span>`).join('') : '<small>No winners yet. This is the first one!</small>'}</div>`);
 }
+setInterval(() => document.querySelectorAll('[data-rkend]').forEach(e => { const t = dur(Math.max(0, (+e.dataset.rkend - Date.now()) / 1000)); if (e.textContent !== t) e.textContent = t; }), 30e3);
 document.addEventListener('click', e => { const t = e.target.closest('[data-rkscope]'); if (t) { rkScope = t.dataset.rkscope; rRankings(); if (rkScope !== 'all') checkPrizes(); } });
 const BOARDS = () => [
   { id: 'total', name: 'Total level', field: 'score', show: d => `Lv ${fmt(d.tl || 0)}`, sub: d => `${fmt(d.tx || 0)} XP`, mine: () => ({ tl: totalLvl(), tx: LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0) }) },
@@ -417,15 +423,20 @@ rRankings = function () {
   if ((!c || Date.now() - c.t > 60e3) && rankBusy !== b.id && CLOUD.state !== 'loading') loadBoard(b);
   const medal = i => i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : `<span class="medal">#${i + 1}</span>`;
   const ttl = d => { const t = TITLES.find(x => x.id === d.title); return t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''; };
-  const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}" ${mine ? '' : ` role="button" tabindex="0" data-rkp="${d.id}" aria-label="See ${esc(d.name || 'Adventurer')}'s stats"`}>${i == null ? '<span class="medal">You</span>' : medal(i)}<span class="who">${b.icon ? skillIcon(b.icon) : ''}<b>${esc(d.name || 'Adventurer')}</b>${ttl(d)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span><small>${b.sub ? b.sub(d) : '&nbsp;'}</small></span></div>`;
+  const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}" ${mine ? '' : ` role="button" tabindex="0" data-rkp="${d.id}" aria-label="See ${esc(d.name || 'Adventurer')}'s stats"`}>${i == null ? '<span class="medal">You</span>' : medal(i)}<span class="who"><b>${esc(d.name || 'Adventurer')}</b>${ttl(d)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span><small>${b.sub ? b.sub(d) : '&nbsp;'}</small></span></div>`;
   let body;
   if (c?.err) body = `<p class="note">The Rankings couldn't load. Check your connection.</p><button class="btn ghost" data-rkreload="1">Try again</button>`;
   else if (!c) body = '<p class="note">Loading the Rankings…</p>';
   else if (!c.rows.length) body = per ? `<p class="note">No one has gained XP this ${rkScope} yet. Get going!</p>` : '<p class="note">No one is ranked here yet. Be the first!</p>';
   else {
-    body = c.rows.map((d, i) => row(d, i, d.id === me)).join('');
+    /* You: always your live numbers, slotted into your real place (what Firebase has for you can be a minute behind) */
+    let rows = c.rows;
+    if (me && CLOUD.name) { const mine = { id: me, ...(rows.find(d => d.id === me) || { name: CLOUD.name, title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '' }), ...b.mine() };
+      const key = d => b.field === 'score' ? (d.tl || 0) * 1e9 + Math.min(d.tx || 0, 999999999) : d[b.field] || 0;
+      rows = [...rows.filter(d => d.id !== me), ...(!per || key(mine) > 0 ? [mine] : [])].sort((x, y) => key(y) - key(x)).slice(0, 50); }
+    body = rows.map((d, i) => row(d, i, d.id === me)).join('');
     if (per && !c.rows.length) body = `<p class="note">No one has gained XP this ${rkScope} yet. Get going!</p>`;
-    if (me && CLOUD.name && !c.rows.some(d => d.id === me)) body += `<div class="bgap">⋯</div>` + row({ name: CLOUD.name, title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', ...b.mine() }, null, true);
+    if (me && CLOUD.name && !rows.some(d => d.id === me) && !per) body += `<div class="bgap">⋯</div>` + row({ name: CLOUD.name, title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', ...b.mine() }, null, true);
   }
   const foot = CLOUD.state === 'out' ? `<div class="tip acask"><b>Want to be on the board?</b><span>Sign in and pick a player name to appear in the Rankings.</span><button class="btn gold" data-acct="open">Sign in</button></div>`
     : CLOUD.state === 'in' && !CLOUD.name ? `<div class="tip acask"><b>Pick a player name</b><span>You need a name to appear in the Rankings.</span><button class="btn gold" data-acct="name">Pick a name</button></div>`
