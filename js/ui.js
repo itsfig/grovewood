@@ -934,7 +934,7 @@ function rAll() { rTop(); rStatus(); rSegs(); rPanel(); if (typeof rTq === 'func
 function go(v) {
   if (v === 'quests' && S.jNew && questTab === 'quests') { S.jNew = 0; save(); setTimeout(rDots); }   // seeing the Quests clears their part of the number; achievements wait until you look at them
   if (v === 'bag') { S.stats.bagOpens = (S.stats.bagOpens || 0) + 1; checkQuest(); }
-  if (view === 'bag' && v !== 'bag') { bagShown.forEach(id => { delete S.newItems[id]; if (betterGear(id)) (S.upSeen ||= {})[id] = 1; }); rDots(); }   // leaving the Bag: what you saw is no longer new
+  if (view === 'bag' && v !== 'bag') { S.newItems = {}; gearUpgrades().forEach(id => (S.upSeen ||= {})[id] = 1); save(); rDots(); }   // leaving the Inventory: everything in it has been seen, whichever tab it was on   // leaving the Bag: what you saw is no longer new
   view = v;
   document.body.dataset.view = v;
   document.body.toggleAttribute('data-stage', stageView());
