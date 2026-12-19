@@ -51,8 +51,11 @@ async function devBackups() {
 }
 async function admFind() {
   const el = $('admBk'); if (el) el.innerHTML = '<small class="dim">Looking…</small>';
-  try { const r = await adminFind(admWho); admUid = r.uid; const who = r.name || 'this player';
-    admList = `<small class="dim">${r.name ? `${r.name} · ` : ''}ID ${r.uid}</small>` + (r.list.length ? r.list.map(x => bkRow(x, 'admrestore', who.replace(/"/g, ''))).join('') : '<small class="dim">No backups for this player yet. They get one each time they update.</small>');
+  try { const r = await adminFind(admWho); admUid = r.uid; const who = r.name || 'this player', wk = perNow('week'), mo = perNow('month'), me = r.uid === CLOUD.user?.uid;
+    admList = `<small class="dim">${r.name ? `${r.name} · ` : ''}ID ${r.uid}</small>
+      <div class="admp"><span>This week <b>+${fmt(r.rank?.['g_' + wk] || 0)} XP</b></span><span>This month <b>+${fmt(r.rank?.['g_' + mo] || 0)} XP</b></span>${r.banned ? '<span class="admban">Banned</span>' : ''}</div>
+      <div class="dvbtns"><button class="btn ghost" data-dev="admreset:week" data-who="${esc(who)}">Reset week</button><button class="btn ghost" data-dev="admreset:month" data-who="${esc(who)}">Reset month</button>${me ? '' : `<button class="btn ${r.banned ? 'ghost' : 'danger'}" data-dev="${r.banned ? 'admunban' : 'admban'}" data-who="${esc(who)}">${r.banned ? 'Unban' : 'Ban'}</button>`}</div>
+      <small class="dim">Save backups</small>` + (r.list.length ? r.list.map(x => bkRow(x, 'admrestore', who.replace(/"/g, ''))).join('') : '<small class="dim">No backups for this player yet. They get one each time they update.</small>');
   } catch (e) { admUid = ''; admList = `<small class="dim">${e.code === 'permission-denied' ? 'Not allowed: check the admin rules in Firebase' : e.message}</small>`; }
   if ($('admBk')) $('admBk').innerHTML = admList;
 }
@@ -70,7 +73,7 @@ function rDev() {
 
   <div class="dvgrid${on ? '' : ' dvlock'}"${on ? '' : ' inert'}>
     <section class="dvcard"><h3>Test and reset</h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
+      <div class="dvbtns"><button class="btn ghost" data-dev="ko">Knock me out</button><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
 
     <section class="dvcard"><h3>Boosts</h3>
       <label>Game speed</label>${seg('speed', [1, 5, 20, 100], devSpeed)}
@@ -125,7 +128,7 @@ function rDev() {
     <section class="dvcard real"><h3>Away log<span class="dim">The last 10 times you left or came back on this device, newest first</span></h3>
       <div class="dvbk awlog">${(() => { let L = []; try { L = JSON.parse(localStorage.getItem('gw_awaylog') || '[]'); } catch (e) {} return L.length ? L.slice(-10).reverse().map(([t, m]) => `<div><b>${new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b> ${m}</div>`).join('') : '<small class="dim">Nothing yet. Leave the game for a minute and come back.</small>'; })()}</div>
       <div class="dvbtns"><button class="btn ghost" data-dev="awcopy">Copy log</button></div></section>
-    ${typeof CLOUD !== 'undefined' && CLOUD.admin ? `<section class="dvcard real"><h3>Restore a player's save<span class="dim">Admins only · find them by Rankings name or account ID</span></h3>
+    ${typeof CLOUD !== 'undefined' && CLOUD.admin ? `<section class="dvcard real"><h3>Player tools<span class="dim">Admins only · find a player by Rankings name or account ID to reset their weekly or monthly ranking, ban them, or restore a save</span></h3>
       <div class="dvrow"><input id="admWho" type="text" placeholder="Player name or ID" autocomplete="off" autocapitalize="off" spellcheck="false" value="${admWho.replace(/"/g, '&quot;')}"><button class="btn" data-dev="admfind">Find</button></div>
       <div id="admBk" class="dvbk">${admList}</div></section>` : ''}
   </div>`}`;
@@ -183,6 +186,11 @@ $('dev').addEventListener('click', e => {
   if (a === 'tab') { devTab = v; devPullAsk = false; try { localStorage.setItem('gw_devtab', v); } catch (e) {} rDev(); $('devBody').scrollTop = 0; return; }
   if (a === 'mode') { DEVSNAP ? devModeOff() : devModeOn(); return; }
   if (a === 'admfind') { admWho = $('admWho').value; admFind(); return; }
+  if (a === 'admreset') { const k = v, who = b.dataset.who; if (!admUid || !confirm(`Reset ${who}'s XP for this ${k} to 0 in the Rankings? Their game starts counting again from now.`)) return;
+    (async () => { try { await adminResetGains(admUid, k); toast(`Reset ${who}'s ${k}`); } catch (e) { toast(e.code === 'permission-denied' ? 'Not allowed: update the Firebase rules' : 'Couldn\'t reset'); } admFind(); })(); return; }
+  if (a === 'admban' || a === 'admunban') { const on = a === 'admban', who = b.dataset.who;
+    if (!admUid || !confirm(on ? `Ban ${who}? They're removed from the Rankings, can't save to their account, and see a banned message when they sign in.` : `Unban ${who}?`)) return;
+    (async () => { try { await adminBan(admUid, on, who); toast(on ? `Banned ${who}` : `Unbanned ${who}`); } catch (e) { toast(e.code === 'permission-denied' ? 'Not allowed: update the Firebase rules' : 'Couldn\'t change the ban'); } admFind(); })(); return; }
   if (a === 'admrestore') { const who = b.dataset.who; if (confirm(`Replace ${who}'s progress with their save from before ${b.dataset.ver}? Their game picks it up the next time it opens (or within a minute if it's open). This can't be undone.`)) adminRestore(admUid, v).then(() => { toast(`Restored ${who}'s save`); }).catch(e => toast('Restore failed: ' + (e.code || e.message))); return; }
   if (a === 'bkrestore') { if (confirm(`Replace your current progress with the save from before ${b.dataset.ver}? This can't be undone.`)) { closeDev(); restoreBackup(v); } return; }   // real: changes your account
   if (a === 'syncpush') { (async () => { CLOUD.dirty = true; await cloudPush(); toast(CLOUD.err ? 'Couldn\'t save to your account' : 'Saved to your account'); devSync(); })(); return; }
@@ -224,6 +232,7 @@ $('dev').addEventListener('click', e => {
   if (a === 'rspop') { closeDev(); setTimeout(() => restoredPop(`The Grovewood team restored your progress to how it was before ${GAME_VERSION.split(' ').pop()}.`), 250); return; }   // shows it only: nothing is restored
   if (a === 'fullpop') { closeDev(); bagFullShown = false; setTimeout(() => bagFull('feather'), 250); return; }   // shows it only
   if (a === 'rare') { closeDev(); const r = Object.keys(ITEMS).filter(id => ITEMS[id].drop || ITEMS[id].rarity === 'legendary'); setTimeout(() => rareFound(r[Math.floor(Math.random() * r.length)] || 'body_flannel'), 250); return; }   // shows it only: nothing is added
+  if (a === 'ko') { if (!(S.on && isCombat(S.act.skill))) { toast('Start a fight first'); return; } closeDev(); knockedOut(action()); return; }
   if (a === 'celebrate') { closeDev(); celebrate(S.act.skill, lvl().L - 1, lvl().L); return; }
   devRefresh();
 });

@@ -33,13 +33,14 @@ save = function () { if (DEVSNAP) return; _localSave(); if (CLOUD.user && !CLOUD
 function setSync(s) { if (CLOUD.sync === s) return; CLOUD.sync = s; cloudChip(); }
 async function cloudPush() {
   clearTimeout(cloudTimer); cloudTimer = 0;
-  if (!CLOUD.user || CLOUD.pending || CLOUD.hold || !CLOUD.dirty || DEVSNAP || tabAsleep) return;   // Dev Mode changes never reach your account
+  if (!CLOUD.user || CLOUD.pending || CLOUD.hold || !CLOUD.dirty || DEVSNAP || tabAsleep || CLOUD.banned) return;   // Dev Mode changes never reach your account
   CLOUD.dirty = false; setSync('saving');
   try {
     if (Date.now() - (CLOUD.rsCheck || 0) > 60000) {   // an admin may have restored this account since: take that instead of saving over it
       CLOUD.rsCheck = Date.now();
       const snap = await fbDb.collection('saves').doc(CLOUD.user.uid).get(), d = snap.data();
       if (d && adminRestored(d)) { const cs = mergeSave(JSON.parse(d.save)); takeRestore(cs, d); return; }
+      takeRkReset(d);
     }
     if (CLOUD.name) pushRank().catch(() => {});   // your row in the Rankings (doesn't hold up the save)
     await fbDb.collection('saves').doc(CLOUD.user.uid).set({
@@ -95,7 +96,36 @@ async function adminFind(q) {
   const n = await fbDb.collection('names').doc(q.toLowerCase()).get();
   if (n.exists) { uid = n.data().uid; name = q; }
   const qs = await fbDb.collection('backups').doc(uid).collection('versions').orderBy('atMs', 'desc').limit(5).get();
-  return { uid, name, list: qs.docs.map(x => ({ k: x.id, ...x.data(), at: x.data().at?.toMillis?.() || x.data().atMs })) };
+  const rank = (await fbDb.collection('ranks').doc(uid).get().catch(() => null))?.data() || null;
+  const banned = !!(await fbDb.collection('bans').doc(uid).get().catch(() => null))?.exists;
+  if (rank?.name) name = rank.name;   // as it shows in the Rankings
+  return { uid, name, rank, banned, list: qs.docs.map(x => ({ k: x.id, ...x.data(), at: x.data().at?.toMillis?.() || x.data().atMs })) };
+}
+/* Admin: set a player's XP for this week or month back to 0. Their game sees the note in their save within a minute
+   and starts counting again from then, so the old number doesn't come back */
+async function adminResetGains(uid, k) {
+  const id = perNow(k), ts = firebase.firestore.FieldValue.serverTimestamp();
+  await fbDb.collection('ranks').doc(uid).set({ ['g_' + id]: 0, ['l_' + id]: 0 }, { merge: true });
+  await fbDb.collection('saves').doc(uid).set({ rkReset: { [k]: id, at: ts } }, { merge: true });
+}
+/* Admin: ban (off the Rankings, no account saves, a banned screen on sign-in) or unban */
+async function adminBan(uid, on, name) {
+  if (on) { await fbDb.collection('bans').doc(uid).set({ name: name || '', by: CLOUD.user.uid, at: firebase.firestore.FieldValue.serverTimestamp() }); await fbDb.collection('ranks').doc(uid).delete().catch(() => {}); rankCache = {}; }
+  else await fbDb.collection('bans').doc(uid).delete();
+}
+/* This player's side of a reset: start this week's / month's count again from now */
+function takeRkReset(d) {
+  const t = d?.rkReset?.at?.toMillis?.() || 0; if (!t || t <= (S.rkResetSeen || 0)) return;
+  S.rkResetSeen = t; S.rk ||= {};
+  for (const k of ['week', 'month']) if (d.rkReset[k] === perNow(k)) S.rk[k] = { id: perNow(k), x: allXp(), l: totalLvl() };
+  _localSave(); rankCache = {};
+}
+function bannedScreen() {
+  if (document.querySelector('.banned')) return; CLOUD.banned = true;
+  const d = document.createElement('div'); d.className = 'tabsleep banned';
+  d.innerHTML = `<div class="tsbox"><b>This account has been banned</b><p>It can't be used to play Grovewood or appear in the Rankings. If you think this is a mistake, contact us on Discord.</p><button class="btn ghost" type="button">Sign out</button></div>`;
+  d.querySelector('button').onclick = async () => { try { await fbAuth.signOut(); } catch (e) {} location.reload(); };
+  document.body.append(d);
 }
 async function adminRestore(uid, k) {
   const b = await fbDb.collection('backups').doc(uid).collection('versions').doc(k).get(); if (!b.exists) throw new Error('That backup is gone');
@@ -288,6 +318,8 @@ function acctPromptHTML() {
 /* ---------- player name (shown in Rankings): unique, 3 to 16 letters, numbers, spaces, - or _ ---------- */
 async function loadProfile() {
   try {
+    try { if ((await fbDb.collection('bans').doc(CLOUD.user.uid).get()).exists) { bannedScreen(); return; } } catch (e) {}
+    try { takeRkReset((await fbDb.collection('saves').doc(CLOUD.user.uid).get()).data()); } catch (e) {}
     const r = await fbDb.collection('ranks').doc(CLOUD.user.uid).get();
     CLOUD.name = r.exists ? r.data().name || null : null;
     /* Accounts marked admin in Firebase (admins/<their id>) get the Founder title on any device */
@@ -352,7 +384,7 @@ function rankDoc(name) {
   return d;
 }
 async function pushRank() {
-  if (!CLOUD.user || !CLOUD.name || DEVSNAP) return;
+  if (!CLOUD.user || !CLOUD.name || DEVSNAP || CLOUD.banned) return;
   const ref = fbDb.collection('ranks').doc(CLOUD.user.uid), d = rankDoc(CLOUD.name);
   try {
     try { await ref.set(d, { merge: true }); }
