@@ -33,7 +33,7 @@ save = function () { if (DEVSNAP) return; _localSave(); if (CLOUD.user && !CLOUD
 function setSync(s) { if (CLOUD.sync === s) return; CLOUD.sync = s; cloudChip(); }
 async function cloudPush() {
   clearTimeout(cloudTimer); cloudTimer = 0;
-  if (!CLOUD.user || CLOUD.pending || CLOUD.hold || !CLOUD.dirty || DEVSNAP) return;   // Dev Mode changes never reach your account
+  if (!CLOUD.user || CLOUD.pending || CLOUD.hold || !CLOUD.dirty || DEVSNAP || tabAsleep) return;   // Dev Mode changes never reach your account
   CLOUD.dirty = false; setSync('saving');
   try {
     if (Date.now() - (CLOUD.rsCheck || 0) > 60000) {   // an admin may have restored this account since: take that instead of saving over it
