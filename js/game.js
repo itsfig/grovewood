@@ -416,8 +416,9 @@ applyLook(); preloadArt(S.act.skill);
 devPill();
 sceneRO.observe($('scene'));
 S.hiddenAt = 0;
-{ const g = S.seen ? Date.now() - S.seen : 0, x0 = totalXp(); offline(); booted = true; if (g > 15000) awayLog(`Opened the game after ${dur(g / 1000)} · counted +${fmt(totalXp() - x0)} XP${S.on ? '' : ' (no activity running)'}`); }
-/* (above) first, so nothing saves over the time you were away */
+{ const g = S.seen ? Date.now() - S.seen : 0, x0 = totalXp(); offline(); booted = true; save(); if (g > 15000) awayLog(`Opened the game after ${dur(g / 1000)} · counted +${fmt(totalXp() - x0)} XP${S.on ? '' : ' (no activity running)'}`); }
+/* (above) first, so nothing saves over the time you were away; then saved straight away, so a visit of a few seconds still counts */
+addEventListener('pagehide', () => { if (booted && !document.hidden) save(); });   // iOS can close the app without saying it was hidden
 if (S.set.full) setFull(true);
 /* Patch notes once after an update (not for brand-new players) */
 const curVer = GAME_VERSION.split(' ').pop();
