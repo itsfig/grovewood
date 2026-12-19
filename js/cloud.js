@@ -105,7 +105,8 @@ async function adminFind(q) {
    and starts counting again from then, so the old number doesn't come back */
 async function adminResetGains(uid, k) {
   const id = perNow(k), ts = firebase.firestore.FieldValue.serverTimestamp();
-  await fbDb.collection('ranks').doc(uid).set({ ['g_' + id]: 0, ['l_' + id]: 0 }, { merge: true });
+  const old = perOld(k, PER[k].start());
+  await fbDb.collection('ranks').doc(uid).set({ ['g_' + id]: 0, ['l_' + id]: 0, ...(PER[k].start() < LABEL_SWITCH ? { ['g_' + old]: 0, ['l_' + old]: 0 } : {}) }, { merge: true });
   await fbDb.collection('saves').doc(uid).set({ rkReset: { [k]: id, at: ts } }, { merge: true });
 }
 /* Admin: ban (off the Rankings, no account saves, a banned screen on sign-in) or unban */
@@ -392,6 +393,19 @@ async function pushRank() {
     CLOUD.rankErr = '';
   } catch (e) { CLOUD.rankErr = e.code || 'error'; }
 }
+/* Top players for a week or month. Periods that began before 0.1.55c (this week of Dec 14 and December) also read
+   the numbers saved under 0.1.55's labels, which can no longer change, so nobody drops off before they update */
+const LABEL_SWITCH = Date.UTC(2026, 11, 19, 4, 22);
+async function topFor(k, start, n) {
+  const id = perId(k, start), fields = ['g_' + id], old = perOld(k, start);
+  if (start < LABEL_SWITCH) fields.push('g_' + old);
+  const by = {};
+  for (const f of fields) {
+    const q = await fbDb.collection('ranks').orderBy(f, 'desc').limit(n).get();
+    q.docs.forEach(x => { const d = { id: x.id, ...x.data() }, v = d[f] || 0; if (!by[d.id] || v > (by[d.id]['g_' + id] || 0)) by[d.id] = { ...d, ['g_' + id]: v, ['l_' + id]: Math.max(d['l_' + id] || 0, d['l_' + old] || 0) }; });
+  }
+  return Object.values(by).filter(d => (d['g_' + id] || 0) > 0).sort((a, b) => b['g_' + id] - a['g_' + id]).slice(0, n);
+}
 /* Prizes: once a week or month is over, the top 3 get Platinum the next time they open the game (checked once each) */
 async function checkPrizes() {
   if (!CLOUD.user || DEVSNAP || checkPrizes.busy || !fbDb) return; checkPrizes.busy = true;
@@ -399,8 +413,7 @@ async function checkPrizes() {
     S.prz ||= {};
     for (const k of ['week', 'month']) {
       const id = perPrev(k); if (S.prz[id] != null) continue;
-      const q = await fbDb.collection('ranks').orderBy('g_' + id, 'desc').limit(3).get();
-      const rows = q.docs.map(x => ({ id: x.id, v: x.data()['g_' + id] || 0 })).filter(r => r.v > 0), i = rows.findIndex(r => r.id === CLOUD.user.uid);
+      const rows = (await topFor(k, PER[k].prev(PER[k].start()), 3)).map(d => ({ id: d.id, v: d['g_' + id] })), i = rows.findIndex(r => r.id === CLOUD.user.uid);
       S.prz[id] = i + 1;   // 0: didn't place
       if (i >= 0) { const p = PRIZES[k][i]; if (S.plat == null && typeof platInit === 'function') platInit(); S.plat = (S.plat || 0) + p; S.stats.plat = (S.stats.plat || 0) + p; prizePop(k, i, p, rows[i].v); rTop(); }
       save();
@@ -430,7 +443,7 @@ function perHead(k) {
 }
 async function lastWinners(k) {
   const id = perPrev(k);
-  if (!winners[id]) { winners[id] = { rows: null }; try { const q = await fbDb.collection('ranks').orderBy('g_' + id, 'desc').limit(3).get(); winners[id].rows = q.docs.map(x => ({ id: x.id, ...x.data() })).filter(d => (d['g_' + id] || 0) > 0); } catch (e) { winners[id].rows = []; } }
+  if (!winners[id]) { winners[id] = { rows: null }; try { winners[id].rows = await topFor(k, PER[k].prev(PER[k].start()), 3); } catch (e) { winners[id].rows = []; } }
   const w = winners[id].rows, el = document.querySelector('#p-rankings .board'); if (!w || !el || rkScope !== k) return;
   el.insertAdjacentHTML('afterend', `<div class="lastwin"><b>Last ${k}'s winners</b>${w.length ? w.map((d, i) => `<span><span class="medal m${i + 1}">${i + 1}</span>${esc(d.name || 'Adventurer')}<small>+${fmt(d['g_' + id])} XP</small></span>`).join('') : '<small>No winners yet. This is the first one!</small>'}</div>`);
 }
@@ -481,8 +494,8 @@ async function loadBoard(b) {
   rankBusy = b.id;
   try {
     if (CLOUD.user && CLOUD.name) await pushRank().catch(() => {});   // so your newest numbers are on it
-    const q = await fbDb.collection('ranks').orderBy(b.field, 'desc').limit(50).get();
-    rankCache[b.id] = { t: Date.now(), rows: q.docs.map(x => ({ id: x.id, ...x.data() })).filter(d => !b.per || (d[b.field] || 0) > 0) };
+    if (b.per) rankCache[b.id] = { t: Date.now(), rows: await topFor(b.per, PER[b.per].start(), 50) };
+    else { const q = await fbDb.collection('ranks').orderBy(b.field, 'desc').limit(50).get(); rankCache[b.id] = { t: Date.now(), rows: q.docs.map(x => ({ id: x.id, ...x.data() })) }; }
   } catch (e) { rankCache[b.id] = { t: Date.now(), rows: [], err: true }; }
   rankBusy = '';
   if (view === 'rankings') rRankings();
