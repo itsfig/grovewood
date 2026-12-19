@@ -117,6 +117,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.57g', notes: ['Fixed a NEW tag on Inventory that wouldn\'t go away after a new item was used up or sold before you looked at it.'] },
   { v: '0.1.57f', notes: ['Task queue: when the queue finishes, you go back to whatever you were doing before you started it, even while you\'re away.'] },
   { v: '0.1.57e', notes: ['Fixed the 100 Platinum gift going missing when your account\'s save loaded. If you didn\'t get it, it\'s added now.'] },
   { v: '0.1.57d', notes: ['A gift for everyone already playing: 100 Platinum to try the Task queue.', 'Task queue: pictures no longer blink while the progress updates.', 'The queue button no longer shows a count after its last task is gone.'] },
