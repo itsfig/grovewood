@@ -393,16 +393,25 @@ function rankDoc(name) {
   LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0);
   /* This week's and month's XP gained, in the same save as the totals */
   for (const k of ['week', 'month']) { const id = perNow(k), g = gained(k); d[k === 'week' ? 'wk' : 'mo'] = id; d['g_' + id] = g.x; d['l_' + id] = g.l; }
+  d.wn = +perNow('week').slice(1);   // the week's number, so the server can check it with whole-number maths
   return d;
 }
 async function pushRank() {
   if (!CLOUD.user || !CLOUD.name || DEVSNAP || CLOUD.banned) return;
   const ref = fbDb.collection('ranks').doc(CLOUD.user.uid), d = rankDoc(CLOUD.name);
+  if (d.title === 'founder' && !CLOUD.admin) d.title = '';   // Founder needs an admin mark in Firebase
+  const note = m => { CLOUD.rankDiag = m; try { m ? localStorage.setItem('gw_rankdiag', m + ' (' + new Date().toLocaleString() + ')') : localStorage.removeItem('gw_rankdiag'); } catch (x) {} };
   try {
-    try { await ref.set(d, { merge: true }); }
-    catch (e) { if (d.title === 'founder') { d.title = ''; await ref.set(d, { merge: true }); } else throw e; }   // Founder needs an admin mark in Firebase
-    CLOUD.rankErr = '';
-  } catch (e) { CLOUD.rankErr = e.code || 'error'; }
+    await ref.set(d, { merge: true });
+    CLOUD.rankErr = ''; CLOUD.perErr = ''; if (CLOUD.rankDiag) note('');
+  } catch (e) {
+    /* Refused: try again without this week's and month's numbers, so the all-time board still updates,
+       and note which part was refused for Copy debug info */
+    const code = e.code || 'error', base = { ...d };
+    for (const key of Object.keys(base)) if (/^(wk|mo|wn|g_.*|l_.*)$/.test(key)) delete base[key];
+    try { await ref.set(base, { merge: true }); CLOUD.rankErr = ''; CLOUD.perErr = code; note('weekly/monthly refused (' + code + '), all-time saved'); }
+    catch (e2) { CLOUD.rankErr = e2.code || code; note('all refused (' + (e2.code || code) + ')'); }
+  }
 }
 /* Top players for a week or month. Periods that began before 0.1.55c (this week of Dec 14 and December) also read
    the numbers saved under 0.1.55's labels, which can no longer change, so nobody drops off before they update */
