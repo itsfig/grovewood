@@ -1911,7 +1911,7 @@ function rTq() {
 }
 let tqOpen = false;
 /* Adding a task: pick an amount or a level to reach */
-let tqMode = 'n';
+let tqMode = 'n', tqFor = '';   // the task the add pop-up is for (kept here, not on the pop-up, so its buttons don't match [data-tqadd])
 function openTqAdd(sk, id) {
   const a = tqAct(sk, id); if (!a) return;
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
@@ -1933,7 +1933,7 @@ function openTqAdd(sk, id) {
   }
   $('sheetBody').innerHTML = `<div class="shead">${ic}<div><b>${a.name}</b><small>${SKILL[sk].name} · Task queue</small></div><button class="btn ghost" data-close="1">Close</button></div>${body}`;
   $('sheet').hidden = false;
-  $('sheet').dataset.tqadd = `${sk}:${id}`;
+  tqFor = `${sk}:${id}`;
 }
 function tqPut(sk, id) {
   const a = tqAct(sk, id), L = lvl(sk).L; let t = Math.floor(+$('tqN')?.value || 0);
@@ -1978,8 +1978,8 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-tqadd],[data-tqput],[data-tqmode],[data-tqq],[data-tqshop],[data-tqbuy],[data-tqopen],[data-tqup],[data-tqdown],[data-tqdel],[data-tqclear],[data-tqskip],[data-tqgo],[data-tqgoal],[data-tqgoaloff]'); if (!t) return;
   const d = t.dataset;
   if (d.tqadd) { e.stopPropagation(); const [sk, id] = d.tqadd.split(':'); openTqAdd(sk, id); return; }
-  if (d.tqmode) { tqMode = d.tqmode; const [sk, id] = $('sheet').dataset.tqadd.split(':'); openTqAdd(sk, id); return; }
-  if (d.tqq) { const i = $('tqN'); if (!i) return; i.value = tqMode === 'lvl' ? Math.min(MAX_LVL, lvl($('sheet').dataset.tqadd.split(':')[0]).L + +d.tqq) : +d.tqq; return; }
+  if (d.tqmode) { tqMode = d.tqmode; const [sk, id] = tqFor.split(':'); openTqAdd(sk, id); return; }
+  if (d.tqq) { const i = $('tqN'); if (!i) return; i.value = tqMode === 'lvl' ? Math.min(MAX_LVL, lvl(tqFor.split(':')[0]).L + +d.tqq) : +d.tqq; return; }
   if (d.tqput) { const [sk, id] = d.tqput.split(':'); tqPut(sk, id); return; }
   if (d.tqshop) { closeSheet(); go('shop'); openTqShop(); return; }
   if (d.tqbuy) { if (tqCap() >= TQ_MAX || (S.plat || 0) < TQ_PLAT) return; S.plat -= TQ_PLAT; S.qslots = tqCap() + 1; save(); rTop(); if (view === 'shop') rShop(); rTq(); openTqShop(); sfx?.('hammer'); toast(`Task queue: ${tqCap()} slot${tqCap() > 1 ? 's' : ''}`); return; }
