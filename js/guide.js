@@ -18,6 +18,16 @@ function gToSkill(id, why, then) {
   if (view !== 'skills') return gTab('skills', 'Tap Skills', why);
   return { sel: `#p-skills [data-skill=${id}]`, say: `Tap ${sk.name}`, why };
 }
+/* Buying something in the Shop (on narrow phones the Shop is in the More menu) */
+function gBuy(id, why) {
+  if (sheetUp()) return gInSheet(`[data-buy=${id}]`, 'Tap Buy', why);
+  if (view === 'shop') return { sel: `#p-shop [data-shopitem=${id}]`, say: `Tap ${ITEMS[id].name}`, why };
+  const tab = document.querySelector('.tabs [data-tab=shop]');
+  if (tab && tab.getClientRects().length && getComputedStyle(tab).display !== 'none') return gTab('shop', 'Tap Shop', why);
+  const more = document.querySelector('[data-more=shop]');
+  if (more && more.getClientRects().length) return { sel: '[data-more=shop]', say: 'Tap Shop', why };
+  return gTab('more', 'Tap More', why);
+}
 /* Getting to a monster on the Combat screen and fighting it */
 function gFight(id, say, why) {
   const m = MONSTERS.find(x => x.id === id), st = SKILL[S.style];
@@ -63,6 +73,7 @@ const GUIDES = {
   },
   gs5: () => {
     if (doing('smithing', 'r_bronze')) return null;
+    if (needTool('smithing')) return gBuy('hammer_bronze', 'You need a Bronze hammer to smith. The Shop sells one for 25 coins.');
     return gToSkill('smithing', 'Now turn your ores into a Bronze bar. Bars are forged into swords and shields.', () => {
       if (!document.querySelector('#p-trees [data-item=bar_bronze]')) return { sel: '#p-trees [data-rtab=Bars]', say: 'Tap Bars', why: 'Bars are made first. Weapons, Armor and Tools are made from bars.' };
       if (canMake(SKILL.smithing.actions.find(a => a.id === 'r_bronze')) < 1) return { sel: '#p-trees [data-item=bar_bronze]', say: 'You need 1 Copper and 1 Tin ore', why: 'Go back to Mining and get some of each first.', soft: true };

@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.55o';
+const GAME_VERSION = 'Alpha 0.1.55p';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -84,11 +84,11 @@ const ITEMS = {
   log_yew:    { name: 'Yew log',    type: 'resource', value: 60, desc: 'Rare yew wood for the finest bows.', look: { img: 'art/logging/log-yew.webp', bark: '#4a2f1c' } },
 
   /* Logging tools */
-  axe_bronze: { name: 'Bronze axe',      type: 'tool', slot: 'mainHand', skill: 'logging', req: 1,  cost: 0,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/tool-axe-bronze.webp', layer: 'art/hero/log-layer-bronze.webp', sprite: 'art/hero/log-bronze.webp', tool: 'axe', col: '#c8843e', edge: '#f0c08a' } },
-  axe_iron:   { name: 'Iron axe',        type: 'tool', slot: 'mainHand', skill: 'logging', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/tool-axe-iron.webp', layer: 'art/hero/log-layer-iron.webp', sprite: 'art/hero/log-iron.webp', tool: 'axe', col: '#7f8992', edge: '#d3d9de' } },
-  axe_steel:  { name: 'Steel axe',       type: 'tool', slot: 'mainHand', skill: 'logging', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/tool-axe-steel.webp', layer: 'art/hero/log-layer-steel.webp', sprite: 'art/hero/log-steel.webp', tool: 'axe', col: '#aebbc4', edge: '#ffffff' } },
-  axe_moon:   { name: 'Moonsilver axe',  type: 'tool', slot: 'mainHand', skill: 'logging', req: 50, cost: 1200, mods: { acc: .15 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/tool-axe-moon.webp', layer: 'art/hero/log-layer-moon.webp', sprite: 'art/hero/log-moon.webp', tool: 'axe', col: '#6fa9e6', edge: '#e2f1ff', glow: '#8cc4ff' } },
-  axe_ember:  { name: 'Emberforged axe', type: 'tool', slot: 'mainHand', skill: 'logging', req: 60, cost: 5000, mods: { acc: .20 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/tool-axe-ember.webp', layer: 'art/hero/log-layer-ember.webp', sprite: 'art/hero/log-ember.webp', tool: 'axe', col: '#e0552b', edge: '#ffd27a', glow: '#ff8a3d' } },
+  axe_bronze: { name: 'Bronze axe',      type: 'tool', slot: 'mainHand', skill: 'logging', req: 1,  cost: 25,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/tool-axe-bronze.webp', layer: 'art/hero/log-layer-bronze.webp', sprite: 'art/hero/log-bronze.webp', tool: 'axe', col: '#c8843e', edge: '#f0c08a' } },
+  axe_iron:   { name: 'Iron axe',        noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/tool-axe-iron.webp', layer: 'art/hero/log-layer-iron.webp', sprite: 'art/hero/log-iron.webp', tool: 'axe', col: '#7f8992', edge: '#d3d9de' } },
+  axe_steel:  { name: 'Steel axe',       noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/tool-axe-steel.webp', layer: 'art/hero/log-layer-steel.webp', sprite: 'art/hero/log-steel.webp', tool: 'axe', col: '#aebbc4', edge: '#ffffff' } },
+  axe_moon:   { name: 'Moonsilver axe',  noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 50, cost: 1200, mods: { acc: .15 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/tool-axe-moon.webp', layer: 'art/hero/log-layer-moon.webp', sprite: 'art/hero/log-moon.webp', tool: 'axe', col: '#6fa9e6', edge: '#e2f1ff', glow: '#8cc4ff' } },
+  axe_ember:  { name: 'Emberforged axe', noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 60, cost: 5000, mods: { acc: .20 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/tool-axe-ember.webp', layer: 'art/hero/log-layer-ember.webp', sprite: 'art/hero/log-ember.webp', tool: 'axe', col: '#e0552b', edge: '#ffd27a', glow: '#ff8a3d' } },
 
   /* Logging outfit and belt */
   body_flannel: { name: 'Lumberjack flannel', type: 'armor', slot: 'body',  skill: 'logging', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { xp: .1 },     stats: { def: 2 }, look: { iconImg: 'art/icons/flannel.webp', layer: 'art/hero/log-body-flannel.webp', shirt: 'plaid', pants: '#2f4a6b' } },
@@ -159,26 +159,26 @@ const ITEMS = {
   ore_star:   { name: 'Starmetal ore',  type: 'resource', value: 120, desc: 'Fallen from the night sky, still faintly humming.', look: { iconImg: 'art/icons/ore-star.webp', ore: '#7864e6' } },
 
   /* Bars (Smithing) */
-  bar_bronze: { name: 'Bronze bar',     type: 'resource', value: 10,  desc: 'Forge it into bronze swords and tools.',     look: { iconImg: 'art/icons/bar-bronze.webp', bar: '#c8843e' } },
-  bar_iron:   { name: 'Iron bar',       type: 'resource', value: 20,  desc: 'Forge it into iron axes, pickaxes, swords and armor.', look: { iconImg: 'art/icons/bar-iron.webp', bar: '#8c959e' } },
-  bar_steel:  { name: 'Steel bar',      type: 'resource', value: 40,  desc: 'Strong, light metal for steel gear.',         look: { iconImg: 'art/icons/bar-steel.webp', bar: '#c4ced6' } },
-  bar_silver: { name: 'Silver bar',     type: 'resource', value: 45,  desc: 'Jewelcrafting will set gems in it.',          look: { iconImg: 'art/icons/bar-silver.webp', bar: '#eef3f6' } },
-  bar_moon:   { name: 'Moonsilver bar', type: 'resource', value: 100, desc: 'Forge it into moonsilver tools.',             look: { iconImg: 'art/icons/bar-moon.webp', bar: '#7fb8f0' } },
-  bar_ember:  { name: 'Emberforged bar', type: 'resource', value: 200, desc: `The finest metal in ${GAME_NAME}.`,             look: { iconImg: 'art/icons/bar-ember.webp', bar: '#f06a2a' } },
-  bar_gold:   { name: 'Gold bar',       type: 'resource', value: 60, desc: 'Jewelcrafting will set gems in it.', look: { iconImg: 'art/icons/bar-gold.webp', bar: '#e8b428' } },
-  bar_star:   { name: 'Starmetal bar',  type: 'resource', value: 300, desc: 'A bar of starmetal. What it can become is still a mystery.', look: { iconImg: 'art/icons/bar-star.webp', bar: '#7864e6' } },
+  bar_bronze: { name: 'Bronze bar',     type: 'resource', value: 10,  desc: 'Forge it into bronze swords and tools.',     look: { iconImg: 'art/icons/item-bar-bronze.webp', bar: '#c8843e' } },
+  bar_iron:   { name: 'Iron bar',       type: 'resource', value: 20,  desc: 'Forge it into iron axes, pickaxes, swords and armor.', look: { iconImg: 'art/icons/item-bar-iron.webp', bar: '#8c959e' } },
+  bar_steel:  { name: 'Steel bar',      type: 'resource', value: 40,  desc: 'Strong, light metal for steel gear.',         look: { iconImg: 'art/icons/item-bar-steel.webp', bar: '#c4ced6' } },
+  bar_silver: { name: 'Silver bar',     type: 'resource', value: 45,  desc: 'Jewelcrafting will set gems in it.',          look: { iconImg: 'art/icons/item-bar-silver.webp', bar: '#eef3f6' } },
+  bar_moon:   { name: 'Moonsilver bar', type: 'resource', value: 100, desc: 'Forge it into moonsilver tools.',             look: { iconImg: 'art/icons/item-bar-moon.webp', bar: '#7fb8f0' } },
+  bar_ember:  { name: 'Emberforged bar', type: 'resource', value: 200, desc: `The finest metal in ${GAME_NAME}.`,             look: { iconImg: 'art/icons/item-bar-ember.webp', bar: '#f06a2a' } },
+  bar_gold:   { name: 'Gold bar',       type: 'resource', value: 60, desc: 'Jewelcrafting will set gems in it.', look: { iconImg: 'art/icons/item-bar-gold.webp', bar: '#e8b428' } },
+  bar_star:   { name: 'Starmetal bar',  type: 'resource', value: 300, desc: 'A bar of starmetal. What it can become is still a mystery.', look: { iconImg: 'art/icons/item-bar-star.webp', bar: '#7864e6' } },
 
   /* Mining gear */
-  pick_bronze: { name: 'Bronze pickaxe',      type: 'tool', slot: 'mainHand', skill: 'mining', req: 1,  cost: 0,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/tool-pick-bronze.webp', layer: 'art/hero/mine-layer-bronze.webp', tool: 'pick', col: '#c8843e' } },
-  pick_iron:   { name: 'Iron pickaxe',        type: 'tool', slot: 'mainHand', skill: 'mining', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/tool-pick-iron.webp', layer: 'art/hero/mine-layer-iron.webp', tool: 'pick', col: '#7f8992' } },
-  pick_steel:  { name: 'Steel pickaxe',       type: 'tool', slot: 'mainHand', skill: 'mining', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/tool-pick-steel.webp', layer: 'art/hero/mine-layer-steel.webp', tool: 'pick', col: '#aebbc4' } },
-  pick_moon:   { name: 'Moonsilver pickaxe',  type: 'tool', slot: 'mainHand', skill: 'mining', req: 50, cost: 1200, mods: { acc: .15 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/tool-pick-moon.webp', layer: 'art/hero/mine-layer-moon.webp', tool: 'pick', col: '#6fa9e6', glow: '#8cc4ff' } },
-  pick_ember:  { name: 'Emberforged pickaxe', type: 'tool', slot: 'mainHand', skill: 'mining', req: 60, cost: 5000, mods: { acc: .20 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/tool-pick-ember.webp', layer: 'art/hero/mine-layer-ember.webp', tool: 'pick', col: '#e0552b', glow: '#ff8a3d' } },
+  pick_bronze: { name: 'Bronze pickaxe',      type: 'tool', slot: 'mainHand', skill: 'mining', req: 1,  cost: 25,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/tool-pick-bronze.webp', layer: 'art/hero/mine-layer-bronze.webp', tool: 'pick', col: '#c8843e' } },
+  pick_iron:   { name: 'Iron pickaxe',        noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/tool-pick-iron.webp', layer: 'art/hero/mine-layer-iron.webp', tool: 'pick', col: '#7f8992' } },
+  pick_steel:  { name: 'Steel pickaxe',       noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/tool-pick-steel.webp', layer: 'art/hero/mine-layer-steel.webp', tool: 'pick', col: '#aebbc4' } },
+  pick_moon:   { name: 'Moonsilver pickaxe',  noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 50, cost: 1200, mods: { acc: .15 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/tool-pick-moon.webp', layer: 'art/hero/mine-layer-moon.webp', tool: 'pick', col: '#6fa9e6', glow: '#8cc4ff' } },
+  pick_ember:  { name: 'Emberforged pickaxe', noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 60, cost: 5000, mods: { acc: .20 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/tool-pick-ember.webp', layer: 'art/hero/mine-layer-ember.webp', tool: 'pick', col: '#e0552b', glow: '#ff8a3d' } },
   mine_overalls: { name: "Miner's overalls", type: 'armor', slot: 'body', skill: 'mining', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { xp: .1 },         stats: { def: 1 }, look: { iconImg: 'art/icons/overalls.webp', layer: 'art/hero/mine-body-overalls.webp', shirt: '#b8a07a', pants: '#3f4a5a', overalls: '#3f4a5a' } },
   mine_helmet:   { name: 'Mining helmet',    type: 'armor', slot: 'head', skill: 'mining', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 2 }, look: { iconImg: 'art/icons/helmet.webp', layer: 'art/hero/mine-head-helmet.webp', hat: 'minehelm' } },
 
   /* Smithing gear */
-  hammer_bronze: { name: 'Bronze hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 0,   mods: {},             stats: { atk: 2 }, look: { iconImg: 'art/icons/hammer-bronze.webp', full: 'art/hero/smith-hammer-bronze.webp', tool: 'hammer', col: '#c8843e' } },
+  hammer_bronze: { name: 'Bronze hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 25,   mods: {},             stats: { atk: 2 }, look: { iconImg: 'art/icons/hammer-bronze.webp', full: 'art/hero/smith-hammer-bronze.webp', tool: 'hammer', col: '#c8843e' } },
   hammer_ornate: { name: 'Ornate hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 0, from: 'Dropped by dragons (0.01%). Dragons are coming later', noSell: true, rarity: 'legendary', mods: { acc: .25, save: .25 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/hammer-ornate.webp', full: 'art/hero/smith-hammer-ornate.webp', tool: 'hammer', col: '#3a3a3e', glow: '#e0b040' } },
   smith_apron:   { name: 'Leather apron',    type: 'armor', slot: 'body', skill: 'smithing', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { xp: .1 },         stats: { def: 1 }, look: { iconImg: 'art/icons/apron.webp', layer: 'art/hero/smith-body-apron.webp', shirt: '#c9b48a', pants: '#3b3226', apron: '#6b4a2e' } },
   smith_goggles: { name: 'Forge goggles',    type: 'armor', slot: 'head', skill: 'smithing', req: 1, cost: 0, drop: .0001, noSell: true, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 1 }, look: { iconImg: 'art/icons/goggles.webp', layer: 'art/hero/smith-head-goggles.webp', hat: 'goggles' } },
@@ -188,13 +188,13 @@ const ITEMS = {
   chef_hat:   { name: "Chef's hat",   type: 'armor', slot: 'head', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by Goblins (0.01%)', mods: { xp: .10 }, look: { icon: 'chefhat', iconImg: 'art/icons/chef-hat.webp', layer: 'art/hero/cook-head-chefhat.webp?v=2' } },
   chef_apron: { name: "Chef's apron", type: 'armor', slot: 'body', skill: 'cooking', req: 1, cost: 0, noSell: true, rarity: 'legendary', from: 'Dropped by a creature coming later (0.01%)', mods: { acc: .10 }, look: { iconImg: 'art/icons/chef-apron.webp', icon: 'apron', layer: 'art/hero/cook-body-chefapron.webp?v=2' } },
   /* Fishing gear: not upgrades but different tools. Each fishing spot needs its own (the spot's tool) */
-  fish_net:      { name: 'Fishing net',             type: 'tool', slot: 'mainHand', skill: 'fishing', req: 1,  cost: 0,     mods: {}, stats: { atk: 1 }, desc: 'For small catches: crawfish and shrimp.', look: { iconImg: 'art/icons/fish-net.webp?v=3', tool: 'net', col: '#c8a46a', full: 'art/hero/fish-net.webp', frameW: 600, cast: true, castSeq: { in: [1, 2, 3, 4], out: [3, 2, 1, 0] } } },
+  fish_net:      { name: 'Fishing net',             type: 'tool', slot: 'mainHand', skill: 'fishing', req: 1,  cost: 25,     mods: {}, stats: { atk: 1 }, desc: 'For small catches: crawfish and shrimp.', look: { iconImg: 'art/icons/fish-net.webp?v=3', tool: 'net', col: '#c8a46a', full: 'art/hero/fish-net.webp', frameW: 600, cast: true, castSeq: { in: [1, 2, 3, 4], out: [3, 2, 1, 0] } } },
   fish_pole:     { name: 'Fishing pole',            type: 'tool', slot: 'mainHand', skill: 'fishing', req: 10, cost: 150,   mods: {}, stats: { atk: 2 }, desc: 'A standard pole for herring and trout. Uses worm bait.', look: { iconImg: 'art/icons/fish-pole.webp?v=3', tool: 'rod', col: '#c8843e', full: 'art/hero/fish-pole.webp?v=3', frameW: 600, cast: true } },
   fish_pole2:    { name: 'Reinforced fishing pole', type: 'tool', slot: 'mainHand', skill: 'fishing', req: 20, cost: 800,   mods: {}, stats: { atk: 3 }, desc: 'Strong enough for pike, salmon, bass and rays. Uses fish bait.', look: { iconImg: 'art/icons/fish-pole2.webp?v=3', tool: 'rod', col: '#8c959e', band: true, full: 'art/hero/fish-pole2.webp', frameW: 600, cast: true } },
   fish_harpoon:  { name: 'Harpoon',                 soon: true, type: 'tool', slot: 'mainHand', skill: 'fishing', req: 50, cost: 3000,  mods: {}, stats: { atk: 6 }, desc: 'For big fish: tuna and swordfish.', look: { iconImg: 'art/icons/fish-harpoon.webp?v=3', tool: 'harpoon', col: '#8c959e' } },
   fish_harpoon2: { name: 'Reinforced harpoon',      soon: true, type: 'tool', slot: 'mainHand', skill: 'fishing', req: 70, cost: 12000, mods: {}, stats: { atk: 9 }, desc: 'The only thing that will hold a marlin or a shark.', look: { iconImg: 'art/icons/fish-harpoon2.webp?v=3', tool: 'harpoon', col: '#c9d3dc', band: true } },
   /* Fletching gear */
-  knife_bronze: { name: 'Fletching knife', type: 'tool', slot: 'mainHand', skill: 'fletching', req: 1, cost: 0, mods: {}, stats: { atk: 1 }, look: { iconImg: 'art/icons/knife-bronze.webp?v=2', tool: 'knife', col: '#d08a44' } },
+  knife_bronze: { name: 'Fletching knife', type: 'tool', slot: 'mainHand', skill: 'fletching', req: 1, cost: 25, mods: {}, stats: { atk: 1 }, look: { iconImg: 'art/icons/knife-bronze.webp?v=2', tool: 'knife', col: '#d08a44' } },
   /* Fletched goods (Fletching). Arrows and bows are for Dexterity (ranged combat) when it arrives; for now they sell */
   sinew:           { name: 'Sinew',      type: 'resource', value: 3,  desc: 'Tough, stringy cord taken from raw beef. Fletching twists it into bow strings.', look: { iconImg: 'art/icons/sinew.webp' } },
   bow_string:      { name: 'Bow string', type: 'resource', value: 6,  desc: 'A strong twisted cord. Every bow needs one.', look: { iconImg: 'art/icons/bow-string.webp' } },
@@ -216,14 +216,14 @@ const ITEMS = {
   fl_maple_short:  { name: 'Maple shortbow',  type: 'resource', value: 150, desc: 'A handsome maple shortbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-maple-shortbow.webp' } },
   fl_yew_short:    { name: 'Yew shortbow',    type: 'resource', value: 270, desc: 'A swift yew shortbow. Dexterity (ranged combat) will put it to use when it arrives.', look: { iconImg: 'art/icons/bow-yew-shortbow.webp' } },
   /* Strength gear: atk adds damage per hit */
-  sword_training: { name: 'Training sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 1,  cost: 0,    mods: {}, stats: { atk: 2 },  look: { layer: 'art/hero/str-sword-training.webp', iconImg: 'art/icons/sword-training.webp', tool: 'sword', col: '#c9b48a' } },
+  sword_training: { name: 'Training sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 1,  cost: 0,    mods: {}, stats: { atk: 2 },  look: { layer: 'art/hero/str-sword-training.webp', iconImg: 'art/icons/wep-training-sword.webp', tool: 'sword', col: '#c9b48a' } },
   sword_bronze:   { name: 'Bronze sword',   type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 5,  cost: 80,   mods: {}, stats: { atk: 5 },  look: { layer: 'art/hero/str-sword-bronze.webp', iconImg: 'art/icons/sword-bronze.webp', tool: 'sword', col: '#d09050' } },
   sword_iron:     { name: 'Iron sword',     type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 12, cost: 400,  mods: {}, stats: { atk: 9 },  look: { layer: 'art/hero/str-sword-iron.webp', iconImg: 'art/icons/sword-iron.webp', tool: 'sword', col: '#a7b0b8' } },
   sword_steel:    { name: 'Steel sword',    type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 20, cost: 1500, mods: {}, stats: { atk: 14 }, look: { layer: 'art/hero/str-sword-steel.webp', iconImg: 'art/icons/sword-steel.webp', tool: 'sword', col: '#e4ebf0' } },
   sword_moon:     { name: 'Moonsilver sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 36, cost: 10000, mods: {}, stats: { atk: 25 }, look: { layer: 'art/hero/str-sword-moon.webp', iconImg: 'art/icons/sword-moon.webp', tool: 'sword', col: '#9fc8f5' } },
   sword_ember:    { name: 'Emberforged sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 45, cost: 25000, mods: {}, stats: { atk: 32 }, look: { layer: 'art/hero/str-sword-ember.webp', iconImg: 'art/icons/sword-ember.webp', tool: 'sword', col: '#f07a3a' } },
   /* Shields (off hand) */
-  shield_training: { name: 'Training shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 1, cost: 0, mods: {}, stats: { def: 1 }, look: { iconImg: 'art/icons/shield-training.webp', layer: 'art/hero/str-shield-training.webp', shield: '#9a6a3a' } },
+  shield_training: { name: 'Training shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 1, cost: 0, mods: {}, stats: { def: 1 }, look: { iconImg: 'art/icons/wep-training-shield.webp', layer: 'art/hero/str-shield-training.webp', shield: '#9a6a3a' } },
   shield_bronze: { name: 'Bronze shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 5, cost: 60, mods: {}, stats: { def: 2 }, look: { iconImg: 'art/icons/shield-bronze.webp', layer: 'art/hero/str-shield-bronze.webp', shield: '#d09050' } },
   shield_iron: { name: 'Iron shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 12, cost: 300, mods: {}, stats: { def: 4 }, look: { iconImg: 'art/icons/shield-iron.webp', layer: 'art/hero/str-shield-iron.webp', shield: '#a7b0b8' } },
   shield_steel: { name: 'Steel shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 20, cost: 1200, mods: {}, stats: { def: 6 }, look: { iconImg: 'art/icons/shield-steel.webp', layer: 'art/hero/str-shield-steel.webp', shield: '#e4ebf0' } },
@@ -258,7 +258,7 @@ const GEM_LIST = [
   { id: 'gem_ruby', rarity: 'epic',     name: 'Ruby',     value: 300, c: '#ef4a5a', c2: '#8a1424', low: 4,  high: 18, big: true },
   { id: 'gem_diamond', rarity: 'legendary',  name: 'Diamond',  value: 750, c: '#f4fbff', c2: '#9ab8cf', low: 1,  high: 10, big: true },
 ];
-GEM_LIST.forEach(g => ITEMS[g.id] = { name: g.name, type: 'resource', value: g.value, rarity: g.rarity, desc: `A rare find while mining. Jewelcrafting will use it later; for now it sells for ${g.value} coins.`, look: { gem: g.c, gem2: g.c2 } });
+GEM_LIST.forEach(g => ITEMS[g.id] = { name: g.name, ...(g.id === 'gem_ruby' ? { pl: 'Rubies' } : {}), type: 'resource', value: g.value, rarity: g.rarity, desc: `A rare find while mining. Jewelcrafting will use it later; for now it sells for ${g.value} coins.`, look: { gem: g.c, gem2: g.c2, iconImg: `art/icons/item-${g.id.replace('_', '-')}.webp` } });
 /* ---------- Strength gear forged in Smithing: 5 metals x 11 pieces ----------
    Weapons each play differently (see WEAPONS). Two-handed ones leave no hand for a shield.
    Bars per piece follow its size; stats and prices scale from the metal's sword and shield.
@@ -330,6 +330,8 @@ const RECIPES = [
   { id: 'r_moon',   group: 'Bars', name: 'Moonsilver bar',  lvl: 50, base: .30, max: .60, swings: 5, xp: 60,  drop: 'bar_moon',   inputs: { ore_moon: 1, coal: 2 },      look: anvil('#9fd0ff') },
   { id: 'r_ember',  group: 'Bars', name: 'Emberforged bar', lvl: 60, base: .20, max: .50, swings: 6, xp: 110, drop: 'bar_ember',  inputs: { ore_ember: 1, coal: 3 },     look: anvil('#ff6a2a') },
   { id: 'r_star', soon: true,  group: 'Bars', name: 'Starmetal bar', lvl: 70, base: .20, max: .50, swings: 6, xp: 180, drop: 'bar_star',  inputs: { ore_star: 1, coal: 4 },     look: anvil('#ff6a2a') },
+  { id: 'f_axe_bronze',   group: 'Tools',   name: 'Bronze axe',       lvl: 3,  base: .60, max: .90, swings: 5, xp: 25,  drop: 'axe_bronze',   inputs: { bar_bronze: 2 }, look: anvil('#ff9a4a') },
+  { id: 'f_pick_bronze',  group: 'Tools',   name: 'Bronze pickaxe',   lvl: 3,  base: .60, max: .90, swings: 5, xp: 25,  drop: 'pick_bronze',  inputs: { bar_bronze: 2 }, look: anvil('#ff9a4a') },
   { id: 'f_axe_iron',     group: 'Tools',   name: 'Iron axe',         lvl: 13, base: .50, max: .80, swings: 5, xp: 50,  drop: 'axe_iron',     inputs: { bar_iron: 2 },   look: anvil('#ff8a3d') },
   { id: 'f_pick_iron',    group: 'Tools',   name: 'Iron pickaxe',     lvl: 13, base: .50, max: .80, swings: 5, xp: 50,  drop: 'pick_iron',    inputs: { bar_iron: 2 },   look: anvil('#ff8a3d') },
   { id: 'f_axe_steel',    group: 'Tools',   name: 'Steel axe',        lvl: 23, base: .45, max: .75, swings: 6, xp: 95,  drop: 'axe_steel',    inputs: { bar_steel: 2 },  look: anvil('#ffb04a') },
@@ -523,6 +525,14 @@ const catOf = id => BAG_CATS.find(c => c.test(ITEMS[id], id)).id;
 
 /* The Shop: supplies bought with coins. pack: how many you get per buy; daily: most you can buy a day */
 const SHOP = [
+  /* Tools: one of each is all you need. Better axes and pickaxes are forged in Smithing */
+  { id: 'axe_bronze', price: 25, pack: 1, tool: true },
+  { id: 'pick_bronze', price: 25, pack: 1, tool: true },
+  { id: 'hammer_bronze', price: 25, pack: 1, tool: true },
+  { id: 'knife_bronze', price: 25, pack: 1, tool: true },
+  { id: 'fish_net', price: 25, pack: 1, tool: true },
+  { id: 'fish_pole', price: 150, pack: 1, tool: true },
+  { id: 'fish_pole2', price: 800, pack: 1, tool: true },
   { id: 'worm_bait', price: 2, pack: 1 },
   { id: 'fish_bait', price: 4, pack: 1 },
   { id: 'feather', price: 10, pack: 5, daily: 200 },

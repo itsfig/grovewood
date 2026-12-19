@@ -13,16 +13,16 @@ function fresh() {
     born: Date.now(),                                 // when this save was started (Date joined in the Rankings)
     coins: 0,
     skills: Object.fromEntries(SKILLS.map(s => [s.id, { xp: 0 }])),
-    inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, pick_bronze: 1, hammer_bronze: 1, fish_net: 1, knife_bronze: 1, }, // item id -> count
+    inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, pick_bronze: 1, }, // item id -> count
     load: {                                           // gear set per skill
       logging:   { mainHand: 'axe_bronze', body: null, waist: null },
       strength:  { mainHand: 'sword_training', offHand: 'shield_training', body: null, head: null },
       dexterity: { mainHand: null, body: null, head: null },
       spirit:    { mainHand: null, body: null, head: null },
       mining:    { mainHand: 'pick_bronze', body: null, head: null },
-      smithing:  { mainHand: 'hammer_bronze', body: null, head: null },
-      fishing:   { mainHand: 'fish_net' },
-      fletching: { mainHand: 'knife_bronze' },
+      smithing:  { mainHand: null, body: null, head: null },   // the hammer, knife and fishing net are bought in the Shop (0.1.55p)
+      fishing:   { mainHand: null },
+      fletching: { mainHand: null },
     },
     style: 'strength',                                // combat style picked on the Combat screen
     act: { skill: 'logging', action: 'normal' },     // what the character is doing
@@ -30,7 +30,7 @@ function fresh() {
     seen: 0,
     set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'whimsical', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
     seenUp: {},
-    everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, pick_bronze: 1, hammer_bronze: 1, fish_net: 1, knife_bronze: 1, },
+    everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, pick_bronze: 1, },
     newItems: {},                                     // items obtained for the first time, not yet seen in the Bag
     locked: {},
     ach: {},                                          // achievement id -> 'done' (finished) or 'claimed'
@@ -246,6 +246,20 @@ function gotNew(id) {
 }
 /* Gear upgrades: outside combat you choose what to wear in the Bag, and the game points out anything better you own */
 function gearScore(it) { return (it.rarity === 'legendary' ? 1e6 : 0) + (it.req || 1) * 1000 + (it.cost || 0) / 100; }
+/* The tool a skill is missing, if any (0.1.55p: tools are bought or forged, not handed out).
+   Fishing: each spot names its own. Logging, Mining, Smithing and Fletching use whatever is in the hand,
+   and if that's gone, the best one you own is put there. Returns the item to get (the Shop's), or null */
+const TOOL_SKILLS = { logging: 'axe_bronze', mining: 'pick_bronze', smithing: 'hammer_bronze', fletching: 'knife_bronze' };
+function needTool(sk, a) {
+  if (a?.tool) return S.inv[a.tool] > 0 ? null : a.tool;
+  if (!TOOL_SKILLS[sk]) return null;
+  const ld = S.load[sk] || (S.load[sk] = {}), cur = ld.mainHand;
+  if (cur && S.inv[cur] > 0) return null;
+  const best = Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && ITEMS[id].slot === 'mainHand' && S.inv[id] > 0 && meetsReq(id))
+    .sort((x, y) => (ITEMS[y].req || 0) - (ITEMS[x].req || 0))[0];
+  if (best) { ld.mainHand = best; return null; }
+  return TOOL_SKILLS[sk];
+}
 const bySpot = it => it.slot === 'mainHand' && !!SKILL[it.skill]?.actions?.some(a => a.tool);   // Fishing tools: each spot picks its own
 function betterGear(id) {
   const it = ITEMS[id];
@@ -367,7 +381,8 @@ function dropAmt(amt, k) {
   let n = 0; for (let j = 0; j < k; j++) { let r = Math.random() * tot, i = 0; while ((r -= amt[i]) >= 0 && i < amt.length - 1) i++; n += i + 1; } return n;
 }
 function grant(a, times) {
-  if (a.tool) { if (!(S.inv[a.tool] > 0)) return { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [] }; S.load[S.act.skill].mainHand = a.tool; }   // fishing: each spot needs its own tool, picked up automatically
+  if (needTool(S.act.skill, a)) return { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [] };   // no tool: nothing happens
+  if (a.tool) S.load[S.act.skill].mainHand = a.tool;   // fishing: each spot needs its own tool, picked up automatically
   const m = mods(), sk = S.act.skill, L0 = lvl(sk).L;
   if (a.inputs) {
     times = Math.min(times, canMake(a));

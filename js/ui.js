@@ -57,7 +57,7 @@ function nextUnlock(sk) {
 }
 /* Can the player buy a new upgrade for this skill (optionally one slot) right now? */
 const canUpgrade = (sk, slot) => Object.keys(ITEMS).some(id => { const it = ITEMS[id];
-  return it.skill === sk && !it.soon && (!slot || it.slot === slot) && !(S.inv[id] > 0) && !S.seenUp[id] && it.cost > 0 && lvl(sk).L >= it.req && S.coins >= it.cost; });
+  return it.skill === sk && !it.soon && !it.noBuy && (!slot || it.slot === slot) && !(S.inv[id] > 0) && !S.seenUp[id] && it.cost > 0 && lvl(sk).L >= it.req && S.coins >= it.cost; });
 function rDots() {
   const any = combat => SKILLS.some(s => s.actions && !s.soon && (s.group === 'combat') === combat && canUpgrade(s.id));
   { const t = document.querySelector('.tabs [data-tab=skills]'), u = any(false) || any(true); t.classList.toggle('dot', u); }   // combat lives on the Skills screen now
@@ -441,7 +441,8 @@ function rSkill() {
 const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => { const short = (S.inv[id] || 0) < q;
   return `${short ? '<span class="ingp">' : ''}<span class="ing${short ? ' short' : ''}" data-item="${id}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>${short ? `<button class="getpill" data-getmore="${id}" aria-label="Get more ${ITEMS[id].name}">Get more ›</button></span>` : ''}`; }).join('');   // have / need, and a Get more right beside anything you're short of
 /* Which of a card's materials (and its tool) you're short of: when this changes, the card redraws so the Get more pills match */
-const shortSig = a => (a.tool && !(S.inv[a.tool] > 0) ? 't' : '') + Object.entries(a.inputs || {}).map(([id, q]) => (S.inv[id] || 0) < q ? 1 : 0).join('');
+const actSkill = a => a._sk || (a._sk = SKILLS.find(s => s.actions?.includes(a))?.id || S.act.skill);
+const shortSig = a => (!a.hp && needTool(actSkill(a), a) ? 't' : '') + Object.entries(a.inputs || {}).map(([id, q]) => (S.inv[id] || 0) < q ? 1 : 0).join('');
 function actionRow(a, sk, L, active) {
   const soon = !!a.soon, lock = soon || L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;   // soon: coming in a future update
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
@@ -464,7 +465,7 @@ function actionRow(a, sk, L, active) {
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : soon ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Coming soon">${LOCK}Soon</button>`
     : lock ? `<button class="btn ghost lkbtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}Lv ${a.lvl}</button>`
-    : (a.tool && !(S.inv[a.tool] > 0)) || (recipe && can < 1) ? `<span class="missing" role="status">Missing<br>${a.tool && !(S.inv[a.tool] > 0) && !(recipe && can < 1) ? 'tool' : 'items'}</span>`   // not a button: the Get more pills beside what's missing take you there
+    : (!a.hp && needTool(sk, a)) || (recipe && can < 1) ? `<span class="missing" role="status">Missing<br>${!a.hp && needTool(sk, a) && !(recipe && can < 1) ? 'tool' : 'items'}</span>`   // not a button: the Get more pills beside what's missing take you there
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = soon ? '<div class="ic qic soonic">?</div>' : recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
@@ -547,6 +548,7 @@ function gearHTML(sk) {
       : own && !lock ? `<button class="btn" data-equip="${id}">Equip</button>`
       : lock ? `<button class="btn ghost" disabled>Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
+      : it.noBuy ? '<button class="btn ghost" disabled>Forge it</button>'
       : `<button class="btn gold" data-buy="${id}"${S.coins < it.cost ? ' disabled' : ''}>${fmt(it.cost)}</button>`;
     const st = [it.twoHand && combat && 'Two-handed', it.stats?.atk && combat && `Attack +${it.stats.atk}`, it.spd && combat && `${it.spd}s per attack`, it.stats?.acc && combat && `Accuracy +${it.stats.acc}`, it.stats?.crit && combat && `Crit chance +${Math.round(it.stats.crit * 100)}%`, it.stats?.critDmg && combat && `Crit damage +${Math.round(it.stats.critDmg * 100)}%`, it.stats?.def && combat && `Defense +${it.stats.def}`].filter(Boolean);
     const m = modsText(it.mods || {});
@@ -611,7 +613,7 @@ function sourcesOf(id) {
     out.push({ t: a.hp ? `Combat: ${a.name} (Level ${a.lvl})` : a.inputs ? `${sk.name}: ${a.name} (Level ${a.lvl}), from ${Object.entries(a.inputs).map(([i, q]) => `${q} ${plural(i, q)}`).join(' + ')}` : `${sk.name}: ${a.name} (Level ${a.lvl})`, go: `act:${sk.id}:${a.id}` });
   }));
   const it = ITEMS[id];
-  if (it.slot && it.cost > 0) out.push({ t: `Buy in ${SKILL[it.skill].gear ? SKILL[it.skill].toolLabel : `${SKILL[it.skill].gearName || SKILL[it.skill].name} gear`} for ${fmt(it.cost)} coins`, go: `gear:${it.skill}` });
+  if (it.slot && it.cost > 0 && !it.noBuy && !shopEntry(id)) out.push({ t: `Buy in ${SKILL[it.skill].gear ? SKILL[it.skill].toolLabel : `${SKILL[it.skill].gearName || SKILL[it.skill].name} gear`} for ${fmt(it.cost)} coins`, go: `gear:${it.skill}` });
   if (it.drop) out.push({ t: `Rare find while training ${SKILL[it.skill].name} (${+(it.drop * 100).toFixed(4)}% each ${({ Trees: 'log', Rocks: 'ore', Recipes: 'item made' })[SKILL[it.skill].actionsLabel] || 'action'})`, go: `skill:${it.skill}` });
   else if (it.from) out.push({ t: it.from });
   else if (it.slot && !it.cost) out.push({ t: 'Starter gear you begin with' });
@@ -666,7 +668,7 @@ let bagFullShown = false;   // the pop-up shows once each time you fill up (agai
 function bagFull(id) {
   if (bagFullShown) return; bagFullShown = true;
   const el = document.createElement('div'); el.className = 'fullpop'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
-  el.innerHTML = `<div class="fpbox"><span class="fpic">${BAG_IC}<i>!</i></span><b>Inventory full</b>
+  el.innerHTML = `<div class="fpbox"><span class="fpic">${BAG_IMG}<i>!</i></span><b>Inventory full</b>
     <p>${bagUsed()} / ${bagCap()} spaces used${ITEMS[id] ? `, so ${plural(id, 2)} couldn't be picked up` : ''}. Sell some items, or buy more space with Platinum.</p>
     <div class="fpbtns"><button class="btn gold" data-fp="up">${PLAT}Buy more space</button><button class="btn ghost" data-fp="bag">Sell items</button></div>
     <button class="fpx" data-fp="x">Not now</button></div>`;
@@ -981,7 +983,9 @@ function startAction(sk, actId) {
   const a = SKILL[sk].actions.find(x => x.id === actId);
   if (a && a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; }
   if (a && a.soon) { toast(`${a.name} is coming soon`); return; }
-  if (a && a.tool) { if (!(S.inv[a.tool] > 0)) { toast(`You need a ${ITEMS[a.tool].name.toLowerCase()} for ${a.name.toLowerCase()}. Get one in ${SKILL[sk].gearName} gear`); return; } S.load[sk].mainHand = a.tool; }   // fishing: pick up the right tool
+  const miss = a && !a.hp && needTool(sk, a);
+  if (miss) { toast(`You need a ${ITEMS[miss].name.toLowerCase()} for ${SKILL[sk].name}. ${ITEMS[miss].noBuy ? 'Forge one in Smithing' : 'Buy one in the Shop'}`); return; }
+  if (a && a.tool) S.load[sk].mainHand = a.tool;   // fishing: pick up the right tool
   if (tooHurt(sk)) return;
   S.act = { skill: sk, action: actId }; S.last = { ...S.last, [sk]: actId }; S.on = true; hits = 0;
   restart(); rScene(); rAll(); setSong();
@@ -1240,7 +1244,7 @@ function openNode(id) {
   const verb = ({ logging: 'Chop', mining: 'Mine', fishing: 'Fish' })[sk] || 'Start';
   const cur = S.on && S.act.skill === sk && S.act.action === id;
   const btn = lock ? `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`
-    : tool && !(S.inv[a.tool] > 0) ? `<button class="btn ghost wide" data-gothere="gear:${sk}">Needs a ${tool.name.toLowerCase()}: get one</button>`
+    : needTool(sk, a) ? `<button class="btn ghost wide" data-gothere="shop">Needs a ${ITEMS[needTool(sk, a)].name.toLowerCase()}: get one in the Shop</button>`
     : cur ? `<button class="btn ghost wide" disabled>${SKILL[sk].verb} now</button>` : `<button class="btn wide" data-act="${id}" data-close-after="1">${verb}</button>`;
   $('sheetBody').innerHTML = `<div class="shead"><div class="ic monic">${miniTarget(a.look)}</div><div><b>${a.name}</b><small>${SKILL[sk].name} · Level ${a.lvl}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     ${NODE_FLAVOR[id] ? `<p class="flav">${NODE_FLAVOR[id]}</p>` : ''}
@@ -1332,6 +1336,7 @@ function rSheet() {
       : own && meets ? `<button class="btn" data-equip="${id}">Equip</button>`
       : !meets ? `<button class="btn ghost" disabled>Needs Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
+      : it.noBuy ? '<button class="btn ghost" disabled>Forged in Smithing</button>'
       : `<button class="btn gold" data-buy="${id}"${S.coins < it.cost ? ' disabled' : ''}>Buy · ${fmt(it.cost)}</button>`) + sellBtn + sellNote + lockBtn;
   }
   const r = rar(id), src = sourcesOf(id), use = usageOf(id);
@@ -1469,7 +1474,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMore();
 const SHOP_IC = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16l1.5 5a3 3 0 0 1-5.25 2A3 3 0 0 1 12 12a3 3 0 0 1-4.25-1A3 3 0 0 1 2.5 9zM4.5 13.4a4.6 4.6 0 0 0 3.3-.6A4.7 4.7 0 0 0 12 14a4.7 4.7 0 0 0 4.2-1.2 4.6 4.6 0 0 0 3.3.6V20H14v-4h-4v4H4.5z"/></svg>';
 /* ---------- Shop: supplies for coins (feathers have a daily limit) ---------- */
 const shopEntry = id => SHOP.find(e => e.id === id);
-function shopLeft(e) {   // how many more you can buy today
+function shopLeft(e) {   // how many more you can buy today (a tool: one, if you don't have it)
+  if (e.tool) return S.inv[e.id] > 0 || !meetsReq(e.id) ? 0 : 1;
   if (!e.daily) return Infinity;
   const d = S.shopDay || {};
   return e.daily - (d.day === dayKey() ? d[e.id] || 0 : 0);
@@ -1478,26 +1484,27 @@ function shopMax(e) { return Math.max(0, Math.min(Math.floor(S.coins / e.price),
 function shopBuy(id, packs) {
   const e = shopEntry(id); if (!e) return;
   const n = Math.min(packs, shopMax(e));
-  if (n < 1) { toast(S.coins < e.price ? `Not enough coins for ${ITEMS[id].name}` : `That's all the ${plural(id, 2)} for today. More tomorrow!`); return; }
+  if (n < 1) { toast(e.tool && S.inv[id] > 0 ? `You already have a ${ITEMS[id].name}` : e.tool && !meetsReq(id) ? `${ITEMS[id].name} needs ${SKILL[ITEMS[id].skill].name} level ${ITEMS[id].req}` : S.coins < e.price ? `Not enough coins for ${ITEMS[id].name}` : `That's all the ${plural(id, 2)} for today. More tomorrow!`); return; }
   if (!addItem(id, n * e.pack)) return;   // inventory full: nothing bought
   S.coins -= n * e.price;
   if (e.daily) { if ((S.shopDay || {}).day !== dayKey()) S.shopDay = { day: dayKey() }; S.shopDay[id] = (S.shopDay[id] || 0) + n * e.pack; }
+  if (e.tool) { const it = ITEMS[id]; if (!bySpot(it) && !(S.inv[S.load[it.skill]?.mainHand] > 0)) S.load[it.skill] = { ...S.load[it.skill], mainHand: id }; restart?.(); }   // a tool goes straight into your hand
   toast(`Bought ${fmt(n * e.pack)} ${plural(id, n * e.pack)} for ${fmt(n * e.price)} coins`);
   save(); rTop(); rShop(); if (view === 'bag') rBag(true);
 }
 let shopQuery = '';
-const shopListHTML = (list, tile) => `<h3 class="shoph">Supplies</h3>${list.length ? `<div class="stiles">${list.map(tile).join('')}</div>` : `<p class="empty">Nothing in the Shop matches "${shopQuery.replace(/</g, '&lt;')}".</p>`}`;
+const shopListHTML = (list, tile) => `${list.some(e => e.tool) ? `<h3 class="shoph">Tools</h3><div class="stiles">${list.filter(e => e.tool).map(tile).join('')}</div>` : ''}<h3 class="shoph">Supplies</h3>${list.some(e => !e.tool) ? `<div class="stiles">${list.filter(e => !e.tool).map(tile).join('')}</div>` : `<p class="empty">Nothing in the Shop matches "${shopQuery.replace(/</g, '&lt;')}".</p>`}`;
 function rShop(listOnly) {
   const tile = e => { const own = S.inv[e.id] || 0;
     return `<button class="stile" data-shopitem="${e.id}"><span class="sic">${e.img ? `<img class="iimg" src="${e.img}" alt="" draggable="false">` : itemIcon(e.id)}${own ? `<span class="icn">${short(own)}</span>` : ''}</span>
       <b>${ITEMS[e.id].name}</b><small>${COIN}${fmt(e.price)}${e.pack > 1 ? ` · pack of ${e.pack}` : ''}</small>
-      ${e.daily ? `<em>${fmt(Math.max(0, shopLeft(e)))} left today</em>` : ''}<span class="btn gold sbtn">Buy</span></button>`; };
+      ${e.daily ? `<em>${fmt(Math.max(0, shopLeft(e)))} left today</em>` : ''}${e.tool && S.inv[e.id] > 0 ? '<span class="btn ghost sbtn">Owned</span>' : e.tool && !meetsReq(e.id) ? `<span class="btn ghost sbtn">${SKILL[ITEMS[e.id].skill].name} Lv ${ITEMS[e.id].req}</span>` : '<span class="btn gold sbtn">Buy</span>'}</button>`; };
   const q = shopQuery.trim().toLowerCase(), list = SHOP.filter(e => !q || ITEMS[e.id].name.toLowerCase().includes(q));
   if ((listOnly || document.activeElement?.id === 'shopSearch') && $('shopList')) { $('shopList').innerHTML = shopListHTML(list, tile); matchTiles(); return; }   // typing: leave the search box alone
   $('p-shop').innerHTML = `<div class="shopsign"><img src="art/shop-sign.webp" alt="Shop" draggable="false"></div>
     <input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
     <h3 class="shoph">Upgrades</h3>
-    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IC}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><span class="btn gold sbtn">Buy</span></button></div>
+    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><span class="btn gold sbtn">Buy</span></button></div>
     <div id="shopList">${shopListHTML(list, tile)}</div>
 `;
   requestAnimationFrame(matchTiles);
@@ -1505,6 +1512,7 @@ function rShop(listOnly) {
 /* Platinum upgrade: more Inventory space, +25 for 50 Platinum, as many times as you like */
 const SLOT_UP = { plat: 50, add: 25 };
 const bagUsedN = () => bagUsed();
+const BAG_IMG = '<img class="bagic bagimg" src="art/icons/item-backpack.webp" alt="" draggable="false">';   // painted backpack (0.1.55p)
 const BAG_IC = '<svg class="bagic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 7V6a4 4 0 0 1 8 0v1h3l1 14H4L5 7zm2 0h4V6a2 2 0 0 0-4 0z"/></svg>';
 /* The upgrade tile sits in its own row: make it as tall as the Supplies tiles so the Shop looks even */
 function matchTiles() { const t = document.querySelector('#p-shop .ptile'); if (!t) return; t.style.minHeight = ''; const h = Math.max(0, ...[...document.querySelectorAll('#shopList .stile')].map(x => x.offsetHeight)); if (h) t.style.minHeight = h + 'px'; }
@@ -1512,7 +1520,7 @@ addEventListener('resize', () => { if (view === 'shop') matchTiles(); });
 function openSlots() { sheetShop = false; sheetId = null; monId = null; nodeId = null; rSlots(); $('sheet').hidden = false; }
 function rSlots(done) {
   const cap = bagCap(), have = S.plat || 0, ok = have >= SLOT_UP.plat;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${BAG_IC}</span><div><b>Inventory space</b><small>Platinum upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${BAG_IMG}</span><div><b>Inventory space</b><small>Platinum upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <p class="sdesc">Each different item takes one space in your Inventory. Buy more room so new finds are never left behind. You can buy this as many times as you like.</p>
     <div class="slotnow"><span><small>Now</small><b>${fmt(cap)}</b></span><i>→</i><span class="up"><small>After</small><b>${fmt(cap + SLOT_UP.add)}</b></span></div>
     ${done ? `<p class="slotdone">✓ Inventory space is now ${fmt(cap)}</p>` : ''}
@@ -1537,7 +1545,7 @@ function buyBoxHTML(id) {
       <button class="qs" data-bqs="10">+10</button><button class="qs" data-bqs="max">Max</button></div>
     ${max > 1 ? `<input type="range" id="bqtyR" min="1" max="${max}" value="${q}" aria-label="Amount to buy">` : ''}
     ${e.daily ? `<span class="slimit">${e.pack > 1 ? `Packs of ${e.pack} · ` : ''}${fmt(Math.max(0, shopLeft(e)))} / ${fmt(e.daily)} left today · resets at midnight</span>` : ''}
-    <button class="btn gold sellq" id="buyQ" data-shopbuyq="${id}"${max < 1 ? ' disabled' : ''}>${max < 1 ? (S.coins < e.price ? 'Not enough coins' : 'Sold out for today') : buyLabel(e, q)}</button></div>`;
+    <button class="btn gold sellq" id="buyQ" data-shopbuyq="${id}"${max < 1 ? ' disabled' : ''}>${max < 1 ? (e.tool && S.inv[id] > 0 ? 'You have one' : e.tool && !meetsReq(id) ? `Needs ${SKILL[ITEMS[id].skill].name} Lv ${ITEMS[id].req}` : S.coins < e.price ? 'Not enough coins' : 'Sold out for today') : buyLabel(e, q)}</button></div>`;
 }
 let shopMode = 'buy';   // the Shop pop-up shows Buy or Sell
 const shopSwitch = own => `<div class="bstabs" role="tablist"><button role="tab" data-smode="buy" aria-selected="${shopMode === 'buy'}">Buy</button><button role="tab" data-smode="sell" aria-selected="${shopMode === 'sell'}"${own ? '' : ' disabled'}>Sell${own ? '' : ' (none)'}</button></div>`;
