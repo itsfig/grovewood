@@ -928,7 +928,7 @@ function setLook() {
   document.body.classList.toggle('calm', q !== 'off');
 }
 setLook();
-function rAll() { rTop(); rStatus(); rSegs(); rPanel(); }
+function rAll() { rTop(); rStatus(); rSegs(); rPanel(); if (typeof rTq === 'function') rTq(true); }
 
 function go(v) {
   if (v === 'quests' && S.jNew && questTab === 'quests') { S.jNew = 0; save(); setTimeout(rDots); }   // seeing the Quests clears their part of the number; achievements wait until you look at them
@@ -1920,7 +1920,7 @@ function tqCheck() {
 }
 setInterval(() => { try { tqCheck(); } catch (e) {} }, 1000);
 /* The queue button in the progress bar, next to pause */
-function rTq() {
+function rTq(fromAll) {
   let b = $('nowQueue');
   if (!b) {   // the queue button and pause share one spot in the bar, so its layout stays the same
     b = document.createElement('button'); b.id = 'nowQueue'; b.type = 'button'; b.className = 'nqueue'; b.setAttribute('aria-label', 'Task queue');
@@ -1932,7 +1932,7 @@ function rTq() {
   b.classList.toggle('has', !!n && !tqRunning());
   if (tqOpen && !$('sheet').hidden) openTq();
 }
-let tqOpen = false;
+let tqOpen = false, tqSig = '';
 /* Adding a task: pick an amount or a level to reach */
 let tqMode = 'n', tqFor = '';   // the task the add pop-up is for (kept here, not on the pop-up, so its buttons don't match [data-tqadd])
 const tqRoom = () => tqList().length < tqCap() + 1;   // the current task plus one per slot
@@ -1971,19 +1971,27 @@ function tqPut(sk, id, top) {
 }
 /* Managing the queue: the current task (running or paused, with a big play/pause button), then the rest in order */
 function openTq() {
-  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = true;
   const cap = tqCap(), list = tqList(), h = tqHead(), run = tqRunning(), rest = list.slice(1);
+  const sig = JSON.stringify([cap, run, h?.xp0 != null, list.map(e => [e.sk, e.id, e.mode, e.target])]);
+  if (tqOpen && !$('sheet').hidden && tqSig === sig && $('sheetBody').querySelector('.tqq-root')) {   // nothing moved: just refresh the progress
+    const nb = $('sheetBody').querySelector('.tqnow .nbar i'), sm = $('sheetBody').querySelector('.tqnow .tqprog');
+    if (h && nb) nb.style.width = tqPct(h) + '%'; if (h && sm) sm.textContent = `${tqGoalTxt(h)} · ${tqProg(h)}`;
+    $('sheetBody').querySelectorAll('[data-tqrowp]').forEach(el => { const e = list[+el.dataset.tqrowp]; if (e) el.textContent = `${tqGoalTxt(e)}${tqGot(e) ? ` · ${tqProg(e)}` : ''}`; });
+    return;
+  }
+  tqSig = sig;
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = true;
   const status = !h ? `<div class="card tqnow"><span class="tqlbl">Queue is empty</span><small>Tap ${TQ_ADD_IC} next to any task to add it.</small></div>`
     : `<div class="card tqnow ${run ? 'run' : 'idle'}"><div class="tqhead"><div><span class="tqlbl">${run ? 'Queue running' : h.xp0 != null ? 'Queue paused' : 'Queue is idle'}</span>
-        <b>${skillIcon(SKILL[h.sk])}${tqName(h)}</b><small>${tqGoalTxt(h)} · ${tqProg(h)}</small></div>
+        <b>${skillIcon(SKILL[h.sk])}${tqName(h)}</b><small class="tqprog">${tqGoalTxt(h)} · ${tqProg(h)}</small></div>
         <button class="tqplay${run ? '' : ' go'}" data-${run ? 'tqstop' : 'tqgo'}="1" aria-label="${run ? 'Pause the queue' : 'Start the queue'}">${run ? TQ_PAUSE : TQ_PLAY}</button></div>
         <span class="nbar"><i style="width:${tqPct(h)}%"></i></span>
         <span class="tqhb"><small>${run ? 'Pause keeps its progress; your character keeps going.' : (h.xp0 != null ? 'Tap play to carry on where it left off.' : 'Tap play to start working through the queue.')}</small><button class="linkbtn" data-tqdel="0">Remove</button></span></div>`;
-  const rows = rest.map((e, k) => { const i = k + 1; return `<div class="card tqrow"><span class="tqi">${i}</span>${skillIcon(SKILL[e.sk])}<div><b>${tqName(e)}</b><small>${tqGoalTxt(e)}${tqGot(e) ? ` · ${tqProg(e)}` : ''}</small></div>
+  const rows = rest.map((e, k) => { const i = k + 1; return `<div class="card tqrow"><span class="tqi">${i}</span>${skillIcon(SKILL[e.sk])}<div><b>${tqName(e)}</b><small data-tqrowp="${i}">${tqGoalTxt(e)}${tqGot(e) ? ` · ${tqProg(e)}` : ''}</small></div>
       <span class="tqbtns"><button class="qb" data-tqup="${i}" aria-label="Move up">↑</button><button class="qb" data-tqdown="${i}" aria-label="Move down"${i < list.length - 1 ? '' : ' disabled'}>↓</button><button class="qb" data-tqdel="${i}" aria-label="Remove">✕</button></span></div>`; }).join('');
   const empty = Array.from({ length: Math.max(0, cap - rest.length) }, () => `<div class="tqempty">Empty slot · tap ${TQ_ADD_IC} next to any task to add it</div>`).join('');
   const up = cap < TQ_MAX ? `<button class="btn ghost sellq" data-tqshop="1">${cap ? `Upgrade to ${cap + 1} slots in the Shop` : 'Get the Task queue in the Shop'}</button>` : '';
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic"><img class="iimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>${cap ? `${rest.length} of ${cap} slot${cap > 1 ? 's' : ''} waiting` : 'Not unlocked yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead tqq-root"><span class="ic"><img class="iimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>${cap ? `${rest.length} of ${cap} slot${cap > 1 ? 's' : ''} waiting` : 'Not unlocked yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     ${cap ? status : ''}<h3 class="psh">Up next</h3>${cap ? `<div class="list">${rows}${empty}</div>` : '<p class="note" style="text-align:left">Line up jobs one after another, like “Chop 500 Oak logs, then mine Coal until level 40”. It keeps going while you\'re away.</p>'}
     ${list.length > 1 ? `<div class="tqfoot"><button class="linkbtn" data-tqclear="1">Clear the queue</button>${run ? '<button class="linkbtn" data-tqskip="1">Skip to the next task now</button>' : ''}</div>` : ''}${up}`;
   $('sheet').hidden = false;
@@ -2019,7 +2027,25 @@ document.addEventListener('click', e => {
   else if (d.tqdel) { const i = +d.tqdel; if (i === 0) { tqFlush(); L.shift(); if (run && L.length && !tqStart()) toast(`${tqName(L[0])} can't start right now: tap play when it can`); } else L.splice(i, 1); }
   else if (d.tqclear) { L.splice(1); }
   else if (d.tqskip) { if (!tqFinish()) toast('Nothing in the queue could start'); }
-  save(); rTq(); openTq();
+  save(); tqSig = ''; rTq(); openTq();
 });
-document.addEventListener('click', e => { if (e.target.closest('[data-close]')) tqOpen = false; }, true);
+document.addEventListener('click', e => { if (e.target.closest('[data-close]')) { tqOpen = false; tqSig = ''; } }, true);
 rTq();
+
+/* 0.1.57d: a thank-you for everyone already playing, so they can try the Task queue. New saves start with it marked as given */
+if (!S.mig?.gift157) {
+  const playing = (S.stats?.played || 0) > 0 || (S.skills?.logging?.xp || 0) > 0;
+  S.mig = { ...S.mig, gift157: 1 };
+  if (playing) {
+    S.plat = (S.plat || 0) + 100; save(); rTop();
+    const show = () => {
+      if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup')) return setTimeout(show, 1500);   // after the Welcome back and other pop-ups
+      sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+      $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/task-queue.webp" alt=""></span><div><b>A gift for you</b><small>Thanks for playing Grovewood</small></div><button class="btn ghost" data-close="1">Close</button></div>
+        <p class="sdesc" style="font-size:17px">${PLAT}<b>100 Platinum</b> has been added to your account, so you can try the new <b>Task queue</b>: line up tasks one after another and your character works through them, even while you're away.</p>
+        <button class="btn gold sellq" data-tqshop="1">See the Task queue in the Shop</button>`;
+      $('sheet').hidden = false;
+    };
+    setTimeout(show, 2500);
+  }
+}
