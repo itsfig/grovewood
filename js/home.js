@@ -39,6 +39,21 @@ function levelCost(b, L) {
   const lvl = b.home ? 10 + (L - 1) * 9 : L === 1 ? 5 : 5 + Math.round((L - 1) * 2);   // the Home needs Total level; the others their skill's level
   return { L, big, plat: H_BIG[L] || 0, name: b.stages[t].name, lvl, coins, cost };
 }
+/* Build times (0.1.55v): every level takes real time, counted while the game is closed too.
+   Renovations (levels 1-9, 11-19, 21-29) grow from 5 min to 45 min, 1h to 3h and 3h to 8h; the upgrades at 10 and 20 take 2h and 6h */
+const H_TIME = [[5, 45], [60, 180], [180, 480]], H_BIG_TIME = { 10: 120, 20: 360 };
+function buildMins(L) {
+  if (H_BIG_TIME[L]) return H_BIG_TIME[L];
+  const t = hTier(L), n = L - t * 10, [a, z] = H_TIME[t], k = t ? (n - 1) / 8 : (n - 1) / 8;
+  return Math.round(a * (z / a) ** Math.min(1, Math.max(0, k)));
+}
+/* Builders: one to start, a second can be hired in the Shop. Each works on one building at a time */
+const BUILDER_PLAT = 100, BUILDERS_MAX = 2;
+const builders = () => Math.min(BUILDERS_MAX, 1 + (S.builders || 0));
+const hJobs = () => (S.hbuild ||= {});
+const jobOf = id => hJobs()[id] || null;
+const busyBuilders = () => Object.keys(hJobs()).length;
+const freeBuilder = () => busyBuilders() < builders();
 const B = id => BUILDINGS.find(b => b.id === id);
 const HOME_LINE = () => QUEST_LINES.find(L => L.id === 'home1');
 /* Each area of the map opens with its own quest story; the Clearing (the middle) opens the whole Homestead */
@@ -67,9 +82,11 @@ const bonusText = (b, L) => b.home ? `${hrs(awayAt(L))} AFK time while you're aw
 function canBuild(b) {
   if (b.soon) return { soon: true };
   if (!bOpen(b)) return { locked: true };
+  if (jobOf(b.id)) return { building: true, job: jobOf(b.id) };
   const L = levelOf(b.id), next = levelCost(b, L + 1); if (!next) return { done: true };
   const lvOk = reqLvl(b) >= next.lvl, coinOk = S.coins >= (next.coins || 0), matOk = Object.entries(next.cost || {}).every(([id, q]) => (S.inv[id] || 0) >= q);
-  return { next, lvOk, coinOk, matOk, ok: lvOk && coinOk && matOk };
+  const free = freeBuilder();
+  return { next, lvOk, coinOk, matOk, free, ok: lvOk && coinOk && matOk && free };
 }
 
 /* ---------- the map: a top-down village, one area on screen at a time ----------
@@ -92,10 +109,14 @@ function buildingArt(b, st) {
   return `<image href="art/home/b/${b.id}-${st}.webp?v=${HOME_V}" x="${-BS / 2}" y="${12 - BS * 455 / 512}" width="${BS}" height="${BS}"/>`;
 }
 /* A wooden sign with the name; a gold ▲ UPGRADE (or ▲ BUILD) tag above it when you can do that now */
+const SCAF_W = 58, SCAF_H = SCAF_W * 384 / 269;
+const scaffoldSVG = () => `<image href="art/home/scaffold.webp?v=${HOME_V}" x="${-SCAF_W / 2 + 6}" y="${12 - SCAF_H}" width="${SCAF_W}" height="${SCAF_H}" class="hscaf"/>`;
+const leftTxt = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : m > 1 ? `${m}m` : `${Math.max(0, Math.ceil(ms / 1000))}s`; };
 function plaque(b) {
   const st = shownStage(b.id), lv = homeBuild?.id === b.id ? homeBuild.from : levelOf(b.id), label = b.soon ? b.name : st ? `${b.stages[st - 1].name} · ${lv}` : b.name, w = label.length * 5.6 + 16, c = homeBuild?.id === b.id ? {} : canBuild(b);
   return `<g transform="translate(0 14)"><rect x="${-w / 2}" y="0" width="${w}" height="15" rx="4" fill="#5a3418" stroke="#2a1608" stroke-width="1.4"/><rect x="${-w / 2 + 1.5}" y="1.5" width="${w - 3}" height="12" rx="3" fill="none" stroke="#a06a34" stroke-width=".8"/>
-    <text y="10.6" text-anchor="middle" class="hpl">${label}</text>${c.ok ? `<g class="hup"><rect x="-21" y="-10.5" width="42" height="9" rx="3" fill="#f0b23a" stroke="#5a3418" stroke-width=".9"/><text y="-4" text-anchor="middle">▲ ${st ? 'UPGRADE' : 'BUILD'}</text></g>` : ''}</g>`;
+    <text y="10.6" text-anchor="middle" class="hpl">${label}</text>${c.building ? `<g class="hup hcd"><rect x="-23" y="-10.5" width="46" height="9" rx="3" fill="#3a2a18" stroke="#f0b23a" stroke-width=".9"/><text y="-4" text-anchor="middle" data-hcd="${c.job.end}">⏱ ${leftTxt(c.job.end - Date.now())}</text></g>`
+      : c.ok ? `<g class="hup"><rect x="-21" y="-10.5" width="42" height="9" rx="3" fill="#f0b23a" stroke="#5a3418" stroke-width=".9"/><text y="-4" text-anchor="middle">▲ ${st ? 'UPGRADE' : 'BUILD'}</text></g>` : ''}</g>`;
 }
 /* Scenery: buildings that are just there to make the village feel lived in (not tappable).
    The Farmhouse and the Blacksmith wait under the fog in the Farmlands and the Old Woods. [x, y] is where the bottom middle stands. */
@@ -138,7 +159,7 @@ function landSVG() {
 }
 function homeScene() {
   const blds = BUILDINGS.filter(bOpen).map(b => `<g transform="translate(${b.at[0]} ${b.at[1]})" class="hb${homeJust === b.id ? ' just' : ''}" data-hb="${b.id}" role="button" tabindex="0" aria-label="${b.name}">
-    <rect x="-40" y="-66" width="80" height="96" fill="transparent"/>${buildingArt(b, shownStage(b.id))}${homeBuild?.id === b.id ? builderSVG() : ''}${plaque(b)}</g>`).join('');
+    <rect x="-40" y="-66" width="80" height="96" fill="transparent"/>${jobOf(b.id) && !levelOf(b.id) ? '' : buildingArt(b, shownStage(b.id))}${jobOf(b.id) ? scaffoldSVG() : ''}${plaque(b)}</g>`).join('');
   const [x, y] = AREAS[homeArea].at;
   return `<svg viewBox="${x} ${y} 300 300" class="homesvg" id="homeSvg" aria-label="Your homestead: ${AREAS[homeArea].name}">${landSVG()}${blds}</svg>`;
 }
@@ -214,18 +235,26 @@ function openBuilding(id) {
       <div class="hlvlt"><span>Level ${first + 1}</span><span>${nextBig === H_SOON ? `Level ${H_SOON}: coming soon` : `Level ${nextBig}: ${b.stages[hTier(nextBig)].name} · ${PLAT}${H_BIG[nextBig]}`}</span></div>`;
     /* What the next level needs */
     let next;
-    if (c.done) next = `<div class="hdone"><b>Level ${H_MAX} reached</b><p>Level ${H_SOON} and a new look are coming in a future update.</p></div>`;
+    if (c.building) { const j = c.job, nx = levelCost(b, j.to);
+      next = `<div class="hjob"><svg viewBox="-56 -82 112 100" class="hpop-art">${L ? buildingArt(b, look) : ''}${scaffoldSVG()}</svg>
+        <b>${!L ? `Building the ${nx.name}` : nx.big ? `Upgrading to the ${nx.name}` : `Renovating to Level ${j.to}`}</b>
+        <span class="hjbar"><i data-hbar="${j.start}:${j.end}" style="width:${Math.min(100, (Date.now() - j.start) / (j.end - j.start) * 100)}%"></i></span>
+        <small data-hcd="${j.end}" data-pre="Ready in ">Ready in ${leftTxt(j.end - Date.now())}</small>
+        <p class="note">When it's done: ${bonusText(b, j.to)}${nx.plat ? ` and ${nx.plat} Platinum` : ''}. It keeps building while the game is closed.</p>
+        <button class="linkbtn" data-hcancel="${id}">Cancel and get everything back</button></div>`; }
+    else if (c.done) next = `<div class="hdone"><b>Level ${H_MAX} reached</b><p>Level ${H_SOON} and a new look are coming in a future update.</p></div>`;
     else {
       const rows = Object.entries(nx.cost).map(([it, q]) => { const have = S.inv[it] || 0, ok = have >= q;
         return `<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${itemIcon(it)}</span><span class="hnn">${plural(it, 2)}</span><span class="hnq"><b>${fmt(have)}</b> / ${fmt(q)}</span>${ok ? '<span class="hnok">✓</span>' : `<button class="hnget" data-getmore="${it}">Get more</button>`}</div>`; });
       { const ok = S.coins >= nx.coins; rows.push(`<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${COIN}</span><span class="hnn">Coins</span><span class="hnq"><b>${fmt(S.coins)}</b> / ${fmt(nx.coins)}</span>${ok ? '<span class="hnok">✓</span>' : '<button class="hnget" data-getmore="coins">Get more</button>'}</div>`); }
       { const lv = reqLvl(b), ok = lv >= nx.lvl; rows.push(`<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${b.skill ? skillIcon(SKILL[b.skill]) : TROPHY}</span><span class="hnn">${reqName(b)}${b.skill ? ' level' : ''}</span><span class="hnq"><b>${lv}</b> / ${nx.lvl}</span>${ok ? '<span class="hnok">✓</span>' : b.skill ? `<button class="hnget" data-hskill="${b.skill}">Train</button>` : `<button class="hnget" data-hlvl="1">See levels</button>`}</div>`); }
       const m = rows.filter(r => !r.includes(' ok"')).length;
-      const gain = `<div class="hgain"><small>${nx.big ? 'Rebuild' : 'Next level'}</small><span>${L ? `<s>${bonusAt(b, L)}</s><i>→</i>` : ''}<b>${bonusAt(b, nx.L)}</b>${nx.plat ? `<em class="hplat">${PLAT}+${nx.plat}</em>` : ''}</span><small>${bigFor}</small></div>`;
-      const label = !L ? `Build the ${nx.name}` : nx.big ? `Rebuild into ${/^[aeiou]/i.test(nx.name) ? 'an' : 'a'} ${nx.name}` : `Upgrade to Level ${nx.L}`;
+      const gain = `<div class="hgain"><small>${nx.big ? 'Upgrade' : 'Renovation'}</small><span>${L ? `<s>${bonusAt(b, L)}</s><i>→</i>` : ''}<b>${bonusAt(b, nx.L)}</b>${nx.plat ? `<em class="hplat">${PLAT}+${nx.plat}</em>` : ''}</span><small>${bigFor}</small></div>`;
+      const label = `${!L ? `Build the ${nx.name}` : nx.big ? `Upgrade to the ${nx.name}` : `Renovate to Level ${nx.L}`} · ${leftTxt(buildMins(nx.L) * 60e3)}`;
       next = `${nx.big ? `<div class="hbigart"><svg viewBox="-56 -82 112 100" class="hpop-art ahead">${buildingArt(b, lookOf(nx.L))}</svg><p><b>Level ${nx.L}: ${nx.name}</b><br>A new look for your ${b.name.toLowerCase()}, and ${nx.plat} Platinum.</p></div>` : ''}
-        ${gain}<b class="hneedh">To ${L ? (nx.big ? 'rebuild' : 'upgrade') : 'build'}, you need</b><div class="hneeds">${rows.join('')}</div>
-        <button class="btn wide${c.ok ? (nx.big ? ' gold' : '') : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${c.ok ? label : c.locked ? `${AREAS[areaAt(...b.at)].name} is locked: ${lockNote(areaAt(...b.at))}` : `${m} thing${m > 1 ? 's' : ''} still needed`}</button>`;
+        ${gain}<b class="hneedh">To ${L ? (nx.big ? 'upgrade' : 'renovate') : 'build'}, you need</b><div class="hneeds">${rows.join('')}</div>
+        <button class="btn wide${c.ok ? (nx.big ? ' gold' : '') : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${c.ok ? label : c.locked ? `${AREAS[areaAt(...b.at)].name} is locked: ${lockNote(areaAt(...b.at))}` : m ? `${m} thing${m > 1 ? 's' : ''} still needed` : 'All your builders are busy'}</button>
+        ${!m && !c.free ? `<p class="note hbusy">Your builder${builders() > 1 ? 's are' : ' is'} working on ${Object.keys(hJobs()).map(k => `the ${B(k).name}`).join(' and ')}.${builders() < BUILDERS_MAX ? ' Hire a second builder in the Shop to work on two at once.' : ''}</p>` : ''}`;
     }
     body = `${now}<svg viewBox="-56 -82 112 100" class="hpop-art">${buildingArt(b, Math.max(1, look))}</svg>${L ? pips : ''}${next}`;
   }
@@ -275,20 +304,40 @@ function homeLockedHTML() {
     ${inLine ? `<span class="hlsteps">${L.quests.map((_, i) => `<i class="${i < k ? 'on' : i === k ? 'cur' : ''}"></i>`).join('')}</span>` : ''}${cur}</div></div>`;
 }
 function build(id) {
-  const b = B(id), c = canBuild(b); if (!c.ok || homeBuild) return;
+  const b = B(id), c = canBuild(b); if (!c.ok) return;
   for (const [it, q] of Object.entries(c.next.cost || {})) S.inv[it] -= q;
-  const from = levelOf(id), nx = c.next; S.coins -= nx.coins || 0; S.home[id] = from + 1;
-  if (nx.plat) S.plat = (S.plat || 0) + nx.plat;
-  save(); rTop();
-  if (from && !nx.big) {   // a level up: done on the spot, the pop-up stays open for the next one
-    sfx('hammer'); dustPuff(id); openBuilding(id); rHome(); openBuilding(id); homeTab();
-    toast(`${b.name} is now Level ${nx.L}: ${bonusText(b, nx.L)}`); return;
-  }
-  closeSheet();
-  /* Building it or a rebuild: your character hammers away for a few swings, then the new look pops up in a puff of dust */
-  homeBuild = { id, from }; rHome(); builderRun(() => { homeBuild = null; homeJust = id; rHome(); dustPuff(id); homeTab();
-    toast(from ? `Rebuilt into the ${nx.name}! +${nx.plat} Platinum` : `Built the ${nx.name}!`); });
+  S.coins -= c.next.coins || 0;
+  const now = Date.now(); hJobs()[id] = { to: c.next.L, start: now, end: now + buildMins(c.next.L) * 60e3, cost: c.next.cost, coins: c.next.coins };
+  save(); rTop(); sfx('hammer'); rHome(); openBuilding(id); homeTab();
+  toast(`${levelOf(id) ? (c.next.big ? 'Upgrading' : 'Renovating') : 'Building'} the ${b.name.toLowerCase()}: ready in ${leftTxt(buildMins(c.next.L) * 60e3)}`);
 }
+/* Cancel: everything it cost comes back */
+function cancelBuild(id) {
+  const j = jobOf(id); if (!j) return;
+  for (const [it, q] of Object.entries(j.cost || {})) S.inv[it] = (S.inv[it] || 0) + q;
+  S.coins += j.coins || 0; delete hJobs()[id];
+  save(); rTop(); rHome(); openBuilding(id); homeTab(); toast('Cancelled. Everything it cost is back');
+}
+/* Finished builds: the new level (and look) goes in, with its Platinum. Runs every second, on load and when you come back */
+function finishBuilds(quiet) {
+  const done = Object.entries(hJobs()).filter(([, j]) => Date.now() >= j.end); if (!done.length) return;
+  for (const [id, j] of done) {
+    const b = B(id), from = levelOf(id), nx = levelCost(b, j.to);
+    S.home[id] = j.to; delete hJobs()[id];
+    if (nx?.plat) S.plat = (S.plat || 0) + nx.plat;
+    if (!quiet && typeof toast === 'function') toast(!from ? `Your ${nx.name} is built!` : nx.big ? `Upgraded to the ${nx.name}! +${nx.plat} Platinum` : `${b.name} renovated to Level ${j.to}: ${bonusText(b, j.to)}`);
+    if (!quiet) homeJust = id;
+  }
+  save(); if (typeof rTop === 'function') rTop();
+  if (typeof view !== 'undefined' && view === 'home') { rHome(); done.forEach(([id]) => dustPuff(id)); if (homeOpen && !$('sheet').hidden) openBuilding(homeOpen); }
+  homeTab();
+}
+setInterval(() => {
+  if (typeof S === 'undefined' || !S) return;
+  finishBuilds();
+  document.querySelectorAll('[data-hcd]').forEach(el => { const t = leftTxt(+el.dataset.hcd - Date.now()); if (el.dataset.pre) el.textContent = el.dataset.pre + t; else el.textContent = '⏱ ' + t; });
+  document.querySelectorAll('[data-hbar]').forEach(el => { const [a, z] = el.dataset.hbar.split(':').map(Number); el.style.width = Math.min(100, (Date.now() - a) / (z - a) * 100) + '%'; });
+}, 1000);
 /* The builder: your character's smithing swing (5 frames), standing to the left of the building */
 const BLD = { src: 'art/hero/smith-hammer-bronze.webp', size: 62, swing: 760, swings: 3 };
 const builderSVG = () => `<svg id="hBuilder" x="${-BS / 2 - 30}" y="${12 - BLD.size * 470 / 512}" width="${BLD.size}" height="${BLD.size}" viewBox="0 0 512 512"><image href="${BLD.src}" width="2560" height="512"/></svg>`;
@@ -319,6 +368,7 @@ document.addEventListener('click', e => {
   const tu = e.target.closest('[data-htut]'); if (tu) { homeTut(tu.dataset.htut === 'end' ? 99 : +tu.dataset.htut); return; }
   const ar = e.target.closest('[data-go-area]'); if (ar) { goArea(ar.dataset.goArea); return; }
   const gm = e.target.closest('[data-getmore]'); if (gm) { getMore(gm.dataset.getmore); return; }
+  const hc = e.target.closest('[data-hcancel]'); if (hc) { cancelBuild(hc.dataset.hcancel); return; }
   const hs = e.target.closest('[data-hskill]'); if (hs) { closeSheet(); openSkill(hs.dataset.hskill); return; }
   const hb = e.target.closest('[data-hb]'); if (hb) openBuilding(hb.dataset.hb);
 });
@@ -328,7 +378,7 @@ document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 
 const HOME_TUT = [
   ['🏡', 'Welcome to your Homestead', 'This land is yours to build on. Your buildings stay here forever and help you on your journey.'],
   ['🪵', 'Build with resources', 'Tap a plot with a + to see what a building needs. Logs, ores, bars and coins from your skills pay for it. Tap a missing material to go and get more.'],
-  ['⬆️', 'Upgrade for bigger bonuses', 'Every building has levels. Each level costs more and makes its bonus a little bigger. At levels 10 and 20 it\'s rebuilt into a new look, and you get Platinum.'],
+  ['⬆️', 'Upgrade for bigger bonuses', 'Every building has levels. Each level costs more and makes its bonus a little bigger. Upgrades take time to build, and keep going while you\'re away. At levels 10 and 20 a building gets a new look, and you get Platinum.'],
   ['✨', 'Bonuses for your journey', 'Buildings give your skills more XP, like the Woodshed for Logging and the Mine for Mining. Your home lets your character keep working longer while you\'re away. Your bonuses show in the bar at the top.'],
   ['🗺️', 'Explore more land', 'The fog hides more of your land. Finish quest stories to clear it and open new areas to build in.'],
 ];
@@ -346,6 +396,6 @@ function homeTut(i) {
 }
 function homeTab() {
   const t = document.querySelector('.tabs [data-tab=home]'); if (!t) return;
-  const on = homeOn(); t.hidden = false; t.classList.toggle('tablock', !on); { const u = on && !homeBuild && BUILDINGS.some(b => canBuild(b).ok); t.classList.toggle('dot', u); t.classList.toggle('up', u); }
+  const on = homeOn(); t.hidden = false; t.classList.toggle('tablock', !on); { const u = on && BUILDINGS.some(b => canBuild(b).ok); t.classList.toggle('dot', u); t.classList.toggle('up', u); }
   t.classList.toggle('hnew', on && !S.homeTut);   // just unlocked: the tab glows until you finish the Homestead guide
 }

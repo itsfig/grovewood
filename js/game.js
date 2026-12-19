@@ -284,6 +284,7 @@ function frame(now) {
 /* Progress while the game was closed, up to 8 hours */
 function dur(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.floor(s)}s`; }
 function offline() {
+  if (typeof finishBuilds === 'function') finishBuilds();   // Homestead builds that finished while you were away
   if (!S.seen || !S.on) return;
   afkGrant = true; try { offlineRun(); } finally { afkGrant = false; }   // everything earned while away is kept, even past your Inventory space
 }

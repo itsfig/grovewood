@@ -2031,3 +2031,12 @@ body.calm .board .brow.me{background:linear-gradient(135deg,rgba(243,199,90,.16)
 .hplat{font-style:normal;margin-left:8px;font-weight:800;color:#cfd8e6;white-space:nowrap}.hplat .plat{width:15px;height:15px;vertical-align:-2px}
 .hdone{text-align:center;padding:8px 4px}.hdone p{margin:4px 0 0;color:var(--mute);font-size:13px}
 .hpop .hlvls,.hpop .hlvlt{width:100%;align-self:stretch;box-sizing:border-box}
+/* Homestead build timers (0.1.55v) */
+.hjob{display:grid;justify-items:center;gap:6px;text-align:center;width:100%}
+.hjob .hpop-art{margin-bottom:0}
+.hjbar{display:block;width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);overflow:hidden}
+.hjbar i{display:block;height:100%;background:linear-gradient(90deg,#d99a2b,#f3c75a);transition:width 1s linear}
+.hjob small{color:var(--gold);font-weight:700}.hjob .note{margin:2px 0}
+.hbusy{margin:6px 0 0;text-align:left}
+.hcd text{font-size:6px;fill:#f3c75a;font-weight:800}
+.hscaf{pointer-events:none}

@@ -73,7 +73,7 @@ function rDev() {
 
   <div class="dvgrid${on ? '' : ' dvlock'}"${on ? '' : ' inert'}>
     <section class="dvcard"><h3>Test and reset</h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="ko">Knock me out</button><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
+      <div class="dvbtns"><button class="btn ghost" data-dev="ko">Knock me out</button><button class="btn ghost" data-dev="hfinish">Finish Homestead builds</button><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
 
     <section class="dvcard"><h3>Boosts</h3>
       <label>Game speed</label>${seg('speed', [1, 5, 20, 100], devSpeed)}
@@ -232,6 +232,7 @@ $('dev').addEventListener('click', e => {
   if (a === 'rspop') { closeDev(); setTimeout(() => restoredPop(`The Grovewood team restored your progress to how it was before ${GAME_VERSION.split(' ').pop()}.`), 250); return; }   // shows it only: nothing is restored
   if (a === 'fullpop') { closeDev(); bagFullShown = false; setTimeout(() => bagFull('feather'), 250); return; }   // shows it only
   if (a === 'rare') { closeDev(); const r = Object.keys(ITEMS).filter(id => ITEMS[id].drop || ITEMS[id].rarity === 'legendary'); setTimeout(() => rareFound(r[Math.floor(Math.random() * r.length)] || 'body_flannel'), 250); return; }   // shows it only: nothing is added
+  if (a === 'hfinish') { const n = Object.keys(S.hbuild || {}).length; if (!n) { toast('Nothing is being built'); return; } for (const k in S.hbuild) S.hbuild[k].end = Date.now() - 1; finishBuilds(); toast(`Finished ${n} build${n > 1 ? 's' : ''}`); return; }
   if (a === 'ko') { if (!(S.on && isCombat(S.act.skill))) { toast('Start a fight first'); return; } closeDev(); knockedOut(action()); return; }
   if (a === 'celebrate') { closeDev(); celebrate(S.act.skill, lvl().L - 1, lvl().L); return; }
   devRefresh();

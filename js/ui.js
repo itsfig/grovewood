@@ -1506,7 +1506,7 @@ function rShop(listOnly) {
   $('p-shop').innerHTML = `<div class="shopsign"><img src="art/shop-sign.webp" alt="Shop" draggable="false"></div>
     <input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
     <h3 class="shoph">Upgrades</h3>
-    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><span class="btn gold sbtn">Buy</span></button></div>
+    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><span class="btn gold sbtn">Buy</span></button>${typeof builders === 'function' ? `<button class="stile ptile" data-hire="1" aria-label="Hire a builder for ${BUILDER_PLAT} Platinum"><span class="sic"><img class="iimg" src="art/icons/builder.webp" alt="" draggable="false"><span class="bdg tl">${builders()}/${BUILDERS_MAX}</span></span><b>Hire a builder</b><small>${builders() >= BUILDERS_MAX ? 'Hired' : `${PLAT}${fmt(BUILDER_PLAT)}`}</small>${builders() >= BUILDERS_MAX ? '<span class="btn ghost sbtn">Hired</span>' : '<span class="btn gold sbtn">Hire</span>'}</button>` : ''}</div>
     <div id="shopList">${shopListHTML(list, tile)}</div>
 `;
   requestAnimationFrame(matchTiles);
@@ -1829,4 +1829,22 @@ document.addEventListener('click', e => {
     const ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 8; ta.value = txt; ta.className = 'dbgout';
     e.target.closest('.set').append(ta); ta.select(); toast('Select the text and copy it');
   });
+});
+
+/* Shop: hire a second builder for the Homestead (two buildings can be upgraded at once) */
+function openHire() {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null;
+  const have = S.plat || 0, done = builders() >= BUILDERS_MAX, ok = have >= BUILDER_PLAT;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/builder.webp" alt=""></span><div><b>Hire a builder</b><small>Platinum upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="sdesc">A second builder for your Homestead, so two buildings can be renovated or upgraded at the same time. Hired for good.</p>
+    <div class="slotnow"><span><small>Builders now</small><b>${builders()}</b></span><i>→</i><span class="up"><small>After</small><b>${Math.min(BUILDERS_MAX, builders() + 1)}</b></span></div>
+    ${done ? '<p class="slotdone">✓ You have every builder there is for now</p>' : `<button class="btn gold sellq" data-hirebuy="1"${ok ? '' : ' disabled'}>${ok ? `Hire for ${PLAT}${fmt(BUILDER_PLAT)}` : `Need ${PLAT}${fmt(BUILDER_PLAT)} Platinum (you have ${fmt(have)})`}</button>`}`;
+  $('sheet').hidden = false;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-hire]')) openHire();
+  else if (e.target.closest('[data-hirebuy]')) {
+    if (builders() >= BUILDERS_MAX || (S.plat || 0) < BUILDER_PLAT) return;
+    S.plat -= BUILDER_PLAT; S.builders = (S.builders || 0) + 1; save(); rTop(); if (view === 'shop') rShop(); openHire(); homeTab?.(); sfx?.('hammer'); toast('A new builder joins your Homestead!');
+  }
 });
