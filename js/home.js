@@ -32,6 +32,7 @@ const hTier = L => L < 10 ? 0 : L < 20 ? 1 : 2;   // which third a level is in (
 const nice = n => n < 100 ? Math.max(5, Math.round(n / 5) * 5) : n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50;
 function levelCost(b, L) {
   if (L < 1 || L > H_MAX) return null;
+  if (b.home && L === 1) return { L, big: false, plat: 0, name: b.stages[0].name, lvl: 1, coins: 0, cost: { log_normal: 30 } };   // pitching your Tent: a quick first build
   const t = hTier(L), n = L - t * 10, big = !!H_BIG[L];
   const h = H_COST_K * (L === 1 ? .3 : big ? 8 * H_HOURS[t] : H_HOURS[t] * (1 + .12 * (n - 1)));
   const cost = {}; for (const [id, share] of Object.entries(b.mats[t])) cost[id] = nice(H_RATE[id] * h * share);
@@ -42,8 +43,9 @@ function levelCost(b, L) {
 /* Build times (0.1.55v): every level takes real time, counted while the game is closed too.
    Renovations (levels 1-9, 11-19, 21-29) grow from 5 min to 45 min, 1h to 3h and 3h to 8h; the upgrades at 10 and 20 take 2h and 6h */
 const H_TIME = [[5, 45], [60, 180], [180, 480]], H_BIG_TIME = { 10: 120, 20: 360 };
-function buildMins(L) {
+function buildMins(L, b) {
   if (H_BIG_TIME[L]) return H_BIG_TIME[L];
+  if (L === 1 && b?.home) return 1;   // pitching your Tent: a minute
   const t = hTier(L), n = L - t * 10, [a, z] = H_TIME[t], k = t ? (n - 1) / 8 : (n - 1) / 8;
   return Math.round(a * (z / a) ** Math.min(1, Math.max(0, k)));
 }
@@ -61,10 +63,10 @@ const areaOpen = k => !!AREAS[k]?.quest && lineDone(AREAS[k].quest);
 const homeOn = () => areaOpen('center');   // the Dev Menu can reset or unlock it
 const areaAt = (x, y) => ({ '0,0': 'nw', '1,0': 'north', '2,0': 'ne', '0,1': 'west', '1,1': 'center', '2,1': 'east', '0,2': 'sw', '1,2': 'south', '2,2': 'se' })[`${Math.floor(x / 300)},${Math.floor(y / 300)}`];
 const bOpen = b => areaOpen(areaAt(...b.at));   // a building can only be built once its area is open
-const levelOf = id => B(id).soon ? 0 : (S.home ||= {})[id] ?? (B(id).home ? 1 : 0);
+const levelOf = id => B(id).soon ? 0 : (S.home ||= {})[id] ?? 0;   // 0.1.55y: the Home starts as an empty plot too (you pitch your own Tent)
 const lookOf = L => L < 1 ? 0 : hTier(L) + 1;   // 1 Tent, 2 Log cabin, 3 Cottage...
 const stageOf = id => lookOf(levelOf(id));      // the building's look (its picture and name)
-const homeBuilt = () => BUILDINGS.reduce((t, b) => t + (b.soon ? 0 : levelOf(b.id) - (b.home ? 1 : 0)), 0);   // everything you've built or upgraded
+const homeBuilt = () => BUILDINGS.reduce((t, b) => t + (b.soon ? 0 : levelOf(b.id)), 0);   // everything you've built or upgraded
 let homeBuild = null;   // { id, from }: a building going up right now (the old look shows while your character hammers)
 const shownStage = id => homeBuild?.id === id ? lookOf(homeBuild.from) : stageOf(id);
 /* Bonuses, used by the rest of the game */
@@ -135,7 +137,7 @@ function crewTick(now) {
 }
 let crewOn = false;
 function crewStart() { if (!crewOn && document.querySelector('[data-crew]')) { crewOn = true; requestAnimationFrame(crewTick); } }
-const leftTxt = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : m > 1 ? `${m}m` : `${Math.max(0, Math.ceil(ms / 1000))}s`; };
+const leftTxt = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : ms >= 6e4 ? `${m}m` : `${Math.max(0, Math.ceil(ms / 1000))}s`; };
 function plaque(b) {
   const st = shownStage(b.id), lv = homeBuild?.id === b.id ? homeBuild.from : levelOf(b.id), label = b.soon ? b.name : st ? `${b.stages[st - 1].name} · ${lv}` : b.name, w = label.length * 5.6 + 16, c = homeBuild?.id === b.id ? {} : canBuild(b);
   return `<g transform="translate(0 14)"><rect x="${-w / 2}" y="0" width="${w}" height="15" rx="4" fill="#5a3418" stroke="#2a1608" stroke-width="1.4"/><rect x="${-w / 2 + 1.5}" y="1.5" width="${w - 3}" height="12" rx="3" fill="none" stroke="#a06a34" stroke-width=".8"/>
@@ -292,11 +294,11 @@ function openBuilding(id) {
     else {
       const rows = Object.entries(nx.cost).map(([it, q]) => { const have = S.inv[it] || 0, ok = have >= q;
         return `<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${itemIcon(it)}</span><span class="hnn">${plural(it, 2)}</span><span class="hnq"><b>${fmt(have)}</b> / ${fmt(q)}</span>${ok ? '<span class="hnok">✓</span>' : `<button class="hnget" data-getmore="${it}">Get more</button>`}</div>`; });
-      { const ok = S.coins >= nx.coins; rows.push(`<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${COIN}</span><span class="hnn">Coins</span><span class="hnq"><b>${fmt(S.coins)}</b> / ${fmt(nx.coins)}</span>${ok ? '<span class="hnok">✓</span>' : '<button class="hnget" data-getmore="coins">Get more</button>'}</div>`); }
+      if (nx.coins) { const ok = S.coins >= nx.coins; rows.push(`<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${COIN}</span><span class="hnn">Coins</span><span class="hnq"><b>${fmt(S.coins)}</b> / ${fmt(nx.coins)}</span>${ok ? '<span class="hnok">✓</span>' : '<button class="hnget" data-getmore="coins">Get more</button>'}</div>`); }
       { const lv = reqLvl(b), ok = lv >= nx.lvl; rows.push(`<div class="hneed${ok ? ' ok' : ''}"><span class="hni">${b.skill ? skillIcon(SKILL[b.skill]) : TROPHY}</span><span class="hnn">${reqName(b)}${b.skill ? ' level' : ''}</span><span class="hnq"><b>${lv}</b> / ${nx.lvl}</span>${ok ? '<span class="hnok">✓</span>' : b.skill ? `<button class="hnget" data-hskill="${b.skill}">Train</button>` : `<button class="hnget" data-hlvl="1">See levels</button>`}</div>`); }
       const m = rows.filter(r => !r.includes(' ok"')).length;
-      const gain = `<div class="hgain"><small>${nx.big ? 'Upgrade' : 'Renovation'}</small><span>${L ? `<s>${bonusAt(b, L)}</s><i>→</i>` : ''}<b>${bonusAt(b, nx.L)}</b>${nx.plat ? `<em class="hplat">${PLAT}+${nx.plat}</em>` : ''}</span><small>${bigFor}</small></div>`;
-      const label = `${!L ? `Build the ${nx.name}` : nx.big ? `Upgrade to the ${nx.name}` : `Renovate to Level ${nx.L}`} · ${leftTxt(buildMins(nx.L) * 60e3)}`;
+      const gain = `<div class="hgain"><small>${!L ? 'When it\'s built' : nx.big ? 'Upgrade' : 'Renovation'}</small><span>${L ? `<s>${bonusAt(b, L)}</s><i>→</i>` : ''}<b>${bonusAt(b, nx.L)}</b>${nx.plat ? `<em class="hplat">${PLAT}+${nx.plat}</em>` : ''}</span><small>${bigFor}</small></div>`;
+      const label = `${!L ? `Build the ${nx.name}` : nx.big ? `Upgrade to the ${nx.name}` : `Renovate to Level ${nx.L}`} · ${leftTxt(buildMins(nx.L, b) * 60e3)}`;
       next = `${nx.big ? `<div class="hbigart"><svg viewBox="-56 -82 112 100" class="hpop-art ahead">${buildingArt(b, lookOf(nx.L))}</svg><p><b>Level ${nx.L}: ${nx.name}</b><br>A new look for your ${b.name.toLowerCase()}, and ${nx.plat} Platinum.</p></div>` : ''}
         ${gain}<b class="hneedh">To ${L ? (nx.big ? 'upgrade' : 'renovate') : 'build'}, you need</b><div class="hneeds">${rows.join('')}</div>
         <button class="btn wide${c.ok ? (nx.big ? ' gold' : '') : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${c.ok ? label : c.locked ? `${AREAS[areaAt(...b.at)].name} is locked: ${lockNote(areaAt(...b.at))}` : m ? `${m} thing${m > 1 ? 's' : ''} still needed` : 'All your builders are busy'}</button>
@@ -353,9 +355,9 @@ function build(id) {
   const b = B(id), c = canBuild(b); if (!c.ok) return;
   for (const [it, q] of Object.entries(c.next.cost || {})) S.inv[it] -= q;
   S.coins -= c.next.coins || 0;
-  const now = Date.now(); hJobs()[id] = { to: c.next.L, start: now, end: now + buildMins(c.next.L) * 60e3, cost: c.next.cost, coins: c.next.coins };
+  const now = Date.now(); hJobs()[id] = { to: c.next.L, start: now, end: now + buildMins(c.next.L, b) * 60e3, cost: c.next.cost, coins: c.next.coins };
   save(); rTop(); sfx('hammer'); rHome(); openBuilding(id); homeTab();
-  toast(`${levelOf(id) ? (c.next.big ? 'Upgrading' : 'Renovating') : 'Building'} the ${b.name.toLowerCase()}: ready in ${leftTxt(buildMins(c.next.L) * 60e3)}`);
+  toast(`${levelOf(id) ? (c.next.big ? 'Upgrading' : 'Renovating') : 'Building'} the ${b.name.toLowerCase()}: ready in ${leftTxt(buildMins(c.next.L, b) * 60e3)}`);
 }
 /* Cancel: everything it cost comes back */
 function cancelBuild(id) {

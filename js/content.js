@@ -97,6 +97,7 @@ const QUESTS = [
   { id: 'hs4', name: 'Feeding the crew',  desc: 'Cook 15 pieces of food',      hint: 'Building is hungry work. Cook food in Cooking to keep everyone going.', go: 'skill:cooking', goal: 15, reward: 200, progress: cooked },
   { id: 'hs5', name: 'Trouble on the land', desc: 'Defeat 5 Goblins',          hint: 'Goblins have been spotted on your land! Drive them off on the Farm to claim the clearing.', go: 'combat', goal: 5, reward: 500, progress: () => st().targets.goblin || 0 },
   /* Into the Hills: finishing it opens Rocky Hills (the Mine and the Woodshed) */
+  { id: 'hh0', name: 'Pitch your tent',   desc: 'Build your Tent on the Homestead', hint: 'Your land is ready! Tap the empty plot in the Clearing and pitch a Tent. It only needs a few Normal logs.', go: 'home', goal: 1, reward: 50, abs: true, progress: () => typeof levelOf === 'function' && levelOf('home') >= 1 ? 1 : 0 },
   { id: 'hh1', name: 'Settling in',       desc: 'Build 2 things on your Homestead', hint: 'Tap an empty plot or a building in the Clearing to build or upgrade it.', go: 'home', goal: 2, reward: 200, progress: () => typeof homeBuilt === 'function' ? homeBuilt() : 0 },
   { id: 'hh2', name: 'A path uphill',     desc: 'Mine 60 ores',                hint: 'There\'s a rocky path north of the Clearing. Break up the stone so you can climb it.', go: 'skill:mining', goal: 60, reward: 250, progress: () => st().acts.mining || 0 },
   { id: 'hh3', name: 'Timber supports',   desc: 'Chop 80 logs',                hint: 'The hillside needs timber to hold it up before anyone can work there.', go: 'skill:logging', goal: 80, reward: 250, progress: () => st().acts.logging || 0 },
@@ -106,7 +107,7 @@ const QUESTS = [
 const QUEST_LINES = [
   { id: 'main1', name: 'Getting started', kind: 'Main quests', quests: QUESTS.slice(0, 10) },
   { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', quests: QUESTS.slice(10, 15), unlocks: 'the Homestead', area: 'center' },
-  { id: 'home2', name: 'Into the Hills', kind: 'Main quests', quests: QUESTS.slice(15, 19), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
+  { id: 'home2', name: 'Into the Hills', kind: 'Main quests', quests: QUESTS.slice(15, 20), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
 ];
 QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_LINES[i - 1].quests.length : 0; });
 const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
@@ -116,6 +117,7 @@ const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new p
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.55y', notes: ['Homestead: new players now pitch their own Tent as the first step of "Into the Hills" (30 Normal logs, ready in a minute). If you already have a home, you keep it.'] },
   { v: '0.1.55x', notes: ['Homestead: your builder now works on every building under scaffolding, hammering away and hopping around it every few seconds.'] },
   { v: '0.1.55w', notes: ['Homestead: the bar with your bonuses stays at the top while you scroll the map.', 'Tap any bonus to see every Homestead bonus, which building gives it, what the next level adds, what\'s being built and how many builders you have.'] },
   { v: '0.1.55v', notes: ['Homestead: renovations and upgrades now take time to build, from 5 minutes for the first levels up to 8 hours for the last. Builds keep going while the game is closed, and scaffolding goes up while they work.', 'Levels 10 and 20 are now called upgrades (a new look and Platinum); the levels between are renovations.', 'Shop: hire a second builder for 100 Platinum to work on two buildings at once.', 'Changed your mind? Cancel a build to get everything it cost back.'] },

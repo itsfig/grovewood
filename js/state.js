@@ -38,7 +38,7 @@ function fresh() {
     last: {},                                        // what you last did in each skill (tree, rock, recipe...)
     rtab: {},
     rmetal: {},                                      // material picked on the Weapons and Armor tabs                                        // recipe tab each skill was left on
-    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, hlv155: 1 },                              // one-time save fixes already done
+    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, hlv155: 1, tent155: 1 },                              // one-time save fixes already done
     title: 'alpha',                                        // chosen title id, or '' for none                                      // last version whose patch notes were shown                                       // items protected from selling                                       // upgrades the player has already looked at (clears red dots)
     stats: { played: 0, away: 0, since: Date.now(), acts: {}, targets: {}, coins: 0, sold: 0 },   // for the Statistics page
   };
@@ -89,6 +89,9 @@ function mergeSave(d) {
     n.mig = { ...n.mig, curve143: 1 };
   }
   if (!d.born) delete n.born;
+  /* 0.1.55y: new players pitch their own Tent as the first step of "Into the Hills". Older saves already had one (level 1),
+     and the new quest goes in at step 16, so anyone past it moves along one */
+  if (!n.mig?.tent155) { n.home = { ...n.home }; if (n.home.home == null) n.home.home = 1; if ((n.qstep || 0) >= 15) n.qstep = (n.qstep || 0) + 1; n.mig = { ...n.mig, tent155: 1 }; }
   /* 0.1.55t: Homestead buildings went from 3 tiers to levels. Each keeps the look it had: tier 1 is level 1, tier 2 level 10, tier 3 level 20 */
   if (!n.mig?.hlv155) { for (const k in n.home || {}) n.home[k] = ({ 0: 0, 1: 1, 2: 10, 3: 20 })[n.home[k]] ?? n.home[k]; n.mig = { ...n.mig, hlv155: 1 }; }
   /* Weapons switched off for now (only swords): one in hand goes back in the Inventory and the best sword you can use goes on */
