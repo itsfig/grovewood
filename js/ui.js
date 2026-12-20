@@ -769,7 +769,7 @@ function npcSay(force) {
   el.addEventListener('click', () => { el.classList.add('out'); setTimeout(() => el.remove(), 250); });
   document.body.append(el);
 }
-let questWasReady = false;
+let questWasReady = false, sellSure = null, sellSureAt = 0;   // sellSure: a rare item whose last copy was tapped once to sell
 /* Finished quests pay out right away and the next one starts; a pop-up says so */
 function checkQuest(quiet) {
   let last = null, n = 0, coins = 0;
@@ -1123,7 +1123,9 @@ function onTap(e) {
   if (d.rtab) { S.rtab = { ...S.rtab, [vs]: d.rtab }; save(); rSkill(); return; }
   if (d.rank) { rankBy = d.rank; rRankings(); return; }
   if (d.tip) { S.tipDone = true; rSkills(); save(); return; }
-  if (d.sellgear) { const v = sellValue(d.sellgear); if (sellGear(d.sellgear)) { salePop(d.sellgear, 1, v); checkAch(); checkQuest(); } rTop(); rPanel(); S.inv[d.sellgear] > 0 ? rSheet() : closeSheet(); save(); return; }   // sold the last one: close its details
+  if (d.sellgear) { const v = sellValue(d.sellgear);
+    if (ITEMS[d.sellgear].sell && S.inv[d.sellgear] === 1 && !(sellSure === d.sellgear && Date.now() - sellSureAt < 5000)) { sellSure = d.sellgear; sellSureAt = Date.now(); b.textContent = 'Your only one! Tap again to sell'; b.classList.add('warn'); return; }
+    sellSure = null; if (sellGear(d.sellgear)) { salePop(d.sellgear, 1, v); checkAch(); checkQuest(); } rTop(); rPanel(); S.inv[d.sellgear] > 0 ? rSheet() : closeSheet(); save(); return; }   // sold the last one: close its details
   if (d.gothere) { goThere(d.gothere); return; }
   if (d.lock) { if (S.locked[d.lock]) delete S.locked[d.lock]; else S.locked[d.lock] = 1; rSheet(); if (view === 'bag') rBag(true); save(); return; }
   if (d.backup) { backupAction(d.backup); return; }

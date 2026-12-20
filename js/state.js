@@ -256,7 +256,7 @@ const removable = (slot, sk) => slot !== 'mainHand' && (slot !== 'body' || !!SKI
 function unequip(sk, slot) { if (!removable(slot, sk)) return false; loadout(sk)[slot] = null; return true; }
 function buy(id) { const it = ITEMS[id]; if (it.soon || it.noBuy || it.disabled || S.inv[id] > 0 || S.coins < it.cost || !meetsReq(id)) return false; S.coins -= it.cost; S.inv[id] = 1; gotNew(id); return true; }
 /* Gear sells for half its shop price; free starter gear and anything you're wearing can't be sold */
-const sellValue = id => ITEMS[id].noSell ? 0 : ITEMS[id].type === 'resource' ? ITEMS[id].value : Math.floor((ITEMS[id].cost || 0) / 2);
+const sellValue = id => ITEMS[id].noSell ? 0 : ITEMS[id].sell ? ITEMS[id].sell : ITEMS[id].type === 'resource' ? ITEMS[id].value : Math.floor((ITEMS[id].cost || 0) / 2);
 function sellGear(id) {
   if (!(S.inv[id] > 0) || isEquipped(id) || !sellValue(id) || S.locked[id]) return false;
   const v = sellValue(id); S.inv[id] -= 1; S.coins += v; S.stats.coins += v; S.stats.sold += 1; return true;

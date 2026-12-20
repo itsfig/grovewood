@@ -2107,3 +2107,4 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
 @keyframes npcIn{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes npcOut{to{opacity:0;transform:translate(-50%,16px)}}
 .sk.qlock{cursor:pointer}.sk .qll{display:block;margin-top:6px;font-size:13px;line-height:1.3;color:var(--mute)}.sk .qll b{color:var(--gold);font-weight:700}
+.btn.warn{background:#c8463a;color:#fff;border-color:#c8463a}

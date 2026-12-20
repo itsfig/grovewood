@@ -204,6 +204,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.58a', notes: ['Rare skill gear (like the Lumberjack flannel, Mining helmet and Chef\'s hat) can now be sold for 25,000 coins each. Selling your last one asks you to tap twice.'] },
   { v: '0.1.58', notes: [
     'New: the quests have been rewritten as a story. Meet the people of Grovewood: Elder Bram, Marta the smith, Captain Hale and Old Wren. Each quest starts with a word from one of them.',
     'Four quest stories: Getting Started (13 quests), Arming Up (10), A Place to Call Home (5) and Into the Hills (8). Arming Up is new: catch and cook fish, forge a full Bronze set and take on the Goblins.',
