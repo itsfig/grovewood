@@ -31,8 +31,8 @@ function attack(a, w) {
   if (foe == null || foe <= 0) foe = a.hp;
   { const now = performance.now(), dt = lastWear ? Math.min(10, (now - lastWear) / 1000) : 0; lastWear = now;   // the weapon wears as you fight
     const st = wearTick(dt); if (st && w) { float('Sharpened', 'heal', '22%', 0, px(150)); rSegs(); } }
-  const pm = perfTake(false);
-  if (Math.random() < hitChance(a)) { let d = Math.round(rollHit() * pm); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit() * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
+  const pm = perfTake(false);   // a Perfect always lands (0.1.65b)
+  if (pm > 1 || Math.random() < hitChance(a)) { let d = Math.max(1, Math.round(rollHit() * pm)); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit() * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
   else if (w) { float('Miss', 'miss mmiss', '30%', 0, px(259)); sfx('miss'); } else hitPop(0);
   if (foe <= 0) {
     foe = null; downAt = performance.now();   // beaten: it falls, then comes back after RESPAWN

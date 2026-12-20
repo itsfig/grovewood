@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.65b', notes: ['A Perfect hit in a fight always lands now, and always does at least 1 damage.'] },
   { v: '0.1.65a', notes: ['A Perfect hit never fails: no failed bars, no burnt food, no empty casts.'] },
   { v: '0.1.65', notes: [
     'New: Perfect hits. While you watch a skill, a golden ring closes in on what you\'re working on just before the action lands.',
