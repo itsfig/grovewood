@@ -13,13 +13,13 @@ function fresh() {
     born: Date.now(),                                 // when this save was started (Date joined in the Rankings)
     coins: 0,
     skills: Object.fromEntries(SKILLS.map(s => [s.id, { xp: 0 }])),
-    inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, pick_bronze: 1, }, // item id -> count
+    inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, }, // item id -> count
     load: {                                           // gear set per skill
       logging:   { mainHand: 'axe_bronze', body: null, waist: null },
       strength:  { mainHand: 'sword_training', offHand: 'shield_training', body: null, head: null },
       dexterity: { mainHand: null, body: null, head: null },
       spirit:    { mainHand: null, body: null, head: null },
-      mining:    { mainHand: 'pick_bronze', body: null, head: null },
+      mining:    { mainHand: null, body: null, head: null },     // 0.1.58: the pickaxe is bought in Getting Started
       smithing:  { mainHand: null, body: null, head: null },   // the hammer, knife and fishing net are bought in the Shop (0.1.55p)
       fishing:   { mainHand: null },
       fletching: { mainHand: null },
@@ -30,7 +30,7 @@ function fresh() {
     seen: 0,
     set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'whimsical', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
     seenUp: {},
-    everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, pick_bronze: 1, },
+    everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, },
     newItems: {},                                     // items obtained for the first time, not yet seen in the Bag
     locked: {},
     ach: {},                                          // achievement id -> 'done' (finished) or 'claimed'
@@ -38,7 +38,7 @@ function fresh() {
     last: {},                                        // what you last did in each skill (tree, rock, recipe...)
     rtab: {},
     rmetal: {},                                      // material picked on the Weapons and Armor tabs                                        // recipe tab each skill was left on
-    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, hlv155: 1, tent155: 1, gift157: 1 },                              // one-time save fixes already done
+    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, hlv155: 1, tent155: 1, gift157: 1, quests158: 1 },                              // one-time save fixes already done
     title: 'alpha',                                        // chosen title id, or '' for none                                      // last version whose patch notes were shown                                       // items protected from selling                                       // upgrades the player has already looked at (clears red dots)
     stats: { played: 0, away: 0, since: Date.now(), acts: {}, targets: {}, coins: 0, sold: 0 },   // for the Statistics page
   };
@@ -93,6 +93,15 @@ function mergeSave(d) {
      and the new quest goes in at step 16, so anyone past it moves along one */
   if (!n.mig?.tent155) { n.home = { ...n.home }; if (n.home.home == null) n.home.home = 1; if ((n.qstep || 0) >= 15) n.qstep = (n.qstep || 0) + 1; n.mig = { ...n.mig, tent155: 1 }; }
   /* 0.1.55t: Homestead buildings went from 3 tiers to levels. Each keeps the look it had: tier 1 is level 1, tier 2 level 10, tier 3 level 20 */
+  /* 0.1.58: new quest lines (Getting Started 13, Arming Up 10, A Place to Call Home 5, Into the Hills 8).
+     Old steps: Getting started 0-9, A Place to Call Home 10-14, Into the Hills 15-19 (tent first), 20 all done.
+     Every skill stays open for older saves; questSkip() then skips what's already done in the first two lines. */
+  if (!n.mig?.quests158) {
+    const s = n.qstep || 0;
+    n.qstep = s < 10 ? 0 : s === 10 ? 13 : s < 15 ? 23 + (s - 10) : s < 20 ? [28, 29, 30, 31, 35][s - 15] : 36;
+    n.qbase = {}; n.skAll = 1; if (n.qstep < 23) n.qskip158 = 1;
+    n.mig = { ...n.mig, quests158: 1 };
+  }
   if (!n.mig?.hlv155) { for (const k in n.home || {}) n.home[k] = ({ 0: 0, 1: 1, 2: 10, 3: 20 })[n.home[k]] ?? n.home[k]; n.mig = { ...n.mig, hlv155: 1 }; }
   /* Weapons switched off for now (only swords): one in hand goes back in the Inventory and the best sword you can use goes on */
   if (ITEMS[n.load?.strength?.mainHand]?.disabled) {

@@ -410,6 +410,11 @@ function tooHurt(sk) {
 /* ---------- Skills screen ---------- */
 function skillCards(list) {
   return `<div class="grid">${list.map(s => {
+    const ql = !!s.actions && !s.soon && !skillOpen(s.id);   // in the game, but the story hasn't reached it yet
+    if (ql) return `<button class="sk soon qlock" data-sklock="${s.id}">
+      <span class="row">${skillIcon(s)}<span class="lock">${LOCK}</span></span>
+      <span><span class="nm">${s.name}</span><small class="d">${s.d}</small></span>
+      <small class="qll">Unlocks after the quest <b>${skillLockQuest(s.id)?.name}</b></small></button>`;
     const live = !!s.actions && !s.soon, l = lvl(s.id), active = live && S.on && S.act.skill === s.id;
     return `<button class="sk${live ? (active ? ' on' : '') : ' soon'}${live && canUpgrade(s.id) ? ' dot' : ''}" ${live ? `data-skill="${s.id}"` : 'disabled'}>
       <span class="row">${skillIcon(s)}${live ? `<span class="lv"><small>Level</small><b>${l.L}</b></span>` : `<span class="lock">${LOCK}</span>`}</span>
@@ -745,9 +750,24 @@ function questGo(go) { if (go === 'bag') go = 'bag'; if (go.startsWith('skill:')
 function questCard(q, i, small) {
   const ready = qProg(q) >= q.goal, p = Math.min(q.goal, qProg(q));
   const L = lineOf(q);
-  return `<div class="card quest${ready ? ' cur' : ''}"><div class="qnum">Step ${i + 1}</div><div><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${q.desc}</small>
+  const n = NPCS[q.npc];
+  return `<div class="card quest${ready ? ' cur' : ''}">${n ? `<div class="qsay">${npcFace(q.npc)}<p><b>${n.name}</b>${q.say}</p></div>` : ''}<div class="qnum">Step ${i + 1}</div><div><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${q.desc}</small>
     ${ready ? '' : `<small class="qhint">${q.hint}</small><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small>`}</div>
     <span class="qside"><span class="gv">${COIN}${fmt(q.reward)}</span><button class="btn" data-qgo="${q.go}">Go</button></span></div>`;
+}
+const npcFace = id => `<span class="npcf"><img src="${NPCS[id].img.replace('.webp', '-face.webp')}" alt="${NPCS[id].name}" draggable="false"></span>`;
+/* The person who gives the quest says their line once, when it starts: a card above the tabs, tap to close */
+function npcSay(force) {
+  const q = curQuest(); if (!q || !NPCS[q.npc] || (!force && S.qSaid === q.id)) return;
+  const busy = !$('sheet').hidden || !$('modal').hidden || document.querySelector('.fullpop, .lvlup, #dev:not([hidden])');
+  if (busy) { clearTimeout(npcSay._t); npcSay._t = setTimeout(() => npcSay(force), 1500); return; }
+  S.qSaid = q.id; save();
+  if (view === 'quests' && questTab === 'quests') return;   // the Journal already shows their line on the quest card
+  document.querySelector('.npcsay')?.remove();
+  const n = NPCS[q.npc], el = document.createElement('div'); el.className = 'npcsay'; el.setAttribute('role', 'dialog');
+  el.innerHTML = `<img class="npcimg" src="${n.img}" alt="" draggable="false"><div class="npcbox"><small>${n.name}</small><p>${q.say}</p><span class="npcq"><b>${q.name}</b> · ${q.desc}</span><button class="btn gold">Got it</button></div>`;
+  el.addEventListener('click', () => { el.classList.add('out'); setTimeout(() => el.remove(), 250); });
+  document.body.append(el);
 }
 let questWasReady = false;
 /* Finished quests pay out right away and the next one starts; a pop-up says so */
@@ -757,11 +777,14 @@ function checkQuest(quiet) {
   if (!n) return;
   rDots();
   const next = curQuest(), L = lineOf(last), ended = !next || lineOf(next) !== L;
+  const opened = S.skAll ? [] : QUESTS.slice(S.qstep - n, S.qstep).flatMap(q => q.unlock || []);
   let rw = `+${fmt(coins)} coins`; if (ended) { S.plat = (S.plat || 0) + PLAT_STORY; rw += ` · ${PLAT}+${PLAT_STORY} Platinum`; }   // a whole story done: some Platinum too
   if (!quiet) {
     if (ended && L.area) { const a = AREAS[L.area]; bigPop('Quest story complete', L.area === 'center' ? 'Homestead unlocked!' : `${a.name} unlocked!`, rw, TROPHY, L.area === 'center' ? 'Your land is ready. Tap to start building.' : `New land to build on. Tap to go there.`, 'home'); homeTab(); }
     else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, rw, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way
   }
+  if (!quiet) opened.forEach(id => { sfx('achievement'); bigPop('New skill unlocked', SKILL[id].name, 'Tap to open it', skillIcon(SKILL[id]), SKILL[id].d, 'skill:' + id); });
+  if (!quiet) setTimeout(() => npcSay(), 1200);
   rTop(); if (view === 'skills') rSkills(); if (view === 'quests') rQuests(); save();
 }
 /* Open the Journal at an achievement: unfold its category, scroll to it and flash it */
@@ -947,7 +970,9 @@ function go(v) {
   confirmReset = false; rPanel(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; scrollTo({ top: 0 }); setCompact(false);
 }
 /* Open a skill's screen (combat styles open the Combat screen) */
+const lockMsg = id => { const q = skillLockQuest(id); return `${SKILL[id].name} unlocks when you finish the quest “${q?.name}”`; };
 function openSkill(id) {
+  if (!skillOpen(id)) { toast(lockMsg(id)); return; }
   if (vs !== id) { skillTab = 'actions'; gearSlot = slotsOf(id)[0].id; }
   vs = id;
   if (isCombat(id)) {
@@ -983,6 +1008,7 @@ function outPop(a) {
   el.hidden = false;
 }
 function startAction(sk, actId) {
+  if (!skillOpen(sk)) { toast(lockMsg(sk)); return; }
   const a = SKILL[sk].actions.find(x => x.id === actId);
   if (a && a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; }
   if (a && a.soon) { toast(`${a.name} is coming soon`); return; }
@@ -1105,6 +1131,7 @@ function onTap(e) {
   if (d.q) { setQty(qtyNow() + +d.q); return; }
   if (d.qs) { const own = S.inv[sheetId] || 0; setQty(d.qs === 'keep1' ? own - 1 : own, d.qs === 'all'); return; }
   if (d.skill) { openSkill(d.skill); return; }
+  if (d.sklock) { toast(lockMsg(d.sklock)); return; }
   if (d.toskills) { go('skills'); return; }
   if (d.sub) { skillTab = d.sub; rSkill(); scrollToList(); return; }
   if (d.slot) { gearSlot = d.slot; rSkill(); return; }
@@ -1882,7 +1909,7 @@ function tqFlush() { const h = tqHead(); if (h && h.base != null) { h.done = tqG
 /* Start the task at the front (quiet: while working out away time, with no screens to draw) */
 function tqStart(quiet) {
   const e = tqHead(); if (!e) return false;
-  const a = tqAct(e.sk, e.id); if (!a || a.soon || a.disabled || lvl(e.sk).L < a.lvl) return false;
+  const a = tqAct(e.sk, e.id); if (!a || a.soon || a.disabled || lvl(e.sk).L < a.lvl || !skillOpen(e.sk)) return false;
   if (a.inputs && canMake(a) < 1) return false;
   if (!a.hp && needTool(e.sk, a)) return false;
   if (tqDone(e)) return false;
@@ -2070,3 +2097,4 @@ function gift157() {
   }
 }
 gift157();   // also run after a cloud save is loaded, since that replaces this device's save
+setTimeout(() => npcSay(), 2500);   // 0.1.58: whoever gives the current quest says their line (once per quest)

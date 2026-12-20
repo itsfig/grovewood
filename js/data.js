@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.57h';
+const GAME_VERSION = 'Alpha 0.1.58';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -264,7 +264,7 @@ GEM_LIST.forEach(g => ITEMS[g.id] = { name: g.name, ...(g.id === 'gem_ruby' ? { 
    Bars per piece follow its size; stats and prices scale from the metal's sword and shield.
    Pieces without their own art yet use a stand-in: drawn icons, and the same metal's sword in the hand. */
 const FORGE_METALS = [
-  { k: 'bronze', name: 'Bronze',      req: 5,  cost: 80,    atk: 5,  def: 2,  col: '#d09050', dk: '#7a4a22', lvl: 1,  base: .60, max: .90, sw: 5, xp: 12.5 },
+  { k: 'bronze', name: 'Bronze',      req: 1,  cost: 80,    atk: 5,  def: 2,  col: '#d09050', dk: '#7a4a22', lvl: 1,  base: .60, max: .90, sw: 5, xp: 12.5 },
   { k: 'iron',   name: 'Iron',        req: 10, cost: 400,   atk: 9,  def: 4,  col: '#a7b0b8', dk: '#5f6870', lvl: 10, base: .50, max: .80, sw: 5, xp: 27.5 },
   { k: 'steel',  name: 'Steel',       req: 20, cost: 1500,  atk: 14, def: 6,  col: '#e4ebf0', dk: '#8a96a0', lvl: 20, base: .45, max: .75, sw: 6, xp: 37 },
   { k: 'moon',   name: 'Moonsilver',  req: 50, cost: 10000, atk: 25, def: 12, col: '#9fc8f5', dk: '#4a76b0', lvl: 50, base: .30, max: .60, sw: 7, xp: 73, glow: '#8cc4ff' },

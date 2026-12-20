@@ -356,7 +356,7 @@ function homeLockedHTML() {
   const k = inLine ? qs - L.start : 0, p = q ? Math.min(q.goal, qProg(q)) : 0;
   const cur = q ? `<button class="qbar" data-qgo="${q.go}"><span class="qlbl">${inLine ? `Step ${k + 1} of ${L.quests.length}` : 'Current quest'}</span><b>${q.name}</b><small>${q.desc}${q.goal > 1 ? ` (${fmt(p)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${p / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
   return `<div class="hlockover"><div class="hlock"><span class="hlockic">🔒</span>
-    <b>Your own land awaits</b><p>${inLine ? `Finish the quest story <b>${L.name}</b> to claim it and start building.` : `Finish <b>Getting started</b>, then the quest story <b>${L.name}</b> will lead you here.`}</p>
+    <b>Your own land awaits</b><p>${inLine ? `Finish the quest story <b>${L.name}</b> to claim it and start building.` : `Keep following the main quests. The quest story <b>${L.name}</b> will lead you here.`}</p>
     ${inLine ? `<span class="hlsteps">${L.quests.map((_, i) => `<i class="${i < k ? 'on' : i === k ? 'cur' : ''}"></i>`).join('')}</span>` : ''}${cur}</div></div>`;
 }
 function build(id) {

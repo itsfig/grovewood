@@ -74,7 +74,7 @@ function rDev() {
 
   <div class="dvgrid${on ? '' : ' dvlock'}"${on ? '' : ' inert'}>
     <section class="dvcard"><h3>Test and reset</h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="ko">Knock me out</button><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
+      <div class="dvbtns"><button class="btn ghost" data-dev="ko">Knock me out</button><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="sklock">${S.skAll ? 'Lock skills (new player)' : 'Unlock all skills'}</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
 
     <section class="dvcard"><h3>Boosts</h3>
       <label>Game speed</label>${seg('speed', [1, 5, 20, 100], devSpeed)}
@@ -223,7 +223,8 @@ $('dev').addEventListener('click', e => {
   if (a === 'skip') { closeDev(); liveAt = Date.now(); resumeAway(Date.now() - +v * 1000, 'Dev test'); return; }
   if (a === 'reopen') { closeDev(); devReopen(+v); return; }
   if (a === 'tip') S.tipDone = false;
-  if (a === 'quests') { S.qstep = 0; S.qbase = {}; toast('Quests restarted'); }
+  if (a === 'quests') { S.qstep = 0; S.qbase = {}; S.qSaid = ''; toast('Quests restarted'); }
+  if (a === 'sklock') { if (S.skAll) delete S.skAll; else S.skAll = 1; toast(S.skAll ? 'Every skill unlocked' : 'Skills now unlock with the quests, like a new player'); }
   /* Homestead: reset takes away every building and locks it again (back to the start of its quest story if you'd finished it) */
   if (a.startsWith('h') && $('dvHb')) { devHb = $('dvHb').value; devHl = +$('dvHl').value || 0; }
   if (a === 'hset' || a === 'hall') { const L = Math.max(0, Math.min(H_MAX, +$('dvHl').value || 0)), ids = a === 'hall' ? BUILDINGS.filter(x => !x.soon).map(x => x.id) : [$('dvHb').value];

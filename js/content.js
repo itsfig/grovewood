@@ -74,49 +74,143 @@ const ACHIEVEMENTS = [
   { cat: 'wealth', id: 'd_30',        img: 'art/icons/wealth.webp',   name: 'Devoted',         desc: 'Claim the daily reward 30 days in a row', goal: 30, pts: 100, progress: () => S.daily?.best || 0 },
 ];
 
-/* QUEST CHAINS: quests done one after another. Progress counts from when a quest starts
-   (what you did before doesn't count), except quests marked abs (like reaching a level). Each has a goal,
-   a coin reward (claimed in the Journal), a hint, and `go`: where its Go button takes you
-   ('skill:<id>', 'combat', 'bag'). The first chain doubles as the guide for new players. */
-const cooked = () => (st().targets.c_chicken || 0) + (st().targets.c_beef || 0);
+/* QUEST CHAINS (reworked 0.1.58): quests done one after another, told by the people of Grovewood.
+   Progress counts from when a quest starts (what you did before doesn't count), except quests marked abs
+   (owning or wearing something, reaching a level). Each has a goal, a coin reward, a hint (how to do it),
+   an npc and a line they say (the story), and `go`: where its Go button takes you.
+   unlock: skills that open when the quest is finished. The first chain doubles as the guide for new players. */
+const NPCS = {
+  bram: { name: 'Elder Bram',   img: 'art/npc/bram.webp' },
+  marta: { name: 'Marta',       img: 'art/npc/marta.webp' },
+  hale: { name: 'Captain Hale', img: 'art/npc/hale.webp' },
+  wren: { name: 'Old Wren',     img: 'art/npc/wren.webp' },
+};
+const own = id => (S.inv[id] || 0) > 0 || (typeof isEquipped === 'function' && isEquipped(id));
+const made = id => st().targets[id] || 0;
+const cooked = () => made('c_chicken') + made('c_beef');
+const cookedFish = () => Object.keys(st().targets).filter(k => /^c_/.test(k) && !['c_chicken', 'c_beef'].includes(k)).reduce((t, k) => t + made(k), 0);
+const piecesHave = list => list.filter(p => own(p + '_bronze') || made('f_' + p + '_bronze') > 0).length;
+const BRONZE_SET = ['helm', 'gloves', 'boots', 'sword', 'shield', 'legs', 'plate'];
 const QUESTS = [
-  { id: 'gs1',  name: 'First logs',      desc: 'Chop 10 logs',                     hint: 'Open Logging and pick a tree. Your character keeps chopping on their own.', go: 'skill:logging', goal: 10, reward: 50,  progress: () => st().acts.logging || 0 },
-  { id: 'gs2',  name: 'Take a look',     desc: 'Open your Inventory',                    hint: 'Everything you gather goes into your Inventory. Tap any item to see what it does.', go: 'bag', goal: 1, reward: 25, progress: () => st().bagOpens || 0 },
-  { id: 'gs3',  name: 'Pocket change',   desc: 'Sell an item from your Inventory',       hint: 'Tap an item in your Inventory and sell a few for coins.', go: 'bag', goal: 1, reward: 25, progress: () => st().sold || 0 },
-  { id: 'gs4',  name: 'Dig in',          desc: 'Mine 10 ores',                     hint: 'Open Mining and mine Copper and Tin. You need both for bronze.', go: 'skill:mining', goal: 10, reward: 50, progress: () => st().acts.mining || 0 },
-  { id: 'gs5',  name: 'Hot metal',       desc: 'Make a Bronze bar',                hint: 'Buy a Bronze hammer in the Shop (25 coins) if you don\'t have one. Then in Smithing, open Bars and make a Bronze bar from 1 Copper and 1 Tin.', go: 'skill:smithing', goal: 1, reward: 75, progress: () => st().targets.r_bronze || 0 },
-  { id: 'gs6',  name: 'Into the fray',   desc: 'Defeat a Slime',                   hint: 'Tap Strength on the Skills screen, then fight a Slime on the Farm.', go: 'combat', goal: 1, reward: 50, progress: () => st().targets.slime || 0 },
-  { id: 'gs7',  name: 'Farm fresh',      desc: 'Collect 5 Raw chicken',            hint: 'Chickens unlock at Strength level 3. Each one drops Raw chicken.', go: 'combat', goal: 5, reward: 75, progress: () => (S.stats.loot?.chicken?.raw_chicken || 0) },
-  { id: 'gs8',  name: 'Campfire cook',   desc: 'Cook 5 pieces of food',            hint: 'Open Cooking and cook your Raw chicken. Some may burn at first.', go: 'skill:cooking', goal: 5, reward: 100, progress: cooked },
-  { id: 'gs9',  name: 'Packed lunch',    desc: 'Defeat a Giant rat',               hint: 'Rats bite harder. Your cooked food is eaten automatically when your health runs low (tap Food on the battlefield to choose).', go: 'combat', goal: 1, reward: 100, progress: () => st().targets.rat || 0 },
-  { id: 'gs10', name: 'Ready for more',  desc: 'Reach Strength level 10',          hint: 'Keep fighting on the Farm. At level 10 the Goblin is waiting.', go: 'combat', goal: 10, reward: 500, abs: true, progress: () => lvl('strength').L },
+  /* Getting Started: every basic action, one skill at a time */
+  { id: 'g1', npc: 'bram', say: 'New in Grovewood? Good, I need hands. Take this axe and fell me a few trees. Your arms will do the rest.',
+    name: 'First logs', desc: 'Chop 10 logs', hint: 'Open Logging and pick a tree. Your character keeps chopping on their own, even while you\'re away.', go: 'skill:logging', goal: 10, reward: 50, progress: () => st().acts.logging || 0 },
+  { id: 'g2', npc: 'bram', say: 'Logs don\'t carry themselves. Check your pack, see what you\'ve got.',
+    name: 'Take a look', desc: 'Open your Inventory', hint: 'Everything you gather goes into your Inventory. Tap any item to see what it does.', go: 'bag', goal: 1, reward: 25, progress: () => st().bagOpens || 0 },
+  { id: 'g3', npc: 'bram', say: 'Sell a few. Coin buys tools, and tools are next.', unlock: ['mining'],
+    name: 'Pocket change', desc: 'Sell an item from your Inventory', hint: 'Tap an item in your Inventory and sell a few for coins.', go: 'bag', goal: 1, reward: 25, progress: () => st().sold || 0 },
+  { id: 'g4', npc: 'bram', say: 'The hills are full of copper and tin. You\'ll want a pickaxe, not that axe.',
+    name: 'A pick of your own', desc: 'Buy a Bronze pickaxe', hint: 'Open the Shop and buy a Bronze pickaxe from Tools. It costs 25 coins.', go: 'shop', goal: 1, reward: 25, abs: true, progress: () => own('pick_bronze') ? 1 : 0 },
+  { id: 'g5', npc: 'bram', say: 'Copper and tin, both. Marta at the forge will know what to do with them.', unlock: ['smithing'],
+    name: 'Dig in', desc: 'Mine 10 ores', hint: 'Open Mining and mine Copper and Tin. You need both to make bronze.', go: 'skill:mining', goal: 10, reward: 50, progress: () => st().acts.mining || 0 },
+  { id: 'g6', npc: 'marta', say: 'Bram sent you? Fine. You\'ll need your own hammer. Mine stays with me.',
+    name: 'Hammer time', desc: 'Buy a Bronze hammer', hint: 'Open the Shop and buy a Bronze hammer from Tools. It costs 25 coins.', go: 'shop', goal: 1, reward: 25, abs: true, progress: () => own('hammer_bronze') ? 1 : 0 },
+  { id: 'g7', npc: 'marta', say: 'One copper, one tin, a lot of heat. Make me three bars.',
+    name: 'Hot metal', desc: 'Make 3 Bronze bars', hint: 'In Smithing, open Bars and make Bronze bars. Each one takes 1 Copper and 1 Tin ore.', go: 'skill:smithing', goal: 3, reward: 75, progress: () => made('r_bronze') },
+  { id: 'g8', npc: 'marta', say: 'Now turn a bar into something useful. A helmet. You\'ll thank me soon.',
+    name: 'Something to wear', desc: 'Make a Bronze helmet', hint: 'In Smithing, open Armor and make a Bronze helmet from 1 Bronze bar. It needs Smithing level 2.', go: 'skill:smithing', goal: 1, reward: 75, abs: true, progress: () => own('helm_bronze') || made('f_helm_bronze') ? 1 : 0 },
+  { id: 'g9', npc: 'hale', say: 'Goblins in the fields again. Put that helmet on and come to the farm.', unlock: ['strength'],
+    name: 'Suit up', desc: 'Equip your Bronze helmet', hint: 'Open your Inventory, tap the Bronze helmet on the Gear tab, then tap Equip.', go: 'bag', goal: 1, reward: 50, abs: true, progress: () => isEquipped('helm_bronze') ? 1 : 0 },
+  { id: 'g10', npc: 'hale', say: 'Start small. The slimes are slow, sticky and mostly harmless.',
+    name: 'Into the fray', desc: 'Defeat 3 Slimes', hint: 'Tap Strength on the Skills screen, then fight a Slime on the Farm.', go: 'combat', goal: 3, reward: 50, progress: () => made('slime') },
+  { id: 'g11', npc: 'hale', say: 'The goblins scattered the hens. Round some up. The village has to eat.', unlock: ['cooking'],
+    name: 'Farm fresh', desc: 'Collect 5 Raw chicken', hint: 'Chickens unlock at Strength level 3. Each one drops Raw chicken.', go: 'combat', goal: 5, reward: 75, progress: () => (S.stats.loot?.chicken?.raw_chicken || 0) },
+  { id: 'g12', npc: 'bram', say: 'Raw chicken won\'t do anyone good. Get it over a fire. Some will burn. Everyone\'s does.',
+    name: 'Campfire cook', desc: 'Cook 5 Raw chicken', hint: 'Open Cooking and cook your Raw chicken. Some may burn at first.', go: 'skill:cooking', goal: 5, reward: 100, progress: cooked },
+  { id: 'g13', npc: 'hale', say: 'Rats bite harder. Bring food: you\'ll eat it when you\'re hurt. Come back in one piece and you\'re one of us.', unlock: ['fishing'],
+    name: 'Packed lunch', desc: 'Defeat a Giant rat', hint: 'Giant rats unlock at Strength level 5. Your cooked food is eaten automatically when your health runs low.', go: 'combat', goal: 1, reward: 125, progress: () => made('rat') },
+  /* Arming Up: Fishing, a full Bronze set, and the first Goblins */
+  { id: 'a1', npc: 'hale', say: 'We can\'t fight goblins on an empty stomach. See Old Wren by the river.',
+    name: 'Down by the river', desc: 'Buy a Fishing net', hint: 'Open the Shop and buy a Fishing net from Tools. It costs 25 coins.', go: 'shop', goal: 1, reward: 25, abs: true, progress: () => own('fish_net') ? 1 : 0 },
+  { id: 'a2', npc: 'wren', say: 'Crawfish! Easiest catch there is. Once pulled one out the size of a dog. True story.',
+    name: 'Catch of the day', desc: 'Catch 15 Crawfish', hint: 'Open Fishing and fish for Crawfish with your net.', go: 'skill:fishing', goal: 15, reward: 75, progress: () => made('f_crawfish') },
+  { id: 'a3', npc: 'wren', say: 'Don\'t eat them raw like I did that one winter. Cook them.',
+    name: 'Fish supper', desc: 'Cook 10 fish', hint: 'Open Cooking and cook your fish. Any fish counts.', go: 'skill:cooking', goal: 10, reward: 100, progress: cookedFish },
+  { id: 'a4', npc: 'marta', say: 'You want real armor? Then I want real ore. Copper and tin, plenty of both.',
+    name: 'More ore', desc: 'Mine 30 ores', hint: 'Mine Copper and Tin. A full Bronze set takes 15 bars.', go: 'skill:mining', goal: 30, reward: 150, progress: () => st().acts.mining || 0 },
+  { id: 'a5', npc: 'marta', say: 'A full set takes fifteen bars. Get smelting.',
+    name: 'Bars for the forge', desc: 'Make 15 Bronze bars', hint: 'In Smithing, open Bars and make Bronze bars.', go: 'skill:smithing', goal: 15, reward: 200, progress: () => made('r_bronze') },
+  { id: 'a6', npc: 'marta', say: 'Start with the small pieces. And a sword, since you\'ll be swinging something.',
+    name: 'Hands and feet', desc: 'Make Bronze gloves, boots and a sword', hint: 'In Smithing, gloves and boots are under Armor and the sword is under Weapons. The sword needs Smithing level 5.', go: 'skill:smithing', goal: 3, reward: 150, abs: true, progress: () => piecesHave(['gloves', 'boots', 'sword']) },
+  { id: 'a7', npc: 'marta', say: 'Now the hard part. Plate takes patience. Don\'t rush my anvil.',
+    name: 'Heavy plate', desc: 'Make a Bronze shield, platelegs and platebody', hint: 'In Smithing, open Armor. The platebody needs Smithing level 10 and 5 bars.', go: 'skill:smithing', goal: 3, reward: 250, abs: true, progress: () => piecesHave(['shield', 'legs', 'plate']) },
+  { id: 'a8', npc: 'marta', say: 'Look at that. You almost look like you know what you\'re doing.',
+    name: 'Head to toe', desc: 'Equip all 7 Bronze pieces', hint: 'Open your Inventory, tap each Bronze piece on the Gear tab and tap Equip.', go: 'bag', goal: 7, reward: 100, abs: true, progress: () => BRONZE_SET.filter(p => isEquipped(p + '_bronze')).length },
+  { id: 'a9', npc: 'hale', say: 'Armor won\'t swing the sword for you. Train on the farm until you\'re ready.',
+    name: 'Toughen up', desc: 'Reach Strength level 10', hint: 'Keep fighting on the Farm. Tougher monsters give more XP.', go: 'combat', goal: 10, reward: 300, abs: true, progress: () => lvl('strength').L },
+  { id: 'a10', npc: 'hale', say: 'They\'re at the fences. Drive them back to the woods.',
+    name: 'Goblin trouble', desc: 'Defeat 5 Goblins', hint: 'Goblins are on the Farm at Strength level 10. Bring cooked food.', go: 'combat', goal: 5, reward: 500, progress: () => made('goblin') },
   /* A Place to Call Home: finishing it opens the Homestead */
-  { id: 'hs1', name: 'Clearing the land', desc: 'Chop 50 logs',                hint: 'There\'s a quiet clearing just past the woods. Chop logs to clear it for your new homestead.', go: 'skill:logging', goal: 50, reward: 150, progress: () => st().acts.logging || 0 },
-  { id: 'hs2', name: 'Stone and ore',     desc: 'Mine 40 ores',                hint: 'Every homestead needs good stone and metal. Any ore counts.', go: 'skill:mining', goal: 40, reward: 150, progress: () => st().acts.mining || 0 },
-  { id: 'hs3', name: 'Tools for the job', desc: 'Make 10 Bronze bars',         hint: 'Smelt Bronze bars in Smithing for nails, hinges and tools.', go: 'skill:smithing', goal: 10, reward: 200, progress: () => st().targets.r_bronze || 0 },
-  { id: 'hs4', name: 'Feeding the crew',  desc: 'Cook 15 pieces of food',      hint: 'Building is hungry work. Cook food in Cooking to keep everyone going.', go: 'skill:cooking', goal: 15, reward: 200, progress: cooked },
-  { id: 'hs5', name: 'Trouble on the land', desc: 'Defeat 5 Goblins',          hint: 'Goblins have been spotted on your land! Drive them off on the Farm to claim the clearing.', go: 'combat', goal: 5, reward: 500, progress: () => st().targets.goblin || 0 },
+  { id: 'hs1', npc: 'bram', say: 'The village wants to thank you. There\'s a clearing past the old oaks. It\'s yours, once it\'s cleared.',
+    name: 'Clearing the land', desc: 'Chop 50 logs', hint: 'Chop any trees in Logging. Every log counts.', go: 'skill:logging', goal: 50, reward: 150, progress: () => st().acts.logging || 0 },
+  { id: 'hs2', npc: 'bram', say: 'A home needs a good foundation. Stone from the hills, and ore for Marta.',
+    name: 'Stone and ore', desc: 'Mine 40 ores', hint: 'Mine any rocks in Mining. Every ore counts.', go: 'skill:mining', goal: 40, reward: 150, progress: () => st().acts.mining || 0 },
+  { id: 'hs3', npc: 'marta', say: 'Nails, hinges, brackets. Ten bars\' worth. I\'m not doing it for free, so you are.',
+    name: 'Nails and hinges', desc: 'Make 10 Bronze bars', hint: 'In Smithing, open Bars and make Bronze bars.', go: 'skill:smithing', goal: 10, reward: 200, progress: () => made('r_bronze') },
+  { id: 'hs4', npc: 'bram', say: 'Half the village is coming to help you build. Builders eat. A lot.',
+    name: 'Feeding the crew', desc: 'Cook 15 pieces of food', hint: 'Cook anything in Cooking: chicken, beef or fish.', go: 'skill:cooking', goal: 15, reward: 200, progress: () => cooked() + cookedFish() },
+  { id: 'hs5', npc: 'hale', say: 'The goblins have found your clearing. Show them it\'s taken.',
+    name: 'Trouble on the land', desc: 'Defeat 10 Goblins', hint: 'Fight Goblins on the Farm. Bring cooked food.', go: 'combat', goal: 10, reward: 500, progress: () => made('goblin') },
   /* Into the Hills: finishing it opens Rocky Hills (the Mine and the Woodshed) */
-  { id: 'hh0', name: 'Pitch your tent',   desc: 'Build your Tent on the Homestead', hint: 'Your land is ready! Tap the empty plot in the Clearing and pitch a Tent. It only needs a few Normal logs.', go: 'home', goal: 1, reward: 50, abs: true, progress: () => typeof levelOf === 'function' && levelOf('home') >= 1 ? 1 : 0 },
-  { id: 'hh1', name: 'Settling in',       desc: 'Build 2 things on your Homestead', hint: 'Tap an empty plot or a building in the Clearing to build or upgrade it.', go: 'home', goal: 2, reward: 200, progress: () => typeof homeBuilt === 'function' ? homeBuilt() : 0 },
-  { id: 'hh2', name: 'A path uphill',     desc: 'Mine 60 ores',                hint: 'There\'s a rocky path north of the Clearing. Break up the stone so you can climb it.', go: 'skill:mining', goal: 60, reward: 250, progress: () => st().acts.mining || 0 },
-  { id: 'hh3', name: 'Timber supports',   desc: 'Chop 80 logs',                hint: 'The hillside needs timber to hold it up before anyone can work there.', go: 'skill:logging', goal: 80, reward: 250, progress: () => st().acts.logging || 0 },
-  { id: 'hh4', name: 'Howling in the hills', desc: 'Defeat 5 Wolves',          hint: 'Wolves have been prowling the hills at night. Hunt them in the Whispering Woods (Strength 15) to make the hills safe.', go: 'combat', goal: 5, reward: 600, progress: () => st().targets.wolf || 0 },
+  { id: 'hh0', npc: 'bram', say: 'Every great house starts as a tent. Pitch yours.',
+    name: 'Pitch your tent', desc: 'Build your Tent on the Homestead', hint: 'Tap the empty plot in the Clearing and pitch a Tent. It only needs a few Normal logs.', go: 'home', goal: 1, reward: 50, abs: true, progress: () => typeof levelOf === 'function' && levelOf('home') >= 1 ? 1 : 0 },
+  { id: 'hh1', npc: 'bram', say: 'A tent and nothing else isn\'t a home. Build something. Anything.',
+    name: 'Settling in', desc: 'Build 2 things on your Homestead', hint: 'Tap an empty plot or a building in the Clearing to build or upgrade it.', go: 'home', goal: 2, reward: 200, progress: () => typeof homeBuilt === 'function' ? homeBuilt() : 0 },
+  { id: 'hh2', npc: 'bram', say: 'There\'s a rocky path north of your land. Break up the stone so you can climb it.',
+    name: 'A path uphill', desc: 'Mine 60 ores', hint: 'Mine any rocks in Mining. Every ore counts.', go: 'skill:mining', goal: 60, reward: 250, progress: () => st().acts.mining || 0 },
+  { id: 'hh3', npc: 'bram', say: 'The hillside needs timber to hold it up. I\'ve seen it slide. Twice.', unlock: ['fletching'],
+    name: 'Timber supports', desc: 'Chop 80 logs', hint: 'Chop any trees in Logging. Every log counts.', go: 'skill:logging', goal: 80, reward: 250, progress: () => st().acts.logging || 0 },
+  { id: 'hk1', npc: 'hale', say: 'Something\'s howling up there at night. My watch needs arrows. Get a knife.',
+    name: 'A whittler\'s knife', desc: 'Buy a Fletching knife', hint: 'Open the Shop and buy a Fletching knife from Tools. It costs 25 coins.', go: 'shop', goal: 1, reward: 25, abs: true, progress: () => own('knife_bronze') ? 1 : 0 },
+  { id: 'hk2', npc: 'hale', say: 'Straight shafts, from logs. Crooked ones go to the fire.',
+    name: 'Shafts for the watch', desc: 'Make 60 Arrow shafts', hint: 'In Fletching, make Arrow shafts. Each Normal log makes 15.', go: 'skill:fletching', goal: 60, reward: 150, progress: () => made('fl_shafts') * 15 },
+  { id: 'hk3', npc: 'hale', say: 'Feathers too. The hens you saved will have plenty.',
+    name: 'Feathered flights', desc: 'Make 30 Headless arrows', hint: 'In Fletching, make Headless arrows from Arrow shafts and Feathers. Chickens drop Feathers, and the Shop sells them.', go: 'skill:fletching', goal: 30, reward: 200, progress: () => made('fl_headless') * 15 },
+  { id: 'hh4', npc: 'hale', say: 'Wolves. A pack of them. Clear them out and the hills are yours.',
+    name: 'Howling in the hills', desc: 'Defeat 5 Wolves', hint: 'Wolves are in the Whispering Woods at Strength level 15. Bring plenty of food.', go: 'combat', goal: 5, reward: 600, progress: () => made('wolf') },
 ];
 /* Quest lines (stories): each is a run of steps in QUESTS, done one after another */
 const QUEST_LINES = [
-  { id: 'main1', name: 'Getting started', kind: 'Main quests', quests: QUESTS.slice(0, 10) },
-  { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', quests: QUESTS.slice(10, 15), unlocks: 'the Homestead', area: 'center' },
-  { id: 'home2', name: 'Into the Hills', kind: 'Main quests', quests: QUESTS.slice(15, 20), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
+  { id: 'main1', name: 'Getting Started', kind: 'Main quests', quests: QUESTS.slice(0, 13) },
+  { id: 'main2', name: 'Arming Up', kind: 'Main quests', quests: QUESTS.slice(13, 23) },
+  { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', quests: QUESTS.slice(23, 28), unlocks: 'the Homestead', area: 'center' },
+  { id: 'home2', name: 'Into the Hills', kind: 'Main quests', quests: QUESTS.slice(28, 36), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
 ];
 QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_LINES[i - 1].quests.length : 0; });
 const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
 const lineDone = id => { const L = QUEST_LINES.find(x => x.id === id); return (S.qstep || 0) >= L.start + L.quests.length; };
-const QUEST_CHAIN = 'Getting started';   // the first story (the guide for new players)
+const QUEST_CHAIN = 'Getting Started';   // the first story (the guide for new players)
+/* Skills open one at a time as the story goes on: a skill unlocks when the quest that names it is finished.
+   Saves from before 0.1.58 (S.skAll) keep every skill. Combat styles share Strength's lock. */
+const SKILL_QUEST = {};
+QUESTS.forEach((q, i) => (q.unlock || []).forEach(s => { SKILL_QUEST[s] = i; }));
+function skillOpen(id) {
+  if (S.skAll) return true;
+  const k = SKILL[id]?.group === 'combat' ? 'strength' : id, i = SKILL_QUEST[k];
+  return i == null || (S.qstep || 0) > i;
+}
+const skillLockQuest = id => QUESTS[SKILL_QUEST[SKILL[id]?.group === 'combat' ? 'strength' : id]];
+/* Older saves: move to the matching point in the new quest lines (0.1.58), then skip any quest of the first
+   two lines whose goal is already met. Skipped quests give no coins. */
+function questSkip() {
+  if (!S.qskip158) return;
+  delete S.qskip158;
+  const stop = QUEST_LINES.find(L => L.id === 'home1').start;
+  while ((S.qstep || 0) < stop) { const q = QUESTS[S.qstep || 0]; let ok = false; try { ok = q.progress() >= q.goal; } catch (e) {} if (!ok) break; S.qstep = (S.qstep || 0) + 1; }
+  S.qbase = {};
+}
+questSkip();
 
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.58', notes: [
+    'New: the quests have been rewritten as a story. Meet the people of Grovewood: Elder Bram, Marta the smith, Captain Hale and Old Wren. Each quest starts with a word from one of them.',
+    'Four quest stories: Getting Started (13 quests), Arming Up (10), A Place to Call Home (5) and Into the Hills (8). Arming Up is new: catch and cook fish, forge a full Bronze set and take on the Goblins.',
+    'New players now unlock skills one at a time as the story goes on, starting with Logging. A locked skill shows which quest opens it.',
+    'Already playing? You keep every skill and your Homestead. Your quests moved to the matching point in the new stories, skipping anything you\'ve already done.',
+    'Bronze gear can now be worn from Strength level 1.',
+    'New players buy their first pickaxe in the Shop during Getting Started.'] },
   { v: '0.1.57h', notes: ['Inventory\'s NEW tag now clears once you\'ve opened the Inventory, even if the new item was on another tab.'] },
   { v: '0.1.57g', notes: ['Fixed a NEW tag on Inventory that wouldn\'t go away after a new item was used up or sold before you looked at it.'] },
   { v: '0.1.57f', notes: ['Task queue: when the queue finishes, you go back to whatever you were doing before you started it, even while you\'re away.'] },
