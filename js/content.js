@@ -238,6 +238,14 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.61', notes: [
+    'Pin an achievement: tap Pin on any achievement and swipe the top banner to follow its progress.',
+    'Daily reward coins now grow with your Total level.',
+    'Welcome back shows the Homestead upkeep paid while you were away.',
+    'The Homestead tab says BUILD when a builder is free and you can afford an upgrade.',
+    'Settings: turn the story speech cards off if you like. Their lines stay in the Journal.',
+    'All burnt food is worth 1 coin. Hold on to it: it may come in handy later.',
+    'New skill icons, and three new skills on the way: Farming, Exploration and Pickpocketing.'] },
   { v: '0.1.60a', notes: ['Shop: upgrades show their coin price under the Platinum price, every tile is the same height, and Supplies now come before Tools.'] },
   { v: '0.1.60', notes: [
     'Achievements reworked: 145 achievements, up from 52. Every skill now climbs the same ladder up to level 70, with its own special feats.',

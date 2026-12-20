@@ -269,9 +269,34 @@ function qtShow() {
 }
 const npPage = () => { const p = $('nowPager'); return p.clientWidth ? Math.round(p.scrollLeft / p.clientWidth) : 0; };
 function npDots() { const k = npPage(); [...$('npDots').children].forEach((d, i) => d.setAttribute('aria-current', i === k)); }
+/* 0.1.61: a pinned achievement gets its own page in the top banner, after the quest */
+const achTrack = (() => { const b = document.createElement('button'); b.className = 'now qpage'; b.id = 'achTrack'; b.type = 'button'; b.hidden = true; b.setAttribute('aria-label', 'Pinned achievement. Tap to see it');
+  b.innerHTML = `<span class="nchev" aria-hidden="true">${$('qTrack').querySelector('.nchev').innerHTML}</span><span class="si qsi" id="atIc"></span><span class="nw"><span class="ntop"><b><span class="qtlbl">Pinned</span><span id="atName"></span></b><small id="atNum"></small></span><span class="nbar"><i id="atFill"></i></span><small id="atSub"></small></span>`;
+  $('qTrack').after(b); b.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.nchev')) $('now').click(); else if (S.achPin) openAch(S.achPin); }); return b; })();   // the arrow grows or shrinks the banner; anywhere else opens the achievement
+let atLast = '';
+function rAchTrack() {
+  let a = S.achPin && ACHIEVEMENTS.find(x => x.id === S.achPin);
+  if (a && S.ach[a.id]) { delete S.achPin; a = null; }   // earned: the pin comes off by itself
+  const on = !!a;
+  if (achTrack.hidden === on) { achTrack.hidden = !on; npSync(); }
+  if (!on) { atLast = ''; return; }
+  const p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
+  if (atLast !== a.id) { $('atIc').innerHTML = achIcon(a).replace(/^<span class="si"[^>]*>|<\/span>$/g, ''); atLast = a.id; }
+  $('atName').textContent = a.name; $('atNum').textContent = `${f(p)} / ${f(a.goal)}`; $('atFill').style.width = (p / a.goal * 100) + '%';
+  $('atSub').textContent = `${a.desc} · ${a.pts} pts`;
+}
+/* the dots under the banner: one per page that's showing */
+function npSync() {
+  const n = [...$('nowPager').children].filter(x => x.classList.contains('now') && !x.hidden).length, d = $('npDots');
+  d.hidden = n < 2;
+  if (d.children.length !== n) d.innerHTML = Array.from({ length: n }, (_, i) => `<button type="button" data-pg="${i}" aria-label="Page ${i + 1}"></button>`).join('');
+  if (npPage() >= n) $('nowPager').scrollLeft = 0;
+  npDots();
+}
 function rQTrack() {
   const el = $('qTrack'), q = curQuest(), on = !!q && S.set.guide !== false;
-  if (el.hidden === on) { el.hidden = !on; $('npDots').hidden = !on; if (!on) $('nowPager').scrollLeft = 0; npDots(); }
+  if (el.hidden === on) { el.hidden = !on; npSync(); }
+  rAchTrack();
   if (!on) return;
   const p = Math.min(q.goal, qProg(q)), num = q.abs ? `Lv ${p} / ${q.goal}` : `${fmt(p)} / ${fmt(q.goal)}`;
   const L = lineOf(q), qi = L.quests.indexOf(q);
@@ -765,6 +790,7 @@ const npcFace = id => `<span class="npcf"><img src="${NPCS[id].img.replace('.web
 /* The person who gives the quest says their line once, when it starts: a card above the tabs, tap to close */
 function npcSay(force) {
   const q = curQuest(); if (!q || !NPCS[q.npc] || (!force && S.qSaid === q.id)) return;
+  if (S.set.story === false && !force) { S.qSaid = q.id; return; }   // turned off in Settings
   const busy = !$('sheet').hidden || !$('modal').hidden || document.querySelector('.fullpop, .lvlup, #dev:not([hidden])');
   if (busy) { clearTimeout(npcSay._t); npcSay._t = setTimeout(() => npcSay(force), 1500); return; }
   S.qSaid = q.id; save();
@@ -775,6 +801,7 @@ function npcSay(force) {
   el.addEventListener('click', () => { el.classList.add('out'); setTimeout(() => el.remove(), 250); });
   document.body.append(el);
 }
+if (S.set && S.set.story == null) S.set.story = true;   // 0.1.61: speech cards are on unless turned off
 let questWasReady = false, sellSure = null, sellSureAt = 0;   // sellSure: a rare item whose last copy was tapped once to sell
 /* Finished quests pay out right away and the next one starts; a pop-up says so */
 function checkQuest(quiet) {
@@ -848,7 +875,7 @@ function rQuests() {
   const pct = a => Math.min(1, a.progress() / a.goal);
   const rows = [...k.list].sort((a, b) => (!!S.achNew?.[b.id] - !!S.achNew?.[a.id]) || (!!S.ach[a.id] - !!S.ach[b.id]) || pct(b) - pct(a)).map(a => {   // just earned at the top
     const has = !!S.ach[a.id], p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
-    return `<div class="card ach${has ? ' got' : ''}${S.achNew?.[a.id] ? ' anew' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}${S.achNew?.[a.id] ? '<span class="newtag">NEW</span>' : ''}</b><small>${a.desc}</small>${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small></span></div>`;
+    return `<div class="card ach${has ? ' got' : ''}${S.achNew?.[a.id] ? ' anew' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}${S.achNew?.[a.id] ? '<span class="newtag">NEW</span>' : ''}</b><small>${a.desc}</small>${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small>${has ? '' : `<button class="achpin${S.achPin === a.id ? ' on' : ''}" data-achpin="${a.id}" aria-label="${S.achPin === a.id ? 'Unpin' : 'Pin'} ${a.name}">${S.achPin === a.id ? 'Pinned' : 'Pin'}</button>`}</span></div>`;
   }).join('');
   $('p-quests').innerHTML = seg + `<button class="achback" data-achcat="">‹ All achievements</button>
     <div class="achcathead">${catIcon(C)}<div><b>${C.name}</b><small>${k.got.length} / ${k.list.length} earned · ${k.pts} / ${k.all} pts</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span></div></div>
@@ -905,7 +932,7 @@ function rSettings() {
     ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
   ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['normal', 'Small'], ['large', 'Large'], ['larger', 'Larger']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
     ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
-  ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting started') + `<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device (no passwords or save data) to paste in a message to the developer.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>`)}
+  ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting Started') + sw('story', 'Story speech cards', 'When a quest starts, the person giving it says their line in a card. Their line is always in the Journal too') + `<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device (no passwords or save data) to paste in a message to the developer.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>`)}
   ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
     <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
     ${showCode ? `<textarea id="saveOut" readonly rows="3">${saveCode()}</textarea>` : ''}</div>
@@ -1039,7 +1066,7 @@ const isBig = () => deskBanner.matches ? S.set.bigBannerDesk !== false : !!S.set
 deskBanner.addEventListener('change', () => { setCompact(); $('nowPager').scrollLeft = 0; npDots(); requestAnimationFrame(fitView); });
 function setCompact() {
   const big = isBig();
-  $('now').classList.toggle('compact', !big); $('qTrack').classList.toggle('compact', !big); $('now').setAttribute('aria-expanded', big);
+  $('now').classList.toggle('compact', !big); $('qTrack').classList.toggle('compact', !big); achTrack.classList.toggle('compact', !big); $('now').setAttribute('aria-expanded', big);
 }
 const headRO = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.querySelector('.top').offsetHeight + 'px'));
 headRO.observe(document.querySelector('.top'));
@@ -1494,7 +1521,7 @@ function toggleMore(btn) {
   if (!m) { m = document.createElement('div'); m.id = 'moreMenu'; m.className = 'moremenu'; m.setAttribute('role', 'menu'); document.body.append(m);
     m.addEventListener('click', e => { const t = e.target.closest('[data-more]'); if (t) { closeMore(); go(t.dataset.more); } }); }
   m.innerHTML = MORE_ALL.filter(([id]) => inMore(id)).map(([id, name]) => { const tb = document.querySelector(`.tabs [data-tab=${id}]`), src = tb?.querySelector('svg');
-    const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.dot, .hnew') ? '<i class="mnew">NEW</i>' : '';
+    const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.up') && !tb.matches('.hnew') ? '<i class="mnew mbuild">BUILD</i>' : tb?.matches('.dot, .hnew') ? '<i class="mnew">NEW</i>' : '';
     return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span>${tag}</button>`; }).join('');
   m.hidden = false; btn.setAttribute('aria-expanded', 'true');
   /* place it next to the button: above a bottom bar, below a top bar, to the right of a side bar */
@@ -1506,6 +1533,12 @@ function toggleMore(btn) {
   else { m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.min(innerWidth - mw - 8, Math.max(8, r.left)) + 'px'; }
 }
 function closeMore() { const m = $('moreMenu'); if (m) m.hidden = true; document.querySelector('.tabs [data-tab=more]')?.setAttribute('aria-expanded', 'false'); }
+document.addEventListener('click', e => {   // 0.1.61: pin an achievement to the top banner
+  const b = e.target.closest('[data-achpin]'); if (!b) return;
+  e.stopPropagation(); const id = b.dataset.achpin;
+  if (S.achPin === id) { delete S.achPin; toast('Unpinned'); } else { S.achPin = id; toast('Pinned to the top banner: swipe it to see your progress'); }
+  save(); rQTrack(); rQuests();
+}, true);
 document.addEventListener('click', e => { if (!e.target.closest('#moreMenu,[data-tab=more]')) closeMore(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMore(); });
 
@@ -1780,6 +1813,10 @@ function fitTabs() {
 function moreDot() {
   const n = ['home', 'shop'].some(id => { const t = document.querySelector(`.tabs [data-tab=${id}]`); return t.classList.contains('inmore') && t.matches('.dot, .hnew'); });
   const m = document.querySelector('.tabs [data-tab=more]'); if (m.classList.contains('dot') !== n) m.classList.toggle('dot', n);
+  /* 0.1.61: when the only news is a free builder with an upgrade you can afford, the badge says BUILD */
+  const h = document.querySelector('.tabs [data-tab=home]'), s = document.querySelector('.tabs [data-tab=shop]');
+  const build = n && h.classList.contains('inmore') && h.matches('.up') && !h.matches('.hnew') && !(s.classList.contains('inmore') && s.matches('.dot'));
+  if (m.classList.contains('build') !== build) m.classList.toggle('build', build);
 }
 new MutationObserver(moreDot).observe(document.querySelector('.tabs'), { subtree: true, attributeFilter: ['class'] });
 roomyTabs.addEventListener('change', fitTabs); slimTabs.addEventListener('change', fitTabs); fitTabs();

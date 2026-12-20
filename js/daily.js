@@ -13,7 +13,10 @@ function dailyState() {
   const streak = due ? (kept ? D.streak || 0 : 0) : D.streak || 1;   // days in a row before today's claim
   return { due, streak, broke: due && !!D.last && !kept && (D.streak || 0) > 1, day: (due ? streak : streak - 1) % 7 };   // day: today's spot in the week (0-6)
 }
-const dailyGift = g => g.plat ? `${PLAT}<b>${g.plat}</b>` : `${COIN}<b>${fmt(g.coins)}</b>`;
+/* 0.1.61: coin days grow with your Total level (x1 below 20, then x Total level / 10), so the streak stays worth keeping */
+const dailyK = () => Math.max(1, Math.floor(totalLvl() / 10));
+const dailyCoins = g => g.coins * dailyK();
+const dailyGift = g => g.plat ? `${PLAT}<b>${g.plat}</b>` : `${COIN}<b>${fmt(dailyCoins(g))}</b>`;
 function openDaily() {
   const st = dailyState(); if (!st.due) return;
   let el = $('daily');
@@ -22,6 +25,7 @@ function openDaily() {
   const tiles = DAILY.map((g, i) => `<div class="dday${i < st.day ? ' got' : i === st.day ? ' today' : ''}${g.plat ? ' pt' : ''}"><small>Day ${i + 1}</small><span class="dgift">${dailyGift(g)}</span>${i < st.day ? '<i>✓</i>' : ''}</div>`).join('');
   el.innerHTML = `<div class="box dailybox">${WEALTH}<h2>Daily reward</h2>
     <p>${st.streak ? `${st.streak + 1} days in a row! Come back tomorrow to keep your streak going.` : st.broke ? 'Your streak started over. Come back every day for bigger rewards.' : 'Come back every day for bigger rewards. Day 7 is the best!'}</p>
+    <p class="note">Coin days grow with your Total level: ×${dailyK()} for you right now.</p>
     <div class="ddays">${tiles}</div>
     <button class="btn wide" data-daily="claim">Claim ${dailyGift(DAILY[st.day])}</button></div>`;
   el.hidden = false;
@@ -29,12 +33,12 @@ function openDaily() {
 function claimDaily() {
   const st = dailyState(); if (!st.due) { $('daily').hidden = true; return; }
   const g = DAILY[st.day], streak = st.streak + 1;
-  if (g.coins) { S.coins += g.coins; S.stats.coins += g.coins; }
+  const c = g.coins ? dailyCoins(g) : 0; if (c) { S.coins += c; S.stats.coins += c; }
   if (g.plat) S.plat = (S.plat || 0) + g.plat;
   S.daily = { last: dayKey(), streak, best: Math.max(streak, S.daily?.best || 0) };
   const t = $('daily').querySelector('.dday.today'); t?.classList.add('claimed');
   $('daily').querySelector('[data-daily=claim]').disabled = true;
-  toast(g.plat ? `+${g.plat} Platinum` : `+${fmt(g.coins)} coins`);
+  toast(g.plat ? `+${g.plat} Platinum` : `+${fmt(c)} coins`);
   rTop(); checkAch(); save(); if (view === 'quests') rQuests();
   setTimeout(() => { $('daily').hidden = true; }, 900);
 }

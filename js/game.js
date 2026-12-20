@@ -285,9 +285,10 @@ function frame(now) {
 
 /* Progress while the game was closed, up to 8 hours */
 function dur(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.floor(s)}s`; }
+let upkPending = 0;   // upkeep paid for the away time, until the Welcome back report shows it
 function offline() {
   if (typeof finishBuilds === 'function') finishBuilds();   // Homestead builds that finished while you were away
-  if (S.seen && typeof payUpkeep === 'function') { const sec = Math.min(Date.now() - S.seen, awayHours() * 3600e3) / 1000; if (sec > 60) { const paid = payUpkeep(sec); if (paid) setTimeout(() => toast(`Homestead upkeep while you were away: ${fmt(paid)} coins`), 1500); } }
+  if (S.seen && typeof payUpkeep === 'function') { const sec = Math.min(Date.now() - S.seen, awayHours() * 3600e3) / 1000; if (sec > 60) { const paid = payUpkeep(sec); if (paid) { upkPending += paid; setTimeout(() => { if (upkPending) { toast(`Homestead upkeep while you were away: ${fmt(upkPending)} coins`); upkPending = 0; } }, 1500); } } }   // shown in Welcome back when there is one
   if (!S.seen || !S.on) return;
   afkGrant = true; try { offlineRun(); } finally { afkGrant = false; }   // everything earned while away is kept, even past your Inventory space
 }
@@ -366,6 +367,7 @@ function report(o) {
   }
   if (o.closed) rep.closed = true;
   rep.sec += o.sec; rep.done += o.done || 0; rep.failed += o.failed || 0;
+  if (upkPending) { rep.upk = (rep.upk || 0) + upkPending; upkPending = 0; }
   if (o.r?.plat) rep.plat = (rep.plat || 0) + o.r.plat;
   if (o.r) { rep.xp += o.r.x; rep.from = Math.min(rep.from, o.r.from); if (o.r.up) rep.up = o.r.up; }
   loot.forEach(e => rep.loot[e.id] = (rep.loot[e.id] || 0) + e.n);
@@ -392,6 +394,7 @@ function rAway() {
   const notes = [
     R.failed && `${fmt(R.failed)} ${a.fail ? 'burnt' : a.tool ? 'missed' : 'failed'}${recipe && !a.fail ? ` (each still used ${Object.keys(a.inputs).map(id => ITEMS[id].name.toLowerCase()).join(' and ')})` : ''}`,
     fight && !R.died && `${heartIc('#ff6b5e')}${Math.ceil(S.hp)} / ${hpMax()} health left`,
+    R.upk && `${COIN}${fmt(R.upk)} coins paid in Homestead upkeep`,
   ].filter(Boolean);
   const bad = [
     fight && R.died && `<div class="awbad">${heartIc('#8a7f76')}<span><b>Knocked out</b> after ${dur(R.tDie)}. Rest, then try an easier monster or better gear.</span></div>`,
