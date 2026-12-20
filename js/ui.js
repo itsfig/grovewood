@@ -397,6 +397,7 @@ function rSegs() {
   if (S.set.scene === false) $('gearLine').textContent = `Health ${Math.ceil(S.hp)} / ${m}${S.set.autoEat === false ? '' : ` · Food: ${foods()[0] ? `${fmt(S.inv[foods()[0]])}× ${ITEMS[foods()[0]].short || ITEMS[foods()[0]].name}` : 'none'}`}`;
   /* Food button: the food auto-eat will use next, and how many */
   const f = foods()[0];
+  if (typeof rWhet === 'function') rWhet();
   $('foodBtn').innerHTML = S.set.autoEat === false ? '<span>Food:</span> <b>Off</b>' : f ? `<span>Food:</span> ${itemIcon(f)}<b>${fmt(S.inv[f])}× ${ITEMS[f].short || ITEMS[f].name}</b>` : '<span>Food:</span> <b>None</b>';
 }
 /* Combat stats overlay */
@@ -1584,7 +1585,7 @@ function rShop(listOnly) {
   $('p-shop').innerHTML = `<div class="shopsign"><img src="art/shop-sign.webp" alt="Shop" draggable="false"></div>
     <input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
     <h3 class="shoph">Upgrades</h3>
-    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><em class="orc">or ${COIN}${fmt(SLOT_UP.plat * PLAT_COINS)}</em><span class="btn gold sbtn">Buy</span></button>${typeof builders === 'function' ? `<button class="stile ptile" data-hire="1" aria-label="Hire a builder for ${BUILDER_PLAT} Platinum"><span class="sic"><img class="iimg" src="art/icons/builder.webp" alt="" draggable="false"><span class="bdg tl">${builders()}/${BUILDERS_MAX}</span></span><b>Hire a builder</b><small>${builders() >= BUILDERS_MAX ? 'Hired' : `${PLAT}${fmt(BUILDER_PLAT)}</small><em class="orc">or ${COIN}${fmt(BUILDER_PLAT * PLAT_COINS)}</em>`}${builders() >= BUILDERS_MAX ? '</small>' : ''}${builders() >= BUILDERS_MAX ? '<span class="btn ghost sbtn">Hired</span>' : '<span class="btn gold sbtn">Hire</span>'}</button>` : ''}${typeof tqCap === 'function' ? `<button class="stile ptile" data-tqshop="1" aria-label="Task queue: ${tqCap()} of ${TQ_MAX} slots"><span class="sic"><img class="iimg" src="art/icons/task-queue.webp" alt="" draggable="false"><span class="bdg tl">${tqCap()}/${TQ_MAX}</span>${tqCap() < TQ_MAX ? '<span class="bdg br">+1</span>' : ''}</span><b>Task queue</b><small>${tqCap() >= TQ_MAX ? 'Fully upgraded' : `${PLAT}${fmt(TQ_PLAT)}</small><em class="orc">or ${COIN}${fmt(TQ_PLAT * PLAT_COINS)}</em>`}${tqCap() >= TQ_MAX ? '</small>' : ''}${tqCap() >= TQ_MAX ? '<span class="btn ghost sbtn">Maxed</span>' : `<span class="btn gold sbtn">${tqCap() ? 'Upgrade' : 'Buy'}</span>`}</button>` : ''}</div>
+    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><em class="orc">or ${COIN}${fmt(SLOT_UP.plat * PLAT_COINS)}</em><span class="btn gold sbtn">Buy</span></button>${typeof builders === 'function' ? `<button class="stile ptile" data-hire="1" aria-label="Hire a builder for ${BUILDER_PLAT} Platinum"><span class="sic"><img class="iimg" src="art/icons/builder.webp" alt="" draggable="false"><span class="bdg tl">${builders()}/${BUILDERS_MAX}</span></span><b>Hire a builder</b><small>${builders() >= BUILDERS_MAX ? 'Hired' : `${PLAT}${fmt(BUILDER_PLAT)}</small><em class="orc">or ${COIN}${fmt(BUILDER_PLAT * PLAT_COINS)}</em>`}${builders() >= BUILDERS_MAX ? '</small>' : ''}${builders() >= BUILDERS_MAX ? '<span class="btn ghost sbtn">Hired</span>' : '<span class="btn gold sbtn">Hire</span>'}</button>` : ''}${typeof tqCap === 'function' ? `<button class="stile ptile" data-tqshop="1" aria-label="Task queue: ${tqCap()} of ${TQ_MAX} slots"><span class="sic"><img class="iimg" src="art/icons/task-queue.webp" alt="" draggable="false"><span class="bdg tl">${tqCap()}/${TQ_MAX}</span>${tqCap() < TQ_MAX ? '<span class="bdg br">+1</span>' : ''}</span><b>Task queue</b><small>${tqCap() >= TQ_MAX ? 'Fully upgraded' : `${PLAT}${fmt(TQ_PLAT)}</small><em class="orc">or ${COIN}${fmt(TQ_PLAT * PLAT_COINS)}</em>`}${tqCap() >= TQ_MAX ? '</small>' : ''}${tqCap() >= TQ_MAX ? '<span class="btn ghost sbtn">Maxed</span>' : `<span class="btn gold sbtn">${tqCap() ? 'Upgrade' : 'Buy'}</span>`}</button>` : ''}${typeof newUpTiles === 'function' ? newUpTiles() : ''}</div>
     <div id="shopList">${shopListHTML(list, tile)}</div>
 `;
   requestAnimationFrame(matchTiles);
@@ -2161,3 +2162,102 @@ function gift157() {
 }
 gift157();   // also run after a cloud save is loaded, since that replaces this device's save
 setTimeout(() => npcSay(), 2500);   // 0.1.58: whoever gives the current quest says their line (once per quest)
+
+/* ---------- 0.1.62 upgrades: AFK Assistant and Auto-Restock, and the whetstone menu ---------- */
+const ASSIST_PLAT = 250, RESTOCK_PLAT = 100, ASSIST_SKILLS = ['logging', 'mining'];
+const ASSIST_IC = '<svg class="bagic upic" viewBox="0 0 48 48"><circle cx="24" cy="26" r="15" fill="#e8b84a"/><circle cx="24" cy="26" r="11" fill="#7a5426"/><path d="M24 17v9l6 4" stroke="#f7e3b0" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M13 9l5 5M35 9l-5 5" stroke="#e8b84a" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="26" r="2.6" fill="#f7e3b0"/></svg>';
+const RESTOCK_IC = '<svg class="bagic upic" viewBox="0 0 48 48"><rect x="8" y="18" width="32" height="22" rx="3" fill="#9a6a33"/><path d="M8 25h32M18 18v22M30 18v22" stroke="#6e4a22" stroke-width="2.4"/><path d="M24 4v11m-5-5l5 5 5-5" stroke="#5aa04a" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/* the tree or rock the Assistant picks: the one chosen if you can do it, else the best you can */
+function assistAction(sk, pick) {
+  const L = lvl(sk).L, ok = a => !a.soon && !a.disabled && !a.dev && a.lvl <= L && !a.inputs;
+  if (pick && pick !== 'auto') { const a = SKILL[sk].actions.find(x => x.id === pick); if (a && ok(a)) return a; }
+  return SKILL[sk].actions.filter(ok).sort((x, y) => y.lvl - x.lvl)[0] || null;
+}
+function assistFallback(quiet, why) {
+  if (!S.assistOwn || S.assist?.on === false) return false;
+  const sk = S.assist?.sk || 'logging'; if (!skillOpen(sk)) return false;
+  const a = assistAction(sk, S.assist?.item); if (!a || needTool(sk, a)) return false;
+  if (S.on && S.act.skill === sk && S.act.action === a.id) return false;
+  if (quiet) { S.act = { skill: sk, action: a.id }; S.last = { ...S.last, [sk]: a.id }; S.on = true; awayNotes.push(`${why ? why + ' ' : ''}The AFK Assistant switched you to ${a.name}.`); }
+  else { startAction(sk, a.id); if (!(S.on && S.act.skill === sk)) return false; toast(`${why ? why + ' ' : ''}AFK Assistant: now ${SKILL[sk].verb.toLowerCase()} ${a.name}`); }
+  S.stats.assisted = (S.stats.assisted || 0) + 1;
+  return true;
+}
+const upTile = (attr, ic, name, own, plat, extra = '') => `<button class="stile ptile" ${attr}="1"><span class="sic">${ic}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${name}</b>${own ? `<small>${extra || 'Tap to change settings'}</small>` : `<small>${PLAT}${fmt(plat)}</small><em class="orc">or ${COIN}${fmt(plat * PLAT_COINS)}</em>`}<span class="btn ${own ? 'ghost' : 'gold'} sbtn">${own ? 'Settings' : 'Buy'}</span></button>`;
+const newUpTiles = () => upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT);
+const segBtns = (attr, opts, cur) => `<div class="seg segn" style="--n:${opts.length}">${opts.map(([v, t]) => `<button ${attr}="${v}" aria-selected="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
+function openAssist() {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null;
+  const own = S.assistOwn, as = S.assist || {}, sk = as.sk || 'logging', on = as.on !== false;
+  const acts = SKILL[sk].actions.filter(a => !a.soon && !a.disabled && !a.dev && !a.inputs);
+  const best = assistAction(sk, 'auto'), pick = as.item || 'auto';
+  const row = (id, name, sub, ic, dis) => `<button class="card foodrow${pick === id ? ' cur' : ''}" data-asitem="${id}"${dis || !on ? ' disabled' : ''}>${ic}<div><b>${name}</b><small>${sub}</small></div><span class="tick">${pick === id ? '✓' : ''}</span></button>`;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${ASSIST_IC}</span><div><b>AFK Assistant</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="sdesc">Never sit idle. If you're knocked out in a fight, run out of materials, or run out of bait, the Assistant switches you to Logging or Mining instead. It works while you play and while you're away.</p>
+    ${own ? `<h3 class="fh">Assistant</h3>${segBtns('data-ason', [['on', 'On'], ['off', 'Off']], on ? 'on' : 'off')}
+      <h3 class="fh">Fall back to</h3>${segBtns('data-assk', ASSIST_SKILLS.map(s => [s, SKILL[s].name]), sk)}
+      <h3 class="fh">Gather</h3><div class="list">${row('auto', `Best ${sk === 'logging' ? 'tree' : 'rock'} I can`, best ? `Right now: ${best.name}` : `Nothing yet: you need a ${sk === 'logging' ? 'axe' : 'pickaxe'}`, '<span class="ic autoic">★</span>')}
+      ${acts.map(a => row(a.id, a.name, a.lvl > lvl(sk).L ? `Needs ${SKILL[sk].name} level ${a.lvl}` : `${SKILL[sk].name} level ${a.lvl}`, itemIcon(a.drop), a.lvl > lvl(sk).L)).join('')}</div>
+      <p class="note">The Task queue always goes first, then whatever you were doing before it. The Assistant only steps in when neither can carry on.</p>`
+    : payBtns('data-assistbuy', ASSIST_PLAT)}`;
+  $('sheet').hidden = false;
+}
+function openRestock() {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null;
+  const own = S.restockOwn, rs = S.restock || {}, on = rs.on !== false;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${RESTOCK_IC}</span><div><b>Auto-Restock</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="sdesc">When you run out of bait while Fishing, or whetstones while fighting, Auto-Restock buys more from the Shop for you, even while you're away. Bulk deals still apply.</p>
+    <p class="restockwarn">⚠ This spends your coins automatically. Set how many coins it must always leave you.</p>
+    ${own ? `<h3 class="fh">Auto-Restock</h3>${segBtns('data-rson', [['on', 'On'], ['off', 'Off']], on ? 'on' : 'off')}
+      <h3 class="fh">Buy at a time</h3>${segBtns('data-rsamt', [[100, '100'], [500, '500'], [1000, '1,000']], rs.amount || 100)}
+      <h3 class="fh">Always keep at least</h3>${segBtns('data-rskeep', [[0, 'None'], [10000, '10k'], [50000, '50k'], [100000, '100k'], [500000, '500k']], rs.keep || 0)}
+      <p class="note">Whetstones come in bundles of 25, so it buys enough bundles to reach the amount. Coins spent so far: ${COIN}${fmt(S.stats.restock || 0)}</p>`
+    : payBtns('data-restockbuy', RESTOCK_PLAT)}`;
+  $('sheet').hidden = false;
+}
+/* Combat: the whetstone button (bottom right of the fight, across from Food) and its menu */
+const whetBtn = (() => { const fb = $('foodBtn'); if (!fb) return null; const b = document.createElement('button'); b.className = 'foodbtn whetbtn'; b.id = 'whetBtn'; b.type = 'button'; b.setAttribute('aria-label', 'Weapon sharpness and whetstones'); fb.after(b); b.addEventListener('click', e => { e.stopPropagation(); openWhet(); }); return b; })();
+function rWhet() {
+  if (!whetBtn) return;
+  const id = wornWeapon('strength');
+  whetBtn.hidden = !id || !isCombat(vs);
+  if (!id) return;
+  const d = Math.round(dura(id)), st = pickStone(id);
+  whetBtn.classList.toggle('dull', d < 50);
+  whetBtn.innerHTML = `<span>Sharp:</span> <b>${d}%</b>${st ? ` ${itemIcon(st)}<b>${fmt(S.inv[st])}</b>` : ' <b class="wnone">No stones</b>'}`;
+}
+function openWhet() {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null;
+  const id = wornWeapon('strength');
+  if (!id) { toast('Training gear never needs sharpening'); return; }
+  const d = dura(id), ok = stonesFor(id), pick = S.set.whet || 'auto', st = pickStone(id);
+  const row = (w, name, sub, ic) => `<button class="card foodrow${pick === w ? ' cur' : ''}" data-whetpick="${w}">${ic}<div><b>${name}</b><small>${sub}</small></div><span class="tick">${pick === w ? '✓' : ''}</span></button>`;
+  const fits = WHETS.filter(w => ITEMS[w].whet.metals.includes(weapMetal(id)));
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic">${itemIcon(id)}</span><div><b>${ITEMS[id].name}</b><small>Sharpness and whetstones</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <div class="whetnow"><span>Sharpness <b>${Math.round(d)}%</b></span><span class="mini"><i style="width:${d}%;background:${d < 50 ? '#d8833a' : '#5aa04a'}"></i></span><small>${d >= 50 ? 'Full damage' : `${Math.round(duraK(d) * 100)}% damage: sharpen it`}</small></div>
+    <p class="sdesc">Weapons wear as you fight: about half their sharpness an hour. Damage stays full down to 50%, then drops to a quarter at 0%. A whetstone brings it back to 100%, and one is used automatically when sharpness falls to the point you pick.</p>
+    <button class="btn gold wide" data-sharpnow="1"${st && d < 100 ? '' : ' disabled'}>${st ? `Sharpen now (uses 1 ${ITEMS[st].name})` : 'No whetstone for this weapon'}</button>
+    <h3 class="fh">Sharpen when it drops to</h3>${segBtns('data-sharpat', [[.25, '25%'], [.5, '50%'], [.75, '75%'], [.9, '90%']], sharpAt())}
+    <h3 class="fh">Whetstone to use</h3><div class="list">${row('auto', 'Best I have', 'Uses the best whetstone that fits this weapon', '<span class="ic autoic">★</span>')}
+    ${fits.map(w => row(w, ITEMS[w].name, ok.includes(w) ? `${fmt(S.inv[w] || 0)} in your bag` : `Needs Strength level ${ITEMS[w].whet.req}`, itemIcon(w))).join('')}</div>
+    ${!st ? `<button class="btn ghost wide" data-qgo="shop" data-close-after="1">Buy whetstones in the Shop</button>` : ''}
+    <p class="note">${S.restockOwn ? 'Auto-Restock buys more when you run out.' : 'With Auto-Restock (Shop, Upgrades), more are bought for you when you run out.'}</p>`;
+  $('sheet').hidden = false;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-assist],[data-assistbuy],[data-ason],[data-assk],[data-asitem],[data-restock],[data-restockbuy],[data-rson],[data-rsamt],[data-rskeep],[data-whetpick],[data-sharpat],[data-sharpnow]'); if (!t) return;
+  const d = t.dataset;
+  if (d.assist) return openAssist();
+  if (d.restock) return openRestock();
+  if (d.assistbuy) { if (S.assistOwn || !pay(ASSIST_PLAT, d.assistbuy)) return; S.assistOwn = 1; S.assist = { sk: 'logging', item: 'auto' }; save(); rTop(); if (view === 'shop') rShop(); openAssist(); sfx?.('hammer'); toast('The AFK Assistant is ready'); return; }
+  if (d.restockbuy) { if (S.restockOwn || !pay(RESTOCK_PLAT, d.restockbuy)) return; S.restockOwn = 1; S.restock = { on: true, amount: 100, keep: 0 }; save(); rTop(); if (view === 'shop') rShop(); openRestock(); sfx?.('hammer'); toast('Auto-Restock is on'); return; }
+  if (d.ason) { S.assist = { ...S.assist, on: d.ason === 'on' }; save(); return openAssist(); }
+  if (d.assk) { S.assist = { ...S.assist, sk: d.assk, item: 'auto' }; save(); return openAssist(); }
+  if (d.asitem) { S.assist = { ...S.assist, item: d.asitem }; save(); return openAssist(); }
+  if (d.rson) { S.restock = { ...S.restock, on: d.rson === 'on' }; save(); return openRestock(); }
+  if (d.rsamt) { S.restock = { ...S.restock, amount: +d.rsamt }; save(); return openRestock(); }
+  if (d.rskeep) { S.restock = { ...S.restock, keep: +d.rskeep }; save(); return openRestock(); }
+  if (d.whetpick) { S.set.whet = d.whetpick; save(); rWhet(); return openWhet(); }
+  if (d.sharpat) { S.set.sharpAt = +d.sharpat; save(); return openWhet(); }
+  if (d.sharpnow) { const id = wornWeapon('strength'); if (id && sharpen(id)) { sfx?.('hammer'); toast(`${ITEMS[id].name} sharpened to 100%`); save(); rWhet(); rSegs(); } return openWhet(); }
+});

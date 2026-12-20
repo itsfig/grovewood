@@ -2125,3 +2125,8 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
 /* 0.1.61: a free builder and an upgrade you can afford: the Homestead badge says BUILD, in green */
 .tabs [data-tab=home].up:not(.hnew)::after,.tabs [data-tab=more].build::after{content:"BUILD";background:#4f9a3f}
 .mnew.mbuild{background:#4f9a3f}
+/* 0.1.62: the whetstone button sits bottom right of the fight, across from Food */
+.foodbtn.whetbtn{left:auto;right:8px}.whetbtn.dull{background:rgba(120,50,20,.75)}.whetbtn .wnone{color:#ffb38a}
+.whetnow{display:grid;gap:6px;margin:4px 0 10px}.whetnow>span:first-child{display:flex;justify-content:space-between}.whetnow small{color:var(--mute)}
+.restockwarn{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(216,131,58,.15);border:1px solid rgba(216,131,58,.5);font-size:14px}
+.upic{width:70%;height:70%}

@@ -238,6 +238,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.62', notes: [
+    'Weapons now wear as you fight: about half their sharpness an hour. Damage stays full down to 50%, then drops as low as 25%. Training gear never wears.',
+    'Whetstones bring a weapon back to 100%, and one is used automatically when it drops to 50%. Five kinds for different metals, sold in bundles of 25 in the Shop. Tap Sharp in a fight to choose which to use and when.',
+    'New upgrade, the AFK Assistant: if you\'re knocked out, run out of materials or run out of bait, it switches you to Logging or Mining instead of stopping.',
+    'New upgrade, Auto-Restock: buys bait and whetstones for you when you run out, even while you\'re away. You choose how much it buys and how many coins it must leave you.',
+    'Welcome back now shows what was sharpened, bought or switched while you were away.'] },
   { v: '0.1.61', notes: [
     'Pin an achievement: tap Pin on any achievement and swipe the top banner to follow its progress.',
     'Daily reward coins now grow with your Total level.',

@@ -326,7 +326,73 @@ const attackOf = (sk = S.act.skill) => Math.round(lvlBonus(sk) * weaponSpd(sk)) 
    average hit at Spirit 1 matches that. Spirit tilts rolls toward the top: the roll is u^(1/n)
    with n going from 1 at Spirit 1 to 4 at Spirit 90 (average 50% of the range up to 80%). */
 const DMG_FLOOR = .25, DMG_MAX = 1.6;
-const maxHit = (sk = S.act.skill) => Math.max(1, Math.round((1 + attackOf(sk) * .5) * DMG_MAX * devDmg));
+/* 0.1.62 weapon durability. A metal weapon loses 50% over an hour of fighting (training gear never wears).
+   Full damage down to 50%, then it falls in a line to 25% damage at 0%. Whetstones bring it back to 100%. */
+const WEAR_PER_SEC = 50 / 3600;
+const WHETS = ['whet_coarse', 'whet_slate', 'whet_diamond', 'whet_ember', 'whet_star'];
+const weapMetal = id => (/_(bronze|iron|steel|moon|ember|star)$/.exec(id || '') || [])[1];
+const wornWeapon = (sk = 'strength') => { const id = S.load?.[sk]?.mainHand; return id && ITEMS[id] && ITEMS[id].type !== 'tool' && weapMetal(id) && SKILL[sk]?.group === 'combat' ? id : null; };
+const dura = id => S.dura?.[id] ?? 100;
+const duraK = d => d >= 50 ? 1 : .25 + .75 * Math.max(0, d) / 50;
+let wearOverride = null;   // while away: the average damage over the whole stretch
+const wearK = (sk = S.act.skill) => { if (wearOverride != null) return wearOverride; const id = wornWeapon(sk); return id ? duraK(dura(id)) : 1; };
+const sharpAt = () => S.set?.sharpAt ?? .5;
+/* whetstones that fit this weapon and that your Strength level allows, best first */
+const stonesFor = id => WHETS.filter(w => ITEMS[w].whet.metals.includes(weapMetal(id)) && lvl('strength').L >= ITEMS[w].whet.req).reverse();
+const pickStone = id => { const ok = stonesFor(id), pick = S.set?.whet; if (pick && pick !== 'auto' && ok.includes(pick) && S.inv[pick] > 0) return pick; return ok.find(w => S.inv[w] > 0) || null; };
+let awayNotes = [];   // things that happened while away (sharpening, Auto-Restock, the AFK Assistant): shown in Welcome back
+const awayBuys = {};   // Auto-Restock while away, added up per item: { id: { n, c } }
+/* the notes so far, with Auto-Restock's purchases added up into one line per item */
+const buyLines = buys => Object.entries(buys || {}).map(([id, b]) => `Auto-Restock bought ${fmt(b.n)} ${b.n > 1 ? (ITEMS[id].pl || ITEMS[id].name) : ITEMS[id].name} for ${fmt(b.c)} coins`);
+/* move the notes and purchases so far into a Welcome back report (purchases add up per item) */
+function takeAwayNotes(into) {
+  into.notes = [...(into.notes || []), ...awayNotes]; awayNotes = [];
+  into.buys ||= {}; for (const k in awayBuys) { const b = into.buys[k] || (into.buys[k] = { n: 0, c: 0 }); b.n += awayBuys[k].n; b.c += awayBuys[k].c; delete awayBuys[k]; }
+  return into;
+}
+function sharpen(id, quiet) {
+  let st = pickStone(id);
+  if (!st) { const best = stonesFor(id).find(w => typeof SHOP !== 'undefined' && SHOP.some(e => e.id === w)); if (best && autoBuy(best, quiet)) st = pickStone(id); }
+  if (!st) return null;
+  S.inv[st] -= 1; (S.dura ||= {})[id] = 100; S.stats.sharpened = (S.stats.sharpened || 0) + 1;
+  return st;
+}
+/* wear the weapon for sec seconds of fighting, sharpening when it drops to the chosen point */
+function wearTick(sec, sk = S.act.skill, quiet) {
+  const id = wornWeapon(sk); if (!id || !(sec > 0)) return null;
+  const d = Math.max(0, dura(id) - WEAR_PER_SEC * sec); (S.dura ||= {})[id] = d;
+  return d <= sharpAt() * 100 ? sharpen(id, quiet) : null;
+}
+/* away: wear minute by minute, and return the average damage factor over the stretch */
+function wearSim(sec, sk = S.act.skill) {
+  const id = wornWeapon(sk); if (!id) return 1;
+  let t = 0, k = 0, n = 0;
+  while (t < sec) { const step = Math.min(60, sec - t); k += duraK(dura(id)) * step; if (wearTick(step, sk, true)) n++; t += step; }
+  if (n) awayNotes.push(`Sharpened your ${ITEMS[id].name.toLowerCase()} ${n} time${n > 1 ? 's' : ''}`);
+  return sec ? k / sec : 1;
+}
+/* 0.1.62 Auto-Restock (an upgrade): buys bait and whetstones when they run out, a set amount at a time,
+   never spending below the coins you chose to keep */
+function autoBuy(id, quiet) {
+  if (!S.restockOwn || S.restock?.on === false || typeof shopCost !== 'function') return 0;
+  const e = SHOP.find(x => x.id === id); if (!e) return 0;
+  const want = S.restock?.amount || 100, keep = S.restock?.keep || 0;
+  let packs = Math.max(1, Math.ceil(want / e.pack));
+  while (packs > 0 && S.coins - shopCost(e, packs) < keep) packs--;
+  if (!packs) { if (!quiet && typeof toast === 'function') toast(`Auto-Restock: not enough coins to buy ${ITEMS[id].pl || ITEMS[id].name}`); return 0; }
+  const cost = shopCost(e, packs), n = packs * e.pack;
+  S.coins -= cost; S.inv[id] = (S.inv[id] || 0) + n; S.stats.restock = (S.stats.restock || 0) + cost;
+  if (quiet) { const b = awayBuys[id] || (awayBuys[id] = { n: 0, c: 0 }); b.n += n; b.c += cost; }
+  else if (typeof toast === 'function') toast(`Auto-Restock: bought ${fmt(n)} ${ITEMS[id].pl || ITEMS[id].name} for ${fmt(cost)} coins`);
+  return n;
+}
+/* bait for a recipe that ran out (bait only: other materials are never bought) */
+const BAITS = ['worm_bait', 'fish_bait'];
+function restockFor(a, quiet) {
+  const need = Object.keys(a.inputs || {}).filter(id => BAITS.includes(id) && (S.inv[id] || 0) < a.inputs[id]);
+  return need.length && need.every(id => autoBuy(id, quiet) > 0);
+}
+const maxHit = (sk = S.act.skill) => Math.max(1, Math.round((1 + attackOf(sk) * .5) * DMG_MAX * devDmg * wearK(sk)));
 const minHit = (sk = S.act.skill) => Math.max(1, Math.round(maxHit(sk) * DMG_FLOOR));
 const luckN = () => 1 + 3 * (lvl('spirit').L - 1) / 89;
 const avgHit = (sk = S.act.skill) => { const lo = minHit(sk), hi = maxHit(sk), n = luckN(); return lo + (hi - lo) * n / (n + 1); };

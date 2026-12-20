@@ -26,8 +26,11 @@ function after(r, quiet) {   // quiet: a catch-up; its report shows any level up
 }
 
 /* One attack in combat: roll to hit, then see if the monster is beaten */
+let lastWear = 0;
 function attack(a, w) {
   if (foe == null || foe <= 0) foe = a.hp;
+  { const now = performance.now(), dt = lastWear ? Math.min(10, (now - lastWear) / 1000) : 0; lastWear = now;   // the weapon wears as you fight
+    const st = wearTick(dt); if (st && w) { float('Sharpened', 'heal', '22%', 0, px(150)); rSegs(); } }
   if (Math.random() < hitChance(a)) { let d = rollHit(); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit() * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
   else if (w) { float('Miss', 'miss mmiss', '30%', 0, px(259)); sfx('miss'); } else hitPop(0);
   if (foe <= 0) {
@@ -66,6 +69,7 @@ function hurtFx() {
 }
 function knockedOut(a, quiet) {
   S.on = false; S.hp = 0; restart(); rScene(); rAll(); save();
+  if (typeof assistFallback === 'function' && assistFallback(quiet, `You were knocked out by the ${a.name}.`)) { rAll(); save(); return; }
   if (!quiet) toast(`Knocked out by the ${a.name}. Rest to heal, then try again with better gear or an easier monster.`);
 }
 /* Health comes back over time: slowly while fighting, faster while resting */
@@ -144,7 +148,9 @@ function impact() {
 }
 /* A recipe ran out of materials: stop and say so */
 function outOf(a) {
+  if (restockFor(a)) { liveActions?.(); rAll(); save(); return; }   // Auto-Restock bought more bait: carry on
   if (typeof tqRunning === 'function' && tqRunning()) { if (tqFinish() || tqBack()) { rAll(); save(); return; } }   // the Task queue moves on to the next task
+  if (typeof assistFallback === 'function' && assistFallback()) { rAll(); save(); return; }   // the AFK Assistant takes over
   S.on = false; hits = 0; restart(); rScene(); rAll(); save();
   outPop(a);   // pop-up with a button to go and get more
 }
@@ -304,12 +310,18 @@ function offlineRun() {
     const g = typeof tqGoal === 'function' ? tqGoal() : null;
     const r = isCombat(S.act.skill) ? offlineFight(left, g, away) : offlineSeg(left, g, away);
     left -= Math.max(1, r.used); died = r.died;
-    if (died) break;
+    if (died) { if (typeof assistFallback === 'function' && assistFallback(true, `Knocked out by the ${action().name}.`)) { died = false; continue; } break; }   // the AFK Assistant gathers for the rest of the time
     if (g && tqDone(g)) { if (!tqFinish(true) && !tqBack(true)) { S.on = false; break; } continue; }
-    if (!S.on) { if (r.out && g && (tqFinish(true) || tqBack(true))) continue; break; }   // out of materials: next in the queue, if any
+    if (!S.on) {
+      if (r.out && restockFor(action(), true)) { S.on = true; continue; }   // Auto-Restock bought more bait
+      if (r.out && g && (tqFinish(true) || tqBack(true))) continue;   // out of materials: next in the queue, if any
+      if (r.out && typeof assistFallback === 'function' && assistFallback(true, `Ran out of materials for ${action().name}.`)) continue;
+      break;
+    }
     if (!g || !r.used) break;   // no goal: this task had all the time
   }
   S.stats.away += away;
+  if (awayNotes.length || Object.keys(awayBuys).length) { if (rep) takeAwayNotes(rep); else { const t = takeAwayNotes({}); setTimeout(() => toast([...t.notes, ...buyLines(t.buys)].join(' · ')), 1500); } }
 }
 /* xp still needed for a level goal, and about how much one success gives */
 const goalXp = g => Math.max(0, xpTo(g.target) - (S.skills[g.sk]?.xp || 0));
@@ -334,7 +346,9 @@ function offlineSeg(left, g, away) {
 function offlineFight(left, g, away) {
   const a = action(); let sec = left;
   if (g) { const need = g.mode === 'lvl' ? Math.ceil(goalXp(g) / xpEach(a, g.sk)) : tqLeft(g); sec = Math.min(left, Math.max(1, need) * killTime(a)); }
+  wearOverride = wearSim(sec);   // the weapon wears (and is sharpened) over the stretch: fight at its average sharpness
   const f = fightFor(a, sec);
+  wearOverride = null;
   S.hp = f.hp;
   if (f.died) { S.on = false; S.hp = Math.min(hpMax(), hpMax() * REGEN_REST * (left - f.t)); }   // rested after being knocked out
   if (!f.kills && !f.died) return { used: sec };
@@ -368,6 +382,7 @@ function report(o) {
   if (o.closed) rep.closed = true;
   rep.sec += o.sec; rep.done += o.done || 0; rep.failed += o.failed || 0;
   if (upkPending) { rep.upk = (rep.upk || 0) + upkPending; upkPending = 0; }
+  if (awayNotes.length || Object.keys(awayBuys).length) takeAwayNotes(rep);
   if (o.r?.plat) rep.plat = (rep.plat || 0) + o.r.plat;
   if (o.r) { rep.xp += o.r.x; rep.from = Math.min(rep.from, o.r.from); if (o.r.up) rep.up = o.r.up; }
   loot.forEach(e => rep.loot[e.id] = (rep.loot[e.id] || 0) + e.n);
@@ -395,6 +410,7 @@ function rAway() {
     R.failed && `${fmt(R.failed)} ${a.fail ? 'burnt' : a.tool ? 'missed' : 'failed'}${recipe && !a.fail ? ` (each still used ${Object.keys(a.inputs).map(id => ITEMS[id].name.toLowerCase()).join(' and ')})` : ''}`,
     fight && !R.died && `${heartIc('#ff6b5e')}${Math.ceil(S.hp)} / ${hpMax()} health left`,
     R.upk && `${COIN}${fmt(R.upk)} coins paid in Homestead upkeep`,
+    ...(R.notes || []), ...buyLines(R.buys),
   ].filter(Boolean);
   const bad = [
     fight && R.died && `<div class="awbad">${heartIc('#8a7f76')}<span><b>Knocked out</b> after ${dur(R.tDie)}. Rest, then try an easier monster or better gear.</span></div>`,
