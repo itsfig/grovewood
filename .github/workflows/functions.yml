@@ -1,0 +1,36 @@
+# Sends Grovewood's server code (functions/) to Firebase whenever it changes on main.
+# Needs one secret in the repository's Settings > Secrets and variables > Actions:
+#   FIREBASE_SERVICE_ACCOUNT  the whole key file (JSON) of a Google Cloud service account that may deploy functions.
+name: Deploy server
+
+on:
+  push:
+    branches: [main]
+    paths: ['functions/**', 'js/data.js', 'firebase.json', '.github/workflows/functions.yml']
+  workflow_dispatch:
+
+concurrency: { group: functions, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Copy the game's item list for the save checks
+        run: cp js/data.js functions/game-data.js
+      - name: Install
+        working-directory: functions
+        run: npm install --omit=dev --no-audit --no-fund
+      - name: Test the save checks
+        working-directory: functions
+        run: node test.js
+      - name: Deploy
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::Add the FIREBASE_SERVICE_ACCOUNT secret first (see README)"; exit 1; fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@latest deploy --only functions --project grovewood-71e04 --non-interactive --force

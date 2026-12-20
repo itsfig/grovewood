@@ -60,3 +60,19 @@ async function fresh(req, e) {
   if (hit) { e.waitUntil(net); return hit; }
   return (await net) || Response.error();
 }
+
+/* Notifications (0.1.66): sent by the server when something happens while you're away.
+   Tapping one opens the game (or brings it to the front if it's already open). */
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Grovewood', {
+    body: d.body || '', tag: d.tag || 'grovewood', renotify: !!d.tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || './' },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    for (const c of await clients.matchAll({ type: 'window', includeUncontrolled: true })) if ('focus' in c) return c.focus();
+    return clients.openWindow(e.notification.data?.url || './');
+  })());
+});

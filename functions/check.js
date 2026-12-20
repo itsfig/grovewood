@@ -1,0 +1,76 @@
+/* Save checks (0.1.66): every save sent to the server is compared with the last one the server accepted.
+   Progress can only grow as fast as the real time that passed between them, measured by the server's clock.
+
+   How it works: each measure has a steady rate (the most an honest player can earn per second, with room to spare)
+   and an allowance for one-off rewards (quests, daily rewards, prizes, rare drops). The allowance refills slowly,
+   so a burst is fine, but a stream of impossible jumps empties it and the save is turned down.
+
+   Keep the numbers generous: a turned-down save sends the player back to their last accepted one.
+   Measured in 0.1.65 at level 70 with the best tools: the fastest XP is Smithing (about 1.7M XP an hour, so 475 a second);
+   2x XP and a Perfect-hit streak can raise that to about 1,660 a second. The best coin value is about 118k an hour. */
+const vm = require('vm'), fs = require('fs'), path = require('path');
+
+const LIMITS = {
+  //        per second    allowance (most saved up)   refills per hour
+  xp:     { rate: 2000,   cap: 3000000,               refill: 1000000 },
+  wealth: { rate: 120,    cap: 600000,                refill: 300000 },   // coins + what the Inventory sells for
+  plat:   { rate: 0,      cap: 3000,                  refill: 150 },
+};
+const SLACK_SECS = 30;   // clocks and network delays
+const CLOCK_AHEAD = 10 * 60e3;   // a device clock more than 10 minutes fast
+
+/* The game's own item list, copied from js/data.js when the server code is deployed */
+let GAME = null;
+function game() {
+  if (GAME) return GAME;
+  const file = [path.join(__dirname, 'game-data.js'), path.join(__dirname, '..', 'js', 'data.js')].find(f => fs.existsSync(f));
+  const r = vm.runInNewContext(fs.readFileSync(file, 'utf8') + '\n;({ ITEMS, SKILL })', { console });
+  /* the same sale prices as sellValue() in js/state.js */
+  const forged = {};
+  for (const a of r.SKILL.smithing.actions) if (a.drop && a.inputs && r.ITEMS[a.drop] && r.ITEMS[a.drop].type !== 'resource')
+    forged[a.drop] = Math.round(Object.entries(a.inputs).reduce((t, [i, q]) => t + q * (r.ITEMS[i]?.value || 0), 0) * 1.6);
+  const sell = id => { const it = r.ITEMS[id]; if (!it) return 0; return it.noSell ? 0 : it.sell ? it.sell : it.type === 'resource' ? it.value : forged[id] ?? Math.floor((it.cost || 0) / 2); };
+  return (GAME = { ITEMS: r.ITEMS, sell });
+}
+
+const num = v => typeof v === 'number' && Number.isFinite(v);
+const totalXp = s => Object.values(s.skills || {}).reduce((t, k) => t + (num(k?.xp) ? k.xp : 0), 0);
+const wealth = s => { const g = game(); return (num(s.coins) ? s.coins : 0) + Object.entries(s.inv || {}).reduce((t, [id, n]) => t + (num(n) && n > 0 ? g.sell(id) * n : 0), 0); };
+const measures = s => ({ xp: totalXp(s), wealth: wealth(s), plat: num(s.plat) ? s.plat : 0 });
+
+/* Something no real save can hold */
+function broken(s) {
+  if (!s || typeof s !== 'object' || !s.skills || typeof s.skills !== 'object') return 'not a save';
+  if (s.coins != null && (!num(s.coins) || s.coins < 0)) return 'bad coins';
+  if (s.plat != null && (!num(s.plat) || s.plat < 0)) return 'bad platinum';
+  for (const [id, k] of Object.entries(s.skills)) if (k && k.xp != null && (!num(k.xp) || k.xp < 0)) return 'bad xp: ' + id;
+  for (const [id, n] of Object.entries(s.inv || {})) if (n != null && (!num(n) || n < 0)) return 'bad item count: ' + id;
+  return '';
+}
+
+/* prev: the last accepted save (or null), next: the new one, secs: server seconds since prev was accepted,
+   left: allowances left over from last time ({ xp, wealth, plat }), or null for full ones.
+   now: the server's time. Returns { ok, why, detail, left } */
+function checkSave(prev, next, secs, left, now) {
+  const bad = broken(next);
+  if (bad) return { ok: false, why: bad, detail: {}, left };
+  /* every save stamps the device's time (seen); one from the future means the device clock was moved ahead,
+     which would also have counted extra AFK time */
+  if (num(now) && num(next.seen) && next.seen - now > CLOCK_AHEAD) return { ok: false, why: 'device clock ahead', detail: { ahead: Math.round((next.seen - now) / 1000) }, left, clock: true };
+  const full = Object.fromEntries(Object.entries(LIMITS).map(([k, l]) => [k, l.cap]));
+  if (!prev || secs == null || broken(prev)) return { ok: true, why: 'first', detail: measures(next), left: full };
+  const t = Math.max(0, secs) + SLACK_SECS, a = measures(prev), b = measures(next), out = {}, detail = { secs: Math.round(secs) };
+  for (const [k, l] of Object.entries(LIMITS)) {
+    const have = Math.min(l.cap, (left && num(left[k]) ? left[k] : l.cap) + l.refill * t / 3600);
+    const gain = b[k] - a[k], need = Math.max(0, gain - l.rate * t);
+    detail[k] = { gain: Math.round(gain), steady: Math.round(l.rate * t), allowance: Math.round(have) };
+    if (need > have) return { ok: false, why: `${k} grew too fast`, detail, left };
+    out[k] = have - need;
+  }
+  /* time played can't grow faster than real time (with room for clocks) */
+  const pa = prev.stats?.played || 0, pb = next.stats?.played || 0;
+  if (num(pa) && num(pb) && pb - pa > 2 * t + 600) return { ok: false, why: 'play time grew too fast', detail: { ...detail, played: pb - pa }, left };
+  return { ok: true, why: '', detail, left: out };
+}
+
+module.exports = { checkSave, measures, LIMITS };

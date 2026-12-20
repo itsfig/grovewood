@@ -5,7 +5,7 @@
 const FB_VER = '10.12.2', SITE_URL = window.GROVEWOOD_SITE || '';
 const CLOUD = { state: 'loading', user: null, last: 0, dirty: false, err: '', pending: null, mode: 'signin', name: null, sync: 'saved', acctOpen: false };
 const SID = Math.random().toString(36).slice(2);   // this open copy of the game, so it can tell its own saves from another device's
-let fbAuth = null, fbDb = null, cloudTimer = 0, acEmail = '', acPass = '';
+let fbAuth = null, fbDb = null, fbFn = null, cloudTimer = 0, acEmail = '', acPass = '';
 
 /* The Dev Menu is for admin accounts only: off until an admin signs in (so it's never left on for anyone else) */
 function setDev(on) { if (!on && DEVSNAP) devModeOff(true); const was = !!S.set.dev; S.set.dev = !!on; devPill(); if (was !== S.set.dev) { _saveLocal(); if (stageView()) rSkill(); if (view === 'settings') rSettings(); } }   // always redraws the button, whatever the save said
@@ -17,11 +17,11 @@ async function cloudStart() {
   const cfg = window.FIREBASE_CONFIG;
   if (!cfg || !cfg.apiKey) { CLOUD.state = 'off'; return cloudUI(); }
   try {
-    for (const m of ['app', 'auth', 'firestore']) await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}-compat.js`);
+    for (const m of ['app', 'auth', 'firestore', 'functions']) await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}-compat.js`);
     firebase.initializeApp(cfg);
-    fbAuth = firebase.auth(); fbDb = firebase.firestore();
+    fbAuth = firebase.auth(); fbDb = firebase.firestore(); try { fbFn = firebase.functions(); } catch (e) {}
     try { await fbAuth.getRedirectResult(); } catch (e) { cloudErr(e); }   // coming back from a Google sign-in page
-    fbAuth.onAuthStateChanged(async u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; CLOUD.name = null; CLOUD.admin = false; if (!u) setDev(false); cloudUI(); if (u) { await cloudPull(); await loadProfile(); setTimeout(checkPrizes, 2500); } });
+    fbAuth.onAuthStateChanged(async u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; CLOUD.name = null; CLOUD.admin = false; if (!u) setDev(false); cloudUI(); if (u) { await serverHello(); await cloudPull(); await loadProfile(); pushSync(); setTimeout(checkPrizes, 2500); } });
   } catch (e) { CLOUD.state = 'blocked'; cloudUI(); }   // this host doesn't allow Firebase (the claude.ai preview)
 }
 
@@ -42,11 +42,10 @@ async function cloudPush() {
       if (d && adminRestored(d)) { const cs = mergeSave(JSON.parse(d.save)); takeRestore(cs, d); return; }
       takeRkReset(d);
     }
-    if (CLOUD.name) pushRank().catch(() => {});   // your row in the Rankings (doesn't hold up the save)
-    await fbDb.collection('saves').doc(CLOUD.user.uid).set({
-      save: JSON.stringify(S), total: totalLvl(), played: Math.floor(S.stats.played || 0), ver: GAME_VERSION, by: SID, at: Date.now(),
-      updated: firebase.firestore.FieldValue.serverTimestamp(),
-    }, { merge: true });   // merge: keeps the update backups stored beside the save
+    const r = await serverSave();
+    if (r && !r.ok) return turnedDown(r);
+    if (CLOUD.name) pushRank().catch(() => {});   // your row in the Rankings, once the save is accepted (doesn't hold up the save)
+    pushDue();
     CLOUD.last = CLOUD.syncAt = Date.now(); CLOUD.err = ''; setSync(CLOUD.dirty ? 'pending' : 'saved'); if (view === 'settings') rSettings();
   } catch (e) { CLOUD.dirty = true; setSync('error'); cloudErr(e); }
 }
@@ -178,7 +177,7 @@ function useCloud(cs, d, test) {
   if (!test) { CLOUD.last = d.updated?.toMillis?.() || Date.now(); CLOUD.syncAt = Date.now(); }
   if (!test && typeof gift157 === 'function') gift157();
   if (typeof questSkip === 'function') questSkip();
-  restart(); applyLook(); rScene(); rAll(); if (view === 'settings') rSettings();
+  restart(); applyLook(); if (typeof audioSessionSet === 'function') audioSessionSet(); rScene(); rAll(); if (view === 'settings') rSettings();
   toast('Loaded your saved progress');
 }
 /* Pick between this browser's save and the account's */
@@ -561,3 +560,145 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = e
 
 cloudStart();
 document.getElementById('acctChip').addEventListener('click', () => openProfile('profile'));
+
+/* ---------- the server (0.1.66) ----------
+   Saves go through the server, which checks them against your last accepted save (see functions/check.js).
+   Until the server code is deployed (it answers "not found"), saves go straight to the account as before;
+   it's asked again every 10 minutes. */
+const fnOn = () => fbFn && !(CLOUD.fnOff && Date.now() - CLOUD.fnOff < 600e3);
+const fnMissing = e => /not-found|internal|unavailable|deadline/.test(e?.code || '') && !CLOUD.fnSeen;
+async function fnCall(name, data, ms = 15000) {
+  const t0 = Date.now();
+  const r = (await fbFn.httpsCallable(name, { timeout: ms })(data)).data;
+  CLOUD.fnSeen = true; CLOUD.fnOff = 0; CLOCK.from(r?.now, t0);
+  return r;
+}
+/* The server's clock, and the key this device needs for notifications */
+async function serverHello() {
+  if (!fnOn()) { CLOCK.ok = true; return; }
+  try { const r = await fnCall('hello', {}, 6000); CLOUD.vapid = r.vapid || ''; }
+  catch (e) { if (fnMissing(e)) CLOUD.fnOff = Date.now(); CLOCK.ok = true; }   // no answer: carry on with this device's clock
+}
+async function serverSave() {
+  const save = JSON.stringify(S);
+  if (fnOn()) {
+    try { return await fnCall('saveGame', { save, total: totalLvl(), ver: GAME_VERSION, by: SID }); }
+    catch (e) { if (!fnMissing(e)) throw e; CLOUD.fnOff = Date.now(); }
+  }
+  await fbDb.collection('saves').doc(CLOUD.user.uid).set({
+    save, total: totalLvl(), played: Math.floor(S.stats.played || 0), ver: GAME_VERSION, by: SID, at: Date.now(),
+    updated: firebase.firestore.FieldValue.serverTimestamp(),
+  }, { merge: true });   // merge: keeps the update backups stored beside the save
+  return null;
+}
+/* The server turned the save down: go back to the last save it accepted */
+function turnedDown(r) {
+  CLOUD.dirty = false;
+  if (!r.save) { setSync('error'); return; }
+  let cs; try { cs = mergeSave(JSON.parse(r.save)); } catch (e) { setSync('error'); return; }
+  useCloud(cs, { ver: r.ver }); _localSave(); setSync('saved'); awayLog('Save turned down by the server: ' + (r.why || ''));
+  document.querySelector('.fullpop.rspop')?.remove();
+  const el = document.createElement('div'); el.className = 'fullpop rspop'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="fpbox"><span class="fpic rsic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></span>
+    <b>Progress set back</b><p>${r.clock ? "Your device's clock is set ahead of the real time, so the progress from that couldn't be saved." : "Your latest progress couldn't be checked by the server, so your last saved progress was loaded."} Anything since then was counted again from the real time that passed. If you think this is a mistake, tell us on Discord.</p>
+    <div class="fpbtns"><button class="btn gold" data-rs="ok">OK</button></div></div>`;
+  el.addEventListener('click', e => { if (e.target.closest('[data-rs]')) el.remove(); });
+  document.body.append(el);
+}
+
+/* ---------- notifications (0.1.66) ----------
+   Turned on per device, from Settings. The device's subscription is kept in push/<player>, with the times
+   things will happen while you're away (worked out from your save each time it's sent to your account).
+   The server sends them when they're due, unless you're playing at that moment. */
+const PUSH_TYPES = [['afk', 'AFK time is full', 'When your adventurer has used up all the time they can work while you\'re away'],
+  ['build', 'Building finished', 'When a Homestead building is done'],
+  ['queue', 'Task queue finished', 'When the last queued task is done'],
+  ['out', 'Out of supplies', 'When you run out of materials to keep crafting'],
+  ['daily', 'Daily reward ready', 'At 10 in the morning when a new daily reward is waiting']];
+const pushKey = () => { try { return localStorage.getItem('gw_push') || ''; } catch (e) { return ''; } };
+const pushIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pushApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+/* what this device can do: 'ok', 'homescreen' (iPhone: add it to the Home Screen first), 'no' */
+function pushCan() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return pushIOS() && !pushApp() ? 'homescreen' : 'no';
+  return 'ok';
+}
+const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function pushOn() {
+  if (!CLOUD.user) { toast('Sign in first to get notifications'); return; }
+  if (pushCan() !== 'ok') { rSettings(); return; }
+  if (!CLOUD.vapid) await serverHello();
+  if (!CLOUD.vapid) { toast("Notifications aren't ready yet. Try again later"); return; }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { toast(perm === 'denied' ? 'Notifications are blocked. Allow them for Grovewood in your device settings' : 'Notifications stay off'); rSettings(); return; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    const key = b64(CLOUD.vapid), old = sub?.options?.applicationServerKey;
+    if (sub && old && (old.byteLength !== key.length || new Uint8Array(old).some((v, i) => v !== key[i]))) { await sub.unsubscribe(); sub = null; }   // made for another key
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    const id = 'd' + Array.from(sub.endpoint).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+    await fbDb.collection('push').doc(CLOUD.user.uid).set({ subs: { [id]: JSON.parse(JSON.stringify(sub)) }, active: Date.now() }, { merge: true });
+    localStorage.setItem('gw_push', id); S.set.pn ||= {}; save();
+    toast('Notifications are on'); rSettings();
+  } catch (e) { toast("Couldn't turn on notifications on this device"); }
+}
+async function pushOff() {
+  const id = pushKey(); localStorage.removeItem('gw_push');
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
+  if (CLOUD.user && id) try { await fbDb.collection('push').doc(CLOUD.user.uid).update({ [`subs.${id}`]: firebase.firestore.FieldValue.delete() }); } catch (e) {}
+  toast('Notifications are off on this device'); rSettings();
+}
+/* Roughly how long the current task and the queue have left, in seconds */
+function pushEst() {
+  const r = {};
+  try {
+    const a = action(); if (!S.on || !a) return r;
+    const sk = S.act.skill, per = (x, s) => x.hp ? killTime(x, s) : swingsFor(x, s) * swingT(s);
+    if (typeof tqRunning === 'function' && tqRunning()) {
+      let t = 0;
+      for (const e of tqList()) {
+        const x = tqAct(e.sk, e.id); if (!x) continue;
+        const ok = x.hp ? 1 : Math.max(.05, successFor(x, e.sk));
+        t += (e.mode === 'lvl' ? goalXp(e) / (xpEach(x, e.sk) * ok) : tqLeft(e) / ok) * per(x, e.sk);
+      }
+      r.queue = t;
+    } else if (a.inputs && !(S.assistOwn && S.assist?.on)) {
+      const n = canMake(a), low = Object.keys(a.inputs).find(id => Math.floor((S.inv[id] || 0) / a.inputs[id]) === n);
+      r.out = n * per(a, sk); r.item = ITEMS[low]?.name || '';
+    }
+  } catch (e) {}
+  return r;
+}
+/* When each notification is due, as if you left right now. Sent with every save to your account */
+function pushDue() {
+  if (!CLOUD.user || !pushKey() || DEVSNAP) return;
+  const now = Date.now(), want = k => (S.set.pn || {})[k] !== false, due = {};
+  const cap = now + (typeof awayHours === 'function' ? awayHours() : 8) * 3600e3, est = pushEst();
+  if (want('afk') && S.on) due.afk = { t: cap };
+  if (want('queue') && est.queue != null && now + est.queue * 1000 < cap) due.queue = { t: now + est.queue * 1000 };
+  if (want('out') && est.out != null && now + est.out * 1000 < cap) due.out = { t: now + est.out * 1000, title: 'Out of supplies', body: est.item ? `You ran out of ${est.item.toLowerCase()} and stopped.` : '' };
+  if (want('build') && typeof hJobs === 'function') {
+    const j = Object.entries(hJobs()).filter(([, x]) => x.end > now).sort((a, b) => a[1].end - b[1].end)[0];
+    if (j) due.build = { t: j[1].end, body: `Your ${(BUILDINGS.find(b => b.id === j[0])?.name || 'building').toLowerCase()} is ready in your Homestead.` };
+  }
+  if (want('daily')) { const d = new Date(); d.setHours(10, 0, 0, 0); if (!dailyState().due || d <= now) d.setDate(d.getDate() + 1); due.daily = { t: +d }; }
+  const ts = Object.values(due).map(x => x.t);
+  fbDb.collection('push').doc(CLOUD.user.uid).update({ due, next: ts.length ? Math.min(...ts) : null, active: now }).catch(() => {});
+}
+/* Signed in on a device that had notifications on: make sure the account still has this device */
+function pushSync() { if (pushKey() && pushCan() === 'ok' && Notification.permission === 'granted') pushOn().catch(() => {}); }
+function pushHTML() {
+  const can = pushCan(), on = !!pushKey() && can === 'ok' && Notification.permission === 'granted';
+  if (!CLOUD.user) return `<div class="set col"><span><b>Notifications</b><small>Sign in to get a notification when your adventurer stops, a building finishes and more.</small></span></div>`;
+  if (can === 'homescreen') return `<div class="set col"><span><b>Notifications</b><small>On iPhone and iPad, add Grovewood to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and turn notifications on here.</small></span></div>`;
+  if (can === 'no') return `<div class="set col"><span><b>Notifications</b><small>This browser can't show notifications.</small></span></div>`;
+  if (!on) return `<button class="set" data-push="on"><span><b>Turn on notifications</b><small>${Notification.permission === 'denied' ? 'Blocked: allow notifications for Grovewood in your device or browser settings first' : 'Get told when your adventurer stops, a building finishes and more'}</small></span><span class="chev">›</span></button>`;
+  const pn = S.set.pn || {};
+  return PUSH_TYPES.map(([k, t, d]) => `<button class="set" role="switch" aria-checked="${pn[k] !== false}" data-pn="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`).join('')
+    + `<button class="set" data-push="off"><span><b>Turn off on this device</b></span><span class="chev">›</span></button>`;
+}
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-push]'); if (p) { p.dataset.push === 'on' ? pushOn() : pushOff(); return; }
+  const n = e.target.closest('[data-pn]'); if (n) { S.set.pn ||= {}; S.set.pn[n.dataset.pn] = S.set.pn[n.dataset.pn] === false; save(); rSettings(); }
+});

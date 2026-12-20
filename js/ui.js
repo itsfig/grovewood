@@ -943,9 +943,10 @@ function rSettings() {
     <div class="set col"><span><b>Songs</b><small>By Fig. More songs are on the way</small></span>
       <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${SONGS.map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
       <span class="sglbl">Combat B/G</span><div class="seg songs one" role="radiogroup" aria-label="Combat background song"><button role="radio" aria-checked="true" aria-selected="true" data-csong="${COMBAT_SONG.id}">${COMBAT_SONG.name}</button></div></div>
-    ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
+    ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${'audioSession' in navigator ? sw('loud', 'Play sound in silent mode', 'Off: the game is quiet when your iPhone is on silent, and plays alongside your own music') : ''}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
   ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['normal', 'Small'], ['large', 'Large'], ['larger', 'Larger']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
     ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
+  ${grp('Notifications', typeof pushHTML === 'function' ? pushHTML() : '')}
   ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting Started') + sw('perfect', 'Perfect hits', 'A ring closes in on what you\'re working on: tap the scene (or press Space) as it closes for +50% XP, or +50% damage in fights') + sw('story', 'Story speech cards', 'When a quest starts, the person giving it says their line in a card. Their line is always in the Journal too') + `<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device (no passwords or save data) to paste in a message to the developer.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>`)}
   ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
     <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
@@ -1192,7 +1193,7 @@ function onTap(e) {
   if (d.ptab) { openProfile(d.ptab); return; }
   if (d.title) { S.title = d.title === 'none' ? '' : d.title; profUp() ? openProfile() : rSettings(); save(); if (typeof pushRank === 'function') pushRank().catch(() => {}); toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
   if (d.text) { S.set.text = d.text; applyLook(); rSettings(); save(); return; }
-  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'landSide') applyStack(); if (d.set === 'music') audioOn(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
+  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'landSide') applyStack(); if (d.set === 'music') audioOn(); if (d.set === 'loud') audioSessionSet(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
   if (d.reset) {
     if (d.reset === 'ask') confirmReset = true;
     else if (d.reset === 'no') confirmReset = false;
@@ -1442,6 +1443,10 @@ const sellLabel = (q, v) => `Sell ${fmt(q)} for ${COIN}${fmt(q * v)}`;
    Phones pause or "interrupt" audio when you switch apps and only let it back after a tap, so:
    we suspend it ourselves when the game is hidden, try to resume when it's shown, and every tap
    checks it is really running. If the phone left it stuck, the next tap rebuilds it. */
+/* 0.1.66: on iPhone and iPad the game's sound follows the silent switch, and plays alongside your own music
+   or podcast instead of stopping it ("ambient"). The setting "Play sound in silent mode" switches back. */
+const audioSessionSet = () => { try { if ('audioSession' in navigator) navigator.audioSession.type = S.set.loud ? 'playback' : 'ambient'; } catch (e) {} };
+audioSessionSet();
 let music = $('music');
 let actx = null, gainNode = null, musicReady = false, stuck = false;
 const canRoute = () => { try { return new URL(music.src, location.href).origin === location.origin && location.origin !== 'null'; } catch (e) { return false; } };

@@ -9,7 +9,7 @@ const DAILY = [{ coins: 100 }, { coins: 200 }, { plat: 1 }, { coins: 400 }, { pl
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function dailyState() {
   const D = S.daily || {}, today = dayKey(), y = new Date(); y.setDate(y.getDate() - 1);
-  const due = D.last !== today, kept = D.last === dayKey(y);
+  const due = D.last !== today && !(D.last > today) && !(typeof CLOUD !== 'undefined' && CLOUD.user && !CLOCK.ok), kept = D.last === dayKey(y);
   const streak = due ? (kept ? D.streak || 0 : 0) : D.streak || 1;   // days in a row before today's claim
   return { due, streak, broke: due && !!D.last && !kept && (D.streak || 0) > 1, day: (due ? streak : streak - 1) % 7 };   // day: today's spot in the week (0-6)
 }

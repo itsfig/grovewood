@@ -240,6 +240,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.66', notes: [
+    'New: notifications. Turn them on in Settings to hear when your AFK time is full, a building finishes, your Task queue is done, you run out of supplies, or your daily reward is ready. Choose which ones you want.',
+    'On iPhone and iPad, notifications need Grovewood on your Home Screen: tap Share, then Add to Home Screen, and open it from there.',
+    'On iPhone and iPad, the game\'s sound now follows the silent switch, and plays alongside your own music instead of stopping it. Want sound on silent? Turn on Play sound in silent mode in Settings.',
+    'Signed-in saves now go through the Grovewood server.'] },
   { v: '0.1.65b', notes: ['A Perfect hit in a fight always lands now, and always does at least 1 damage.'] },
   { v: '0.1.65a', notes: ['A Perfect hit never fails: no failed bars, no burnt food, no empty casts.'] },
   { v: '0.1.65', notes: [

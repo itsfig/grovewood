@@ -1,3 +1,25 @@
+/* SERVER CLOCK (0.1.66): the game asks the server what time it really is, and from then on every clock reading
+   in the game (Date.now() and new Date()) is corrected by the difference. So moving the device's clock ahead
+   doesn't add AFK time or bring the daily reward early. The difference is kept for next time, too.
+   A difference under a minute counts as none. Before the server has answered, CLOCK.ok is false. */
+(() => {
+  const D = Date, devNow = D.now.bind(D);
+  let skew = 0; try { skew = +localStorage.getItem('gw_skew') || 0; } catch (e) {}
+  function GDate(...a) { if (!new.target) return D(); return a.length ? new D(...a) : new D(devNow() + skew); }
+  GDate.prototype = D.prototype; Object.setPrototypeOf(GDate, D);
+  GDate.now = () => devNow() + skew;
+  window.Date = GDate;
+  window.CLOCK = {
+    ok: false, get skew() { return skew; },
+    /* the server's time, and when (by this clock) the question was sent */
+    from(serverNow, askedAt) {
+      if (typeof serverNow !== 'number') return;
+      const mid = askedAt + (GDate.now() - askedAt) / 2, s = skew + (serverNow - mid);
+      skew = Math.abs(s) < 60e3 ? 0 : Math.round(s); this.ok = true;
+      try { localStorage.setItem('gw_skew', String(skew)); } catch (e) {}
+    },
+  };
+})();
 /* Crash catcher: if something in the game breaks, say so (instead of a frozen screen) with the details to send in.
    Kept here, apart from the game's code, so it still works when the rest fails to start. */
 let crashShown = false;

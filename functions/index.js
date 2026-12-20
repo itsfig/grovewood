@@ -1,0 +1,99 @@
+/* GROVEWOOD SERVER (Firebase Cloud Functions, 0.1.66)
+   - hello:     the server's clock (so AFK time and daily rewards can't be won by changing the device's clock)
+                and the public key players' devices need to sign up for notifications.
+   - saveGame:  the only way a player's save reaches their account. Checked against the last accepted save
+                (see check.js); a save that grew impossibly fast is turned down, the account is flagged for the
+                admins (flags/<player>), and the player gets their last accepted save back.
+   - sendPush:  every 5 minutes, sends the notifications that are due (push/<player>: AFK time full, building
+                done, Task queue finished, out of supplies, daily reward ready).
+   Deployed by GitHub (.github/workflows/functions.yml) whenever anything in functions/ changes. */
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { setGlobalOptions, logger } = require('firebase-functions/v2');
+const admin = require('firebase-admin');
+const webpush = require('web-push');
+const { checkSave } = require('./check');
+
+admin.initializeApp();
+setGlobalOptions({ region: 'us-central1', maxInstances: 20, memory: '256MiB' });
+const db = admin.firestore(); db.settings({ ignoreUndefinedProperties: true });
+const TS = admin.firestore.FieldValue.serverTimestamp, INC = admin.firestore.FieldValue.increment;
+const SITE = 'https://itsfig.github.io/grovewood/';
+
+/* The notification keys are made once, the first time they're needed, and kept where no player can read them */
+let VAPID = null;
+async function vapid() {
+  if (VAPID) return VAPID;
+  const ref = db.doc('private/vapid');
+  VAPID = await db.runTransaction(async tx => {
+    const s = await tx.get(ref);
+    if (s.exists) return s.data();
+    const k = webpush.generateVAPIDKeys(); tx.create(ref, { publicKey: k.publicKey, privateKey: k.privateKey, at: TS() });
+    return k;
+  });
+  return VAPID;
+}
+
+exports.hello = onCall(async () => ({ now: Date.now(), vapid: (await vapid()).publicKey }));
+
+exports.saveGame = onCall(async req => {
+  const uid = req.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first');
+  const d = req.data || {};
+  if (typeof d.save !== 'string' || d.save.length > 900000) throw new HttpsError('invalid-argument', 'No save');
+  let next; try { next = JSON.parse(d.save); } catch (e) { throw new HttpsError('invalid-argument', 'Unreadable save'); }
+  const [ban, adm] = await Promise.all([db.doc(`bans/${uid}`).get(), db.doc(`admins/${uid}`).get()]);
+  if (ban.exists) throw new HttpsError('permission-denied', 'banned');
+  const ref = db.doc(`saves/${uid}`), aref = db.doc(`audit/${uid}`);
+  return db.runTransaction(async tx => {
+    const [snap, asnap] = await Promise.all([tx.get(ref), tx.get(aref)]);
+    const now = Date.now(), prev = snap.exists ? snap.data() : null, au = asnap.exists ? asnap.data() : {};
+    let prevS = null; try { prevS = prev?.save ? JSON.parse(prev.save) : null; } catch (e) {}
+    const prevAt = prev?.updated?.toMillis?.() || 0;
+    const r = checkSave(prevS, next, prevAt ? (now - prevAt) / 1000 : null, au.left, now);
+    if (!r.ok && !adm.exists) {   // admins test freely
+      tx.set(db.doc(`flags/${uid}`), { count: INC(1), last: { why: r.why, detail: r.detail, ver: String(d.ver || '').slice(0, 40), at: TS() }, first: au.flagged ? au.flagged : now }, { merge: true });
+      tx.set(aref, { flagged: au.flagged || now }, { merge: true });
+      logger.warn('save turned down', { uid, why: r.why, detail: r.detail });
+      return { ok: false, why: r.why, clock: !!r.clock, save: prev?.save || null, ver: prev?.ver || '', now };
+    }
+    tx.set(ref, {
+      save: d.save, total: Math.max(0, Math.min(99999, Number(d.total) || 0)), played: Math.max(0, Math.floor(Number(next.stats?.played) || 0)),
+      ver: String(d.ver || '').slice(0, 40), by: String(d.by || '').slice(0, 24), at: now, updated: TS(),
+    }, { merge: true });
+    tx.set(aref, { left: r.left, at: now }, { merge: true });
+    return { ok: true, now };
+  });
+});
+
+/* ---------- notifications ---------- */
+const TEXT = {
+  afk: ['Your adventurer has stopped', 'AFK time is full. Come back to collect your progress and keep going.'],
+  build: ['Building finished', 'Something in your Homestead is ready.'],
+  queue: ['Task queue finished', 'Your queued tasks are done.'],
+  out: ['Out of supplies', 'Your adventurer ran out and stopped.'],
+  daily: ['Daily reward ready', 'Your daily reward is waiting for you.'],
+};
+const clean = (s, n) => String(s || '').replace(/[<>]/g, '').slice(0, n);
+
+exports.sendPush = onSchedule({ schedule: 'every 5 minutes', timeoutSeconds: 120 }, async () => {
+  const now = Date.now(), q = await db.collection('push').where('next', '<=', now).limit(400).get();
+  if (q.empty) return;
+  const k = await vapid(); webpush.setVapidDetails(SITE, k.publicKey, k.privateKey);
+  await Promise.all(q.docs.map(async doc => {
+    const p = doc.data(), due = { ...(p.due || {}) }, subs = { ...(p.subs || {}) }, gone = [];
+    if (now - (p.active || 0) < 120000) return;   // they're playing right now: the next save sets new times
+    const send = Object.entries(due).filter(([type, x]) => TEXT[type] && x && x.t <= now);
+    for (const [type, x] of send) {
+      delete due[type];
+      if (now - x.t > 6 * 3600e3) continue;   // too late to be useful
+      const body = JSON.stringify({ title: clean(x.title, 60) || TEXT[type][0], body: clean(x.body, 140) || TEXT[type][1], tag: type, url: SITE });
+      await Promise.all(Object.entries(subs).map(([id, sub]) => webpush.sendNotification(sub, body, { TTL: 6 * 3600, urgency: 'normal' })
+        .catch(e => { if (e.statusCode === 404 || e.statusCode === 410) gone.push(id); else logger.warn('push failed', { uid: doc.id, code: e.statusCode }); })));
+    }
+    const left = Object.values(due).map(x => x?.t).filter(t => t > 0);
+    const upd = { due, next: left.length ? Math.min(...left) : null, sentAt: now };
+    for (const id of new Set(gone)) upd[`subs.${id}`] = admin.firestore.FieldValue.delete();
+    await doc.ref.update(upd);
+  }));
+});
