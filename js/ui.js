@@ -730,11 +730,17 @@ function platInit() {
 function platFound(n) { bigPop('Lucky find!', `${n > 1 ? n + ' ' : ''}Platinum${n > 1 ? ' coins' : ' coin'}`, `+${n} Platinum`, `<span class="si platic">${PLAT}</span>`, 'A rare, shiny find. Platinum will be spent in the Shop, coming soon.'); rTop(); }
 function checkAch(quiet) {
   checkQuest(quiet);
-  let any = false;
+  const got = [];
   ACHIEVEMENTS.forEach(a => { if (S.ach[a.id] === 'done') S.ach[a.id] = 'claimed';   // older saves: unclaimed ones count as earned
-    if (!S.ach[a.id] && a.progress() >= a.goal) { S.ach[a.id] = 'claimed'; S.plat = (S.plat || 0) + platOf(a); any = true; (S.achNew ||= {})[a.id] = 1; if (!quiet) bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points · ${PLAT}+${platOf(a)} Platinum`, achIcon(a), a.desc, 'ach:' + a.id); } });
-  if (any) rDots();
-  if (any) { rDots(); if (view === 'quests') rQuests(); }
+    if (!S.ach[a.id] && !a.hidden && a.progress() >= a.goal) { S.ach[a.id] = 'claimed'; S.plat = (S.plat || 0) + platOf(a); (S.achNew ||= {})[a.id] = 1; got.push(a); } });
+  if (!got.length) return;
+  if (!quiet) {
+    if (got.length > 3) {   // a lot at once (after an update adds new ones): one pop-up for all of them
+      const pts = got.reduce((t, a) => t + a.pts, 0), pl = got.reduce((t, a) => t + platOf(a), 0);
+      bigPop('Achievements unlocked', `${got.length} achievements`, `+${fmt(pts)} achievement points · ${PLAT}+${fmt(pl)} Platinum`, picIcon('art/icons/trophy.webp'), 'You\'d already done these. See them in the Journal.', 'achtab');
+    } else got.forEach(a => bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points · ${PLAT}+${platOf(a)} Platinum`, achIcon(a), a.desc, 'ach:' + a.id));
+  }
+  rDots(); if (view === 'quests') rQuests();
 }
 let questTab = S.qstep < QUESTS.length || S.qstep == null ? 'quests' : 'ach';
 /* Quest chain: S.qstep is the current quest; it's 'ready' once its goal is met, until claimed */
@@ -800,7 +806,7 @@ function showPop() {
   const p = popQ.shift(); if (!p) { popOn = false; return; }
   popOn = true;
   let el = $('bigPop'); if (!el) { el = document.createElement('div'); el.id = 'bigPop'; el.className = 'bigpop'; document.body.append(el);
-    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
+    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g === 'achtab' ? (questTab = 'ach', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
   el.dataset.go = p.go || '';
   const ach = p.go?.startsWith('ach:'); if (ach) sfx('achievement');
   el.innerHTML = `<div class="ic">${p.icon}</div><div><small>${p.kind}</small><b>${p.name}</b>${ach && p.next ? `<span class="nx">${p.next}</span>` : ''}<span class="rw">${p.reward}</span>${!ach && p.next ? `<span class="nx">${p.next}</span>` : ''}</div>${p.go ? `<span class="btn popgo">${ach ? 'View' : 'Go'}</span>` : ''}`;
@@ -825,11 +831,11 @@ function rQuests() {
     return;
   }
   /* Achievements: a tile per category (how many earned, a bar, points); tap one to see its achievements */
-  const earned = ACHIEVEMENTS.filter(a => S.ach[a.id]).length;
+  const earned = ACHIEVEMENTS.filter(a => S.ach[a.id]).length, shownN = achShown().length;
   const catIcon = c => c.skill ? skillIcon(SKILL[c.skill]) : picIcon(c.img);
-  const catInfo = c => { const list = ACHIEVEMENTS.filter(a => a.cat === c.id), got = list.filter(a => S.ach[a.id]);
+  const catInfo = c => { const list = achShown().filter(a => a.cat === c.id), got = list.filter(a => S.ach[a.id]);
     return { list, got, pts: got.reduce((t, a) => t + a.pts, 0), all: list.reduce((t, a) => t + a.pts, 0) }; };
-  const head = `<div class="aphead"><div><small>Achievement points</small><b>${fmt(achPoints())}</b></div><div><small>Earned</small><b>${earned} / ${ACHIEVEMENTS.length}</b></div></div>`;
+  const head = `<div class="aphead"><div><small>Achievement points</small><b>${fmt(achPoints())}</b></div><div><small>Earned</small><b>${earned} / ${shownN}</b></div></div>`;
   const C = achCat && ACH_CATS.find(c => c.id === achCat);
   if (!C) {
     const tiles = ACH_CATS.map(c => { const k = catInfo(c); if (!k.list.length) return ''; const done = k.got.length === k.list.length;
@@ -919,7 +925,7 @@ const titleTag = () => { const t = TITLES.find(x => x.id === S.title); return t 
 const RANKS = () => [
   { id: 'total', name: 'Total level', val: () => totalLvl(), show: v => `Lv ${v}`, sub: () => `${fmt(SKILLS.reduce((t, s) => t + (S.skills[s.id]?.xp || 0), 0))} XP` },
   { id: 'gold', name: 'Total Gold', val: () => S.coins, show: v => fmt(v), coin: true },
-  { id: 'ach', name: 'Achievement points', val: () => achPoints(), show: v => `${fmt(v)} pts`, sub: () => `${ACHIEVEMENTS.filter(a => S.ach[a.id]).length} / ${ACHIEVEMENTS.length} achievements` },
+  { id: 'ach', name: 'Achievement points', val: () => achPoints(), show: v => `${fmt(v)} pts`, sub: () => `${ACHIEVEMENTS.filter(a => S.ach[a.id]).length} / ${achShown().length} achievements` },
   ...[...SKILLS].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => ({ id: s.id, name: s.name, icon: s, val: () => lvl(s.id).L, show: v => `Lv ${v}`, sub: () => `${fmt(S.skills[s.id]?.xp || 0)} XP` })),
 ];
 function rRankings() {
@@ -1558,21 +1564,29 @@ const BAG_IC = '<svg class="bagic" viewBox="0 0 24 24" fill="currentColor"><path
 /* The upgrade tile sits in its own row: make it as tall as the Supplies tiles so the Shop looks even */
 function matchTiles() { const t = document.querySelector('#p-shop .ptile'); if (!t) return; t.style.minHeight = ''; const h = Math.max(0, ...[...document.querySelectorAll('#shopList .stile')].map(x => x.offsetHeight)); if (h) t.style.minHeight = h + 'px'; }
 addEventListener('resize', () => { if (view === 'shop') matchTiles(); });
+/* 0.1.60: Platinum items can also be bought with coins: 1 Platinum = 1,000 coins (one-way: coins never buy Platinum itself) */
+const PLAT_COINS = 1000;
+const canPay = (plat, how) => how === 'coins' ? S.coins >= plat * PLAT_COINS : (S.plat || 0) >= plat;
+function pay(plat, how) { if (!canPay(plat, how)) return false; if (how === 'coins') { S.coins -= plat * PLAT_COINS; S.stats.platCoins = (S.stats.platCoins || 0) + plat * PLAT_COINS; } else S.plat -= plat; return true; }
+/* Two buttons: Platinum, and coins underneath */
+const payBtns = (attr, plat, verb = 'Buy') => `<div class="paybtns">
+  <button class="btn gold sellq" ${attr}="plat"${canPay(plat, 'plat') ? '' : ' disabled'}>${canPay(plat, 'plat') ? `${verb} for ${PLAT}${fmt(plat)}` : `Need ${PLAT}${fmt(plat)} Platinum (you have ${fmt(S.plat || 0)})`}</button>
+  <button class="btn ghost sellq paycoins" ${attr}="coins"${canPay(plat, 'coins') ? '' : ' disabled'}>${canPay(plat, 'coins') ? `or ${verb.toLowerCase()} for ${COIN}${fmt(plat * PLAT_COINS)}` : `or ${COIN}${fmt(plat * PLAT_COINS)} coins (you have ${fmt(S.coins)})`}</button></div>`;
 function openSlots() { sheetShop = false; sheetId = null; monId = null; nodeId = null; rSlots(); $('sheet').hidden = false; }
 function rSlots(done) {
-  const cap = bagCap(), have = S.plat || 0, ok = have >= SLOT_UP.plat;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${BAG_IMG}</span><div><b>Inventory space</b><small>Platinum upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  const cap = bagCap();
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${BAG_IMG}</span><div><b>Inventory space</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <p class="sdesc">Each different item takes one space in your Inventory. Buy more room so new finds are never left behind. You can buy this as many times as you like.</p>
     <div class="slotnow"><span><small>Now</small><b>${fmt(cap)}</b></span><i>→</i><span class="up"><small>After</small><b>${fmt(cap + SLOT_UP.add)}</b></span></div>
     ${done ? `<p class="slotdone">✓ Inventory space is now ${fmt(cap)}</p>` : ''}
-    <button class="btn gold sellq" data-slotbuy="1"${ok ? '' : ' disabled'}>${ok ? `Buy +${SLOT_UP.add} spaces for ${PLAT}${fmt(SLOT_UP.plat)}` : `Need ${PLAT}${fmt(SLOT_UP.plat)} Platinum (you have ${fmt(have)})`}</button>`;
+    ${payBtns('data-slotbuy', SLOT_UP.plat, `Buy +${SLOT_UP.add} spaces`)}`;
 }
-function buySlots() {
-  if ((S.plat || 0) < SLOT_UP.plat) return;
-  S.plat -= SLOT_UP.plat; S.bagCap = bagCap() + SLOT_UP.add; S.stats.slotsBought = (S.stats.slotsBought || 0) + 1;
+function buySlots(how) {
+  if (!pay(SLOT_UP.plat, how)) return;
+  S.bagCap = bagCap() + SLOT_UP.add; S.stats.slotsBought = (S.stats.slotsBought || 0) + 1;
   save(); rTop?.(); if (view === 'shop') rShop(); if (view === 'bag') rBag?.(); rSlots(true); sfx?.('hammer');
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-slots]')) openSlots(); else if (e.target.closest('[data-slotbuy]')) buySlots(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-slots]')) openSlots(); else { const b = e.target.closest('[data-slotbuy]'); if (b) buySlots(b.dataset.slotbuy); } });
 let searchT = 0;   // searches run once you pause typing, so each letter doesn't redraw everything
 $('main').addEventListener('input', e => { if (e.target.id === 'shopSearch') { shopQuery = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => rShop(true), 160); } });
 $('p-shop').addEventListener('click', e => { const t = e.target.closest('[data-shopitem]'); if (t) openShopSheet(t.dataset.shopitem); });
@@ -1874,18 +1888,18 @@ document.addEventListener('click', e => {
 /* Shop: hire a second builder for the Homestead (two buildings can be upgraded at once) */
 function openHire() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
-  const have = S.plat || 0, done = builders() >= BUILDERS_MAX, ok = have >= BUILDER_PLAT;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/builder.webp" alt=""></span><div><b>Hire a builder</b><small>Platinum upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  const done = builders() >= BUILDERS_MAX;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/builder.webp" alt=""></span><div><b>Hire a builder</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <p class="sdesc">A second builder for your Homestead, so two buildings can be renovated or upgraded at the same time. Hired for good.</p>
     <div class="slotnow"><span><small>Builders now</small><b>${builders()}</b></span><i>→</i><span class="up"><small>After</small><b>${Math.min(BUILDERS_MAX, builders() + 1)}</b></span></div>
-    ${done ? '<p class="slotdone">✓ You have every builder there is for now</p>' : `<button class="btn gold sellq" data-hirebuy="1"${ok ? '' : ' disabled'}>${ok ? `Hire for ${PLAT}${fmt(BUILDER_PLAT)}` : `Need ${PLAT}${fmt(BUILDER_PLAT)} Platinum (you have ${fmt(have)})`}</button>`}`;
+    ${done ? '<p class="slotdone">✓ You have every builder there is for now</p>' : payBtns('data-hirebuy', BUILDER_PLAT, 'Hire')}`;
   $('sheet').hidden = false;
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-hire]')) openHire();
   else if (e.target.closest('[data-hirebuy]')) {
-    if (builders() >= BUILDERS_MAX || (S.plat || 0) < BUILDER_PLAT) return;
-    S.plat -= BUILDER_PLAT; S.builders = (S.builders || 0) + 1; save(); rTop(); if (view === 'shop') rShop(); openHire(); homeTab?.(); sfx?.('hammer'); toast('A new builder joins your Homestead!');
+    if (builders() >= BUILDERS_MAX || !pay(BUILDER_PLAT, e.target.closest('[data-hirebuy]').dataset.hirebuy)) return;
+    S.builders = (S.builders || 0) + 1; save(); rTop(); if (view === 'shop') rShop(); openHire(); homeTab?.(); sfx?.('hammer'); toast('A new builder joins your Homestead!');
   }
 });
 
@@ -1945,6 +1959,7 @@ function tqBack(quiet) {
   return !!(S.on && S.act.skill === p.skill && S.act.action === p.action);
 }
 function tqFinish(quiet) {
+  const h0 = tqHead(); if (h0 && tqDone(h0)) S.stats.tqDone = (S.stats.tqDone || 0) + 1;   // finished, not skipped
   tqList().shift(); S.tqRun = false;
   while (tqList().length) {
     tqChain = true; let ok; try { ok = tqStart(quiet); } finally { tqChain = false; }
@@ -2055,11 +2070,11 @@ function openTq() {
 }
 function openTqShop() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
-  const cap = tqCap(), have = S.plat || 0, ok = have >= TQ_PLAT, done = cap >= TQ_MAX;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>Platinum upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  const cap = tqCap(), done = cap >= TQ_MAX;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <p class="sdesc">Line up tasks one after another: an amount to gather, make or defeat, or a level to reach. When one is done, the next one starts, even while you're away. Each upgrade adds one more slot, up to ${TQ_MAX}.</p>
     <div class="slotnow"><span><small>Slots now</small><b>${cap}</b></span><i>→</i><span class="up"><small>After</small><b>${Math.min(TQ_MAX, cap + 1)}</b></span></div>
-    ${done ? '<p class="slotdone">✓ Your Task queue is fully upgraded</p>' : `<button class="btn gold sellq" data-tqbuy="1"${ok ? '' : ' disabled'}>${ok ? `${cap ? 'Upgrade' : 'Buy'} for ${PLAT}${fmt(TQ_PLAT)}` : `Need ${PLAT}${fmt(TQ_PLAT)} Platinum (you have ${fmt(have)})`}</button>`}`;
+    ${done ? '<p class="slotdone">✓ Your Task queue is fully upgraded</p>' : payBtns('data-tqbuy', TQ_PLAT, cap ? 'Upgrade' : 'Buy')}`;
   $('sheet').hidden = false;
 }
 document.addEventListener('click', e => {
@@ -2070,7 +2085,7 @@ document.addEventListener('click', e => {
   if (d.tqq) { const i = $('tqN'); if (!i) return; const v = (Math.floor(+i.value) || 0) + +d.tqq; i.value = tqMode === 'lvl' ? Math.min(MAX_LVL, v) : Math.min(99999, v); return; }   // the quick buttons add to the number
   if (d.tqput) { const [sk, id] = d.tqput.split(':'); tqPut(sk, id, !!d.tqtop); return; }
   if (d.tqshop) { closeSheet(); go('shop'); openTqShop(); return; }
-  if (d.tqbuy) { if (tqCap() >= TQ_MAX || (S.plat || 0) < TQ_PLAT) return; S.plat -= TQ_PLAT; S.qslots = tqCap() + 1; save(); rTop(); if (view === 'shop') rShop(); rTq(); openTqShop(); sfx?.('hammer'); toast(`Task queue: ${tqCap()} slot${tqCap() > 1 ? 's' : ''}`); return; }
+  if (d.tqbuy) { if (tqCap() >= TQ_MAX || !pay(TQ_PLAT, d.tqbuy)) return; S.qslots = tqCap() + 1; save(); rTop(); if (view === 'shop') rShop(); rTq(); openTqShop(); sfx?.('hammer'); toast(`Task queue: ${tqCap()} slot${tqCap() > 1 ? 's' : ''}`); return; }
   if (d.tqopen) { openTq(); return; }
   const L = tqList(), run = tqRunning();
   if (d.tqgo) tqResume();

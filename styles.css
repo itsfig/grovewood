@@ -2112,3 +2112,4 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
 .hbupk{display:flex;gap:10px;align-items:center;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:light-dark(#f6efe0,#2b2219);border:1px solid rgba(232,184,74,.4)}
 .hbupk span{display:grid;gap:2px}.hbupk small{color:var(--mute)}.hbupk.off{border-color:#c8463a}.hbupk.off b{color:#c8463a}
 .hrush{width:100%;margin-top:8px}
+.paybtns{display:grid;gap:8px}.paybtns .paycoins{font-size:15px}

@@ -12,67 +12,101 @@ const combatKills = () => SKILLS.filter(s => s.group === 'combat').reduce((t, s)
 const gearOwned = () => Object.keys(S.inv).filter(id => ITEMS[id]?.slot && S.inv[id] > 0).length;
 const ACH_CATS = [   // each is a tile in the Journal (skill: that skill's icon, img: a picture)
   { id: 'logging', name: 'Logging', skill: 'logging' }, { id: 'mining', name: 'Mining', skill: 'mining' }, { id: 'smithing', name: 'Smithing', skill: 'smithing' },
-  { id: 'fishing', name: 'Fishing', skill: 'fishing' }, { id: 'fletching', name: 'Fletching', skill: 'fletching' },
-  { id: 'combat', name: 'Combat', skill: 'strength' }, { id: 'homestead', name: 'Homestead', img: 'art/home/b/home-3.webp' }, { id: 'wealth', name: 'Wealth', img: 'art/icons/wealth.webp' },
+  { id: 'fishing', name: 'Fishing', skill: 'fishing' }, { id: 'cooking', name: 'Cooking', skill: 'cooking' }, { id: 'fletching', name: 'Fletching', skill: 'fletching' },
+  { id: 'combat', name: 'Combat', skill: 'strength' }, { id: 'quests', name: 'Quests', img: 'art/npc/bram-face.webp' }, { id: 'homestead', name: 'Homestead', img: 'art/home/b/home-3.webp' }, { id: 'wealth', name: 'Wealth', img: 'art/icons/wealth.webp' },
   { id: 'collection', name: 'Collection', img: 'art/icons/helmet.webp' }, { id: 'general', name: 'General', img: 'art/icons/trophy.webp' },
 ];
 const achPoints = () => ACHIEVEMENTS.filter(a => S.ach[a.id]).reduce((t, a) => t + a.pts, 0);
-const ACHIEVEMENTS = [
-  { cat: 'logging', id: 'logs100',    icon: 'logging',  name: 'Splinters',          desc: 'Chop 100 logs',                 goal: 100,    pts: 5,   progress: () => st().acts.logging || 0 },
-  { cat: 'logging', id: 'logs1k',     icon: 'logging',  name: 'Woodpile',           desc: 'Chop 1,000 logs',               goal: 1000,   pts: 25,  progress: () => st().acts.logging || 0 },
-  { cat: 'logging', id: 'logs10k',    icon: 'logging',  name: 'Clear-cutter',       desc: 'Chop 10,000 logs',              goal: 10000,  pts: 100, progress: () => st().acts.logging || 0 },
-  { cat: 'logging', id: 'log10',      icon: 'logging',  name: 'Apprentice logger',  desc: 'Reach Logging level 10',        goal: 10,     pts: 10,   progress: () => lvl('logging').L },
-  { cat: 'logging', id: 'log20',      icon: 'logging',  name: 'Seasoned logger',    desc: 'Reach Logging level 20',        goal: 20,     pts: 25,  progress: () => lvl('logging').L },
-  { cat: 'logging', id: 'log30',      icon: 'logging',  name: 'Master of the woods', desc: 'Reach Logging level 30',       goal: 30,     pts: 50,  progress: () => lvl('logging').L },
-  { cat: 'fishing', id: 'fish100',   icon: 'fishing',  name: 'Nibbles',            desc: 'Catch 100 fish',                goal: 100,    pts: 5,   progress: () => st().acts.fishing || 0 },
-  { cat: 'fishing', id: 'fish1k',    icon: 'fishing',  name: 'Full net',           desc: 'Catch 1,000 fish',              goal: 1000,   pts: 25,  progress: () => st().acts.fishing || 0 },
-  { cat: 'fishing', id: 'fishl10',   icon: 'fishing',  name: 'Apprentice angler',  desc: 'Reach Fishing level 10',        goal: 10,     pts: 10,  progress: () => lvl('fishing').L },
-  { cat: 'fishing', id: 'fishl30',   icon: 'fishing',  name: 'Master angler',      desc: 'Reach Fishing level 30',        goal: 30,     pts: 50,  progress: () => lvl('fishing').L },
-  { cat: 'fishing', id: 'fishshark', icon: 'fishing',  name: 'Bigger boat',        desc: 'Catch a shark',                 goal: 1,      pts: 50,  progress: () => S.everHad.raw_shark ? 1 : 0 },
-  { cat: 'fishing', id: 'fishtools', icon: 'fishing',  name: 'Tackle box',         desc: 'Own every fishing tool',        goal: 5,      pts: 25,  progress: () => ['fish_net', 'fish_pole', 'fish_pole2', 'fish_harpoon', 'fish_harpoon2'].filter(id => S.everHad[id]).length },
-  { cat: 'fletching', id: 'flet100', icon: 'fletching', name: 'Whittler',          desc: 'Finish 100 fletching jobs',     goal: 100,    pts: 5,   progress: () => st().acts.fletching || 0 },
-  { cat: 'fletching', id: 'flet1k',  icon: 'fletching', name: 'Quiver full',       desc: 'Finish 1,000 fletching jobs',   goal: 1000,   pts: 25,  progress: () => st().acts.fletching || 0 },
-  { cat: 'fletching', id: 'fletl10', icon: 'fletching', name: 'Apprentice fletcher', desc: 'Reach Fletching level 10',    goal: 10,     pts: 10,  progress: () => lvl('fletching').L },
-  { cat: 'fletching', id: 'fletl30', icon: 'fletching', name: 'Master bowyer',     desc: 'Reach Fletching level 30',      goal: 30,     pts: 50,  progress: () => lvl('fletching').L },
-  { cat: 'fletching', id: 'fletyew', icon: 'fletching', name: 'Heartwood',         desc: 'Make a yew longbow',            goal: 1,      pts: 25,  progress: () => S.everHad.fl_yew_bow ? 1 : 0 },
-  { cat: 'mining', id: 'ore100',     icon: 'mining',   name: 'Pebbles',            desc: 'Mine 100 ores',                 goal: 100,    pts: 5,   progress: () => st().acts.mining || 0 },
-  { cat: 'mining', id: 'ore1k',      icon: 'mining',   name: 'Deep digger',        desc: 'Mine 1,000 ores',               goal: 1000,   pts: 25,  progress: () => st().acts.mining || 0 },
-  { cat: 'mining', id: 'mine10',     icon: 'mining',   name: 'Apprentice miner',   desc: 'Reach Mining level 10',         goal: 10,     pts: 10,   progress: () => lvl('mining').L },
-  { cat: 'mining', id: 'mine30',     icon: 'mining',   name: 'Master miner',       desc: 'Reach Mining level 30',         goal: 30,     pts: 50,  progress: () => lvl('mining').L },
-  { cat: 'smithing', id: 'smith100',   icon: 'smithing', name: 'Sparks fly',         desc: 'Smith 100 times',               goal: 100,    pts: 10,   progress: () => st().acts.smithing || 0 },
-  { cat: 'smithing', id: 'forge1',     icon: 'smithing', name: 'Handmade',           desc: 'Forge your first piece of gear', goal: 1,     pts: 10,   progress: () => RECIPES.filter(r => r.group !== 'Bars').reduce((t, r) => t + (st().targets[r.id] || 0), 0) },
-  { cat: 'smithing', id: 'smith10',    icon: 'smithing', name: 'Apprentice smith',   desc: 'Reach Smithing level 10',       goal: 10,     pts: 10,   progress: () => lvl('smithing').L },
-  { cat: 'smithing', id: 'smith30',    icon: 'smithing', name: 'Master smith',       desc: 'Reach Smithing level 30',       goal: 30,     pts: 50,  progress: () => lvl('smithing').L },
-  { cat: 'combat', id: 'kill10',     icon: 'strength', name: 'First blood',        desc: 'Defeat 10 monsters',            goal: 10,     pts: 5,   progress: combatKills },
-  { cat: 'combat', id: 'kill100',    icon: 'strength', name: 'Monster hunter',     desc: 'Defeat 100 monsters',           goal: 100,    pts: 25,  progress: combatKills },
-  { cat: 'combat', id: 'kill1k',     icon: 'strength', name: 'Slayer',             desc: 'Defeat 1,000 monsters',         goal: 1000,   pts: 100,  progress: combatKills },
-  { cat: 'combat', id: 'wolf',       icon: 'dexterity', name: 'Big bad wolf',      desc: 'Defeat a Wolf',                 goal: 1,      pts: 10,   progress: () => st().targets.wolf || 0 },
-  { cat: 'combat', id: 'troll',      icon: 'spirit',   name: 'Troll toppler',      desc: 'Defeat a Troll',                goal: 1,      pts: 50,  progress: () => st().targets.troll || 0 },
-  { cat: 'combat', id: 'style10',    icon: 'strength', name: 'Trained fighter',    desc: 'Reach level 10 in any combat style', goal: 10, pts: 10, progress: () => Math.max(...['strength', 'dexterity', 'spirit'].map(s => lvl(s).L)) },
-  { cat: 'combat', id: 'allstyles',  icon: 'spirit',   name: 'Jack of all styles', desc: 'Reach level 10 in Strength, Dexterity and Spirit', goal: 10, pts: 50, progress: () => Math.min(...['strength', 'dexterity', 'spirit'].map(s => lvl(s).L)) },
-  { cat: 'wealth', id: 'coins1k',    icon: 'trophy',   name: 'Pocket money',       desc: 'Earn 1,000 coins from selling', goal: 1000,   pts: 10,   progress: () => st().coins },
-  { cat: 'wealth', id: 'coins10k',   icon: 'trophy',   name: 'Merchant',           desc: 'Earn 10,000 coins from selling', goal: 10000, pts: 25,  progress: () => st().coins },
-  { cat: 'wealth', id: 'coins100k',  icon: 'trophy',   name: 'Tycoon',             desc: 'Earn 100,000 coins from selling', goal: 100000, pts: 100, progress: () => st().coins },
-  { cat: 'collection', id: 'gear5',      icon: 'trophy',   name: 'Kitted out',         desc: 'Own 15 pieces of gear',         goal: 15,     pts: 10,   progress: gearOwned },
-  { cat: 'collection', id: 'legend',     icon: 'trophy',   name: 'Legendary',          desc: 'Own a Legendary item',          goal: 1,      pts: 25,  progress: () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]?.rarity === 'legendary').length },
-  { cat: 'general', id: 'total25',    icon: 'trophy',   name: 'Well rounded',       desc: 'Reach total level 25',          goal: 25,     pts: 10,   progress: totalLvl },
-  { cat: 'general', id: 'total50',    icon: 'trophy',   name: 'Adventurer',         desc: 'Reach total level 50',          goal: 50,     pts: 50,  progress: totalLvl },
-  { cat: 'general', id: 'hour',       icon: 'trophy',   name: 'Settling in',        desc: 'Play for 1 hour',               goal: 3600,   pts: 10,   progress: () => st().played, fmtv: v => dur(v) },
-  { cat: 'general', id: 'idle24',     icon: 'trophy',   name: 'Idle hands',         desc: 'Spend 24 hours away while your character works', goal: 86400, pts: 25, progress: () => st().away, fmtv: v => dur(v) },
-  /* Homestead (img: a picture shown instead of a skill icon) */
-  { cat: 'homestead', id: 'h_claim',  img: 'art/home/b/home-1.webp',   name: 'A place of my own',  desc: 'Unlock your Homestead',          goal: 1,  pts: 10,  progress: () => typeof homeOn === 'function' && homeOn() ? 1 : 0 },
-  { cat: 'homestead', id: 'h_first',  img: 'art/home/b/kitchen-1.webp', name: 'Groundbreaking',    desc: 'Build your first building',      goal: 1,  pts: 10,  progress: () => typeof homeBuilt === 'function' ? homeBuilt() : 0 },
-  { cat: 'homestead', id: 'h_five',   img: 'art/home/b/woodshed-2.webp', name: 'Busy builder',     desc: 'Build or upgrade 5 times',       goal: 5,  pts: 25,  progress: () => typeof homeBuilt === 'function' ? homeBuilt() : 0 },
-  { cat: 'homestead', id: 'h_hills',  img: 'art/home/b/mine-3.webp',    name: 'Into the hills',    desc: 'Unlock Rocky Hills',             goal: 1,  pts: 25,  progress: () => typeof areaOpen === 'function' && areaOpen('north') ? 1 : 0 },
-  { cat: 'homestead', id: 'h_max',    img: 'art/home/b/forge-3.webp',   name: 'Master builder',    desc: `Get a building to Level 29`,     goal: 1,  pts: 25,  progress: () => typeof BUILDINGS !== 'undefined' && BUILDINGS.some(b => !b.soon && levelOf(b.id) >= H_MAX) ? 1 : 0 },
-  { cat: 'homestead', id: 'h_all',    img: 'art/home/b/home-3.webp',    name: 'Grand estate',      desc: `Get every building to Level 29`, goal: 1,  pts: 100, progress: () => typeof BUILDINGS !== 'undefined' && BUILDINGS.every(b => b.soon || levelOf(b.id) >= H_MAX) ? 1 : 0 },
-  /* Platinum and coming back every day */
-  { cat: 'wealth', id: 'p_lucky',     img: 'art/icons/platinum.webp', name: 'Lucky find',      desc: 'Find Platinum while skilling or fighting', goal: 1, pts: 10, progress: () => st().plat || 0 },
-  { cat: 'wealth', id: 'p_100',       img: 'art/icons/platinum.webp', name: 'Platinum hoard',  desc: 'Have 100 Platinum',              goal: 100, pts: 25, progress: () => S.plat || 0 },
-  { cat: 'wealth', id: 'd_3',         img: 'art/icons/wealth.webp',   name: 'Regular',         desc: 'Claim the daily reward 3 days in a row',  goal: 3,  pts: 10,  progress: () => S.daily?.best || 0 },
-  { cat: 'wealth', id: 'd_7',         img: 'art/icons/wealth.webp',   name: 'Faithful',        desc: 'Claim the daily reward 7 days in a row',  goal: 7,  pts: 25,  progress: () => S.daily?.best || 0 },
-  { cat: 'wealth', id: 'd_30',        img: 'art/icons/wealth.webp',   name: 'Devoted',         desc: 'Claim the daily reward 30 days in a row', goal: 30, pts: 100, progress: () => S.daily?.best || 0 },
-];
+const achShown = () => ACHIEVEMENTS.filter(a => !a.hidden || S.ach[a.id]);   // hidden ones only show once earned
+const ACHIEVEMENTS = [];
+/* 0.1.60: every skill climbs the same ladder (actions, then levels to 70), plus its own feats.
+   Ids of achievements from before stay the same, so nobody loses one they've earned. */
+const LADDER_ACTS = [[100, 5], [1000, 10], [10000, 25], [100000, 50]];
+const LADDER_LVLS = [[10, 10, 'Apprentice'], [20, 15, 'Seasoned'], [30, 25, 'Expert'], [40, 25, 'Veteran'], [50, 50, 'Elite'], [60, 50, 'Grand'], [70, 100, 'Master']];
+const n1 = v => v.toLocaleString('en-US');
+function ladder(o) {   // o: { sk, cat, icon, noun, act (desc for doing it N times), actIds[4], actNames[4], actPts[4]?, lvlIds{}, progress? }
+  LADDER_ACTS.forEach(([g, p], i) => ACHIEVEMENTS.push({ cat: o.cat, id: o.actIds[i], icon: o.icon, name: o.actNames[i], desc: o.act(n1(g)), goal: g, pts: o.actPts?.[i] ?? p, progress: o.progress || (() => st().acts[o.sk] || 0) }));
+  LADDER_LVLS.forEach(([L, p, t]) => ACHIEVEMENTS.push({ cat: o.cat, id: o.lvlIds?.[L] || `${o.sk}_l${L}`, icon: o.icon, name: o.lvlNames?.[L] || `${t} ${o.noun}`, desc: `Reach ${SKILL[o.sk].name} level ${L}`, goal: L, pts: o.lvlPts?.[L] ?? p, progress: () => lvl(o.sk).L }));
+}
+const made1 = id => st().targets[id] || 0;
+const had = id => S.everHad?.[id] ? 1 : 0;
+const RARE_GEAR = ['body_flannel', 'belt_utility', 'mine_overalls', 'mine_helmet', 'hammer_ornate', 'smith_apron', 'smith_goggles', 'chef_hat', 'chef_apron'];
+const SET_PIECES = ['helm', 'gloves', 'boots', 'sword', 'shield', 'legs', 'plate'];
+const setWorn = k => SET_PIECES.filter(p => isEquipped(`${p}_${k}`)).length;
+const liveSkills = () => SKILLS.filter(s => s.actions && !s.soon);
+const bld = () => typeof BUILDINGS !== 'undefined' ? BUILDINGS.filter(b => !b.soon) : [];
+const feat = (cat, id, icon, name, desc, goal, pts, progress, more) => ACHIEVEMENTS.push({ cat, id, icon, name, desc, goal, pts, progress, ...more });
+
+ladder({ sk: 'logging', cat: 'logging', icon: 'logging', noun: 'logger', act: n => `Chop ${n} logs`, actIds: ['logs100', 'logs1k', 'logs10k', 'logs100k'], actNames: ['Splinters', 'Woodpile', 'Clear-cutter', 'Timber baron'], actPts: [5, 25, 100, 50], lvlIds: { 10: 'log10', 20: 'log20', 30: 'log30' } });
+feat('logging', 'log_yew', 'logging', 'Heart of the forest', 'Chop a Yew tree', 1, 25, () => made1('yew'));
+feat('logging', 'log_dress', 'logging', 'Dressed for the woods', 'Own the Lumberjack flannel and Utility belt', 2, 50, () => had('body_flannel') + had('belt_utility'));
+ladder({ sk: 'mining', cat: 'mining', icon: 'mining', noun: 'miner', act: n => `Mine ${n} ores`, actIds: ['ore100', 'ore1k', 'ore10k', 'ore100k'], actNames: ['Pebbles', 'Deep digger', 'Mountain mover', 'Hollow hills'], actPts: [5, 25, 25, 50], lvlIds: { 10: 'mine10', 30: 'mine30' } });
+feat('mining', 'gem1', 'mining', 'Shiny!', 'Find your first gem', 1, 10, () => GEM_LIST.some(g => S.everHad?.[g.id]) ? 1 : 0);
+feat('mining', 'gem_dia', 'mining', 'Diamond in the rough', 'Find a Diamond', 1, 50, () => had('gem_diamond'));
+feat('mining', 'ore_ember', 'mining', 'Ember heart', 'Mine Ember ore', 1, 25, () => had('ore_ember'));
+ladder({ sk: 'smithing', cat: 'smithing', icon: 'smithing', noun: 'smith', act: n => `Smith ${n} times`, actIds: ['smith100', 'smith1k', 'smith10k', 'smith100k'], actNames: ['Sparks fly', 'Ring of the anvil', 'Iron arms', 'Ten thousand hammers'], actPts: [10, 10, 25, 50], lvlIds: { 10: 'smith10', 30: 'smith30' } });
+feat('smithing', 'forge1', 'smithing', 'Handmade', 'Forge your first piece of gear', 1, 10, () => RECIPES.filter(r => r.group !== 'Bars').reduce((t, r) => t + (st().targets[r.id] || 0), 0));
+feat('smithing', 'set_steel_f', 'smithing', 'Steel yourself', 'Forge every piece of a Steel set', 7, 25, () => SET_PIECES.filter(p => made1(`f_${p}_steel`) > 0).length);
+feat('smithing', 'plate_ember_f', 'smithing', 'Born in fire', 'Forge an Emberforged platebody', 1, 50, () => made1('f_plate_ember'));
+ladder({ sk: 'fishing', cat: 'fishing', icon: 'fishing', noun: 'angler', act: n => `Catch ${n} fish`, actIds: ['fish100', 'fish1k', 'fish10k', 'fish100k'], actNames: ['Nibbles', 'Full net', 'Salt in the veins', 'Lord of the river'], actPts: [5, 25, 25, 50], lvlIds: { 10: 'fishl10', 30: 'fishl30' } });
+feat('fishing', 'fishshark', 'fishing', 'Bigger boat', 'Catch a shark', 1, 50, () => had('raw_shark'));
+feat('fishing', 'fishtools', 'fishing', 'Tackle box', 'Own every fishing tool', 5, 25, () => ['fish_net', 'fish_pole', 'fish_pole2', 'fish_harpoon', 'fish_harpoon2'].filter(had).length);
+ladder({ sk: 'cooking', cat: 'cooking', icon: 'cooking', noun: 'cook', act: n => `Cook ${n} times`, actIds: ['cook100', 'cook1k', 'cook10k', 'cook100k'], actNames: ['Kitchen help', 'Line cook', 'Head chef', 'Feeds the village'] });
+feat('cooking', 'burnt100', 'cooking', 'Burnt offering', 'Burn 100 pieces of food', 100, 10, () => st().burnt || 0);
+feat('cooking', 'ray1k', 'cooking', 'Ray of sunshine', 'Cook 1,000 rays', 1000, 50, () => made1('c_ray'));
+feat('cooking', 'chef_dress', 'cooking', 'Dressed for dinner', 'Own the Chef\'s hat and Chef\'s apron', 2, 50, () => had('chef_hat') + had('chef_apron'));
+ladder({ sk: 'fletching', cat: 'fletching', icon: 'fletching', noun: 'fletcher', act: n => `Finish ${n} fletching jobs`, actIds: ['flet100', 'flet1k', 'flet10k', 'flet100k'], actNames: ['Whittler', 'Quiver full', 'Arrow storm', 'Fletcher of legend'], actPts: [5, 25, 25, 50], lvlIds: { 10: 'fletl10', 30: 'fletl30' } });
+feat('fletching', 'fletyew', 'fletching', 'Heartwood', 'Make a Yew longbow', 1, 25, () => had('fl_yew_bow'));
+feat('fletching', 'flet_ember', 'fletching', 'Ember-tipped', 'Make Emberforged arrows', 1, 25, () => had('fl_arrow_ember'));
+/* Combat: kills instead of actions; levels are Strength levels */
+[[10, 5, 'kill10', 'First blood'], [100, 25, 'kill100', 'Monster hunter'], [1000, 100, 'kill1k', 'Slayer'], [10000, 100, 'kill10k', 'Scourge of the farm']].forEach(([g, p, id, name]) => feat('combat', id, 'strength', name, `Defeat ${n1(g)} monsters`, g, p, combatKills));
+LADDER_LVLS.forEach(([L, p, t]) => feat('combat', L === 10 ? 'style10' : `strength_l${L}`, 'strength', L === 10 ? 'Trained fighter' : `${t} fighter`, `Reach Strength level ${L}`, L, p, () => lvl('strength').L));
+feat('combat', 'wolf', 'strength', 'Big bad wolf', 'Defeat a Wolf', 1, 10, () => made1('wolf'));
+feat('combat', 'troll', 'strength', 'Troll toppler', 'Defeat a Troll', 1, 50, () => made1('troll'));
+feat('combat', 'goblin100', 'strength', 'Goblin bane', 'Defeat 100 Goblins', 100, 25, () => made1('goblin'));
+feat('combat', 'bestiary', 'strength', 'Bestiary', 'Defeat one of every kind of monster', () => MONSTERS.filter(m => !m.dev && !m.soon).length, 25, () => MONSTERS.filter(m => !m.dev && !m.soon && made1(m.id) > 0).length);
+feat('combat', 'troll100', 'strength', 'Troll hunter', 'Defeat 100 Trolls', 100, 50, () => made1('troll'));
+feat('combat', 'allstyles', 'strength', 'Jack of all styles', 'Reach level 10 in Strength, Dexterity and Spirit', 10, 50, () => Math.min(...['strength', 'dexterity', 'spirit'].map(s => lvl(s).L)), { hidden: true });   // back when Dexterity and Spirit return
+/* Quests: one for each story finished */
+[['main1', 10, 'Welcome to Grovewood', 'Getting Started'], ['main2', 25, 'Goblin-proof', 'Arming Up'], ['home1', 25, 'Home sweet home', 'A Place to Call Home'], ['home2', 50, 'King of the hill', 'Into the Hills']].forEach(([L, p, name, story]) => feat('quests', 'q_' + L, null, name, `Finish the story ${story}`, 1, p, () => lineDone(L) ? 1 : 0, { img: 'art/npc/' + ({ main1: 'bram', main2: 'hale', home1: 'bram', home2: 'hale' })[L] + '-face.webp' }));
+/* Homestead (img: a picture shown instead of a skill icon) */
+const hImg = (b, n) => ({ img: `art/home/b/${b}-${n}.webp` });
+feat('homestead', 'h_claim', null, 'A place of my own', 'Unlock your Homestead', 1, 10, () => typeof homeOn === 'function' && homeOn() ? 1 : 0, hImg('home', 1));
+feat('homestead', 'h_first', null, 'Groundbreaking', 'Build your first building', 1, 10, () => typeof homeBuilt === 'function' ? homeBuilt() : 0, hImg('kitchen', 1));
+feat('homestead', 'h_five', null, 'Busy builder', 'Build or upgrade 5 times', 5, 25, () => typeof homeBuilt === 'function' ? homeBuilt() : 0, hImg('woodshed', 2));
+feat('homestead', 'h_hills', null, 'Into the hills', 'Unlock Rocky Hills', 1, 25, () => typeof areaOpen === 'function' && areaOpen('north') ? 1 : 0, hImg('mine', 3));
+feat('homestead', 'h_rush', null, 'No time to wait', 'Finish a build early with coins', 1, 10, () => st().rushed ? 1 : 0, hImg('forge', 1));
+feat('homestead', 'h_all10', null, 'Village of ten', 'Get every building to level 10', () => bld().length || 5, 25, () => bld().filter(b => levelOf(b.id) >= 10).length, hImg('kitchen', 2));
+feat('homestead', 'h_all20', null, 'Pillar of the community', 'Get every building to level 20', () => bld().length || 5, 50, () => bld().filter(b => levelOf(b.id) >= 20).length, hImg('woodshed', 3));
+feat('homestead', 'h_max', null, 'Master builder', 'Get a building to level 29', 1, 25, () => bld().some(b => levelOf(b.id) >= H_MAX) ? 1 : 0, hImg('forge', 3));
+feat('homestead', 'h_all', null, 'Grand estate', 'Get every building to level 29', 1, 100, () => bld().length && bld().every(b => levelOf(b.id) >= H_MAX) ? 1 : 0, hImg('home', 3));
+feat('homestead', 'h_upkeep', null, 'Landlord', 'Pay 10,000 coins of upkeep', 10000, 10, () => st().upkeep || 0, hImg('mine', 1));
+/* Wealth */
+const W = { img: 'art/icons/wealth.webp' }, P = { img: 'art/icons/platinum.webp' };
+[[1000, 10, 'coins1k', 'Pocket money'], [10000, 25, 'coins10k', 'Merchant'], [100000, 100, 'coins100k', 'Tycoon'], [1e6, 50, 'coins1m', 'Magnate'], [1e7, 100, 'coins10m', 'Golden touch']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Earn ${g >= 1e6 ? `${g / 1e6} million` : n1(g)} coins from selling`, g, p, () => st().coins, W));
+feat('wealth', 'hold1m', null, 'Wealthy', 'Have 1 million coins at once', 1e6, 50, () => S.coins, W);
+feat('wealth', 'rare_sold', null, 'One in ten thousand', 'Sell a rare skill item', 1, 25, () => st().rareSold || 0, W);
+feat('wealth', 'p_lucky', null, 'Lucky find', 'Find Platinum while skilling or fighting', 1, 10, () => st().plat || 0, P);
+feat('wealth', 'p_100', null, 'Platinum hoard', 'Have 100 Platinum', 100, 25, () => S.plat || 0, P);
+[[3, 10, 'd_3', 'Regular'], [7, 25, 'd_7', 'Faithful'], [30, 100, 'd_30', 'Devoted']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Claim the daily reward ${g} days in a row`, g, p, () => S.daily?.best || 0, W));
+/* Collection: a set counts when all 7 pieces are worn together */
+const C1 = { img: 'art/icons/helmet.webp' };
+feat('collection', 'gear5', null, 'Kitted out', 'Own 15 pieces of gear', 15, 10, gearOwned, C1);
+feat('collection', 'legend', null, 'Legendary', 'Own a Legendary item', 1, 25, () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]?.rarity === 'legendary').length, C1);
+[['bronze', 10, 'Bronze age'], ['iron', 15, 'Iron-clad'], ['steel', 25, 'Steel-clad'], ['moon', 50, 'Moonlit'], ['ember', 100, 'Ember knight']].forEach(([k, p, name]) => feat('collection', 'set_' + k, null, name, `Wear a full ${({ bronze: 'Bronze', iron: 'Iron', steel: 'Steel', moon: 'Moonsilver', ember: 'Emberforged' })[k]} set`, 7, p, () => setWorn(k), { img: `art/icons/armor-${k}-plate.webp` }));
+feat('collection', 'rare_all', null, 'The full collection', 'Own all 9 rare skill items', 9, 100, () => RARE_GEAR.filter(had).length, C1);
+/* General */
+const T = { img: 'art/icons/trophy.webp' };
+[[25, 10, 'total25', 'Well rounded'], [50, 50, 'total50', 'Adventurer'], [100, 25, 'total100', 'Jack of all trades'], [200, 50, 'total200', 'Local hero'], [300, 50, 'total300', 'Pride of Grovewood'], [400, 100, 'total400', 'Living legend']].forEach(([g, p, id, name]) => feat('general', id, null, name, `Reach total level ${g}`, g, p, totalLvl, T));
+feat('general', 'maxed', null, 'Maxed out', 'Reach level 70 in every skill', () => liveSkills().length, 100, () => liveSkills().filter(s => lvl(s.id).L >= MAX_LVL).length, T);
+[[3600, 10, 'hour', 'Making yourself at home', 'Play for 1 hour'], [36000, 25, 'hour10', 'Regular face', 'Play for 10 hours'], [360000, 50, 'hour100', 'Part of the furniture', 'Play for 100 hours']].forEach(([g, p, id, name, desc]) => feat('general', id, null, name, desc, g, p, () => st().played, { ...T, fmtv: v => dur(v) }));
+feat('general', 'idle24', null, 'Idle hands', 'Spend 24 hours away while your character works', 86400, 25, () => st().away, { ...T, fmtv: v => dur(v) });
+feat('general', 'idle7d', null, 'Long nap', 'Spend 7 days away in total', 604800, 50, () => st().away, { ...T, fmtv: v => dur(v) });
+feat('general', 'tq10', null, 'Planner', 'Finish 10 tasks from the Task queue', 10, 10, () => st().tqDone || 0, { img: 'art/icons/task-queue.webp' });
+feat('general', 'tq100', null, 'Clockwork', 'Finish 100 tasks from the Task queue', 100, 25, () => st().tqDone || 0, { img: 'art/icons/task-queue.webp' });
+/* a goal can be worked out when it's read (number of monsters, buildings or skills) */
+ACHIEVEMENTS.forEach(a => { if (typeof a.goal === 'function') { const f = a.goal; Object.defineProperty(a, 'goal', { get: f }); } });
+
 
 /* QUEST CHAINS (reworked 0.1.58): quests done one after another, told by the people of Grovewood.
    Progress counts from when a quest starts (what you did before doesn't count), except quests marked abs
@@ -204,6 +238,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.60', notes: [
+    'Achievements reworked: 145 achievements, up from 52. Every skill now climbs the same ladder up to level 70, with its own special feats.',
+    'New achievement categories: Cooking and Quests. New goals for gear sets, rare skill items, the Homestead, the Task queue and much bigger coin totals.',
+    'Already playing? Anything you\'d already done unlocks right away, with its points and Platinum.',
+    'The Inventory space, Task queue and builder upgrades can now be bought with coins too: 1,000 coins for each Platinum.'] },
   { v: '0.1.59a', notes: ['The Shop now sells up to 500 feathers a day (was 200), so big feather orders get the 20% bulk deal.'] },
   { v: '0.1.59', notes: [
     'Economy update: forged gear and tools now sell for the value of their bars plus a bit for the work, instead of their old Shop price. Every forged item is worth forging now, even Bronze.',

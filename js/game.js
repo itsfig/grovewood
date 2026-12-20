@@ -105,6 +105,7 @@ function impact() {
     hits = 0;
     /* the full set of swings is done: one roll decides whether the log comes off */
     if (Math.random() >= successFor(a)) {   // failed: a recipe loses its materials
+      if (a.fail) S.stats.burnt = (S.stats.burnt || 0) + 1;
       if (a.inputs) { spend(a, 1); liveActions(); }
       if (w) {
         if (a.look?.anvil) { anvilItem('fail'); const t = ANV_TOP(); float('Failed', 'miss mmiss', t.y, 0, px(t.x)); }   // the metal crumbles off the anvil
@@ -353,6 +354,7 @@ function capTip() {
    for a while. Several catch-ups in a row (before Collect is tapped) add up into one report. */
 let rep = null;
 function report(o) {
+  if (o.a?.fail && o.failed > 0) S.stats.burnt = (S.stats.burnt || 0) + o.failed;   // food burnt while away or catching up
   const loot = o.r ? [{ id: o.a.drop, n: o.r.n }, ...o.r.extra] : [];
   if (!o.closed && o.sec < 10 && !rep) return;   // a few seconds: the loot just lands in the bag
   const sk = SKILL[S.act.skill];
@@ -459,7 +461,13 @@ if (S.set.full) setFull(true);
 const curVer = GAME_VERSION.split(' ').pop();
 /* lastVer only moves on once the notes are closed, so they come back if they were never seen */
 if (S.lastVer !== curVer) { const returning = S.stats.played > 0 || S.skills.logging.xp > 0; if (!returning) { S.lastVer = curVer; save(); } else if ($('modal').hidden) openNotes(true); else $('ok').addEventListener('click', () => openNotes(true), { once: true }); }
-checkAch(true);   // quietly mark anything already earned; the Quests tab shows a dot
+{ const had0 = new Set(Object.keys(S.ach || {}));
+  checkAch(true);   // quietly mark anything already earned; the Quests tab shows a dot
+  if (!S.mig?.ach160) {   // 0.1.60 added many achievements: one pop-up for the ones you'd already done
+    S.mig = { ...S.mig, ach160: 1 };
+    const got = ACHIEVEMENTS.filter(a => S.ach[a.id] && !had0.has(a.id));
+    if (got.length) setTimeout(() => bigPop('New achievements', `${got.length} already earned`, `+${fmt(got.reduce((t, a) => t + a.pts, 0))} achievement points · ${PLAT}+${fmt(got.reduce((t, a) => t + platOf(a), 0))} Platinum`, picIcon('art/icons/trophy.webp'), 'There are 145 achievements now. You\'d already done these ones.', 'achtab'), 3500);
+  } }
 restart();
 rScene();
 rAll();
