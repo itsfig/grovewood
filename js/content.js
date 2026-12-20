@@ -41,8 +41,8 @@ ladder({ sk: 'logging', cat: 'logging', icon: 'logging', noun: 'logger', act: n 
 feat('logging', 'log_yew', 'logging', 'Heart of the forest', 'Chop a Yew tree', 1, 25, () => made1('yew'));
 feat('logging', 'log_dress', 'logging', 'Dressed for the woods', 'Own the Lumberjack flannel and Utility belt', 2, 50, () => had('body_flannel') + had('belt_utility'));
 ladder({ sk: 'mining', cat: 'mining', icon: 'mining', noun: 'miner', act: n => `Mine ${n} ores`, actIds: ['ore100', 'ore1k', 'ore10k', 'ore100k'], actNames: ['Pebbles', 'Deep digger', 'Mountain mover', 'Hollow hills'], actPts: [5, 25, 25, 50], lvlIds: { 10: 'mine10', 30: 'mine30' } });
-feat('mining', 'gem1', 'mining', 'Shiny!', 'Find your first gem', 1, 10, () => GEM_LIST.some(g => S.everHad?.[g.id]) ? 1 : 0);
-feat('mining', 'gem_dia', 'mining', 'Diamond in the rough', 'Find a Diamond', 1, 50, () => had('gem_diamond'));
+feat('mining', 'gem1', 'mining', 'Shiny!', 'Find your first uncut gem', 1, 10, () => GEM_LIST.some(g => S.everHad?.[g.id]) ? 1 : 0);
+feat('mining', 'gem_dia', 'mining', 'Diamond in the rough', 'Find an uncut diamond', 1, 50, () => had('gem_diamond'));
 feat('mining', 'ore_ember', 'mining', 'Ember heart', 'Mine Ember ore', 1, 25, () => had('ore_ember'));
 ladder({ sk: 'smithing', cat: 'smithing', icon: 'smithing', noun: 'smith', act: n => `Smith ${n} times`, actIds: ['smith100', 'smith1k', 'smith10k', 'smith100k'], actNames: ['Sparks fly', 'Ring of the anvil', 'Iron arms', 'Ten thousand hammers'], actPts: [10, 10, 25, 50], lvlIds: { 10: 'smith10', 30: 'smith30' } });
 feat('smithing', 'forge1', 'smithing', 'Handmade', 'Forge your first piece of gear', 1, 10, () => RECIPES.filter(r => r.group !== 'Bars').reduce((t, r) => t + (st().targets[r.id] || 0), 0));
@@ -238,6 +238,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.63', notes: [
+    'Sell spare gear while wearing one: extra copies of what you have equipped can now be sold, one at a time or all at once. The one you wear stays.',
+    'Gems from Mining are now Uncut gems, with new art. Cut gems are coming with Jewelcrafting.'] },
   { v: '0.1.62', notes: [
     'Weapons now wear as you fight: about half their sharpness an hour. Damage stays full down to 50%, then drops as low as 25%. Training gear never wears.',
     'Whetstones bring a weapon back to 100%, and one is used automatically when it drops to 50%. Five kinds for different metals, sold in bundles of 25 in the Shop. Tap Sharp in a fight to choose which to use and when.',

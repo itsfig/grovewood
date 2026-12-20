@@ -260,8 +260,10 @@ function buy(id) { const it = ITEMS[id]; if (it.soon || it.noBuy || it.disabled 
 let FORGE_SELL = null;
 const forgedSell = id => { if (!FORGE_SELL) { FORGE_SELL = {}; for (const a of SKILL.smithing.actions) if (a.drop && a.inputs && ITEMS[a.drop] && ITEMS[a.drop].type !== 'resource') FORGE_SELL[a.drop] = Math.round(Object.entries(a.inputs).reduce((t, [i, q]) => t + q * (ITEMS[i]?.value || 0), 0) * 1.6); } return FORGE_SELL[id]; };
 const sellValue = id => ITEMS[id].noSell ? 0 : ITEMS[id].sell ? ITEMS[id].sell : ITEMS[id].type === 'resource' ? ITEMS[id].value : forgedSell(id) ?? Math.floor((ITEMS[id].cost || 0) / 2);
+/* 0.1.63: spare copies can be sold even while one is worn (the one you wear stays) */
+const spareOf = id => Math.max(0, (S.inv[id] || 0) - (isEquipped(id) ? 1 : 0));
 function sellGear(id) {
-  if (!(S.inv[id] > 0) || isEquipped(id) || !sellValue(id) || S.locked[id]) return false;
+  if (!(spareOf(id) > 0) || !sellValue(id) || S.locked[id]) return false;
   const v = sellValue(id); S.inv[id] -= 1; S.coins += v; S.stats.coins += v; S.stats.sold += 1; if (ITEMS[id].sell) S.stats.rareSold = (S.stats.rareSold || 0) + 1; return true;
 }
 function gotNew(id) {

@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.62';
+const GAME_VERSION = 'Alpha 0.1.63';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -264,7 +264,12 @@ const GEM_LIST = [
   { id: 'gem_ruby', rarity: 'epic',     name: 'Ruby',     value: 300, c: '#ef4a5a', c2: '#8a1424', low: 4,  high: 18, big: true },
   { id: 'gem_diamond', rarity: 'legendary',  name: 'Diamond',  value: 750, c: '#f4fbff', c2: '#9ab8cf', low: 1,  high: 10, big: true },
 ];
-GEM_LIST.forEach(g => ITEMS[g.id] = { name: g.name, ...(g.id === 'gem_ruby' ? { pl: 'Rubies' } : {}), type: 'resource', value: g.value, rarity: g.rarity, desc: `A rare find while mining. Jewelcrafting will use it later; for now it sells for ${g.value} coins.`, look: { gem: g.c, gem2: g.c2, iconImg: `art/icons/item-${g.id.replace('_', '-')}.webp` } });
+/* 0.1.63: mining finds uncut gems; cut gems (gem_cut_*) will come from Jewelcrafting and can't be got yet */
+GEM_LIST.forEach(g => {
+  const k = g.id.slice(4), lc = g.name.toLowerCase();
+  ITEMS[g.id] = { name: `Uncut ${lc}`, pl: g.id === 'gem_ruby' ? 'Uncut rubies' : `Uncut ${lc}s`, type: 'resource', value: g.value, rarity: g.rarity, desc: `A rough ${lc}, a rare find while mining. Jewelcrafting will cut it later; for now it sells for ${g.value} coins.`, look: { gem: g.c, gem2: g.c2, iconImg: `art/icons/item-gem-${k}-uncut.webp` } };
+  ITEMS['gem_cut_' + k] = { name: g.name, ...(g.id === 'gem_ruby' ? { pl: 'Rubies' } : {}), type: 'resource', value: g.value * 2, rarity: g.rarity, future: 'Jewelcrafting (coming soon): cut from an uncut gem', desc: `A cut and polished ${lc}. Jewelcrafting will make these from uncut gems.`, look: { gem: g.c, gem2: g.c2, iconImg: `art/icons/item-gem-${k}.webp` } };
+});
 /* ---------- Strength gear forged in Smithing: 5 metals x 11 pieces ----------
    Weapons each play differently (see WEAPONS). Two-handed ones leave no hand for a shield.
    Bars per piece follow its size; stats and prices scale from the metal's sword and shield.

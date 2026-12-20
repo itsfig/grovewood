@@ -42,7 +42,7 @@ function fmt(n) {
 const short = n => Math.abs(n) >= 1000 && Math.abs(n) < 1e4 ? +(n / 1e3).toFixed(1) + 'k' : fmt(n);
 const pct = v => `${Math.round(v * 100)}%`;
 /* Plural name: an item can set `pl` (or `pl: ''` for words like beef that don't take an s) */
-const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? ITEMS[id].name + 's';
+const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? ITEMS[id].name.replace(/([^aeiou])y$/, '$1ie') + 's';   // platebody -> platebodies
 const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img class="siimg" src="${s.iconImg}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
 const isCombat = id => SKILL[id].group === 'combat';
 /* Things that unlock in a skill between two levels (from, to] */
@@ -1160,6 +1160,8 @@ function onTap(e) {
   if (d.sellgear) { const v = sellValue(d.sellgear);
     if (ITEMS[d.sellgear].sell && S.inv[d.sellgear] === 1 && !(sellSure === d.sellgear && Date.now() - sellSureAt < 5000)) { sellSure = d.sellgear; sellSureAt = Date.now(); b.textContent = 'Your only one! Tap again to sell'; b.classList.add('warn'); return; }
     sellSure = null; if (sellGear(d.sellgear)) { salePop(d.sellgear, 1, v); checkAch(); checkQuest(); } rTop(); rPanel(); S.inv[d.sellgear] > 0 ? rSheet() : closeSheet(); save(); return; }   // sold the last one: close its details
+  if (d.sellspare) { const id = d.sellspare, n = spareOf(id), v = sellValue(id); let k = 0; while (k < n && sellGear(id)) k++;
+    if (k) { salePop(id, k, v * k); checkAch(); checkQuest(); } rTop(); rPanel(); S.inv[id] > 0 ? rSheet() : closeSheet(); save(); return; }
   if (d.gothere) { goThere(d.gothere); return; }
   if (d.lock) { if (S.locked[d.lock]) delete S.locked[d.lock]; else S.locked[d.lock] = 1; rSheet(); if (view === 'bag') rBag(true); save(); return; }
   if (d.backup) { backupAction(d.backup); return; }
@@ -1395,9 +1397,11 @@ function rSheet() {
     const m = modsText(it.mods || {});
     chips = [combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `${it.spd}s per attack`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.def && `Defense +${it.stats.def} (-${+(it.stats.def * .25).toFixed(2)}% damage)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, !own && !(it.drop || it.from) && it.cost ? `Costs ${fmt(it.cost)} coins` : ''].filter(Boolean);
     const sv = sellValue(id);
-    const sellBtn = own ? (eq || S.locked[id] ? '' : sv ? `<button class="btn" data-sellgear="${id}">Sell · ${COIN}${fmt(sv)}</button>` : '') : '';
+    const spare = own ? spareOf(id) : 0;
+    const sellBtn = own && spare && !S.locked[id] && sv ? `<button class="btn" data-sellgear="${id}">Sell 1 · ${COIN}${fmt(sv)}</button>${spare > 1 ? `<button class="btn" data-sellspare="${id}">Sell ${fmt(spare)} ${eq ? 'spare' : ''} · ${COIN}${fmt(sv * spare)}</button>` : ''}` : '';
     const sellNote = own && S.locked[id] && sv ? '<p class="note" style="text-align:left;margin:8px 0 0;width:100%">Locked. Unlock it to sell.</p>' : own && !sv ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${it.noSell ? 'This item can\'t be sold.' : 'Starter gear can\'t be sold.'}</p>`
-      : own && eq ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${bySpot(it) ? 'Fish somewhere else first' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>` : '';
+      : own && eq && !spare ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${bySpot(it) ? 'Fish somewhere else first' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>`
+      : own && eq && spare ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">You're wearing one. The other ${fmt(spare)} can be sold.</p>` : '';
     const upNote = betterGear(id) ? `<p class="note upnote">▲ ${ITEMS[loadout(it.skill)[it.slot]] ? `Better than your ${ITEMS[loadout(it.skill)[it.slot]].name}` : `Nothing is worn here yet. Equip it to get its bonus`}</p>` : '';
     acts = upNote + (it.disabled ? '<button class="btn ghost" disabled>Disabled for now</button>' : bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? `<button class="btn ghost" disabled>Equipped</button>${removable(it.slot, it.skill) ? `<button class="linkbtn" data-unequip="${it.skill}:${it.slot}">Take it off</button>` : ''}`
       : own && meets ? `<button class="btn" data-equip="${id}">Equip</button>`
