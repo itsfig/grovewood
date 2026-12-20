@@ -109,8 +109,8 @@ function impact() {
   if (hits >= swingsFor(a)) {
     hits = 0;
     /* the full set of swings is done: one roll decides whether the log comes off */
-    if (Math.random() >= successFor(a)) {   // failed: a recipe loses its materials
-      perfTake(true);   // a Perfect on a failed attempt still counts for the streak
+    const pm = perfTake(true);   // a Perfect never fails (0.1.65a)
+    if (pm === 1 && Math.random() >= successFor(a)) {   // failed: a recipe loses its materials
       if (a.fail) S.stats.burnt = (S.stats.burnt || 0) + 1;
       if (a.inputs) { spend(a, 1); liveActions(); }
       if (w) {
@@ -123,7 +123,7 @@ function impact() {
       if (a.inputs && canMake(a) < 1) outOf(a);
       return;
     }
-    perfMult = perfTake(true); let r; try { r = grant(a, 1); } finally { perfMult = 1; }
+    perfMult = pm; let r; try { r = grant(a, 1); } finally { perfMult = 1; }
     if (r.none) { outOf(a); return; }
     if (a.inputs && a.look?.pan) { panOut = a.drop; panUntil = performance.now() + 700; }   // the cooked food shows in the pan
     if (w) {
