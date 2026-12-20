@@ -13,7 +13,33 @@ const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
 const webpush = require('web-push');
 const { checkSave } = require('./check');
-const { rankFields } = require('./rank');
+const { rankFields, perId } = require('./rank');
+const rules = require('./rules');
+
+/* Rankings prizes the new save collected: did the player really place there? (the top 3 of that week or month) */
+const LABEL_SWITCH = Date.UTC(2026, 11, 19, 4, 22);   // as in js/cloud.js: periods that began before it also kept 0.1.55's labels
+const perStart = id => id[0] === 'w' ? +id.slice(1) * 604800000 + 345600000 : Date.UTC(Math.floor(+id.slice(1) / 100), +id.slice(1) % 100 - 1, 1);
+async function prizeChecks(uid, prevS, next) {
+  const out = {};
+  for (const [id, place] of Object.entries(next?.prz || {})) {
+    if (prevS?.prz?.[id] != null || !(place >= 1 && place <= 3) || !/^[wm]\d+$/.test(id)) continue;
+    const start = perStart(id), fields = ['g_' + id];
+    if (start < LABEL_SWITCH) fields.push('g_' + id[0] + new Date(start).toISOString().slice(0, 10).replace(/-/g, ''));
+    const by = {};
+    for (const f of fields) (await db.collection('ranks').orderBy(f, 'desc').limit(3).get()).docs.forEach(x => { by[x.id] = Math.max(by[x.id] || 0, x.data()[f] || 0); });
+    const top = Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+    out[id] = top.indexOf(uid) + 1;
+  }
+  return out;
+}
+/* This player's limits from the game's rules; if the rules ever fail, the general limits are used instead */
+function limitsInfo(prevS, next, prizes) {
+  try {
+    const a = rules.bestRates(prevS), b = rules.bestRates(next);
+    const rw = rules.rewards(prevS, next, (id, place) => prizes[id] === place);
+    return { rates: { xp: Math.max(a.xp, b.xp), value: Math.max(a.value, b.value) }, rw };
+  } catch (e) { logger.error('rules failed', { e: String(e && e.stack || e) }); return null; }
+}
 
 admin.initializeApp();
 setGlobalOptions({ region: 'us-central1', maxInstances: 20, memory: '256MiB' });
@@ -46,12 +72,15 @@ exports.saveGame = onCall(async req => {
   const [ban, adm] = await Promise.all([db.doc(`bans/${uid}`).get(), db.doc(`admins/${uid}`).get()]);
   if (ban.exists) throw new HttpsError('permission-denied', 'banned');
   const ref = db.doc(`saves/${uid}`), aref = db.doc(`audit/${uid}`), rref = db.doc(`ranks/${uid}`);
+  let prizes = {};
+  try { const p0 = (await ref.get()).data(); prizes = await prizeChecks(uid, p0?.save ? JSON.parse(p0.save) : null, next); } catch (e) {}
   return db.runTransaction(async tx => {
     const [snap, asnap, rsnap] = await Promise.all([tx.get(ref), tx.get(aref), tx.get(rref)]);
     const now = Date.now(), prev = snap.exists ? snap.data() : null, au = asnap.exists ? asnap.data() : {};
     let prevS = null; try { prevS = prev?.save ? JSON.parse(prev.save) : null; } catch (e) {}
     const prevAt = prev?.updated?.toMillis?.() || 0;
-    const r = checkSave(prevS, next, prevAt ? (now - prevAt) / 1000 : null, au.left, now);
+    const x = prevS && prevAt ? limitsInfo(prevS, next, prizes) : null;
+    const r = checkSave(prevS, next, prevAt ? (now - prevAt) / 1000 : null, au.left, now, x);
     if (!r.ok && !adm.exists) {   // admins test freely
       tx.set(db.doc(`flags/${uid}`), { count: INC(1), last: { why: r.why, detail: r.detail, ver: String(d.ver || '').slice(0, 40), at: TS() }, first: au.flagged ? au.flagged : now }, { merge: true });
       tx.set(aref, { flagged: au.flagged || now }, { merge: true });

@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.68', notes: ['More work behind the scenes to keep the Rankings fair.'] },
   { v: '0.1.67', notes: ['The Rankings are now kept by the Grovewood server.'] },
   { v: '0.1.66', notes: [
     'New: notifications. Turn them on in Settings to hear when your AFK time is full, a building finishes, your Task queue is done, you run out of supplies, or your daily reward is ready. Choose which ones you want.',

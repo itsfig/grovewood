@@ -6,7 +6,7 @@ name: Deploy server
 on:
   push:
     branches: [main]
-    paths: ['functions/**', 'js/data.js', 'firebase.json', '.github/workflows/functions.yml']
+    paths: ['functions/**', 'js/data.js', 'js/state.js', 'js/content.js', 'js/daily.js', 'js/home.js', 'firebase.json', '.github/workflows/functions.yml']
   workflow_dispatch:
 
 concurrency: { group: functions, cancel-in-progress: false }
@@ -18,8 +18,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Copy the game's item list for the save checks
-        run: cp js/data.js functions/game-data.js
+      - name: Copy the game's rules for the save checks
+        run: mkdir -p functions/game && cp js/data.js js/state.js js/content.js js/daily.js js/home.js functions/game/
       - name: Install
         working-directory: functions
         run: npm install --omit=dev --no-audit --no-fund

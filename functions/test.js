@@ -35,4 +35,29 @@ const { rankFields } = require('./rank');
   const d = rankFields(sv, { ['g_' + a.fields.wk]: 2500 }, null, null, t, 12);
   ok('rankings: carries on from the gains already shown', d.fields['g_' + d.fields.wk] === 2500);
   ok('rankings: week number matches the label', d.fields.wk === 'w' + d.fields.wn); }
+/* 0.1.68: limits from the game's own rules */
+{ const R = require('./rules'), vm = require('vm'), c = R.ctx();
+  const base = JSON.parse(vm.runInContext('JSON.stringify(S)', c));
+  const lim = (p, n) => ({ rates: (() => { const a = R.bestRates(p), b = R.bestRates(n); return { xp: Math.max(a.xp, b.xp), value: Math.max(a.value, b.value) }; })(), rw: R.rewards(p, n, () => true) });
+  const at = (s, f) => { const o = JSON.parse(JSON.stringify(s)); f(o); return o; };
+  const fresh = base, rate = R.bestRates(fresh);
+  ok('rules: a new player can earn some XP', rate.xp > 10 && rate.value > 0);
+  const hour = at(fresh, s => { s.skills.logging.xp += Math.round(rate.xp * 3600); s.coins = (s.coins || 0) + Math.round(rate.value * 3600); });
+  ok('rules: a new player\'s honest hour passes', checkSave(fresh, hour, 3600, null, Date.now(), lim(fresh, hour)).ok);
+  const big = at(fresh, s => { s.skills.logging.xp += 2e6; });
+  ok('rules: a new player gaining 2M XP in a minute is turned down', !checkSave(fresh, big, 60, null, Date.now(), lim(fresh, big)).ok);
+  ok('rules: ...which the general limits would have let through', checkSave(fresh, big, 60, null, Date.now(), null).ok);
+  const quests = at(fresh, s => { s.qstep = 13; s.coins = (s.coins || 0) + R.G('QUESTS').slice(0, 13).reduce((t, q) => t + (q.reward || 0), 0); s.plat = (s.plat || 0) + 10; });
+  ok('rules: finishing Getting Started pays its coins and Platinum', checkSave(fresh, quests, 30, null, Date.now(), lim(fresh, quests)).ok);
+  const plat = at(fresh, s => { s.plat = (s.plat || 0) + 100; });
+  ok('rules: +100 Platinum from nowhere is turned down', !checkSave(fresh, plat, 600, null, Date.now(), lim(fresh, plat)).ok);
+  const ach = R.G('ACHIEVEMENTS').find(a => a.id && !a.hidden && R.G('platOf')(a) >= 11);
+  const fake = at(fresh, s => { s.ach = { ...(s.ach || {}), [ach.id]: 'claimed' }; s.plat = (s.plat || 0) + R.G('platOf')(ach); });
+  ok('rules: an achievement that isn\'t met pays nothing', !checkSave(fresh, fake, 60, null, Date.now(), lim(fresh, fake)).ok);
+  const coins = at(fresh, s => { s.coins = (s.coins || 0) + 200000; });
+  ok('rules: +200k coins for a new player is turned down', !checkSave(fresh, coins, 60, null, Date.now(), lim(fresh, coins)).ok);
+  const prize = at(fresh, s => { s.prz = { w2970: 1 }; s.plat = (s.plat || 0) + 30; });
+  ok('rules: a real 1st place pays its prize', checkSave(fresh, prize, 60, null, Date.now(), { ...lim(fresh, prize), rw: R.rewards(fresh, prize, (id, p) => id === 'w2970' && p === 1) }).ok);
+  ok('rules: a made-up 1st place does not', !checkSave(fresh, prize, 60, null, Date.now(), { ...lim(fresh, prize), rw: R.rewards(fresh, prize, () => false) }).ok);
+}
 process.exit(bad ? 1 : 0);
