@@ -363,7 +363,15 @@ function sharpen(id, quiet) {
 function wearTick(sec, sk = S.act.skill, quiet) {
   const id = wornWeapon(sk); if (!id || !(sec > 0)) return null;
   const d = Math.max(0, dura(id) - WEAR_PER_SEC * sec); (S.dura ||= {})[id] = d;
-  return d <= sharpAt() * 100 ? sharpen(id, quiet) : null;
+  const st = d <= sharpAt() * 100 ? sharpen(id, quiet) : null;
+  if (st) { delete S.dullWarn; if (!(S.inv[st] > 0) && !stonesFor(id).some(w => S.inv[w] > 0)) wearWarn(id, quiet, `That was your last whetstone for your ${ITEMS[id].name.toLowerCase()}. Buy more in the Shop before it goes dull.`); }
+  else if (d < 50 && S.dullWarn !== id) wearWarn(id, quiet, `Your ${ITEMS[id].name.toLowerCase()} is dull (${Math.floor(d)}%) and you have no whetstone for it: your damage is dropping. Buy whetstones in the Shop.`, true);
+  return st;
+}
+/* 0.1.63: say so once when a weapon goes dull with nothing to sharpen it, or the last whetstone is used */
+function wearWarn(id, quiet, msg, dull) {
+  if (dull) S.dullWarn = id;
+  if (quiet) awayNotes.push(msg); else if (typeof toast === 'function') toast(msg);
 }
 /* away: wear minute by minute, and return the average damage factor over the stretch */
 function wearSim(sec, sk = S.act.skill) {

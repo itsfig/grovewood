@@ -238,6 +238,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.63a', notes: ['New art for the AFK Assistant and Auto-Restock.', 'Dull weapon warnings: you\'re told when your last whetstone is used, and when your weapon goes dull with none left. The Sharp button pulses red until it\'s sharpened.'] },
   { v: '0.1.63', notes: [
     'Sell spare gear while wearing one: extra copies of what you have equipped can now be sold, one at a time or all at once. The one you wear stays.',
     'Gems from Mining are now Uncut gems, with new art. Cut gems are coming with Jewelcrafting.'] },

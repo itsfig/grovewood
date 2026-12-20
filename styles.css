@@ -2130,3 +2130,7 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
 .whetnow{display:grid;gap:6px;margin:4px 0 10px}.whetnow>span:first-child{display:flex;justify-content:space-between}.whetnow small{color:var(--mute)}
 .restockwarn{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(216,131,58,.15);border:1px solid rgba(216,131,58,.5);font-size:14px}
 .upic{width:70%;height:70%}
+
+/* 0.1.63: a dull weapon with no whetstone pulses red */
+.whetbtn.dullno{background:rgba(170,40,30,.85);animation:dullPulse 1.6s ease-in-out infinite}
+@keyframes dullPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,90,70,.0)}50%{box-shadow:0 0 0 6px rgba(255,90,70,.35)}}

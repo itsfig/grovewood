@@ -1043,6 +1043,7 @@ function outPop(a) {
 }
 function startAction(sk, actId) {
   if (!skillOpen(sk)) { toast(lockMsg(sk)); return; }
+  if (isCombat(sk)) { const w = wornWeapon(sk); if (w && dura(w) < 50 && !pickStone(w)) setTimeout(() => toast(`Your ${ITEMS[w].name.toLowerCase()} is dull (${Math.floor(dura(w))}%), so you'll hit for less. Whetstones are in the Shop.`), 600); }
   const a = SKILL[sk].actions.find(x => x.id === actId);
   if (a && a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; }
   if (a && a.soon) { toast(`${a.name} is coming soon`); return; }
@@ -2169,8 +2170,8 @@ setTimeout(() => npcSay(), 2500);   // 0.1.58: whoever gives the current quest s
 
 /* ---------- 0.1.62 upgrades: AFK Assistant and Auto-Restock, and the whetstone menu ---------- */
 const ASSIST_PLAT = 250, RESTOCK_PLAT = 100, ASSIST_SKILLS = ['logging', 'mining'];
-const ASSIST_IC = '<svg class="bagic upic" viewBox="0 0 48 48"><circle cx="24" cy="26" r="15" fill="#e8b84a"/><circle cx="24" cy="26" r="11" fill="#7a5426"/><path d="M24 17v9l6 4" stroke="#f7e3b0" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M13 9l5 5M35 9l-5 5" stroke="#e8b84a" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="26" r="2.6" fill="#f7e3b0"/></svg>';
-const RESTOCK_IC = '<svg class="bagic upic" viewBox="0 0 48 48"><rect x="8" y="18" width="32" height="22" rx="3" fill="#9a6a33"/><path d="M8 25h32M18 18v22M30 18v22" stroke="#6e4a22" stroke-width="2.4"/><path d="M24 4v11m-5-5l5 5 5-5" stroke="#5aa04a" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ASSIST_IC = '<img class="bagic bagimg" src="art/icons/upgrade-assistant.webp" alt="" draggable="false">';
+const RESTOCK_IC = '<img class="bagic bagimg" src="art/icons/upgrade-restock.webp" alt="" draggable="false">';
 /* the tree or rock the Assistant picks: the one chosen if you can do it, else the best you can */
 function assistAction(sk, pick) {
   const L = lvl(sk).L, ok = a => !a.soon && !a.disabled && !a.dev && a.lvl <= L && !a.inputs;
@@ -2227,7 +2228,7 @@ function rWhet() {
   whetBtn.hidden = !id || !isCombat(vs);
   if (!id) return;
   const d = Math.round(dura(id)), st = pickStone(id);
-  whetBtn.classList.toggle('dull', d < 50);
+  whetBtn.classList.toggle('dull', d < 50); whetBtn.classList.toggle('dullno', d < 50 && !st);   // dull with nothing to sharpen it: it pulses
   whetBtn.innerHTML = `<span>Sharp:</span> <b>${d}%</b>${st ? ` ${itemIcon(st)}<b>${fmt(S.inv[st])}</b>` : ' <b class="wnone">No stones</b>'}`;
 }
 function openWhet() {
