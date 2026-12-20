@@ -1513,16 +1513,24 @@ function shopLeft(e) {   // how many more you can buy today (a tool: one, if you
   const d = S.shopDay || {};
   return e.daily - (d.day === dayKey() ? d[e.id] || 0 : 0);
 }
-function shopMax(e) { return Math.max(0, Math.min(Math.floor(S.coins / e.price), Math.floor(shopLeft(e) / e.pack))); }   // packs you can afford and are allowed
+/* 0.1.59: supplies are cheaper in bulk: 10% off from 100, 20% off from 500 */
+const bulkOff = (e, units) => e.tool ? 0 : units >= 500 ? .2 : units >= 100 ? .1 : 0;
+const shopCost = (e, q) => Math.ceil(q * e.price * (1 - bulkOff(e, q * e.pack)));
+function shopMax(e) {   // packs you can afford and are allowed
+  let n = Math.max(0, Math.min(Math.floor(shopLeft(e) / e.pack), Math.floor(S.coins / (e.price * .8)) + 1)), lo = 0;   // never more than the coins could cover at the best discount
+  if (shopCost(e, n) <= S.coins) return n;
+  let hi = n; while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (shopCost(e, m) <= S.coins) lo = m; else hi = m - 1; }
+  return lo;
+}
 function shopBuy(id, packs) {
   const e = shopEntry(id); if (!e) return;
   const n = Math.min(packs, shopMax(e));
   if (n < 1) { toast(e.tool && S.inv[id] > 0 ? `You already have a ${ITEMS[id].name}` : e.tool && !meetsReq(id) ? `${ITEMS[id].name} needs ${SKILL[ITEMS[id].skill].name} level ${ITEMS[id].req}` : S.coins < e.price ? `Not enough coins for ${ITEMS[id].name}` : `That's all the ${plural(id, 2)} for today. More tomorrow!`); return; }
   if (!addItem(id, n * e.pack)) return;   // inventory full: nothing bought
-  S.coins -= n * e.price;
+  const paid = shopCost(e, n); S.coins -= paid;
   if (e.daily) { if ((S.shopDay || {}).day !== dayKey()) S.shopDay = { day: dayKey() }; S.shopDay[id] = (S.shopDay[id] || 0) + n * e.pack; }
   if (e.tool) { const it = ITEMS[id]; if (!bySpot(it) && !(S.inv[S.load[it.skill]?.mainHand] > 0)) S.load[it.skill] = { ...S.load[it.skill], mainHand: id }; restart?.(); }   // a tool goes straight into your hand
-  toast(`Bought ${fmt(n * e.pack)} ${plural(id, n * e.pack)} for ${fmt(n * e.price)} coins`);
+  toast(`Bought ${fmt(n * e.pack)} ${plural(id, n * e.pack)} for ${fmt(paid)} coins${bulkOff(e, n * e.pack) ? ` (${bulkOff(e, n * e.pack) * 100}% off)` : ''}`);
   save(); rTop(); rShop(); if (view === 'bag') rBag(true);
 }
 let shopQuery = '';
@@ -1576,13 +1584,14 @@ function buyBoxHTML(id) {
   const e = shopEntry(id), max = shopMax(e), q = buyNow();
   return `<div class="buybox"><div class="qrow2"><button class="qb" data-bq="-1" aria-label="Less">−</button><input id="bqty" type="number" inputmode="numeric" min="1" max="${Math.max(1, max)}" value="${q}" aria-label="Amount to buy"><button class="qb" data-bq="1" aria-label="More">+</button>
       <button class="qs" data-bqs="10">+10</button><button class="qs" data-bqs="max">Max</button></div>
+    ${!e.tool ? `<span class="slimit">Bulk deal: 10% off 100 or more, 20% off 500 or more</span>` : ''}
     ${max > 1 ? `<input type="range" id="bqtyR" min="1" max="${max}" value="${q}" aria-label="Amount to buy">` : ''}
     ${e.daily ? `<span class="slimit">${e.pack > 1 ? `Packs of ${e.pack} · ` : ''}${fmt(Math.max(0, shopLeft(e)))} / ${fmt(e.daily)} left today · resets at midnight</span>` : ''}
     <button class="btn gold sellq" id="buyQ" data-shopbuyq="${id}"${max < 1 ? ' disabled' : ''}>${max < 1 ? (e.tool && S.inv[id] > 0 ? 'You have one' : e.tool && !meetsReq(id) ? `Needs ${SKILL[ITEMS[id].skill].name} Lv ${ITEMS[id].req}` : S.coins < e.price ? 'Not enough coins' : 'Sold out for today') : buyLabel(e, q)}</button></div>`;
 }
 let shopMode = 'buy';   // the Shop pop-up shows Buy or Sell
 const shopSwitch = own => `<div class="bstabs" role="tablist"><button role="tab" data-smode="buy" aria-selected="${shopMode === 'buy'}">Buy</button><button role="tab" data-smode="sell" aria-selected="${shopMode === 'sell'}"${own ? '' : ' disabled'}>Sell${own ? '' : ' (none)'}</button></div>`;
-const buyLabel = (e, q) => `Buy ${fmt(q * e.pack)}${e.pack > 1 ? ` (${fmt(q)} pack${q > 1 ? 's' : ''})` : ''} for ${COIN}${fmt(q * e.price)}`;
+const buyLabel = (e, q) => `Buy ${fmt(q * e.pack)}${e.pack > 1 ? ` (${fmt(q)} pack${q > 1 ? 's' : ''})` : ''} for ${COIN}${fmt(shopCost(e, q))}${bulkOff(e, q * e.pack) ? ` <span class="bulkoff">${bulkOff(e, q * e.pack) * 100}% off</span>` : ''}`;
 function setBuyQ(n, from) {
   const e = shopEntry(sheetId); buyQ = Math.max(1, Math.min(Math.max(1, shopMax(e)), n || 1));
   if ($('bqty') && from !== 'bqty') $('bqty').value = buyQ;

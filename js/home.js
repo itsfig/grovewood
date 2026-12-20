@@ -74,8 +74,21 @@ const shownStage = id => homeBuild?.id === id ? lookOf(homeBuild.from) : stageOf
 /* Bonuses, used by the rest of the game */
 const xpAt = L => L ? .02 + .004 * (L - 1) : 0;          // skill buildings: +2% at level 1, +0.4% a level (13.2% at 29)
 const awayAt = L => 8 + .1 * Math.max(0, L);            // the Home: 8h, +6 minutes a level (9h at 10, 10h at 20, 10h 54m at 29)
-const homeXp = sk => { const b = BUILDINGS.find(x => x.skill === sk); return b ? xpAt(levelOf(b.id)) : 0; };
-const awayHours = () => awayAt(levelOf('home'));
+/* 0.1.59 upkeep: each level past 20 costs 50 coins an hour, while you play and for your away time (never past your
+   away limit, so a long break costs no more than one away session). Unpaid: bonuses past level 20 pause until paid */
+const UPKEEP = 50, UPKEEP_FROM = 20;
+const upkeepRate = () => BUILDINGS.filter(b => !b.soon).reduce((t, b) => t + Math.max(0, levelOf(b.id) - UPKEEP_FROM), 0) * UPKEEP;
+const bonusLevel = id => S.upkOff ? Math.min(UPKEEP_FROM, levelOf(id)) : levelOf(id);
+function payUpkeep(sec) {
+  const rate = upkeepRate(); if (!rate || !(sec > 0)) { if (!rate) S.upkOff = false; return 0; }
+  const due = rate * sec / 3600 + (S.upkFrac || 0), pay = Math.floor(due);
+  if (S.coins >= pay) { S.coins -= pay; S.upkFrac = due - pay; S.stats.upkeep = (S.stats.upkeep || 0) + pay; if (S.upkOff) { S.upkOff = false; typeof toast === 'function' && toast('Homestead upkeep paid: all bonuses are back'); } return pay; }
+  if (!S.upkOff && typeof toast === 'function') toast('Not enough coins for Homestead upkeep: bonuses past level 20 are paused');
+  S.upkOff = true; S.upkFrac = 0; return 0;
+}
+setInterval(() => { if (!document.hidden && typeof S !== 'undefined') { payUpkeep(60); if (typeof rTop === 'function') rTop(); } }, 60e3);   // while you play
+const homeXp = sk => { const b = BUILDINGS.find(x => x.skill === sk); return b ? xpAt(bonusLevel(b.id)) : 0; };
+const awayHours = () => awayAt(bonusLevel('home'));
 const hrs = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`; };
 const pctX = x => `+${+(x * 100).toFixed(1)}%`;
 const bonusAt = (b, L) => b.home ? hrs(awayAt(L)) : pctX(xpAt(L));
@@ -260,7 +273,7 @@ function openBonuses() {
   const base = `<p class="note" style="text-align:left;margin:4px 2px 10px">Skill buildings add XP to their skill. Your Home adds to the 8 hours your character keeps working while you're away (6 minutes a level).</p>`;
   const crew = `<div class="hbcrew"><img src="art/icons/builder.webp" alt=""><span><b>Builders: ${busyBuilders()} of ${builders()} working</b><small>${builders() < BUILDERS_MAX ? 'Hire a second builder in the Shop to build two things at once.' : 'You have every builder there is for now.'}</small></span></div>`;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic"><svg viewBox="0 0 24 24" width="36" height="36" fill="#e8b84a"><path d="M12 3l9 8h-2.5v9h-5v-6h-3v6h-5v-9H3z"/></svg></span><div><b>Homestead bonuses</b><small>What your buildings give you</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    ${base}<div class="list">${rows}</div>${crew}`;
+    ${base}${upkeepRate() ? `<div class="hbupk${S.upkOff ? ' off' : ''}">${COIN}<span><b>Upkeep: ${fmt(upkeepRate())} coins an hour</b><small>${S.upkOff ? 'Not paid: bonuses past level 20 are paused until you have enough coins.' : `50 coins an hour for each building level past 20, while you play and while you're away (up to your away limit).`}</small></span></div>` : ''}<div class="list">${rows}</div>${crew}`;
   $('sheet').hidden = false; homeOpen = '';
 }
 document.addEventListener('click', e => {
@@ -297,6 +310,7 @@ function openBuilding(id) {
         <span class="hjbar"><i data-hbar="${j.start}:${j.end}" style="width:${Math.min(100, (Date.now() - j.start) / (j.end - j.start) * 100)}%"></i></span>
         <small data-hcd="${j.end}" data-pre="Ready in ">Ready in ${leftTxt(j.end - Date.now())}</small>
         <p class="note">When it's done: ${bonusText(b, j.to)}${nx.plat ? ` and ${nx.plat} Platinum` : ''}. It keeps building while the game is closed.</p>
+        <button class="btn gold hrush" data-hrush="${id}">Finish now · ${COIN}${fmt(rushCost(j))}</button>
         <button class="linkbtn" data-hcancel="${id}">Cancel and get everything back</button></div>`; }
     else if (c.done) next = `<div class="hdone"><b>Level ${H_MAX} reached</b><p>Level ${H_SOON} and a new look are coming in a future update.</p></div>`;
     else {
@@ -310,6 +324,7 @@ function openBuilding(id) {
       next = `${nx.big ? `<div class="hbigart"><svg viewBox="-50 -78 100 100" class="hpop-art ahead">${buildingArt(b, lookOf(nx.L))}</svg><p><b>Level ${nx.L}: ${nx.name}</b><br>A new look for your ${b.name.toLowerCase()}, and ${nx.plat} Platinum.</p></div>` : ''}
         ${gain}<b class="hneedh">To ${L ? (nx.big ? 'upgrade' : 'renovate') : 'build'}, you need</b><div class="hneeds">${rows.join('')}</div>
         <button class="btn wide${c.ok ? (nx.big ? ' gold' : '') : ' ghost'}" data-build="${id}"${c.ok ? '' : ' disabled'}>${c.ok ? label : c.locked ? `${AREAS[areaAt(...b.at)].name} is locked: ${lockNote(areaAt(...b.at))}` : m ? `${m} thing${m > 1 ? 's' : ''} still needed` : 'All your builders are busy'}</button>
+        ${nx.L > UPKEEP_FROM ? `<p class="note">Upkeep: levels past ${UPKEEP_FROM} cost ${UPKEEP} coins an hour each while you play and while you're away. Level ${nx.L} brings this building to ${fmt((nx.L - UPKEEP_FROM) * UPKEEP)} an hour.</p>` : ''}
         ${!m && !c.free ? `<p class="note hbusy">Your builder${builders() > 1 ? 's are' : ' is'} working on ${Object.keys(hJobs()).map(k => `the ${B(k).name}`).join(' and ')}.${builders() < BUILDERS_MAX ? ' Hire a second builder in the Shop to work on two at once.' : ''}</p>` : ''}`;
     }
     body = `${now}<svg viewBox="-56 -82 112 100" class="hpop-art">${buildingArt(b, Math.max(1, look))}</svg>${L ? pips : ''}${next}`;
@@ -368,6 +383,13 @@ function build(id) {
   toast(`${levelOf(id) ? (c.next.big ? 'Upgrading' : 'Renovating') : 'Building'} the ${b.name.toLowerCase()}: ready in ${leftTxt(buildMins(c.next.L, b) * 60e3)}`);
 }
 /* Cancel: everything it cost comes back */
+/* 0.1.59: rush a build with coins: 1,000 coins for each hour left (at least 100) */
+const rushCost = j => Math.max(100, Math.ceil((j.end - Date.now()) / 3600e3 * 100) * 10);
+function rushBuild(id) {
+  const j = hJobs()[id]; if (!j) return;
+  const c = rushCost(j); if (S.coins < c) { toast(`You need ${fmt(c)} coins to finish this now`); return; }
+  S.coins -= c; S.stats.rushed = (S.stats.rushed || 0) + c; j.end = Date.now(); finishBuilds(); save(); rTop?.(); rHome?.(); if (typeof rSheet === 'function' && !$('sheet').hidden) closeSheet();
+}
 function cancelBuild(id) {
   const j = jobOf(id); if (!j) return;
   for (const [it, q] of Object.entries(j.cost || {})) S.inv[it] = (S.inv[it] || 0) + q;
@@ -425,6 +447,7 @@ document.addEventListener('click', e => {
   const ar = e.target.closest('[data-go-area]'); if (ar) { goArea(ar.dataset.goArea); return; }
   const gm = e.target.closest('[data-getmore]'); if (gm) { getMore(gm.dataset.getmore); return; }
   const hc = e.target.closest('[data-hcancel]'); if (hc) { cancelBuild(hc.dataset.hcancel); return; }
+  const hr = e.target.closest('[data-hrush]'); if (hr) { rushBuild(hr.dataset.hrush); return; }
   const hs = e.target.closest('[data-hskill]'); if (hs) { closeSheet(); openSkill(hs.dataset.hskill); return; }
   const hb = e.target.closest('[data-hb]'); if (hb) openBuilding(hb.dataset.hb);
 });
