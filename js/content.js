@@ -170,6 +170,8 @@ const QUESTS = [
     name: 'Heavy plate', desc: 'Make a Bronze shield, platelegs and platebody', hint: 'In Smithing, open Armor. The platebody needs Smithing level 10 and 5 bars.', go: 'skill:smithing', goal: 3, reward: 250, abs: true, progress: () => piecesHave(['shield', 'legs', 'plate']) },
   { id: 'a8', npc: 'marta', say: 'Look at that. You almost look like you know what you\'re doing.',
     name: 'Head to toe', desc: 'Equip all 7 Bronze pieces', hint: 'Open your Inventory, tap each Bronze piece on the Gear tab and tap Equip.', go: 'bag', goal: 7, reward: 100, abs: true, progress: () => BRONZE_SET.filter(p => isEquipped(p + '_bronze')).length },
+  { id: 'a8s', npc: 'marta', say: 'A blade is only as good as its edge. Take these whetstones, and use one before that sword goes dull.', gift: { whet_coarse: 25 },
+    name: 'Keep it sharp', desc: 'Sharpen your sword with a whetstone', hint: 'Swords wear as you fight. Fight any monster for a minute, then tap Sharp at the bottom right of the fight and Sharpen now. Whetstones are used by themselves at 50%, and the Shop sells more.', go: 'combat', goal: 1, reward: 50, progress: () => st().sharpened || 0 },
   { id: 'a9', npc: 'hale', say: 'Armor won\'t swing the sword for you. Train on the farm until you\'re ready.',
     name: 'Toughen up', desc: 'Reach Strength level 10', hint: 'Keep fighting on the Farm. Tougher monsters give more XP.', go: 'combat', goal: 10, reward: 300, abs: true, progress: () => lvl('strength').L },
   { id: 'a10', npc: 'hale', say: 'They\'re at the fences. Drive them back to the woods.',
@@ -206,9 +208,9 @@ const QUESTS = [
 /* Quest lines (stories): each is a run of steps in QUESTS, done one after another */
 const QUEST_LINES = [
   { id: 'main1', name: 'Getting Started', kind: 'Main quests', quests: QUESTS.slice(0, 13) },
-  { id: 'main2', name: 'Arming Up', kind: 'Main quests', quests: QUESTS.slice(13, 23) },
-  { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', quests: QUESTS.slice(23, 28), unlocks: 'the Homestead', area: 'center' },
-  { id: 'home2', name: 'Into the Hills', kind: 'Main quests', quests: QUESTS.slice(28, 36), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
+  { id: 'main2', name: 'Arming Up', kind: 'Main quests', quests: QUESTS.slice(13, 24) },
+  { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', quests: QUESTS.slice(24, 29), unlocks: 'the Homestead', area: 'center' },
+  { id: 'home2', name: 'Into the Hills', kind: 'Main quests', quests: QUESTS.slice(29, 37), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
 ];
 QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_LINES[i - 1].quests.length : 0; });
 const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
@@ -238,6 +240,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.64', notes: [
+    'New quest in Arming Up, Keep it sharp: Marta hands you 25 Coarse whetstones and shows you how to keep your sword sharp.',
+    'Already past that point in the story? The 25 Coarse whetstones are in your Inventory.',
+    'AFK Assistant: smaller item pictures in its list.'] },
   { v: '0.1.63a', notes: ['New art for the AFK Assistant and Auto-Restock.', 'Dull weapon warnings: you\'re told when your last whetstone is used, and when your weapon goes dull with none left. The Sharp button pulses red until it\'s sharpened.'] },
   { v: '0.1.63', notes: [
     'Sell spare gear while wearing one: extra copies of what you have equipped can now be sold, one at a time or all at once. The one you wear stays.',

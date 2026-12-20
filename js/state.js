@@ -38,7 +38,7 @@ function fresh() {
     last: {},                                        // what you last did in each skill (tree, rock, recipe...)
     rtab: {},
     rmetal: {},                                      // material picked on the Weapons and Armor tabs                                        // recipe tab each skill was left on
-    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, hlv155: 1, tent155: 1, gift157: 1, quests158: 1, ach160: 1 },                              // one-time save fixes already done
+    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, hlv155: 1, tent155: 1, gift157: 1, quests158: 1, ach160: 1, q163: 1 },                              // one-time save fixes already done
     title: 'alpha',                                        // chosen title id, or '' for none                                      // last version whose patch notes were shown                                       // items protected from selling                                       // upgrades the player has already looked at (clears red dots)
     stats: { played: 0, away: 0, since: Date.now(), acts: {}, targets: {}, coins: 0, sold: 0 },   // for the Statistics page
   };
@@ -101,6 +101,12 @@ function mergeSave(d) {
     n.qstep = s < 10 ? 0 : s === 10 ? 13 : s < 15 ? 23 + (s - 10) : s < 20 ? [28, 29, 30, 31, 35][s - 15] : 36;
     n.qbase = {}; n.skAll = 1; if (n.qstep < 23) n.qskip158 = 1;
     n.mig = { ...n.mig, quests158: 1 };
+  }
+  /* 0.1.63: Arming Up gained "Keep it sharp" after Head to toe (step 21). Anyone already past it moves up one,
+     and gets the 25 Coarse whetstones the quest hands out */
+  if (!n.mig?.q163) {
+    if ((n.qstep || 0) >= 21) { n.qstep = (n.qstep || 0) + 1; n.inv = { ...n.inv, whet_coarse: (n.inv?.whet_coarse || 0) + 25 }; n.qGift = { ...n.qGift, a8s: 1 }; }
+    n.mig = { ...n.mig, q163: 1 };
   }
   if (!n.mig?.hlv155) { for (const k in n.home || {}) n.home[k] = ({ 0: 0, 1: 1, 2: 10, 3: 20 })[n.home[k]] ?? n.home[k]; n.mig = { ...n.mig, hlv155: 1 }; }
   /* Weapons switched off for now (only swords): one in hand goes back in the Inventory and the best sword you can use goes on */

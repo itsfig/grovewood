@@ -789,6 +789,15 @@ function questCard(q, i, small) {
 }
 const npcFace = id => `<span class="npcf"><img src="${NPCS[id].img.replace('.webp', '-face.webp')}" alt="${NPCS[id].name}" draggable="false"></span>`;
 /* The person who gives the quest says their line once, when it starts: a card above the tabs, tap to close */
+/* 0.1.63: some quests hand you something when they start (Keep it sharp: 25 Coarse whetstones) */
+function questGift(quiet) {
+  const q = curQuest(); if (!q?.gift || S.qGift?.[q.id]) return;
+  S.qGift = { ...S.qGift, [q.id]: 1 };
+  for (const [id, n] of Object.entries(q.gift)) addItem(id, n, true);
+  if (!quiet) toast(`${NPCS[q.npc]?.name || 'You'} gave you ${Object.entries(q.gift).map(([id, n]) => `${n} ${plural(id, n)}`).join(' and ')}`);
+  save();
+}
+setTimeout(() => questGift(), 2000);
 function npcSay(force) {
   const q = curQuest(); if (!q || !NPCS[q.npc] || (!force && S.qSaid === q.id)) return;
   if (S.set.story === false && !force) { S.qSaid = q.id; return; }   // turned off in Settings
@@ -818,6 +827,7 @@ function checkQuest(quiet) {
     else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, rw, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way
   }
   if (!quiet) opened.forEach(id => { sfx('achievement'); bigPop('New skill unlocked', SKILL[id].name, 'Tap to open it', skillIcon(SKILL[id]), SKILL[id].d, 'skill:' + id); });
+  questGift(quiet);
   if (!quiet) setTimeout(() => npcSay(), 1200);
   rTop(); if (view === 'skills') rSkills(); if (view === 'quests') rQuests(); save();
 }
@@ -2202,7 +2212,7 @@ function openAssist() {
     ${own ? `<h3 class="fh">Assistant</h3>${segBtns('data-ason', [['on', 'On'], ['off', 'Off']], on ? 'on' : 'off')}
       <h3 class="fh">Fall back to</h3>${segBtns('data-assk', ASSIST_SKILLS.map(s => [s, SKILL[s].name]), sk)}
       <h3 class="fh">Gather</h3><div class="list">${row('auto', `Best ${sk === 'logging' ? 'tree' : 'rock'} I can`, best ? `Right now: ${best.name}` : `Nothing yet: you need a ${sk === 'logging' ? 'axe' : 'pickaxe'}`, '<span class="ic autoic">★</span>')}
-      ${acts.map(a => row(a.id, a.name, a.lvl > lvl(sk).L ? `Needs ${SKILL[sk].name} level ${a.lvl}` : `${SKILL[sk].name} level ${a.lvl}`, itemIcon(a.drop), a.lvl > lvl(sk).L)).join('')}</div>
+      ${acts.map(a => row(a.id, a.name, a.lvl > lvl(sk).L ? `Needs ${SKILL[sk].name} level ${a.lvl}` : `${SKILL[sk].name} level ${a.lvl}`, rIcon(a.drop), a.lvl > lvl(sk).L)).join('')}</div>
       <p class="note">The Task queue always goes first, then whatever you were doing before it. The Assistant only steps in when neither can carry on.</p>`
     : payBtns('data-assistbuy', ASSIST_PLAT)}`;
   $('sheet').hidden = false;
@@ -2244,7 +2254,7 @@ function openWhet() {
     <button class="btn gold wide" data-sharpnow="1"${st && d < 100 ? '' : ' disabled'}>${st ? `Sharpen now (uses 1 ${ITEMS[st].name})` : 'No whetstone for this weapon'}</button>
     <h3 class="fh">Sharpen when it drops to</h3>${segBtns('data-sharpat', [[.25, '25%'], [.5, '50%'], [.75, '75%'], [.9, '90%']], sharpAt())}
     <h3 class="fh">Whetstone to use</h3><div class="list">${row('auto', 'Best I have', 'Uses the best whetstone that fits this weapon', '<span class="ic autoic">★</span>')}
-    ${fits.map(w => row(w, ITEMS[w].name, ok.includes(w) ? `${fmt(S.inv[w] || 0)} in your bag` : `Needs Strength level ${ITEMS[w].whet.req}`, itemIcon(w))).join('')}</div>
+    ${fits.map(w => row(w, ITEMS[w].name, ok.includes(w) ? `${fmt(S.inv[w] || 0)} in your bag` : `Needs Strength level ${ITEMS[w].whet.req}`, rIcon(w))).join('')}</div>
     ${!st ? `<button class="btn ghost wide" data-qgo="shop" data-close-after="1">Buy whetstones in the Shop</button>` : ''}
     <p class="note">${S.restockOwn ? 'Auto-Restock buys more when you run out.' : 'With Auto-Restock (Shop, Upgrades), more are bought for you when you run out.'}</p>`;
   $('sheet').hidden = false;
@@ -2264,5 +2274,5 @@ document.addEventListener('click', e => {
   if (d.rskeep) { S.restock = { ...S.restock, keep: +d.rskeep }; save(); return openRestock(); }
   if (d.whetpick) { S.set.whet = d.whetpick; save(); rWhet(); return openWhet(); }
   if (d.sharpat) { S.set.sharpAt = +d.sharpat; save(); return openWhet(); }
-  if (d.sharpnow) { const id = wornWeapon('strength'); if (id && sharpen(id)) { sfx?.('hammer'); toast(`${ITEMS[id].name} sharpened to 100%`); save(); rWhet(); rSegs(); } return openWhet(); }
+  if (d.sharpnow) { const id = wornWeapon('strength'); if (id && sharpen(id)) { sfx?.('hammer'); toast(`${ITEMS[id].name} sharpened to 100%`); save(); rWhet(); rSegs(); checkQuest(); } return openWhet(); }
 });
