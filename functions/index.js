@@ -13,6 +13,7 @@ const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
 const webpush = require('web-push');
 const { checkSave } = require('./check');
+const { rankFields } = require('./rank');
 
 admin.initializeApp();
 setGlobalOptions({ region: 'us-central1', maxInstances: 20, memory: '256MiB' });
@@ -44,9 +45,9 @@ exports.saveGame = onCall(async req => {
   let next; try { next = JSON.parse(d.save); } catch (e) { throw new HttpsError('invalid-argument', 'Unreadable save'); }
   const [ban, adm] = await Promise.all([db.doc(`bans/${uid}`).get(), db.doc(`admins/${uid}`).get()]);
   if (ban.exists) throw new HttpsError('permission-denied', 'banned');
-  const ref = db.doc(`saves/${uid}`), aref = db.doc(`audit/${uid}`);
+  const ref = db.doc(`saves/${uid}`), aref = db.doc(`audit/${uid}`), rref = db.doc(`ranks/${uid}`);
   return db.runTransaction(async tx => {
-    const [snap, asnap] = await Promise.all([tx.get(ref), tx.get(aref)]);
+    const [snap, asnap, rsnap] = await Promise.all([tx.get(ref), tx.get(aref), tx.get(rref)]);
     const now = Date.now(), prev = snap.exists ? snap.data() : null, au = asnap.exists ? asnap.data() : {};
     let prevS = null; try { prevS = prev?.save ? JSON.parse(prev.save) : null; } catch (e) {}
     const prevAt = prev?.updated?.toMillis?.() || 0;
@@ -61,8 +62,15 @@ exports.saveGame = onCall(async req => {
       save: d.save, total: Math.max(0, Math.min(99999, Number(d.total) || 0)), played: Math.max(0, Math.floor(Number(next.stats?.played) || 0)),
       ver: String(d.ver || '').slice(0, 40), by: String(d.by || '').slice(0, 24), at: now, updated: TS(),
     }, { merge: true });
-    tx.set(aref, { left: r.left, at: now }, { merge: true });
-    return { ok: true, now };
+    /* the Rankings entry, from this save (only once the player has picked a name for the Rankings) */
+    let rk = au.rk || null;
+    const rank = rsnap.exists ? rsnap.data() : null;
+    if (rank?.name) {
+      const out = rankFields(next, rank, au.rk, prev?.rkReset, now, d.ap);
+      rk = out.base; tx.set(rref, { ...out.fields, updated: TS() }, { merge: true });
+    }
+    tx.set(aref, { left: r.left, at: now, rk }, { merge: true });
+    return { ok: true, now, ranked: !!rank?.name };
   });
 });
 

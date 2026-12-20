@@ -23,4 +23,16 @@ ok('play time jumping 10 h in 1 min is turned down', !checkSave(save(0, 0), save
 const now = Date.now();
 ok('save stamped 8 h in the future is turned down', !checkSave(save(0, 0), save(0, 0, { seen: now + 8 * 3600e3 }), 60, null, now).ok);
 ok('save stamped 2 min ahead is fine', checkSave(save(0, 0), save(0, 0, { seen: now + 120e3 }), 60, null, now).ok);
+const { rankFields } = require('./rank');
+{ const t = Date.UTC(2026, 11, 20, 12), sv = { skills: { logging: { xp: 5000 } }, coins: 100, inv: {}, qstep: 7, born: t - 86400e3 };
+  const a = rankFields(sv, null, null, null, t, 12);
+  ok('rankings: level 1 everywhere except logging', a.fields.tl > 18 && a.fields.tx === 5000 && a.fields.gold === 100 && a.fields.qd === 7);
+  ok('rankings: first count starts at 0 gained', a.fields['g_' + a.fields.wk] === 0);
+  const b = rankFields({ ...sv, skills: { logging: { xp: 9000 } } }, null, a.base, null, t + 3600e3, 12);
+  ok('rankings: gains counted from there', b.fields['g_' + b.fields.wk] === 4000);
+  const c = rankFields({ ...sv, skills: { logging: { xp: 9000 } } }, { g_w2914: 1 }, b.base, { week: b.fields.wk, at: { toMillis: () => t + 7200e3 } }, t + 7300e3, 12);
+  ok('rankings: an admin reset starts the week again', c.fields['g_' + c.fields.wk] === 0);
+  const d = rankFields(sv, { ['g_' + a.fields.wk]: 2500 }, null, null, t, 12);
+  ok('rankings: carries on from the gains already shown', d.fields['g_' + d.fields.wk] === 2500);
+  ok('rankings: week number matches the label', d.fields.wk === 'w' + d.fields.wn); }
 process.exit(bad ? 1 : 0);

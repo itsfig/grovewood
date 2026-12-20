@@ -44,7 +44,9 @@ async function cloudPush() {
     }
     const r = await serverSave();
     if (r && !r.ok) return turnedDown(r);
-    if (CLOUD.name) pushRank().catch(() => {});   // your row in the Rankings, once the save is accepted (doesn't hold up the save)
+    /* your row in the Rankings: the server fills in the numbers from the save it just accepted (0.1.67).
+       Without the server, or if your row isn't there yet, send it from here (doesn't hold up the save) */
+    if (CLOUD.name && !(r?.ok && r.ranked)) pushRank().catch(() => {}).then(() => { if (r?.ok && !r.ranked) { CLOUD.dirty = true; setTimeout(cloudPush, 1500); } });
     pushDue();
     CLOUD.last = CLOUD.syncAt = Date.now(); CLOUD.err = ''; setSync(CLOUD.dirty ? 'pending' : 'saved'); if (view === 'settings') rSettings();
   } catch (e) { CLOUD.dirty = true; setSync('error'); cloudErr(e); }
@@ -366,7 +368,7 @@ document.addEventListener('submit', async e => {
     if (!snap.exists) t.set(ref, { uid });
     if (old && old !== key) t.delete(fbDb.collection('names').doc(old));
     const d = rankDoc(n);
-    t.set(fbDb.collection('ranks').doc(uid), full ? d : { name: d.name, title: d.title === 'founder' ? '' : d.title, updated: d.updated }, { merge: true });
+    t.set(fbDb.collection('ranks').doc(uid), full ? rankLite(d) : { name: d.name, title: d.title === 'founder' ? '' : d.title, updated: d.updated }, { merge: true });
   });
   try {
     try { await claim(true); }
@@ -377,6 +379,7 @@ document.addEventListener('submit', async e => {
       setTimeout(() => pushRank().catch(() => {}), 500);
     }
     CLOUD.name = n; nameErr = ''; nameVal = ''; closeSheet(); cloudUI(); rankCache = {}; toast(`Hello, ${n}!`);
+    if (CLOUD.fnSeen) { CLOUD.dirty = true; setTimeout(cloudPush, 800); }   // the server fills in your Rankings numbers with the next save
   } catch (er) {
     CLOUD.nameDiag = (CLOUD.nameDiag ? CLOUD.nameDiag + ', then ' : '') + (er.code || er.message || 'error'); try { localStorage.setItem('gw_namediag', CLOUD.nameDiag + ' (' + new Date().toLocaleString() + ')'); } catch (x) {}
     nameErr = er.code === 'name-taken' ? 'That name is taken. Try another.' : er.code === 'permission-denied' ? "That name couldn't be saved. Try another." : 'Something went wrong. Please try again.';
@@ -394,6 +397,8 @@ function joinedAt() {
   if (S.born && (!a || S.born < a)) a = S.born;
   return a ? Math.round(a) : 0;
 }
+/* With the server on, the game only sets your name and title; the server writes the numbers */
+const rankLite = d => CLOUD.fnSeen ? { name: d.name, title: d.title, updated: d.updated } : d;
 function rankDoc(name) {
   const t = TITLES.find(x => x.id === S.title && x.has()), tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), tl = totalLvl();
   const d = { name, title: t ? t.id : '', tl, tx, score: tl * 1e9 + Math.min(tx, 999999999), gold: wealth(), ap: achPoints(), updated: firebase.firestore.FieldValue.serverTimestamp() };
@@ -407,7 +412,7 @@ function rankDoc(name) {
 }
 async function pushRank() {
   if (!CLOUD.user || !CLOUD.name || DEVSNAP || CLOUD.banned) return;
-  const ref = fbDb.collection('ranks').doc(CLOUD.user.uid), d = rankDoc(CLOUD.name);
+  const ref = fbDb.collection('ranks').doc(CLOUD.user.uid), d = rankLite(rankDoc(CLOUD.name));
   if (d.title === 'founder' && !CLOUD.admin) d.title = '';   // Founder needs an admin mark in Firebase
   const note = m => { CLOUD.rankDiag = m; try { m ? localStorage.setItem('gw_rankdiag', m + ' (' + new Date().toLocaleString() + ')') : localStorage.removeItem('gw_rankdiag'); } catch (x) {} };
   try {
@@ -582,7 +587,7 @@ async function serverHello() {
 async function serverSave() {
   const save = JSON.stringify(S);
   if (fnOn()) {
-    try { return await fnCall('saveGame', { save, total: totalLvl(), ver: GAME_VERSION, by: SID }); }
+    try { return await fnCall('saveGame', { save, total: totalLvl(), ver: GAME_VERSION, by: SID, ap: typeof achPoints === 'function' ? achPoints() : 0 }); }
     catch (e) { if (!fnMissing(e)) throw e; CLOUD.fnOff = Date.now(); }
   }
   await fbDb.collection('saves').doc(CLOUD.user.uid).set({
