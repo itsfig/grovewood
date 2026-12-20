@@ -295,7 +295,25 @@ function frame(now) {
 /* Progress while the game was closed, up to 8 hours */
 function dur(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.floor(s)}s`; }
 let upkPending = 0;   // upkeep paid for the away time, until the Welcome back report shows it
-function offline() {
+/* 0.1.69: the time away is worked out with the clock standing still at the moment you came back, and with dice
+   that are set by when you left and came back (seeded). So the server, given the same starting save and the same two
+   times, works out exactly the same result, and can check it. What it started from and what came out are kept
+   (awayReceipt) and sent with your next save to your account. opts.to: the server's replay sets the moment itself */
+let awayReceipt = null;
+function seededDice(a, b) {
+  let h = 2166136261 >>> 0;
+  for (const c of `${a}:${b}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return () => { h = (h + 0x6D2B79F5) >>> 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function offline(opts = {}) {
+  const to = opts.to ?? Date.now(), seen = S.seen, run = !!seen && to - seen >= 15000;
+  if (!run) return offlineCore();
+  const start = opts.replay || DEVSNAP ? null : JSON.stringify(S), rnd = Math.random, frozen = CLOCK.freeze;
+  CLOCK.freeze = to; Math.random = seededDice(seen, to);
+  try { offlineCore(); } finally { Math.random = rnd; CLOCK.freeze = frozen; }
+  if (start) awayReceipt = { start, to, end: JSON.stringify(S) };
+}
+function offlineCore() {
   if (typeof finishBuilds === 'function') finishBuilds();   // Homestead builds that finished while you were away
   if (S.seen && typeof payUpkeep === 'function') { const sec = Math.min(Date.now() - S.seen, awayHours() * 3600e3) / 1000; if (sec > 60) { const paid = payUpkeep(sec); if (paid) { upkPending += paid; setTimeout(() => { if (upkPending) { toast(`Homestead upkeep while you were away: ${fmt(upkPending)} coins`); upkPending = 0; } }, 1500); } } }   // shown in Welcome back when there is one
   if (!S.seen || !S.on) return;

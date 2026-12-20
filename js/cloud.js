@@ -587,7 +587,12 @@ async function serverHello() {
 async function serverSave() {
   const save = JSON.stringify(S);
   if (fnOn()) {
-    try { return await fnCall('saveGame', { save, total: totalLvl(), ver: GAME_VERSION, by: SID, ap: typeof achPoints === 'function' ? achPoints() : 0 }); }
+    const away = typeof awayReceipt !== 'undefined' && awayReceipt && awayReceipt.start.length < 900000 && awayReceipt.end.length < 900000 ? awayReceipt : null;   // the last time away, for the server to check (0.1.69)
+    try {
+      const r = await fnCall('saveGame', { save, total: totalLvl(), ver: GAME_VERSION, by: SID, ap: typeof achPoints === 'function' ? achPoints() : 0, away });
+      if (r?.ok && away && awayReceipt === away) awayReceipt = null;
+      return r;
+    }
     catch (e) { if (!fnMissing(e)) throw e; CLOUD.fnOff = Date.now(); }
   }
   await fbDb.collection('saves').doc(CLOUD.user.uid).set({

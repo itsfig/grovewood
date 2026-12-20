@@ -5,12 +5,15 @@
 (() => {
   const D = Date, devNow = D.now.bind(D);
   let skew = 0; try { skew = +localStorage.getItem('gw_skew') || 0; } catch (e) {}
-  function GDate(...a) { if (!new.target) return D(); return a.length ? new D(...a) : new D(devNow() + skew); }
+  /* CLOCK.freeze (0.1.69): while the time away is worked out, the clock stands still at the moment you came back,
+     so the server can work it out again from the same moment and get the same result */
+  const now = () => window.CLOCK && window.CLOCK.freeze != null ? window.CLOCK.freeze : devNow() + skew;
+  function GDate(...a) { if (!new.target) return D(); return a.length ? new D(...a) : new D(now()); }
   GDate.prototype = D.prototype; Object.setPrototypeOf(GDate, D);
-  GDate.now = () => devNow() + skew;
+  GDate.now = now;
   window.Date = GDate;
   window.CLOCK = {
-    ok: false, get skew() { return skew; },
+    ok: false, freeze: null, get skew() { return skew; },
     /* the server's time, and when (by this clock) the question was sent */
     from(serverNow, askedAt) {
       if (typeof serverNow !== 'number') return;

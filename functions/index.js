@@ -15,6 +15,31 @@ const webpush = require('web-push');
 const { checkSave } = require('./check');
 const { rankFields, perId } = require('./rank');
 const rules = require('./rules');
+const { replay, differences } = require('./replay');
+
+/* 0.1.69: the server works out each time away again and compares (see replay.js). For now it only watches:
+   mismatches are counted (stats/replay) and noted on the player's flag (flags/<player>.replay), and nobody is set back.
+   Once it has been right for everyone for a while, it can start enforcing. */
+const REPLAY_ENFORCE = false;
+async function watchReplay(uid, a, prevS, ver) {
+  const st = db.doc('stats/replay'), at = Date.now();
+  try {
+    if (!a || typeof a.start !== 'string' || typeof a.end !== 'string' || !Number.isFinite(a.to) || a.start.length > 900000 || a.end.length > 900000) return;
+    if (a.to > at + 120000) { await st.set({ future: INC(1) }, { merge: true }); return; }
+    const t0 = Date.now(), out = replay(a.start, a.to), ms = Date.now() - t0;
+    const start = JSON.parse(a.start), diffs = differences(JSON.parse(a.end), JSON.parse(out));
+    const sameStart = !!prevS && differences(start, prevS).length === 0;
+    await st.set({ [diffs.length ? 'mismatched' : 'matched']: INC(1), [sameStart ? 'startSame' : 'startDiffers']: INC(1), lastAt: TS() }, { merge: true });
+    if (diffs.length) {
+      const away = Math.round((a.to - (start.seen || a.to)) / 1000);
+      await db.doc(`flags/${uid}`).set({ replays: INC(1), replay: { at: TS(), away, ver: String(ver || '').slice(0, 40), diffs, ms } }, { merge: true });
+      logger.warn('away replay mismatch', { uid, away, diffs });
+    }
+  } catch (e) {
+    logger.error('away replay failed', { uid, e: String(e && e.stack || e).slice(0, 600) });
+    await st.set({ failed: INC(1) }, { merge: true }).catch(() => {});
+  }
+}
 
 /* Rankings prizes the new save collected: did the player really place there? (the top 3 of that week or month) */
 const LABEL_SWITCH = Date.UTC(2026, 11, 19, 4, 22);   // as in js/cloud.js: periods that began before it also kept 0.1.55's labels
@@ -74,10 +99,12 @@ exports.saveGame = onCall(async req => {
   const ref = db.doc(`saves/${uid}`), aref = db.doc(`audit/${uid}`), rref = db.doc(`ranks/${uid}`);
   let prizes = {};
   try { const p0 = (await ref.get()).data(); prizes = await prizeChecks(uid, p0?.save ? JSON.parse(p0.save) : null, next); } catch (e) {}
-  return db.runTransaction(async tx => {
+  let prevKept = null;
+  const res = await db.runTransaction(async tx => {
     const [snap, asnap, rsnap] = await Promise.all([tx.get(ref), tx.get(aref), tx.get(rref)]);
     const now = Date.now(), prev = snap.exists ? snap.data() : null, au = asnap.exists ? asnap.data() : {};
     let prevS = null; try { prevS = prev?.save ? JSON.parse(prev.save) : null; } catch (e) {}
+    prevKept = prevS;
     const prevAt = prev?.updated?.toMillis?.() || 0;
     const x = prevS && prevAt ? limitsInfo(prevS, next, prizes) : null;
     const r = checkSave(prevS, next, prevAt ? (now - prevAt) / 1000 : null, au.left, now, x);
@@ -101,6 +128,8 @@ exports.saveGame = onCall(async req => {
     tx.set(aref, { left: r.left, at: now, rk }, { merge: true });
     return { ok: true, now, ranked: !!rank?.name };
   });
+  if (res.ok && d.away) await watchReplay(uid, d.away, prevKept, d.ver);
+  return res;
 });
 
 /* ---------- notifications ---------- */

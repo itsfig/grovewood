@@ -60,4 +60,9 @@ const { rankFields } = require('./rank');
   ok('rules: a real 1st place pays its prize', checkSave(fresh, prize, 60, null, Date.now(), { ...lim(fresh, prize), rw: R.rewards(fresh, prize, (id, p) => id === 'w2970' && p === 1) }).ok);
   ok('rules: a made-up 1st place does not', !checkSave(fresh, prize, 60, null, Date.now(), { ...lim(fresh, prize), rw: R.rewards(fresh, prize, () => false) }).ok);
 }
+/* 0.1.69: catch-ups recorded in the game (Chrome) come out the same when the server works them out again */
+{ const { replay, differences } = require('./replay'), recs = require('./fixtures/away.json');
+  recs.forEach((r, i) => ok(`replay: recorded catch-up ${i + 1} matches`, differences(JSON.parse(r.end), JSON.parse(replay(r.start, r.to))).length === 0));
+  const r = recs[0], e = JSON.parse(r.end); e.skills.strength.xp += 50000;
+  ok('replay: a catch-up with extra XP added is spotted', differences(e, JSON.parse(replay(r.start, r.to))).length > 0); }
 process.exit(bad ? 1 : 0);
