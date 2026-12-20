@@ -494,6 +494,7 @@ function dropAmt(amt, k) {
   if (k > 2000) return Math.round(k * amt.reduce((t, x, i) => t + x * (i + 1), 0) / tot);   // lots at once (away): the average
   let n = 0; for (let j = 0; j < k; j++) { let r = Math.random() * tot, i = 0; while ((r -= amt[i]) >= 0 && i < amt.length - 1) i++; n += i + 1; } return n;
 }
+let perfMult = 1;   // 0.1.65: a Perfect hit while skilling gives this action more XP (set just around grant)
 function grant(a, times) {
   if (needTool(S.act.skill, a)) return { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [] };   // no tool: nothing happens
   if (a.tool) S.load[S.act.skill].mainHand = a.tool;   // fishing: each spot needs its own tool, picked up automatically
@@ -507,7 +508,7 @@ function grant(a, times) {
   let n = times;
   for (let i = 0; i < times; i++) if (Math.random() < m.dbl) n++;
   n *= a.qty || 1;   // batch recipes (15 arrows a go)
-  const x = Math.round(times * a.xp * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1));   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
+  const x = Math.round(times * a.xp * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1) * perfMult);   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
   n = addItem(a.drop, n);   // 0 if the Bag was full
   const extra = (a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck)); if (k && e.amt) k = dropAmt(e.amt, k); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
   /* Mining: a small chance of a gem with every ore */

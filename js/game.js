@@ -31,7 +31,8 @@ function attack(a, w) {
   if (foe == null || foe <= 0) foe = a.hp;
   { const now = performance.now(), dt = lastWear ? Math.min(10, (now - lastWear) / 1000) : 0; lastWear = now;   // the weapon wears as you fight
     const st = wearTick(dt); if (st && w) { float('Sharpened', 'heal', '22%', 0, px(150)); rSegs(); } }
-  if (Math.random() < hitChance(a)) { let d = rollHit(); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit() * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
+  const pm = perfTake(false);
+  if (Math.random() < hitChance(a)) { let d = Math.round(rollHit() * pm); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit() * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
   else if (w) { float('Miss', 'miss mmiss', '30%', 0, px(259)); sfx('miss'); } else hitPop(0);
   if (foe <= 0) {
     foe = null; downAt = performance.now();   // beaten: it falls, then comes back after RESPAWN
@@ -109,6 +110,7 @@ function impact() {
     hits = 0;
     /* the full set of swings is done: one roll decides whether the log comes off */
     if (Math.random() >= successFor(a)) {   // failed: a recipe loses its materials
+      perfTake(true);   // a Perfect on a failed attempt still counts for the streak
       if (a.fail) S.stats.burnt = (S.stats.burnt || 0) + 1;
       if (a.inputs) { spend(a, 1); liveActions(); }
       if (w) {
@@ -121,7 +123,7 @@ function impact() {
       if (a.inputs && canMake(a) < 1) outOf(a);
       return;
     }
-    const r = grant(a, 1);
+    perfMult = perfTake(true); let r; try { r = grant(a, 1); } finally { perfMult = 1; }
     if (r.none) { outOf(a); return; }
     if (a.inputs && a.look?.pan) { panOut = a.drop; panUntil = performance.now() + 700; }   // the cooked food shows in the pan
     if (w) {
@@ -283,6 +285,7 @@ function frame(now) {
     const e = (now - start) / T, f = e < IMPACT ? 0 : (e - IMPACT) % 1, w = Math.min(100, (hits + f) / swingsFor(action()) * 100) + '%';
     $('nowFill').style.width = w;
   }
+  perfFrame(now);
   heal(Math.min(gap, 1));
   heroFrame(now);
   monFrame(now);
@@ -503,3 +506,67 @@ requestAnimationFrame(frame);
    screens) are taken off as soon as they finish */
 ['hero'].forEach(id => $(id).addEventListener('animationend', e => { if (e.animationName === 'hurt') $(id).classList.remove('hurt'); }));
 $('phpTxt').parentElement.addEventListener('animationend', e => { if (e.animationName === 'hurtpill') e.currentTarget.classList.remove('hurt'); });
+
+/* ---------- Perfect hits (0.1.65) ----------
+   While you watch a skill, a ring closes in on the spot just before the action lands: on the last swing of a
+   gather or craft, or on every attack in a fight. Tap or click the scene (or press Space) as it closes for a
+   Perfect: +50% XP for that action, or +50% damage for that attack. Five or more in a row: +75%.
+   Tap too early and that swing can't be Perfect, so mashing doesn't work. Away time is never affected. */
+const PERF_SHOW = 900, PERF_EARLY = 450, PERF_LATE = 220;   // ms: ring shows, then the tap window opens; late = until the frame lands it
+let perf = { key: '', armed: false, locked: false }, perfEl = null, perfHinted = false;
+function perfOn() { return S.set.perfect !== false && S.set.scene !== false && S.on && watching() && !document.hidden; }
+/* the next impact that can be Perfect: { t: when it lands, key } */
+function perfTarget() {
+  if (!perfOn()) return null;
+  const a = action(); if (!a) return null;
+  if (a.hp) { if (downAt) return null; }
+  else if (hits !== swingsFor(a) - 1) return null;   // only the swing that finishes the action
+  return { t: start + (done + IMPACT) * swingT() * 1000, key: start + ':' + done };
+}
+function perfSpot() {
+  const a = action();
+  if (a.hp) { const m = monTop(a); return { x: m.x, y: (parseFloat(m.y) + 18) + '%' }; }
+  if (a.look?.anvil) return ANV_TOP();
+  if (a.look?.pan || S.act.skill === 'cooking') return { x: 204, y: '71%' };
+  if (SKILL[S.act.skill]?.hold) { const h = holdPt(); return { x: h.x, y: (h.y / 2.4) + '%' }; }
+  if (S.act.skill === 'fishing') return { x: 196, y: '75%' };
+  if (S.act.skill === 'mining') return { x: 232, y: '60%' };
+  return { x: 228, y: '51%' };
+}
+function perfFrame(now) {
+  const t = perfTarget(), show = t && now >= t.t - PERF_SHOW && now <= t.t + PERF_LATE;
+  if (t && perf.key !== t.key) perf = { key: t.key, armed: false, locked: false };
+  if (!show) { if (perfEl) perfEl.hidden = true; return; }
+  if (!perfEl) { perfEl = document.createElement('div'); perfEl.className = 'perfring'; perfEl.innerHTML = '<i class="pr-out"></i><i class="pr-in"></i>'; $('scene').append(perfEl); }
+  const sp = perfSpot(); perfEl.style.left = px(sp.x); perfEl.style.top = py(sp.y); perfEl.hidden = false;
+  const k = Math.max(0, Math.min(1, (t.t - now) / PERF_SHOW));   // 1 when it appears, 0 when it lands
+  perfEl.style.setProperty('--k', k.toFixed(3));
+  perfEl.classList.toggle('open', now >= t.t - PERF_EARLY && !perf.locked && !perf.armed);
+  perfEl.classList.toggle('armed', perf.armed); perfEl.classList.toggle('locked', perf.locked);
+  if (!perfHinted && !S.perfHint) { perfHinted = true; S.perfHint = 1; save(); setTimeout(() => toast('New: tap as the ring closes for a Perfect hit. +50% XP, or +50% damage in fights'), 400); }
+}
+function perfTap(e) {
+  const t = perfTarget(); if (!t) return;
+  const now = performance.now();
+  if (now < t.t - PERF_SHOW) return;   // no ring yet: taps don't count either way
+  if (perf.key !== t.key) perf = { key: t.key, armed: false, locked: false };
+  if (perf.locked || perf.armed) return;
+  if (now >= t.t - PERF_EARLY && now <= t.t + PERF_LATE) perf.armed = true;
+  else { perf.locked = true; const sp = perfSpot(); float('Too early', 'miss mmiss', (parseFloat(sp.y) - 10) + '%', 0, px(sp.x)); }
+  if (e?.cancelable && e.type === 'keydown') e.preventDefault();
+}
+/* when the action lands: was it Perfect? (counts the streak; misses reset it) */
+function perfTake(isAction) {
+  if (!watching() || S.set.perfect === false || S.set.scene === false) return 1;
+  const key = start + ':' + (done - 1);
+  if (perf.key !== key) return 1;   // this impact never had a ring on screen
+  const ok = perf.armed; perf = { key: '', armed: false, locked: false };
+  if (!ok) { S.perfStreak = 0; return 1; }
+  S.perfStreak = (S.perfStreak || 0) + 1; S.stats.perfect = (S.stats.perfect || 0) + 1;
+  const big = S.perfStreak >= 5, sp = perfSpot();
+  float(big ? `Perfect ×${S.perfStreak}!` : 'Perfect!', 'perf', (parseFloat(sp.y) - 16) + '%', 0, px(sp.x));
+  if (perfEl) { perfEl.classList.remove('pop'); perfEl.getBoundingClientRect(); perfEl.classList.add('pop'); }
+  return big ? 1.75 : 1.5;
+}
+$('scene').addEventListener('pointerdown', perfTap);
+document.addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName || '') || !perfTarget()) return; perfTap(e); });

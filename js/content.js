@@ -240,6 +240,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.65', notes: [
+    'New: Perfect hits. While you watch a skill, a golden ring closes in on what you\'re working on just before the action lands.',
+    'Tap the scene (or press Space on a computer) as the ring closes: that action gives +50% XP, or that attack deals +50% damage in a fight.',
+    'Land 5 or more in a row for +75%. Tapping too early misses that one, so timing matters, not speed.',
+    'Only while you\'re watching: away time and the Task queue are unchanged. Turn the rings off in Settings, under Perfect hits.'] },
   { v: '0.1.64b', notes: ['Whetstones now explain what they sharpen and when they\'re used.'] },
   { v: '0.1.64a', notes: ['Whetstones now sit under Resources, in their own Sharpening stones group.', 'Whetstone rarities fixed: Coarse is common, up to Starforged as legendary.'] },
   { v: '0.1.64', notes: [
