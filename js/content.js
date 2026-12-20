@@ -204,6 +204,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.59a', notes: ['The Shop now sells up to 500 feathers a day (was 200), so big feather orders get the 20% bulk deal.'] },
   { v: '0.1.59', notes: [
     'Economy update: forged gear and tools now sell for the value of their bars plus a bit for the work, instead of their old Shop price. Every forged item is worth forging now, even Bronze.',
     'Fish sell for 2.5 times as much, raw and cooked. Fishing now earns about as much as Mining and Logging.',
