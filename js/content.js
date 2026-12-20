@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.64b', notes: ['Whetstones now explain what they sharpen and when they\'re used.'] },
   { v: '0.1.64a', notes: ['Whetstones now sit under Resources, in their own Sharpening stones group.', 'Whetstone rarities fixed: Coarse is common, up to Starforged as legendary.'] },
   { v: '0.1.64', notes: [
     'New quest in Arming Up, Keep it sharp: Marta hands you 25 Coarse whetstones and shows you how to keep your sword sharp.',

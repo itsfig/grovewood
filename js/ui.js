@@ -631,6 +631,8 @@ function usesOf(id) {
 function usageOf(id) {
   const it = ITEMS[id], out = [];
   if (it.heal) out.push(`Heals ${it.heal} health when consumed. Eaten automatically in fights`);
+  if (it.whet) { const M = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' };
+    out.push(`Sharpens ${it.whet.metals.map(m => M[m]).join(' and ')} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}. Tap Sharp in a fight to choose when`); }
   out.push(...usesOf(id));
   if (it.slot && SKILL[it.skill]) out.push(isCombat(it.skill) ? `Worn when fighting with ${SKILL[it.skill].name}` : bySpot(it) ? 'Picked up automatically at the fishing spots that need it' : `Worn while training ${SKILL[it.skill].name}`);
   if (it.future) out.push(it.future);
