@@ -690,8 +690,8 @@ function eqStats(sk) {
 }
 function eqMainHTML(sk) {
   const has = slotsOf(sk).map(s => s.id), col = l => `<div class="eqcol">${l.filter(x => has.includes(x)).map(x => eqTile(sk, x)).join('')}</div>`;
-  const auto = S.autoGearOwn ? `<button class="btn ghost eqauto${autoGearOn() ? ' on' : ''}" data-eqauto="1" aria-pressed="${autoGearOn()}">Auto Equip: ${autoGearOn() ? 'On' : 'Off'}</button>` : `<button class="btn ghost" disabled>${LOCK_IC}Auto Equip</button>`;
-  const acts = `${sk === 'fishing' ? '<p class="eqnote">The right tool is equipped automatically at each fishing spot.</p>' : ''}<div class="eqacts">${auto}<button class="btn ghost" data-eqall="1">All Gear</button></div>${S.autoGearOwn ? '' : '<p class="eqnote">Purchase the <button class="eqlink" data-eqshop="1">Auto Equip upgrade in the Shop</button></p>'}`;
+  const auto = S.autoGearOwn ? `<button class="btn ghost eqauto${autoGearOn() ? ' on' : ''}" data-eqauto="1" aria-pressed="${autoGearOn()}">Auto-Equip: ${autoGearOn() ? 'On' : 'Off'}</button>` : `<button class="btn ghost" disabled>${LOCK_IC}Auto-Equip</button>`;
+  const acts = `${sk === 'fishing' ? '<p class="eqnote">The right tool is equipped automatically at each fishing spot.</p>' : ''}<div class="eqacts">${auto}<button class="btn ghost" data-eqall="1">All Gear</button></div>${S.autoGearOwn ? '' : '<p class="eqnote">Purchase the <button class="eqlink" data-eqshop="1">Auto-Equip upgrade in the Shop</button></p>'}`;
   return `<div class="eqtop"><b class="eqt">Equipment</b><label class="eqsk">${skillIcon(SKILL[sk])}<span>${eqLabel(SKILL[sk])}</span><svg class="eqcv" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <select id="eqPick" aria-label="Skill">${eqSkills().map(s => `<option value="${s.id}"${s.id === sk ? ' selected' : ''}>${eqLabel(s)}${eqUps(s.id).length ? ' ▲' : ''}</option>`).join('')}</select></label><button class="eqx" data-close="1" aria-label="Close">✕</button></div>
     <div class="eqst">${col(EQ_SIDES[0])}<div class="eqmid">${eqHero(sk)}${has.includes('feet') ? eqTile(sk, 'feet') : ''}</div>${col(EQ_SIDES[1])}</div>
@@ -712,7 +712,7 @@ function eqPickHTML(sk, slot) {
   const next = all.filter(id => eqGet(id) && !(S.inv[id] > 0) && id !== cur && (!best || eqScore(id) > eqScore(best))).sort((a, b) => eqScore(a) - eqScore(b))[0];
   const btn = id => spot || (auto && meetsReq(id)) ? '' : meetsReq(id) ? `<button class="btn ${cur && eqScore(id) <= eqScore(cur) ? 'ghost' : 'gold'}" data-eqput="${id}">Equip</button>` : `<button class="btn ghost" disabled>Lv ${ITEMS[id].req}</button>`;
   return `<div class="eqtop"><button class="eqx" data-eqback="1" aria-label="Back">‹</button><b class="eqt">${eqName(sk, slot)}</b><button class="eqx" data-close="1" aria-label="Close">✕</button></div>
-    ${spot ? '<p class="eqnote">The right tool is equipped automatically at each fishing spot.</p>' : auto ? '<p class="eqnote">Auto Equip is on, so your best gear goes on by itself.</p>' : ''}
+    ${spot ? '<p class="eqnote">The right tool is equipped automatically at each fishing spot.</p>' : auto ? '<p class="eqnote">Auto-Equip is on, so your best gear goes on by itself.</p>' : ''}
     ${cur ? `<h3 class="eqh">${hand ? 'Using now' : 'Wearing now'}</h3>${row(cur, 'on', removable(slot, sk) && !auto ? `<button class="btn ghost" data-eqoff="${slot}">Take off</button>` : '')}` : ''}
     <h3 class="eqh">${cur ? 'Also in your Inventory' : 'In your Inventory'}</h3>${own.map(id => row(id, meetsReq(id) ? '' : 'far', btn(id))).join('') || `<p class="eqnone">${cur ? 'Nothing else for this slot.' : 'Nothing for this slot yet.'}</p>`}
     ${next ? `<h3 class="eqh">${best ? 'Next upgrade' : 'What to get first'}</h3><div class="eqnext">${row(next, 'far', '', meetsReq(next) ? '' : `<small>Needs ${SKILL[sk].name} Lv ${ITEMS[next].req}</small>`)}${sourcesOf(next).map(x => `<span class="srcl"><span>${x.t}</span>${x.go ? `<button class="gothere" data-gothere="${x.go}">Go there</button>` : ''}</span>`).join('')}</div>` : ''}`;
@@ -2504,7 +2504,7 @@ function assistFallback(quiet, why, fromQueue) {
 const assistStuck = () => !S.on && !!action()?.inputs && canMake(action()) < 1;
 setInterval(() => { try { if (booted && !document.hidden && !tabAsleep && !resuming && S.assistOwn && assistStuck() && $('modal').hidden && !document.querySelector('.updwall:not([hidden]), .banned')) { const why = `Nothing left to make ${action().name}.`; if (assistFallback(false, why)) { const o = $('outPop'); if (o) o.hidden = true; save(); } } } catch (e) {} }, 3000);
 const upTile = (attr, ic, name, own, plat, extra = '') => `<button class="stile ptile" ${attr}="1"><span class="sic">${ic}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${name}</b>${own ? `<small>${extra || 'Tap to change settings'}</small>` : `<small>${PLAT}${fmt(plat)}</small><em class="orc">or ${COIN}${fmt(plat * PLAT_COINS)}</em>`}<span class="btn ${own ? 'ghost' : 'gold'} sbtn">${own ? 'Settings' : 'Buy'}</span></button>`;
-const newUpTiles = () => upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto Equip', S.autoGearOwn, AUTOGEAR_PLAT);
+const newUpTiles = () => upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
 const segBtns = (attr, opts, cur) => `<div class="seg segn" style="--n:${opts.length}">${opts.map(([v, t]) => `<button ${attr}="${v}" aria-selected="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
 function openAssist() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
@@ -2522,26 +2522,26 @@ function openAssist() {
     : payBtns('data-assistbuy', ASSIST_PLAT)}`;
   $('sheet').hidden = false;
 }
-/* Auto Equip (0.1.71a): while it's on, the best gear you own always goes on by itself, for every skill.
+/* Auto-Equip (0.1.71a): while it's on, the best gear you own always goes on by itself, for every skill.
    Checked every couple of seconds, so it doesn't matter how the gear arrived: made, found, bought, or a new level that lets you wear it */
 const AUTOGEAR_IC = '<img class="iimg" src="art/icons/armor-steel-plate.webp" alt="" draggable="false">';
 const autoGearOn = () => !!S.autoGearOwn && S.autoGear !== false;
-const autoGearNote = sk => { if (autoGearOn() && eqUps(sk).length) toast('Auto Equip is on, so your best gear will go back on'); };
+const autoGearNote = sk => { if (autoGearOn() && eqUps(sk).length) toast('Auto-Equip is on, so your best gear will go back on'); };
 function autoGear() {
   if (!autoGearOn()) return;
   const got = [];
   for (const s of eqSkills()) { const ids = eqUps(s.id).filter(id => equip(id)); if (ids.length) { got.push(...ids); if (S.act.skill === s.id) restart(); } }
   if (!got.length) return;
-  toast(got.length > 1 ? `Auto Equip: ${got.length} pieces of better gear are on` : `Auto Equip: ${ITEMS[got[0]].name} is on`);
+  toast(got.length > 1 ? `Auto-Equip: ${got.length} pieces of better gear are on` : `Auto-Equip: ${ITEMS[got[0]].name} is on`);
   rScene(); rAll(); rDots(); checkQuest(); save();
   if (!$('sheet').hidden && $('sheetBody').querySelector('.eqm')) { eqNew = got.filter(id => ITEMS[id].skill === eqSk).map(id => ITEMS[id].slot); rEquip(); }
 }
 setInterval(() => { try { if (booted && !document.hidden && !tabAsleep && !resuming && !document.querySelector('.updwall:not([hidden]), .banned')) autoGear(); } catch (e) {} }, 2000);
 function openAutoGear() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${AUTOGEAR_IC}</span><div><b>Auto Equip</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${AUTOGEAR_IC}</span><div><b>Auto-Equip</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <p class="sdesc">Always wear the best gear you own. When you make, find or buy something better, or reach the level to use it, it goes on by itself. Works for every skill.</p>
-    ${S.autoGearOwn ? `<h3 class="fh">Auto Equip</h3>${segBtns('data-agon', [['on', 'On'], ['off', 'Off']], autoGearOn() ? 'on' : 'off')}<p class="note">Turn it off when you want to choose your gear yourself.</p>` : payBtns('data-autogearbuy', AUTOGEAR_PLAT)}`;
+    ${S.autoGearOwn ? `<h3 class="fh">Auto-Equip</h3>${segBtns('data-agon', [['on', 'On'], ['off', 'Off']], autoGearOn() ? 'on' : 'off')}<p class="note">Turn it off when you want to choose your gear yourself.</p>` : payBtns('data-autogearbuy', AUTOGEAR_PLAT)}`;
   $('sheet').hidden = false;
 }
 function openRestock() {
@@ -2592,7 +2592,7 @@ document.addEventListener('click', e => {
   if (d.assist) return openAssist();
   if (d.restock) return openRestock();
   if (d.autogear) return openAutoGear();
-  if (d.autogearbuy) { if (S.autoGearOwn || !pay(AUTOGEAR_PLAT, d.autogearbuy)) return; S.autoGearOwn = 1; S.autoGear = true; save(); rTop(); if (view === 'shop') rShop(); openAutoGear(); sfx?.('hammer'); toast('Auto Equip is on'); autoGear(); return; }
+  if (d.autogearbuy) { if (S.autoGearOwn || !pay(AUTOGEAR_PLAT, d.autogearbuy)) return; S.autoGearOwn = 1; S.autoGear = true; save(); rTop(); if (view === 'shop') rShop(); openAutoGear(); sfx?.('hammer'); toast('Auto-Equip is on'); autoGear(); return; }
   if (d.agon) { S.autoGear = d.agon === 'on'; save(); autoGear(); return openAutoGear(); }
   if (d.assistbuy) { if (S.assistOwn || !pay(ASSIST_PLAT, d.assistbuy)) return; S.assistOwn = 1; S.assist = { sk: 'logging', item: 'auto' }; const went = !S.on && assistFallback(false); save(); rTop(); if (view === 'shop') rShop(); openAssist(); sfx?.('hammer'); if (!went) toast('The AFK Assistant is ready'); return; }   // standing idle when you buy it: it starts right away
   if (d.restockbuy) { if (S.restockOwn || !pay(RESTOCK_PLAT, d.restockbuy)) return; S.restockOwn = 1; S.restock = { on: true, amount: 100, keep: 0 }; save(); rTop(); if (view === 'shop') rShop(); openRestock(); sfx?.('hammer'); toast('Auto-Restock is on'); return; }
