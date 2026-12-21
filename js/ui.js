@@ -544,13 +544,14 @@ function actionRow(a, sk, L, active) {
   const soon = !!a.soon, lock = soon || !!a.disabled || L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;   // soon: coming in a future update
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
   const dr = a.hp && drainOf(a, vs);
-  const info = a.hp ? `<span class="nw">${a.hp} HP</span> · <span class="nw">${a.xp} XP</span> · <span class="nw">${pct(hitChance(a, vs))} hit chance</span>`
-    : a.qty ? `Makes ${a.qty} · ${a.xp} XP`
-    : a.tool ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span><br><span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-sub="gear" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`
-    : a.base != null && a.base >= 1 ? `${a.xp} XP · never fails`
-    : a.base != null ? `${a.xp} XP · <span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${pct(p)} ${a.fail ? "won't burn" : 'success'}</span>`
-    : recipe ? `${a.xp} XP each · ${(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`
-    : `${a.xp} XP · ${(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`;
+  const xpT = [`${fmt(a.xp)} XP`, `${+(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`];   // what one go gives and how long it takes, with your speed bonuses
+  const parts = (...l) => `<span class="xpp"><span>${l.map(x => `<span>${x}</span>`).join('')}</span></span>`;   // each part stays whole, with dots only between parts on the same line
+  const info = a.hp ? parts(`${fmt(a.hp)} HP`, `${fmt(a.xp)} XP`, `${pct(hitChance(a, vs))} hit chance`)
+    : a.qty ? parts(`Makes ${a.qty}`, ...xpT)
+    : a.tool ? `${parts(...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)}<span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`
+    : a.base != null && a.base >= 1 ? parts(...xpT, 'never fails')
+    : a.base != null ? parts(...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${pct(p)} ${a.fail ? "won't burn" : 'success'}</span>`)
+    : parts(...xpT);
   /* Everything it can drop, with how many you have */
   const badge = id => lock ? '' : `<span class="icn${S.inv[id] ? '' : ' zero'}" title="You have ${fmt(S.inv[id] || 0)} ${plural(id, 2)}" data-have="${id}">${fmt(S.inv[id] || 0)}</span>`;
   /* Monsters: a row of what they drop along the bottom, each with how many you have (tap the card for chances) */
@@ -575,7 +576,7 @@ function actionRow(a, sk, L, active) {
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
 /* Recipes: how long your materials keep it going (the same sum the away catch-up uses) */
-function lastsTxt(a) { const c = canMake(a); if (!c || c === Infinity) return ''; const what = Object.keys(a.inputs).length === 1 ? ITEMS[Object.keys(a.inputs)[0]].name : 'Materials'; return ` · ${what} lasts ~${dur(c * swingsFor(a, vs) * swingFor(vs))}`; }
+function lastsTxt(a) { const c = canMake(a); if (!c || c === Infinity) return ''; const what = Object.keys(a.inputs).length === 1 ? plural(Object.keys(a.inputs)[0], 2) : 'Materials'; return ` · ${what} last ~${dur(c * swingsFor(a, vs) * swingFor(vs))}`; }
 function liveActions() {
   skovLive();
   if (!stageView() || skillTab !== 'actions') return;

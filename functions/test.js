@@ -62,6 +62,7 @@ const { rankFields } = require('./rank');
     const chk = (a, b, secs, x = {}) => checkSave(a, b, secs, none, Date.now(), { ...lim(a, b), barXp: R.barXp(a, b), ...x });
     ok('smithing: using bars gives most of the XP', ['bronze', 'iron', 'steel', 'moon', 'ember'].every(m => of('f_helm_' + m).xp >= 4 * of('r_' + m).xp));
     ok('smithing: gear pays by its bars, platebodies the most', ['bronze', 'iron', 'steel', 'moon', 'ember'].every(m => { const l = RE.filter(x => x.inputs['bar_' + m] && x.id.startsWith('f_') && x.id.endsWith('_' + m)), per = x => x.xp / x.inputs['bar_' + m]; return l.every(x => per(x) === per(l[0])) && l.every(x => x.id === 'f_plate_' + m || x.xp < of('f_plate_' + m).xp); }));
+    ok('smithing: the same number of bars means the same time and XP', [1, 2, 3, 5].every(n => ['bronze', 'iron', 'steel', 'moon', 'ember'].every(m => { const l = RE.filter(x => x.inputs['bar_' + m] === n && x.id.endsWith('_' + m)); return l.length && l.every(x => x.xp === l[0].xp && x.swings === Math.min(12, n * 4)); })));
     const a = smith(48, 1000), made = 200, secs = made * of('f_plate_steel').swings * 1.1, b = at(a, s => { s.inv.bar_steel = 0; s.inv.plate_steel = made; s.skills.smithing.xp += made * of('f_plate_steel').xp * 2; });
     ok('smithing: forging 1,000 saved-up bars with 2x XP passes', chk(a, b, secs).ok);
     ok('smithing: only bars that were used give that room', !chk(a, at(b, s => { s.inv.bar_steel = 1000; s.inv.plate_steel = 0; }), secs / 3).ok && chk(a, b, secs / 3).ok);

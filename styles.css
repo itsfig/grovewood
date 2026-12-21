@@ -2273,3 +2273,5 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 #sellBar{container-type:inline-size}
 @container (min-width:560px){.sellbar{grid-template-columns:auto minmax(0,1fr);align-items:center}.sbq{grid-column:1/-1}.sbq>span{flex:0 1 auto;margin-right:8px}}
 @container (max-width:305px){.sbox .eqnote{font-size:13px}.eqt{font-size:18px}.eqtop{gap:7px}}
+/* 0.1.72a: "1,700 XP · 4.4s · never fails": parts wrap whole, and a dot that would start a line is hidden */
+.xpp{display:block;overflow:hidden}.xpp>span{display:flex;flex-wrap:wrap;margin-left:-13px}.xpp>span>span{position:relative;padding-left:13px;white-space:nowrap}.xpp>span>span::before{content:"·";position:absolute;left:4px}
