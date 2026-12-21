@@ -364,6 +364,7 @@ function rQTrack() {
   qtLast = q.id + '|' + num;
 }
 /* About how long until the next level at the pace you're going now (0.1.70s). 2x XP only counts for as long as it lasts */
+const slimNow = matchMedia('(max-width: 559px)');   // regular phones: the closed bar's XP and time go under the bar
 function nextLvlSecs() {
   const l = lvl(), a = action(), sk = S.act.skill; if (!S.on || l.max || !a) return 0;
   const per = a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk), base = a.xp * (1 + (mods(sk).xp || 0)) * (a.hp ? 1 : successFor(a, sk)) / per;
@@ -377,9 +378,10 @@ function rNow() {
   morph($('nowIcon'), skillIcon(sk));
   const a = action(), broke = !S.on && a.inputs && canMake(a) < 1;   // a recipe you can't afford: can't resume, just say why
   $('nowTxt').textContent = broke ? `Out of materials for ${a.name}` : S.on ? `${a.doing || `${sk.verb} ${a.name}`}` : `${sk.name} is paused`;
-  $('nowXp').textContent = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP`;
-  const eta = broke ? 0 : nextLvlSecs();
-  $('nowSub').textContent = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP to level ${l.L + 1}${eta ? ` · ~${eta < 60 ? 'under 1m' : dur(eta)}`.replace('~under', 'under') : ''}`;
+  const eta = broke ? 0 : nextLvlSecs(), left = eta ? ` · ${eta < 60 ? '<1m' : `~${dur(eta)}`}` : '';
+  const xpTxt = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)}${slimNow.matches ? '' : ' XP'}${left}`;
+  if ($('nowXp').textContent !== xpTxt) $('nowXp').textContent = xpTxt;   // the closed bar
+  $('nowSub').textContent = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP to level ${l.L + 1}${left}`;   // the opened one
   $('nowNext').textContent = nextUnlock(sk.id);
   $('nowLv').textContent = l.L;
   /* Pause / resume button: pause bars while working, a play triangle while paused */
@@ -1994,7 +1996,7 @@ function setFill(f) {
   f = Math.round(Math.max(0, Math.min(1, f || 0)) * 400) / 400; if (f === fillAt) return; fillAt = f;
   const el = $('nowFill'); if (el) el.style.transform = `scaleX(${f})`;
 }
-const MQ_SEL = '.ntop b, .now.stat .nw b, .qtl b, .card.brow b, .hnn, details.nv>summary>span, details.nvpre>summary>span, .seg button, .top .verlink';
+const MQ_SEL = '.ntop b, .now.compact #nowXp, .now.stat .nw b, .qtl b, .card.brow b, .hnn, details.nv>summary>span, details.nvpre>summary>span, .seg button, .top .verlink';
 const mqRange = document.createRange();
 const mqStill = matchMedia('(prefers-reduced-motion: reduce)');   // players who turned motion down get "…" instead
 function marquee() {
@@ -2012,12 +2014,12 @@ function marquee() {
       /* 0.1.70: the text slides inside its own little box, moved by the graphics chip, instead of changing its indent
          (which made the browser re-measure the page every frame) */
       mqStart(el, inner, over);
-    } else if (el._mqA) { el._mqA.cancel(); el._mqA = null; el.classList.remove('mq'); if (inner) el.textContent = inner.textContent; }
+    } else if (el._mqA) { el._mqA.cancel(); el._mqA = null; el.classList.remove('mq'); if (inner) el.replaceChildren(...inner.childNodes); }
   });
 }
 function mqStart(el, inner, over, at = null) {
   let sp = inner;
-  if (!sp) { sp = document.createElement('span'); sp.className = 'mqi'; sp.textContent = el.textContent; el.replaceChildren(sp); }
+  if (!sp) { sp = document.createElement('span'); sp.className = 'mqi'; sp.append(...el.childNodes); el.replaceChildren(sp); }   // the pieces themselves move in: the game keeps updating some of them (like the quest's name)
   const x = `translateX(${-(over + 4)}px)`, z = 'translateX(0px)';
   /* hold 1.5s at the start, slide, hold 2.5s at the end so it can be read, then back to the start */
   const hold0 = 1.5, slide = Math.max(1, over / 30), hold1 = 2.5, T = hold0 + slide + hold1;
@@ -2269,7 +2271,7 @@ function openTq() {
   const rows = rest.map((e, k) => { const i = k + 1; return `<div class="card tqrow"><span class="tqi">${i}</span>${skillIcon(SKILL[e.sk])}<div><b>${tqName(e)}</b><small data-tqrowp="${i}">${tqGoalTxt(e)}${tqGot(e) ? ` · ${tqProg(e)}` : ''}</small></div>
       <span class="tqbtns"><button class="qb" data-tqup="${i}" aria-label="Move up">↑</button><button class="qb" data-tqdown="${i}" aria-label="Move down"${i < list.length - 1 ? '' : ' disabled'}>↓</button><button class="qb" data-tqdel="${i}" aria-label="Remove">✕</button></span></div>`; }).join('');
   const empty = Array.from({ length: Math.max(0, cap - rest.length) }, () => `<div class="tqempty">Empty slot · tap ${TQ_ADD_IC} next to any task to add it</div>`).join('');
-  const up = cap < TQ_MAX ? `<button class="btn ghost sellq" data-tqshop="1">${cap ? `Upgrade to ${cap + 1} slots in the Shop` : 'Get the Task queue in the Shop'}</button>` : '';
+  const up = cap < TQ_MAX ? `<button class="btn ghost sellq tqupb" data-tqshop="1">${cap ? `Upgrade to ${cap + 1} slots in the Shop` : 'Get the Task queue in the Shop'}</button>` : '';
   $('sheetBody').innerHTML = `<div class="shead tqq-root"><span class="ic"><img class="iimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>${cap ? `${rest.length} of ${cap} slot${cap > 1 ? 's' : ''} waiting` : 'Not unlocked yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     ${cap ? status : ''}<h3 class="psh">Up next</h3>${cap ? `<div class="list">${rows}${empty}</div>` : '<p class="note" style="text-align:left">Line up jobs one after another, like “Chop 500 Oak logs, then mine Coal until level 40”. It keeps going while you\'re away.</p>'}
     ${list.length > 1 ? `<div class="tqfoot"><button class="linkbtn" data-tqclear="1">Clear the queue</button>${run ? '<button class="linkbtn" data-tqskip="1">Skip to the next task now</button>' : ''}</div>` : ''}${up}`;

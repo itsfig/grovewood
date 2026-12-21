@@ -2197,3 +2197,20 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
   #now:not(.compact) .nchev{top:36px}
   .qpage:not(.compact) small{white-space:normal}
 }
+
+/* 0.1.70t: the closed bar on regular phones: the name has the whole first line, the XP and time to the next level sit under the bar */
+@media (max-width:559px){
+  #now.compact .nw{display:grid;grid-template-columns:minmax(0,1fr);row-gap:3px}
+  #now.compact .ntop{display:contents}
+  #now.compact .ntop b{order:1}#now.compact .nbar{order:2;margin:0}
+  #now.compact #nowXp{order:3;font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:559px){
+  #now.compact .ntop b{font-size:14px}
+  #now.compact{gap:8px}
+  #now.compact .nlv{padding-left:8px}#now.compact .nlv b{font-size:21px;line-height:1.05}
+  #now.compact .nlv b::before{content:"Lv";display:block;font-size:10.5px;line-height:1.1}   /* above the number: room for the name */
+}
+
+/* Queue Manager: room above the upgrade button, and the little add icon sits in line with its sentence */
+.tqupb{display:block;width:100%;margin-top:14px}.tqnow small svg{width:16px;height:16px;vertical-align:-3px;margin:0 2px}

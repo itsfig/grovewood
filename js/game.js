@@ -427,9 +427,8 @@ function rAway() {
   const worth = got.reduce((t, [id, n]) => t + n * (ITEMS[id].value || 0), 0);
   const tile = (id, n, neg) => `<span class="awt${neg ? ' neg' : ''}" title="${plural(id, n)}">${itemIcon(id)}<b>${neg ? '-' : '+'}${fmt(n)}</b></span>`;
   const eaten = Object.entries(R.ate || {}).filter(([, n]) => n > 0);
-  /* Small notes underneath: misses or burns, health, being knocked out, running out */
+  /* Small notes underneath: health, being knocked out, running out */
   const notes = [
-    R.failed && `${fmt(R.failed)} ${a.fail ? 'burnt' : a.tool ? 'missed' : 'failed'}${recipe && !a.fail ? ` (each still used ${Object.keys(a.inputs).map(id => ITEMS[id].name.toLowerCase()).join(' and ')})` : ''}`,
     fight && !R.died && `${heartIc('#ff6b5e')}${Math.ceil(S.hp)} / ${hpMax()} health left`,
     R.upk && `${COIN}${fmt(R.upk)} coins paid in Homestead upkeep`,
     ...(R.notes || []), ...buyLines(R.buys),
