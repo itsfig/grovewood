@@ -285,7 +285,7 @@ function sellGear(id) {
 }
 function gotNew(id) {
   if (!S.everHad[id]) { S.everHad[id] = 1; S.newItems[id] = 1; }
-  if (betterGear(id) && typeof toast === 'function') toast(`${ITEMS[id].name} is better than what you're using. Equip it from your Inventory`);
+  if (!(S.autoGearOwn && S.autoGear !== false) && betterGear(id) && typeof toast === 'function') toast(`${ITEMS[id].name} is better than what you're using. Equip it from your Inventory`);
 }
 /* Gear upgrades: outside combat you choose what to wear in the Bag, and the game points out anything better you own */
 function gearScore(it) { return (it.rarity === 'legendary' ? 1e6 : 0) + (it.req || 1) * 1000 + (it.cost || 0) / 100; }

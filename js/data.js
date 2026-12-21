@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.71';
+const GAME_VERSION = 'Alpha 0.1.71a';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -485,7 +485,7 @@ const SKILLS = [
     icon: '<ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="8" cy="13" rx="3" ry="4"/><ellipse cx="13.5" cy="8" rx="3" ry="4"/><ellipse cx="18.5" cy="8" rx="3" ry="4"/><ellipse cx="24" cy="13" rx="3" ry="4"/>' },
 
   /* Combat skills (group: 'combat') show on the Combat screen */
-  { id: 'strength', bareBody: true, iconImg: 'art/icons/skill-strength.webp', hitSfx: 'slash', slots: ['mainHand', 'offHand', 'head', 'body', 'legs', 'hands', 'feet'], heroBase: 'art/hero/str-base-1h.webp', heroRect: [95.5, 67, 148.2], group: 'combat', gearName: 'Melee', scene: 'arena', name: 'Strength', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Swords', actions: MONSTERS, d: 'Melee fighting with swords and shields. Raises Attack and Defense', c: '#a8392e',
+  { id: 'strength', bareBody: true, iconImg: 'art/icons/skill-strength.webp', hitSfx: 'slash', slots: ['mainHand', 'offHand', 'head', 'body', 'legs', 'hands', 'feet'], heroBase: 'art/hero/str-base-1h.webp', heroRect: [95.5, 67, 148.2], group: 'combat', gearName: 'Strength', scene: 'arena', name: 'Strength', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Swords', actions: MONSTERS, d: 'Melee fighting with swords and shields. Raises Attack and Defense', c: '#a8392e',
     icon: '<path d="M28 4v5L15 22l-5-5L23 4z"/><path d="M6 15l11 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M9 23l-5 5" stroke="#f3d9a8" stroke-width="3.4" stroke-linecap="round"/>' },
   { id: 'dexterity', iconImg: 'art/icons/skill-dexterity.webp', soon: true, group: 'combat', gearName: 'Ranged', scene: 'arena', name: 'Dexterity', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Bows', actions: MONSTERS, d: 'Ranged fighting with bows. Raises Accuracy and crit chance', c: '#a0782a',
     icon: '<path d="M9 3q19 13 0 26" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M9 3v26" stroke="#f3d9a8" stroke-width="1.2"/><path d="M5 16h19" stroke="#fff" stroke-width="2.2"/><path d="M29 16l-6-4v8z"/>' },
@@ -526,7 +526,7 @@ const BAG_CATS = [
   { id: 'bait',      name: 'Bait',              one: 'Bait',             test: (it, id) => id.endsWith('_bait') },
   { id: 'whet',      name: 'Sharpening stones', one: 'Sharpening stone', test: it => !!it.whet },
   { id: 'drops',     name: 'Monster drops',     one: 'Monster drop',     test: (it, id) => it.type === 'resource' && (MONSTER_DROPS.has(id) || it.look?.icon) },
-  { id: 'melee',     name: 'Melee gear',        test: it => it.slot && it.skill === 'strength' },
+  { id: 'melee',     name: 'Strength gear',        test: it => it.slot && it.skill === 'strength' },
   { id: 'ranged',    name: 'Ranged gear',       test: it => it.slot && it.skill === 'dexterity' },
   { id: 'magic',     name: 'Magic gear',        test: it => it.slot && it.skill === 'spirit' },
   { id: 'logging',   name: 'Logging gear',      test: it => it.slot && it.skill === 'logging' },

@@ -94,7 +94,7 @@ const GUIDES = {
   g9: () => {
     if (isEquipped('helm_bronze')) return null;
     if (!$('sheet').hidden && document.querySelector('#sheet .eqm')) return document.querySelector('#sheet [data-eqput=helm_bronze]') ? { sel: '#sheet [data-eqput=helm_bronze]', say: 'Tap Equip', why: 'Gear only helps while you wear it.' }
-      : document.querySelector('#sheet [data-eqbest]') ? { sel: '#sheet [data-eqbest]', say: 'Tap Equip best gear', why: 'It puts on the best of everything you own.' } : { sel: '#sheet [data-close]', say: 'Tap Close', why: 'Find the Bronze helmet in your Inventory.' };
+      : document.querySelector('#sheet [data-eqslot=head]') ? { sel: '#sheet [data-eqslot=head]', say: 'Tap the Head slot', why: 'It shows the helmets you own.' } : { sel: '#sheet [data-close]', say: 'Tap Close', why: 'Find the Bronze helmet in your Inventory.' };
     if (sheetUp()) return document.querySelector('#sheet [data-equip=helm_bronze]') ? { sel: '#sheet [data-equip=helm_bronze]', say: 'Tap Equip', why: 'Gear only helps while you wear it.' } : { sel: '#sheet [data-close]', say: 'Tap Close', why: 'Find the Bronze helmet in your Inventory.' };
     if (view !== 'bag') return gTab('bag', 'Tap Inventory', 'Your new helmet is in your Inventory. Let\'s put it on.');
     const card = document.querySelector('#p-bag .card[data-item=helm_bronze], #p-bag .btile[data-item=helm_bronze]');

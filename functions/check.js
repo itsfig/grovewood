@@ -45,10 +45,10 @@ const measures = s => ({ xp: totalXp(s), wealth: wealth(s) + inBuilds(s), plat: 
 
 /* 0.1.70h: what the Shop's Platinum upgrades in a save cost, in Platinum (test.js checks these prices against the game's).
    They can be paid for in coins instead, 1,000 for each Platinum; the save keeps count of those (stats.platCoins) */
-const UPGRADES = { bagFrom: 50, bagAdd: 25, bag: 50, builder: 100, builders: 1, queue: 100, queues: 5, assist: 250, restock: 100, coins: 1000 };
+const UPGRADES = { bagFrom: 50, bagAdd: 25, bag: 50, builder: 100, builders: 1, queue: 100, queues: 5, assist: 250, restock: 100, autogear: 100, coins: 1000 };
 const upgrades = s => { const U = UPGRADES, n = v => (num(v) ? Math.max(0, v) : 0);
   return Math.max(0, (n(s.bagCap) || U.bagFrom) - U.bagFrom) / U.bagAdd * U.bag + Math.min(U.builders, n(s.builders)) * U.builder + Math.min(U.queues, n(s.qslots)) * U.queue
-    + (s.assistOwn ? U.assist : 0) + (s.restockOwn ? U.restock : 0); };
+    + (s.assistOwn ? U.assist : 0) + (s.restockOwn ? U.restock : 0) + (s.autoGearOwn ? U.autogear : 0); };
 const paidInCoins = s => (num(s.stats?.platCoins) ? Math.max(0, s.stats.platCoins) : 0);
 
 /* Something no real save can hold */
