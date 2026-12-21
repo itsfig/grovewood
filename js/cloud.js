@@ -44,6 +44,7 @@ async function cloudPush() {
     }
     const r = await serverSave();
     if (r && !r.ok) return turnedDown(r);
+    if (r) CLOUD.held = !!r.held;   // a new account waiting to join the Rankings
     /* your row in the Rankings: the server fills in the numbers from the save it just accepted (0.1.67).
        Without the server, or if your row isn't there yet, send it from here (doesn't hold up the save) */
     if (CLOUD.name && !(r?.ok && r.ranked)) pushRank().catch(() => {}).then(() => { if (r?.ok && !r.ranked) { CLOUD.dirty = true; setTimeout(cloudPush, 1500); } });
@@ -529,6 +530,7 @@ rRankings = function () {
   }
   const foot = CLOUD.state === 'out' ? `<div class="tip acask"><b>Want to be on the board?</b><span>Sign in and pick a player name to appear in the Rankings.</span><button class="btn gold" data-acct="open">Sign in</button></div>`
     : CLOUD.state === 'in' && !CLOUD.name ? `<div class="tip acask"><b>Pick a player name</b><span>You need a name to appear in the Rankings.</span><button class="btn gold" data-acct="name">Pick a name</button></div>`
+    : CLOUD.held ? `<div class="tip acask"><b>You're not on the board yet</b><span>We check some new accounts before they join the Rankings. Your progress is saved and you can keep playing as normal. Questions? Ask us on Discord.</span></div>`
     : `<p class="note" style="text-align:left">Top 50 players. Your place updates when your progress saves.${c ? ` Updated ${dur(Math.max(1, (Date.now() - c.t) / 1000))} ago.` : ''}</p>`;
   $('p-rankings').innerHTML = `<div class="rkhead"><h2>Rankings</h2><button class="btn ghost rkre" data-rkreload="1" aria-label="Refresh">↻</button></div>${scopes}${per ? perHead(rkScope) : `<div class="cats" role="group" aria-label="Rank by">${chips}</div>`}<div class="board">${body}</div>${foot}`;
   if (per) { lastWinners(rkScope); return; }

@@ -73,6 +73,16 @@ const { rankFields } = require('./rank');
     const zero = at(fresh, s => { s.stats.played = 5; }), t4 = track(t1.text, p1, zero);
     ok('once: starting over begins a new list', t4.again.length === 0 && track(t4.text, zero, at(zero, s => { s.ach = { a1: 'claimed' }; s.qstep = 2; s.stats.played = 100; })).again.length === 0);
     ok('once: an admin\'s restore begins a new list', track(t1.text, less, p1, 123).again.length === 0); }
+  /* 0.1.70g: a new account's first save */
+  { const { checkFirst } = require('./first'), at0 = Date.UTC(2026, 11, 21), xp = L => vm.runInContext(`xpTo(${L})`, c), H = 3600, blank = JSON.parse(vm.runInContext('JSON.stringify(fresh())', c));
+    const first = f => checkFirst(at(blank, f), at0);
+    ok('first save: a brand-new player is fine', first(() => {}).ok);
+    ok('first save: a guest with an hour of play is fine', first(s => { s.stats.played = H; s.skills.logging.xp = xp(12); s.coins = 3000; }).ok);
+    ok('first save: a guest who idled 60 hours to level 60 with rewards is fine', first(s => { s.stats.played = 8 * H; s.stats.away = 60 * H; s.skills.logging.xp = xp(60); s.skills.fletching.xp = xp(40); s.coins = 400000; s.qstep = 20; s.plat = 200; }).ok);
+    ok('first save: every skill at 70 in 10 seconds is held', !first(s => { s.stats.played = 10; for (const k in s.skills) s.skills[k].xp = xp(70); }).ok);
+    ok('first save: a billion coins is held', !first(s => { s.stats.played = 5 * H; s.coins = 1e9; }).ok);
+    ok('first save: 100,000 Platinum is held', !first(s => { s.stats.played = 50 * H; s.plat = 1e5; }).ok);
+    ok('first save: 1,000 hours played is held', !first(s => { s.stats.played = 1000 * H; }).ok); }
   const ach = R.G('ACHIEVEMENTS').find(a => a.id && !a.hidden && R.G('platOf')(a) >= 11);
   const fake = at(fresh, s => { s.ach = { ...(s.ach || {}), [ach.id]: 'claimed' }; s.plat = (s.plat || 0) + R.G('platOf')(ach); });
   ok('rules: an achievement that isn\'t met pays nothing', !checkSave(fresh, fake, 60, null, Date.now(), lim(fresh, fake)).ok);

@@ -14,7 +14,8 @@ const admin = require('firebase-admin');
 const webpush = require('web-push');
 const { checkSave } = require('./check');
 const { limitsReader } = require('./limits');
-const { keepGifts, track } = require('./once');
+const { keepGifts, track, startedOver } = require('./once');
+const { checkFirst } = require('./first');
 const { rankFields, perId } = require('./rank');
 const rules = require('./rules');
 const { replay, differences } = require('./replay');
@@ -106,6 +107,7 @@ exports.saveGame = onCall(async req => {
   let prevKept = null;
   const res = await db.runTransaction(async tx => {
     const [snap, asnap, rsnap] = await Promise.all([tx.get(ref), tx.get(aref), tx.get(rref)]);
+    const fsnap = asnap.exists && asnap.data().held ? await tx.get(db.doc(`flags/${uid}`)) : null;   // held: has an admin let them in?
     const now = Date.now(), prev = snap.exists ? snap.data() : null, au = asnap.exists ? asnap.data() : {};
     let prevS = null; try { prevS = prev?.save ? JSON.parse(prev.save) : null; } catch (e) {}
     prevKept = prevS;
@@ -134,15 +136,27 @@ exports.saveGame = onCall(async req => {
       save: keep, total: Math.max(0, Math.min(99999, Number(d.total) || 0)), played: Math.max(0, Math.floor(Number(next.stats?.played) || 0)),
       ver: String(d.ver || '').slice(0, 40), by: String(d.by || '').slice(0, 24), at: now, updated: TS(),
     }, { merge: true });
+    /* a first save that nobody could have earned stays off the Rankings until an admin has looked (see first.js) */
+    let held = !!au.held && fsnap?.data()?.held !== false && !startedOver(next);
+    if (r.why === 'first' && !adm.exists) {
+      try {
+        const f = checkFirst(next, now);
+        if (!f.ok) {
+          held = true;
+          tx.set(db.doc(`flags/${uid}`), { held: true, first: au.flagged || now, firstSave: { why: f.why, ...f.detail, ver: String(d.ver || '').slice(0, 40), at: TS() } }, { merge: true });
+          logger.warn('first save held off the Rankings', { uid, why: f.why, detail: f.detail });
+        }
+      } catch (e) { logger.error('first save not checked', { uid, e: String(e && e.stack || e).slice(0, 400) }); }
+    }
     /* the Rankings entry, from this save (only once the player has picked a name for the Rankings) */
     let rk = au.rk || null;
     const rank = rsnap.exists ? rsnap.data() : null;
-    if (rank?.name) {
+    if (rank?.name && !held) {
       const out = rankFields(next, rank, au.rk, prev?.rkReset, now, d.ap);
       rk = out.base; tx.set(rref, { ...out.fields, updated: TS() }, { merge: true });
     }
-    tx.set(aref, { left: r.left, at: now, rk, ...(once && once.text !== au.once ? { once: once.text } : {}) }, { merge: true });
-    return { ok: true, now, ranked: !!rank?.name };
+    tx.set(aref, { left: r.left, at: now, rk, held, ...(once && once.text !== au.once ? { once: once.text } : {}) }, { merge: true });
+    return { ok: true, now, ranked: held || !!rank?.name, held };
   });
   if (res.ok && d.away) await watchReplay(uid, d.away, prevKept, d.ver);
   return res;

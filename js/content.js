@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.70g', notes: ['More work behind the scenes to keep the Rankings fair.'] },
   { v: '0.1.70f', notes: ['More work behind the scenes to keep things fair.'] },
   { v: '0.1.70e', notes: ['A gift for everyone already playing: 50 Platinum, as a sorry for any time away lost to the building bug fixed in 0.1.70d.'] },
   { v: '0.1.70d', notes: ['Fixed: if a Homestead building finished while you were away, your time away could count as nothing. It now counts in full.'] },

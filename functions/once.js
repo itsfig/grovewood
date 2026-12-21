@@ -43,4 +43,4 @@ function track(text, prev, next, restoredAt = 0) {
   return { text: JSON.stringify({ ...join(had, n), r: restoredAt }), again };
 }
 
-module.exports = { GIFTS, keepGifts, marks, track };
+module.exports = { GIFTS, keepGifts, marks, track, startedOver };
