@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.73a', notes: ['New shield art: you now hold your shield by its handle, and see it from behind.'] },
   { v: '0.1.73', notes: ['New fighting animation, and every weapon now has its own look in your hand.', 'You can now fight with daggers, warhammers, great swords and battle axes. Daggers are quick and accurate, and warhammers land harder critical hits.', 'Great swords and battle axes hit the hardest, but they need both hands, so you can\'t use a shield with them.', 'Auto-Equip sticks to the kind of weapon you use, and moves you up when you own one in a better metal.'] },
   { v: '0.1.72c', notes: ['Smithing: you can now make daggers, warhammers, great swords and battle axes in every metal, for XP and to sell. They can\'t be equipped yet: only swords work in fights for now.', 'Smithing: the Material menu is shared by Weapons and Armor, so you only pick it once.'] },
   { v: '0.1.72b', notes: ['Smithing: armor, weapons and tools are quicker to make. 1 bar takes 3.3 seconds, 2 bars 5.5, 3 bars 7.7 and 5 bars 12.1. Bigger pieces still give the most XP.'] },

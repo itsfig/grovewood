@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.73';
+const GAME_VERSION = 'Alpha 0.1.73a';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -227,7 +227,7 @@ const ITEMS = {
   sword_moon:     { name: 'Moonsilver sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 36, cost: 10000, mods: {}, stats: { atk: 25 }, look: { layer: 'art/hero/str-sword-moon.webp', iconImg: 'art/icons/sword-moon.webp', tool: 'sword', col: '#9fc8f5' } },
   sword_ember:    { name: 'Emberforged sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 45, cost: 25000, mods: {}, stats: { atk: 32 }, look: { layer: 'art/hero/str-sword-ember.webp', iconImg: 'art/icons/sword-ember.webp', tool: 'sword', col: '#f07a3a' } },
   /* Shields (off hand) */
-  shield_training: { name: 'Training shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 1, cost: 0, mods: {}, stats: { def: 1 }, look: { iconImg: 'art/icons/wep-training-shield.webp', layer: 'art/hero/fight/shield-training.webp', shield: '#9a6a3a' } },
+  shield_training: { name: 'Training shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 1, cost: 0, mods: {}, stats: { def: 1 }, look: { iconImg: 'art/icons/wep-training-shield.webp', layer: 'art/hero/fight/shield-back-training.webp', shield: '#9a6a3a' } },
   shield_bronze: { name: 'Bronze shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 5, cost: 60, mods: {}, stats: { def: 2 }, look: { iconImg: 'art/icons/shield-bronze.webp', layer: 'art/hero/str-shield-bronze.webp', shield: '#d09050' } },
   shield_iron: { name: 'Iron shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 12, cost: 300, mods: {}, stats: { def: 4 }, look: { iconImg: 'art/icons/shield-iron.webp', layer: 'art/hero/str-shield-iron.webp', shield: '#a7b0b8' } },
   shield_steel: { name: 'Steel shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 20, cost: 1200, mods: {}, stats: { def: 6 }, look: { iconImg: 'art/icons/shield-steel.webp', layer: 'art/hero/str-shield-steel.webp', shield: '#e4ebf0' } },
@@ -301,7 +301,7 @@ FORGE_METALS.forEach(m => {
   [...WEAPONS.map(w => ({ ...w, weapon: true })), ...ARMOR].sort((a, b) => a.off - b.off).forEach(pc => {
     const id = `${pc.p}_${m.k}`, name = `${m.name} ${pc.name}`, old = ITEMS[id];
     const look = { ...(old?.look || {}), col: m.col, dk: m.dk, glow: m.glow, gicon: pc.p };
-    if (pc.weapon || pc.p === 'shield') look.layer = `art/hero/fight/${pc.p}-${m.k}.webp`;   // 0.1.73: every weapon and shield has its own art in the hand
+    if (pc.weapon || pc.p === 'shield') look.layer = `art/hero/fight/${pc.p === 'shield' ? 'shield-back' : pc.p}-${m.k}.webp`;   // 0.1.73: every weapon and shield has its own art in the hand
     if (pc.weapon) look.tool = 'sword';
     look.iconImg = pc.weapon || pc.p === 'shield' ? `art/icons/wep-${m.k}-${pc.p}.webp` : `art/icons/armor-${m.k}-${pc.p}.webp`;   // painted icons (armor 0.1.55l, weapons and shields 0.1.55m)
     const st = pc.weapon ? { atk: Math.max(1, Math.round(m.atk * pc.atk)) } : { def: Math.max(1, Math.round(m.def * pc.def)) };
