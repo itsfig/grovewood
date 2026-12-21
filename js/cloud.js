@@ -664,7 +664,7 @@ async function pushTest() {
     if (r.sent === r.devices) return toast(`Sent to ${r.devices === 1 ? 'your device' : `all ${r.devices} of your devices`}. It should arrive within a few seconds`);
     const e = r.errors[0] || {};
     toast(`${r.sent ? `Sent to ${r.sent} of ${r.devices} devices. ` : ''}Not delivered to ${e.device}: ${e.code === 403 ? 'refused by the phone\'s notification service' : e.code === 404 || e.code === 410 ? 'that device signed out of notifications, turn them on again there' : 'error ' + e.code}${e.why ? ` (${e.why.slice(0, 80)})` : ''}`);
-  } catch (e) { toast(/not-found/.test(e?.code || '') ? 'The server is still updating. Try again in a few minutes' : "Couldn't reach the server. Try again"); }
+  } catch (e) { toast(/not-found/.test(e?.code || '') ? 'The server is still updating. Try again in a few minutes' : `Couldn't reach the server. Try again (${String(e?.code || e?.message || 'unknown').replace('functions/', '')})`); }
 }
 async function pushOff() {
   const id = pushKey(); localStorage.removeItem('gw_push');
