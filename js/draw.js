@@ -350,13 +350,17 @@ const spriteHero = src => `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000"
 /* n: frames in the sheet, fw: each frame's width (5 frames of 512 unless the art says otherwise; the fishing sheet is 7 frames of 600, wider for the cast) */
 const layerHero = (srcs, [x, y, s] = [98, 67, 144.5], n = 5, fw = 512, mode = '') => `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000" opacity=".18"/>
   <svg x="${x}" y="${y}" width="${s * fw / 512}" height="${s}" viewBox="0 0 ${fw} 512" overflow="hidden">${srcs.map(s => `<image class="frames" data-w="${fw}" data-n="${n}"${mode ? ` data-mode="${mode}"` : ''} href="${s}" width="${fw * n}" height="512" preserveAspectRatio="none"/>`).join('')}</svg>`;
+/* The fighting character (0.1.73): every frame has a margin around the usual 512 x 512, so long weapons aren't cut off.
+   Same 5 frames and timing. Its art is in art/hero/fight: base, then the shield, then the weapon */
+const padHero = (srcs, [x, y, s], pad) => { const k = s / 512, w = 512 + pad * 2; return `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000" opacity=".18"/>
+  <svg x="${x - pad * k}" y="${y - pad * k}" width="${w * k}" height="${w * k}" viewBox="0 0 ${w} ${w}" overflow="hidden">${srcs.map(u => `<image class="frames" data-w="${w}" data-n="5" href="${u}" width="${w * 5}" height="${w}" preserveAspectRatio="none"/>`).join('')}</svg>`; };
 function heroSVG(sk) {
   const ld = loadout(sk);
   const tool = ITEMS[ld.mainHand || (sk === vs && shown()?.tool)]?.look || {};   // Fishing before your first catch: the tool this spot uses
   const skill = typeof sk === 'string' ? SKILL[sk] : sk;
   if (skill?.heroBase) {
     const lay = slot => ITEMS[ld[slot]]?.look?.layer;
-    const h = layerHero([skill.heroBase, lay('body'), lay('head'), lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect);   // heroRect: where that base's figure sits
+    const h = skill.heroPad ? padHero([skill.heroBase, lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect, skill.heroPad) : layerHero([skill.heroBase, lay('body'), lay('head'), lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect);   // heroRect: where that base's figure sits
     if (skill.hold) return h.replace('<image class="frames"', '<g id="holdItem"></g><image class="frames"');   // Fletching: what you're working on sits in the empty hand, behind the fist
     return skill.pan ? h.replace(/<\/svg>$/, '<image id="panFood" width="54" height="54" href="" preserveAspectRatio="xMidYMid meet"/></svg>') : h;   // food in the frying pan
   }

@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.72c';
+const GAME_VERSION = 'Alpha 0.1.73';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -220,14 +220,14 @@ const ITEMS = {
   fl_maple_short:  { name: 'Maple shortbow',  type: 'resource', value: 150, desc: 'A handsome maple shortbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-maple-shortbow.webp' } },
   fl_yew_short:    { name: 'Yew shortbow',    type: 'resource', value: 270, desc: 'A swift yew shortbow. Dexterity (ranged combat) will put it to use when it arrives.', look: { iconImg: 'art/icons/bow-yew-shortbow.webp' } },
   /* Strength gear: atk adds damage per hit */
-  sword_training: { name: 'Training sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 1,  cost: 0,    mods: {}, stats: { atk: 2 },  look: { layer: 'art/hero/str-sword-training.webp', iconImg: 'art/icons/wep-training-sword.webp', tool: 'sword', col: '#c9b48a' } },
+  sword_training: { name: 'Training sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 1,  cost: 0,    mods: {}, stats: { atk: 2 },  look: { layer: 'art/hero/fight/sword-training.webp', iconImg: 'art/icons/wep-training-sword.webp', tool: 'sword', col: '#c9b48a' } },
   sword_bronze:   { name: 'Bronze sword',   type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 5,  cost: 80,   mods: {}, stats: { atk: 5 },  look: { layer: 'art/hero/str-sword-bronze.webp', iconImg: 'art/icons/sword-bronze.webp', tool: 'sword', col: '#d09050' } },
   sword_iron:     { name: 'Iron sword',     type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 12, cost: 400,  mods: {}, stats: { atk: 9 },  look: { layer: 'art/hero/str-sword-iron.webp', iconImg: 'art/icons/sword-iron.webp', tool: 'sword', col: '#a7b0b8' } },
   sword_steel:    { name: 'Steel sword',    type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 20, cost: 1500, mods: {}, stats: { atk: 14 }, look: { layer: 'art/hero/str-sword-steel.webp', iconImg: 'art/icons/sword-steel.webp', tool: 'sword', col: '#e4ebf0' } },
   sword_moon:     { name: 'Moonsilver sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 36, cost: 10000, mods: {}, stats: { atk: 25 }, look: { layer: 'art/hero/str-sword-moon.webp', iconImg: 'art/icons/sword-moon.webp', tool: 'sword', col: '#9fc8f5' } },
   sword_ember:    { name: 'Emberforged sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 45, cost: 25000, mods: {}, stats: { atk: 32 }, look: { layer: 'art/hero/str-sword-ember.webp', iconImg: 'art/icons/sword-ember.webp', tool: 'sword', col: '#f07a3a' } },
   /* Shields (off hand) */
-  shield_training: { name: 'Training shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 1, cost: 0, mods: {}, stats: { def: 1 }, look: { iconImg: 'art/icons/wep-training-shield.webp', layer: 'art/hero/str-shield-training.webp', shield: '#9a6a3a' } },
+  shield_training: { name: 'Training shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 1, cost: 0, mods: {}, stats: { def: 1 }, look: { iconImg: 'art/icons/wep-training-shield.webp', layer: 'art/hero/fight/shield-training.webp', shield: '#9a6a3a' } },
   shield_bronze: { name: 'Bronze shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 5, cost: 60, mods: {}, stats: { def: 2 }, look: { iconImg: 'art/icons/shield-bronze.webp', layer: 'art/hero/str-shield-bronze.webp', shield: '#d09050' } },
   shield_iron: { name: 'Iron shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 12, cost: 300, mods: {}, stats: { def: 4 }, look: { iconImg: 'art/icons/shield-iron.webp', layer: 'art/hero/str-shield-iron.webp', shield: '#a7b0b8' } },
   shield_steel: { name: 'Steel shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 20, cost: 1200, mods: {}, stats: { def: 6 }, look: { iconImg: 'art/icons/shield-steel.webp', layer: 'art/hero/str-shield-steel.webp', shield: '#e4ebf0' } },
@@ -271,7 +271,7 @@ GEM_LIST.forEach(g => {
 /* ---------- Strength gear forged in Smithing: 5 metals x 11 pieces ----------
    Weapons each play differently (see WEAPONS). Two-handed ones leave no hand for a shield.
    Bars per piece follow its size; stats and prices scale from the metal's sword and shield.
-   Pieces without their own art yet use a stand-in: drawn icons, and the same metal's sword in the hand. */
+   Armor isn't drawn on the character yet; weapons and shields are. */
 const FORGE_METALS = [
   { k: 'bronze', name: 'Bronze',      req: 1,  cost: 80,    atk: 5,  def: 2,  col: '#d09050', dk: '#7a4a22', lvl: 1,  base: .60, max: .90, sw: 5, xp: 12.5 },
   { k: 'iron',   name: 'Iron',        req: 10, cost: 400,   atk: 9,  def: 4,  col: '#a7b0b8', dk: '#5f6870', lvl: 10, base: .50, max: .80, sw: 5, xp: 27.5 },
@@ -301,7 +301,7 @@ FORGE_METALS.forEach(m => {
   [...WEAPONS.map(w => ({ ...w, weapon: true })), ...ARMOR].sort((a, b) => a.off - b.off).forEach(pc => {
     const id = `${pc.p}_${m.k}`, name = `${m.name} ${pc.name}`, old = ITEMS[id];
     const look = { ...(old?.look || {}), col: m.col, dk: m.dk, glow: m.glow, gicon: pc.p };
-    if (pc.weapon && !look.layer) look.layer = `art/hero/str-sword-${m.k}.webp`;   // stand-in until its own art: the same metal's sword
+    if (pc.weapon || pc.p === 'shield') look.layer = `art/hero/fight/${pc.p}-${m.k}.webp`;   // 0.1.73: every weapon and shield has its own art in the hand
     if (pc.weapon) look.tool = 'sword';
     look.iconImg = pc.weapon || pc.p === 'shield' ? `art/icons/wep-${m.k}-${pc.p}.webp` : `art/icons/armor-${m.k}-${pc.p}.webp`;   // painted icons (armor 0.1.55l, weapons and shields 0.1.55m)
     const st = pc.weapon ? { atk: Math.max(1, Math.round(m.atk * pc.atk)) } : { def: Math.max(1, Math.round(m.def * pc.def)) };
@@ -310,7 +310,6 @@ FORGE_METALS.forEach(m => {
     ITEMS[id] = { ...(old || {}), name, ...(pc.many ? { pl: name } : {}), type: pc.weapon ? 'weapon' : 'armor', slot: pc.weapon ? 'mainHand' : pc.slot, skill: 'strength',
       ...(pc.weapon ? { spd: pc.spd, wkind: pc.p } : {}), ...(pc.two ? { twoHand: true } : {}),
       noBuy: true,                                                  // 0.1.55q: weapons and armor are forged, never bought
-      ...(pc.weapon && pc.p !== 'sword' ? { disabled: true } : {}), // 0.1.55q: only swords can be equipped for now (0.1.72c: the rest can be made and sold)
       req: m.req, cost: Math.round(m.cost * pc.k / 5) * 5,
       mods: {}, stats: st, desc: pc.desc, look };
     FORGED.push([id, pc, m]);
@@ -485,7 +484,7 @@ const SKILLS = [
     icon: '<ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="8" cy="13" rx="3" ry="4"/><ellipse cx="13.5" cy="8" rx="3" ry="4"/><ellipse cx="18.5" cy="8" rx="3" ry="4"/><ellipse cx="24" cy="13" rx="3" ry="4"/>' },
 
   /* Combat skills (group: 'combat') show on the Combat screen */
-  { id: 'strength', bareBody: true, iconImg: 'art/icons/skill-strength.webp', hitSfx: 'slash', slots: ['mainHand', 'offHand', 'head', 'body', 'legs', 'hands', 'feet'], heroBase: 'art/hero/str-base-1h.webp', heroRect: [95.5, 67, 148.2], group: 'combat', gearName: 'Strength', scene: 'arena', name: 'Strength', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Swords', actions: MONSTERS, d: 'Melee fighting with swords and shields. Raises Attack and Defense', c: '#a8392e',
+  { id: 'strength', bareBody: true, iconImg: 'art/icons/skill-strength.webp', hitSfx: 'slash', slots: ['mainHand', 'offHand', 'head', 'body', 'legs', 'hands', 'feet'], heroBase: 'art/hero/fight/base.webp', heroRect: [95.5, 67, 148.2], heroPad: 96, group: 'combat', gearName: 'Strength', scene: 'arena', name: 'Strength', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Swords', actions: MONSTERS, d: 'Melee fighting with swords and shields. Raises Attack and Defense', c: '#a8392e',
     icon: '<path d="M28 4v5L15 22l-5-5L23 4z"/><path d="M6 15l11 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M9 23l-5 5" stroke="#f3d9a8" stroke-width="3.4" stroke-linecap="round"/>' },
   { id: 'dexterity', iconImg: 'art/icons/skill-dexterity.webp', soon: true, group: 'combat', gearName: 'Ranged', scene: 'arena', name: 'Dexterity', verb: 'Fighting', actionsLabel: 'Monsters', toolLabel: 'Bows', actions: MONSTERS, d: 'Ranged fighting with bows. Raises Accuracy and crit chance', c: '#a0782a',
     icon: '<path d="M9 3q19 13 0 26" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M9 3v26" stroke="#f3d9a8" stroke-width="1.2"/><path d="M5 16h19" stroke="#fff" stroke-width="2.2"/><path d="M29 16l-6-4v8z"/>' },
