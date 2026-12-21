@@ -475,12 +475,12 @@ function combatHTML() {
   const sk = S.style || 'strength', a = S.act.skill === sk ? action() : lastFor(sk) || MONSTERS.find(m => !m.dev);
   const d = avgDmg(sk), t = weaponSpd(sk), st = stats(sk), p = hitChance(a, sk);
   const cells = [['Style', `${SKILL[sk].name} · Lv ${lvl(sk).L}`], ['Health', `${Math.ceil(S.hp)} / ${hpMax()}`],
-    ['Attack', `${attackOf(sk)} <small>(${Math.round(lvlBonus(sk) * t)} level + ${st.atk} gear)</small>`], ['Damage per hit', `${minHit(sk)}-${maxHit(sk)} <small>(average ${d.toFixed(1)} with crits)</small>`],
+    ['Attack', `${attackOf(sk)} <small>(${Math.round(lvlBonus(sk) * t)} level + ${st.atk} gear)</small>`], ['Damage range per hit', `${minHit(sk)} to ${maxHit(sk)} <small>(average ${d.toFixed(1)} with crits)</small>`],
     ['Attack speed', `${t}s`], ['Accuracy', `${+accuracyOf(sk).toFixed(1)}`],
     ['Crit chance', `${+(critChance(sk) * 100).toFixed(2)}% <small>(Dexterity Lv ${lvl('dexterity').L})</small>`], ['Crit damage', `${Math.round(critMult(sk) * 100)}% <small>(Spirit Lv ${lvl('spirit').L})</small>`],
     ['Spirit luck', `Lv ${lvl('spirit').L} <small>(average roll ${Math.round(luckN() / (luckN() + 1) * 100)}% of the range)</small>`],
     [`Hit chance vs ${a.name}`, pct(p)], ['Damage per second', (d * p / t).toFixed(1)],
-    ['Defense', `${defenseOf(sk)} <small>(${lvlBonus(sk)} level + ${st.def} gear)</small>`], ['Damage taken', `-${+(dmgCut(sk) * 100).toFixed(2)}%`], ['Food', foodHp() ? `${fmt(foods().reduce((t, id) => t + S.inv[id], 0))} <small>(${fmt(foodHp())} health)</small>` : 'None']];
+    ['Defense', `${defenseOf(sk)} <small>(${lvlBonus(sk)} level + ${st.def} gear)</small>`], ['Damage reduction', `${+(dmgCut(sk) * 100).toFixed(2)}%`], ['Food', foodHp() ? `${fmt(foods().reduce((t, id) => t + S.inv[id], 0))} <small>(${fmt(foodHp())} health)</small>` : 'None']];
   const skills = SKILLS.filter(s => s.actions && !s.soon).map(s => { const l = lvl(s.id); return [s.name, `Lv ${l.L} <small>${l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP`}</small>`]; });
   const grid = list => `<div class="stg">${list.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
   const list = rows => `<div class="slist">${rows.map(([k, v]) => { const m = v.match(/^(.*?)\s*<small>\((.*)\)<\/small>$/); return `<div><span>${k}</span><b>${m ? m[1] : v}${m ? `<small>${m[2]}</small>` : ''}</b></div>`; }).join('')}</div>`;
@@ -530,8 +530,8 @@ function rSkills() {
 
 /* ---------- a skill's or combat style's own screen: what you can do, with an Equipment button beside it (0.1.71) ---------- */
 function rSkill() {
-  const sk = SKILL[vs], cls = eqUps(vs).length ? ' dot up' : canUpgrade(vs) ? ' dot' : '';
-  const eq = `<button class="eqbtn${cls}" data-eqopen="${vs}" aria-haspopup="dialog">${EQ_IC}<span>Equipment</span></button>`;
+  const sk = SKILL[vs], up = eqUps(vs).length, cls = !up && canUpgrade(vs) ? ' dot' : '';
+  const eq = `<button class="eqbtn${cls}" data-eqopen="${vs}" aria-haspopup="dialog">${EQ_IC}<span>Equipment</span>${up ? EQ_UP : ''}</button>`;
   morph($('p-trees'), (sk.gear === 'none' ? `<div class="eqsolo">${eq}</div>` : `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div>`) + actionsHTML());
 }
 /* A recipe's ingredients: icon, amount needed, and how many you have */
@@ -633,8 +633,10 @@ const metalOf = a => (Object.keys(a.inputs || {}).find(id => id.startsWith('bar_
    One pop-up for every skill: the character in the middle, a slot for each thing you can wear around them.
    Tap a slot to see what you own for it and what to get next. Opened from any skill's screen and from the Inventory. */
 const EQ_IC = '<svg class="eqic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 4 4 6.5 3 12l3 .7V20h12v-7.3l3-.7-1-5.5L15.5 4a3.6 3.6 0 0 1-7 0z"/></svg>';
+const EQ_UP = '<em class="equp" role="img" aria-label="You own something better to equip">▲</em>';
+const LOCK_IC = '<svg class="eqic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>';
 let eqSk = 'strength', eqSlot = null, eqNew = [];   // which skill it shows, which slot's list is open, and the slots that just changed
-const eqSkills = () => SKILLS.filter(s => s.actions && !s.soon && (skillOpen(s.id) || Object.keys(S.inv).some(id => S.inv[id] > 0 && ITEMS[id]?.slot && ITEMS[id].skill === s.id)));   // also skills not open yet that you already have gear for
+const eqSkills = () => SKILLS.filter(s => s.actions && !s.soon && (skillOpen(s.id) || Object.keys(S.inv).some(id => S.inv[id] > 0 && ITEMS[id]?.slot && ITEMS[id].skill === s.id))).sort((a, b) => isCombat(b.id) - isCombat(a.id));   // combat first; also skills not open yet that you already have gear for
 const EQ_SIDES = [['head', 'body', 'legs', 'waist'], ['mainHand', 'offHand', 'hands']];   // left and right of the character; boots go under them
 const EQ_TOOL = { logging: 'Axe', mining: 'Pickaxe', smithing: 'Hammer', fletching: 'Knife', fishing: 'Tool' };
 const EQ_TITLE = { body: 'Body', head: 'Head', offHand: 'Shield', waist: 'Belt', legs: 'Legs', hands: 'Hands', feet: 'Feet' };
@@ -663,11 +665,13 @@ function openEquip(sk, slot = null) {
   rEquip(); $('sheet').hidden = false; $('sheetBody').scrollTop = 0; rDots(); if (stageView()) rSkill();
 }
 function rEquip() { $('sheetBody').innerHTML = `<div class="eqm">${eqSlot ? eqPickHTML(eqSk, eqSlot) : eqMainHTML(eqSk)}</div>`; }
+/* Where the character's middle is in each skill's art (measured), so they stand in the center of the pop-up; 62 leaves room above their hair */
+const EQ_MID = { logging: 164, mining: 164, strength: 165, smithing: 168, fletching: 173, fishing: 178, cooking: 157 };   // Fishing and Cooking lean a little to keep the rod and the knees off the slots
 /* The character as they look in this skill, standing still */
 function eqHero(sk) {
   const bare = !SKILL[sk].heroBase && !ITEMS[loadout(sk).mainHand]?.look?.full;   // these skills' art comes with the tool in hand: without one, they stand empty-handed
   const art = bare ? layerHero([SKILL.mining.heroBase], SKILL.mining.heroRect) : heroSVG(sk);
-  return `<svg class="eqhero" viewBox="98 76 112 134" aria-hidden="true">${art.replace(/<image id="panFood"[^>]*\/>/, '').replace('<g id="holdItem"></g>', '').replace(/class="frames"/g, 'x="0"')}</svg>`;
+  return `<svg class="eqhero" viewBox="${(EQ_MID[sk] || 164) - 56} 62 112 148" aria-hidden="true">${art.replace(/<image id="panFood"[^>]*\/>/, '').replace('<g id="holdItem"></g>', '').replace(/class="frames"/g, 'x="0"')}</svg>`;
 }
 function eqTile(sk, slot) {
   const id = loadout(sk)[slot], nm = eqName(sk, slot), up = eqBetter(sk, slot), own = id && ITEMS[id];
@@ -676,7 +680,7 @@ function eqTile(sk, slot) {
 }
 function eqStats(sk) {
   const m = mods(sk), P = v => `+${pct(v)}`;
-  const rows = isCombat(sk) ? [['Damage per hit', `${fmt(minHit(sk))} to ${fmt(maxHit(sk))}`], ['Time per attack', `${weaponSpd(sk)}s`], ['Damage taken', dmgCut(sk) ? `-${+(dmgCut(sk) * 100).toFixed(1)}%` : 'No change']] : [];
+  const rows = isCombat(sk) ? [['Damage range per hit', `${fmt(minHit(sk))} to ${fmt(maxHit(sk))}`], ['Attack speed', `${weaponSpd(sk)}s`], ['Damage reduction', `${+(dmgCut(sk) * 100).toFixed(1)}%`]] : [];
   if (m.acc) rows.push(['Success chance', P(m.acc)]);
   if (m.speed) rows.push([`${SKILL[sk].name} speed`, P(m.speed)]);
   if (m.xp) rows.push([`${SKILL[sk].name} XP`, P(m.xp)]);
@@ -686,17 +690,17 @@ function eqStats(sk) {
 }
 function eqMainHTML(sk) {
   const has = slotsOf(sk).map(s => s.id), col = l => `<div class="eqcol">${l.filter(x => has.includes(x)).map(x => eqTile(sk, x)).join('')}</div>`;
-  const best = sk === 'fishing' ? '<p class="eqnote">The right tool is equipped automatically at each fishing spot.</p>'
-    : `<button class="btn ghost eqbest" data-autogear="1">${S.autoGearOwn ? `Auto-Equip is ${autoGearOn() ? 'on' : 'off'}` : `Get Auto-Equip in the Shop`}</button>`;
+  const auto = S.autoGearOwn ? `<button class="btn ghost eqauto${autoGearOn() ? ' on' : ''}" data-eqauto="1" aria-pressed="${autoGearOn()}">Auto Equip: ${autoGearOn() ? 'On' : 'Off'}</button>` : `<button class="btn ghost" disabled>${LOCK_IC}Auto Equip</button>`;
+  const acts = `${sk === 'fishing' ? '<p class="eqnote">The right tool is equipped automatically at each fishing spot.</p>' : ''}<div class="eqacts">${auto}<button class="btn ghost" data-eqall="1">All Gear</button></div>${S.autoGearOwn ? '' : '<p class="eqnote">Purchase the <button class="eqlink" data-eqshop="1">Auto Equip upgrade in the Shop</button></p>'}`;
   return `<div class="eqtop"><b class="eqt">Equipment</b><label class="eqsk">${skillIcon(SKILL[sk])}<span>${eqLabel(SKILL[sk])}</span><svg class="eqcv" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <select id="eqPick" aria-label="Skill">${eqSkills().map(s => `<option value="${s.id}"${s.id === sk ? ' selected' : ''}>${eqLabel(s)}</option>`).join('')}</select></label><button class="eqx" data-close="1" aria-label="Close">✕</button></div>
+      <select id="eqPick" aria-label="Skill">${eqSkills().map(s => `<option value="${s.id}"${s.id === sk ? ' selected' : ''}>${eqLabel(s)}${eqUps(s.id).length ? ' ▲' : ''}</option>`).join('')}</select></label><button class="eqx" data-close="1" aria-label="Close">✕</button></div>
     <div class="eqst">${col(EQ_SIDES[0])}<div class="eqmid">${eqHero(sk)}${has.includes('feet') ? eqTile(sk, 'feet') : ''}</div>${col(EQ_SIDES[1])}</div>
-    ${best}<div class="eqb">${eqStats(sk)}</div><button class="linkbtn eqall" data-eqall="1">See all your gear</button>`;
+    ${acts}<div class="eqb">${eqStats(sk)}</div>`;
 }
 /* What a piece gives, and how it compares with what's on now */
 function eqGives(id, cur) {
   const it = ITEMS[id], key = isCombat(it.skill) ? (it.slot === 'mainHand' ? 'atk' : 'def') : null, m = modsText(it.mods || {});
-  const t = [key && it.stats?.[key] && `${key === 'atk' ? 'Attack' : 'Defense'} +${it.stats[key]}`, key === 'atk' && it.spd && `${it.spd}s per attack`, m !== 'No bonus' && m].filter(Boolean).join(' · ') || 'No bonus';
+  const t = [key && it.stats?.[key] && `${key === 'atk' ? 'Attack' : 'Defense'} +${it.stats[key]}`, key === 'atk' && it.spd && `Attack speed ${it.spd}s`, m !== 'No bonus' && m].filter(Boolean).join(' · ') || 'No bonus';
   if (!cur || cur === id) return t;
   const val = x => (key ? ITEMS[x].stats?.[key] : ITEMS[x].mods?.acc) || 0, x = val(id) - val(cur);
   return t + (Math.abs(x) < 1e-9 ? '' : ` <span class="${x > 0 ? 'upv' : 'dnv'}">${x > 0 ? '▲' : '▼'} ${key ? Math.abs(x) : pct(Math.abs(x))}</span>`);
@@ -708,7 +712,7 @@ function eqPickHTML(sk, slot) {
   const next = all.filter(id => eqGet(id) && !(S.inv[id] > 0) && id !== cur && (!best || eqScore(id) > eqScore(best))).sort((a, b) => eqScore(a) - eqScore(b))[0];
   const btn = id => spot || (auto && meetsReq(id)) ? '' : meetsReq(id) ? `<button class="btn ${cur && eqScore(id) <= eqScore(cur) ? 'ghost' : 'gold'}" data-eqput="${id}">Equip</button>` : `<button class="btn ghost" disabled>Lv ${ITEMS[id].req}</button>`;
   return `<div class="eqtop"><button class="eqx" data-eqback="1" aria-label="Back">‹</button><b class="eqt">${eqName(sk, slot)}</b><button class="eqx" data-close="1" aria-label="Close">✕</button></div>
-    ${spot ? '<p class="eqnote">The right tool is equipped automatically at each fishing spot.</p>' : auto ? '<p class="eqnote">Auto-Equip is on, so your best gear goes on by itself.</p>' : ''}
+    ${spot ? '<p class="eqnote">The right tool is equipped automatically at each fishing spot.</p>' : auto ? '<p class="eqnote">Auto Equip is on, so your best gear goes on by itself.</p>' : ''}
     ${cur ? `<h3 class="eqh">${hand ? 'Using now' : 'Wearing now'}</h3>${row(cur, 'on', removable(slot, sk) && !auto ? `<button class="btn ghost" data-eqoff="${slot}">Take off</button>` : '')}` : ''}
     <h3 class="eqh">${cur ? 'Also in your Inventory' : 'In your Inventory'}</h3>${own.map(id => row(id, meetsReq(id) ? '' : 'far', btn(id))).join('') || `<p class="eqnone">${cur ? 'Nothing else for this slot.' : 'Nothing for this slot yet.'}</p>`}
     ${next ? `<h3 class="eqh">${best ? 'Next upgrade' : 'What to get first'}</h3><div class="eqnext">${row(next, 'far', '', meetsReq(next) ? '' : `<small>Needs ${SKILL[sk].name} Lv ${ITEMS[next].req}</small>`)}${sourcesOf(next).map(x => `<span class="srcl"><span>${x.t}</span>${x.go ? `<button class="gothere" data-gothere="${x.go}">Go there</button>` : ''}</span>`).join('')}</div>` : ''}`;
@@ -724,8 +728,10 @@ const sellWhy = id => S.locked[id] ? 'Locked' : !sellValue(id) ? 'Can\'t sell' :
 const sellNewest = () => { if (!bagSell[sellLast]) sellLast = Object.keys(bagSell).pop() || null; };
 /* Fewer left than picked (used up while you were choosing): pick what's left */
 function sellTidy() { for (const id in bagSell) { const m = sellMax(id); if (!m) delete bagSell[id]; else if (bagSell[id] > m) bagSell[id] = m; } if (sellLast) sellNewest(); }
+/* The Inventory's Equipment button opens the skill you're doing, or one with something better to put on */
+const eqBagSkill = () => eqUps(S.act.skill).length ? S.act.skill : eqSkills().find(s => eqUps(s.id).length)?.id || S.act.skill;
 const bagActsHTML = () => bagSell ? '<b class="sellhint">Tap what you want to sell</b><button class="btn ghost" data-sellmode="off">Cancel</button>'
-  : `<button class="btn ghost" data-eqopen="${S.act.skill}">${EQ_IC}Equipment</button><button class="btn ghost" data-sellmode="on">${COIN}Sell</button>`;
+  : `<button class="btn ghost" data-eqopen="${eqBagSkill()}">${EQ_IC}Equipment${eqUps(eqBagSkill()).length ? EQ_UP : ''}</button><button class="btn ghost" data-sellmode="on">${COIN}Sell</button>`;
 const pickTick = id => bagSell[id] ? '<i class="ck on">✓</i>' : '<i class="ck"></i>';
 const pickCount = id => bagSell[id] ? `${short(bagSell[id])}/${short(S.inv[id])}` : short(S.inv[id]);
 const pickName = id => ITEMS[id].type === 'resource' ? plural(id, 2) : ITEMS[id].name;
@@ -763,6 +769,8 @@ function gearTap(e) {
   if (d.eqback) { eqSlot = null; eqNew = []; rEquip(); return true; }
   if (d.eqput) { if (equip(d.eqput)) { eqSlot = null; eqNew = [ITEMS[d.eqput].slot]; eqChanged(eqSk); } rEquip(); return true; }
   if (d.eqoff) { if (unequip(eqSk, d.eqoff)) { eqSlot = null; eqNew = []; eqChanged(eqSk); } rEquip(); return true; }
+  if (d.eqauto) { S.autoGear = !autoGearOn(); save(); autoGear(); rEquip(); return true; }
+  if (d.eqshop) { closeSheet(); go('shop'); document.querySelector('.stile[data-autogear]')?.scrollIntoView({ block: 'center' }); openAutoGear(); return true; }
   if (d.eqall) { closeSheet(); S.bagTab = 'gear'; bagQuery = ''; go('bag'); return true; }
   if (d.sellmode) { bagSell = d.sellmode === 'on' ? {} : null; sellLast = null; rBag(); if (bagSell) $('bagTabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); return true; }   // the search and items move up, so more of them show above the bar
   if (d.sellpick) {
@@ -1644,7 +1652,7 @@ function rSheet() {
     const combat = isCombat(it.skill), sl = SLOTS.find(x => x.id === it.slot), ld = loadout(it.skill), eq = ld[it.slot] === id, meets = meetsReq(id);
     kind = `${sk.gearName || sk.name} ${it.slot === 'mainHand' ? (combat ? 'weapon' : 'tool') : sl.name.toLowerCase() + ' gear'}`;
     const m = modsText(it.mods || {});
-    chips = [it.twoHand && 'Two-handed', combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `${it.spd}s per attack`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.def && `Defense +${it.stats.def} (-${+(it.stats.def * .25).toFixed(2)}% damage)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, !own && !(it.drop || it.from) && it.cost ? `Costs ${fmt(it.cost)} coins` : ''].filter(Boolean);
+    chips = [it.twoHand && 'Two-handed', combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `Attack speed ${it.spd}s`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.def && `Defense +${it.stats.def} (${+(it.stats.def * .25).toFixed(2)}% damage reduction)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, !own && !(it.drop || it.from) && it.cost ? `Costs ${fmt(it.cost)} coins` : ''].filter(Boolean);
     const sv = sellValue(id);
     const spare = own ? spareOf(id) : 0;
     const sellBtn = own && spare && !S.locked[id] && sv ? `<button class="btn" data-sellgear="${id}">Sell 1 · ${COIN}${fmt(sv)}</button>${spare > 1 ? `<button class="btn" data-sellspare="${id}">Sell ${fmt(spare)} ${eq ? 'spare' : ''} · ${COIN}${fmt(sv * spare)}</button>` : ''}` : '';
@@ -2176,7 +2184,7 @@ function itemTip(id) {
   const it = ITEMS[id]; if (!it) return '';
   const r = rar(id), v = sellValue(id), own = S.inv[id] || 0, combat = it.slot && isCombat(it.skill), m = modsText(it.mods || {});
   /* gear shows what counts for its own skill: Attack and Defense only matter in fights, a tool's bonus only while training */
-  const st = it.slot ? [it.twoHand && 'Two-handed', combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `${it.spd}s per attack`, combat && it.stats?.def && `Defense +${it.stats.def}`, m !== 'No bonus' && m, it.req > 1 && `Needs ${SKILL[it.skill]?.name || ''} Lv ${it.req}`].filter(Boolean).join(' · ') : '';
+  const st = it.slot ? [it.twoHand && 'Two-handed', combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `Attack speed ${it.spd}s`, combat && it.stats?.def && `Defense +${it.stats.def}`, m !== 'No bonus' && m, it.req > 1 && `Needs ${SKILL[it.skill]?.name || ''} Lv ${it.req}`].filter(Boolean).join(' · ') : '';
   return `<b>${it.name}</b><span class="ttr" style="color:${r.c}">${r.name}</span>
     ${st ? `<small>${st}</small>` : ''}${usageOf(id).slice(0, combat ? 0 : 2).map(u => `<small>${u}</small>`).join('')}${combat && (it.disabled || SKILL[it.skill].soon) ? `<small>${usageOf(id)[0]}</small>` : ''}
     <span class="ttf"><span class="ttv">${v ? `${COIN}${fmt(v)} each` : 'Can\'t be sold'}</span><span>You have ${fmt(own)}</span></span>`;
@@ -2496,7 +2504,7 @@ function assistFallback(quiet, why, fromQueue) {
 const assistStuck = () => !S.on && !!action()?.inputs && canMake(action()) < 1;
 setInterval(() => { try { if (booted && !document.hidden && !tabAsleep && !resuming && S.assistOwn && assistStuck() && $('modal').hidden && !document.querySelector('.updwall:not([hidden]), .banned')) { const why = `Nothing left to make ${action().name}.`; if (assistFallback(false, why)) { const o = $('outPop'); if (o) o.hidden = true; save(); } } } catch (e) {} }, 3000);
 const upTile = (attr, ic, name, own, plat, extra = '') => `<button class="stile ptile" ${attr}="1"><span class="sic">${ic}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${name}</b>${own ? `<small>${extra || 'Tap to change settings'}</small>` : `<small>${PLAT}${fmt(plat)}</small><em class="orc">or ${COIN}${fmt(plat * PLAT_COINS)}</em>`}<span class="btn ${own ? 'ghost' : 'gold'} sbtn">${own ? 'Settings' : 'Buy'}</span></button>`;
-const newUpTiles = () => upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
+const newUpTiles = () => upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto Equip', S.autoGearOwn, AUTOGEAR_PLAT);
 const segBtns = (attr, opts, cur) => `<div class="seg segn" style="--n:${opts.length}">${opts.map(([v, t]) => `<button ${attr}="${v}" aria-selected="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
 function openAssist() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
@@ -2514,26 +2522,26 @@ function openAssist() {
     : payBtns('data-assistbuy', ASSIST_PLAT)}`;
   $('sheet').hidden = false;
 }
-/* Auto-Equip (0.1.71a): while it's on, the best gear you own always goes on by itself, for every skill.
+/* Auto Equip (0.1.71a): while it's on, the best gear you own always goes on by itself, for every skill.
    Checked every couple of seconds, so it doesn't matter how the gear arrived: made, found, bought, or a new level that lets you wear it */
 const AUTOGEAR_IC = '<img class="iimg" src="art/icons/armor-steel-plate.webp" alt="" draggable="false">';
 const autoGearOn = () => !!S.autoGearOwn && S.autoGear !== false;
-const autoGearNote = sk => { if (autoGearOn() && eqUps(sk).length) toast('Auto-Equip is on, so your best gear will go back on'); };
+const autoGearNote = sk => { if (autoGearOn() && eqUps(sk).length) toast('Auto Equip is on, so your best gear will go back on'); };
 function autoGear() {
   if (!autoGearOn()) return;
   const got = [];
   for (const s of eqSkills()) { const ids = eqUps(s.id).filter(id => equip(id)); if (ids.length) { got.push(...ids); if (S.act.skill === s.id) restart(); } }
   if (!got.length) return;
-  toast(got.length > 1 ? `Auto-Equip: ${got.length} pieces of better gear are on` : `Auto-Equip: ${ITEMS[got[0]].name} is on`);
+  toast(got.length > 1 ? `Auto Equip: ${got.length} pieces of better gear are on` : `Auto Equip: ${ITEMS[got[0]].name} is on`);
   rScene(); rAll(); rDots(); checkQuest(); save();
   if (!$('sheet').hidden && $('sheetBody').querySelector('.eqm')) { eqNew = got.filter(id => ITEMS[id].skill === eqSk).map(id => ITEMS[id].slot); rEquip(); }
 }
 setInterval(() => { try { if (booted && !document.hidden && !tabAsleep && !resuming && !document.querySelector('.updwall:not([hidden]), .banned')) autoGear(); } catch (e) {} }, 2000);
 function openAutoGear() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${AUTOGEAR_IC}</span><div><b>Auto-Equip</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${AUTOGEAR_IC}</span><div><b>Auto Equip</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <p class="sdesc">Always wear the best gear you own. When you make, find or buy something better, or reach the level to use it, it goes on by itself. Works for every skill.</p>
-    ${S.autoGearOwn ? `<h3 class="fh">Auto-Equip</h3>${segBtns('data-agon', [['on', 'On'], ['off', 'Off']], autoGearOn() ? 'on' : 'off')}<p class="note">Turn it off when you want to choose your gear yourself.</p>` : payBtns('data-autogearbuy', AUTOGEAR_PLAT)}`;
+    ${S.autoGearOwn ? `<h3 class="fh">Auto Equip</h3>${segBtns('data-agon', [['on', 'On'], ['off', 'Off']], autoGearOn() ? 'on' : 'off')}<p class="note">Turn it off when you want to choose your gear yourself.</p>` : payBtns('data-autogearbuy', AUTOGEAR_PLAT)}`;
   $('sheet').hidden = false;
 }
 function openRestock() {
@@ -2584,7 +2592,7 @@ document.addEventListener('click', e => {
   if (d.assist) return openAssist();
   if (d.restock) return openRestock();
   if (d.autogear) return openAutoGear();
-  if (d.autogearbuy) { if (S.autoGearOwn || !pay(AUTOGEAR_PLAT, d.autogearbuy)) return; S.autoGearOwn = 1; S.autoGear = true; save(); rTop(); if (view === 'shop') rShop(); openAutoGear(); sfx?.('hammer'); toast('Auto-Equip is on'); autoGear(); return; }
+  if (d.autogearbuy) { if (S.autoGearOwn || !pay(AUTOGEAR_PLAT, d.autogearbuy)) return; S.autoGearOwn = 1; S.autoGear = true; save(); rTop(); if (view === 'shop') rShop(); openAutoGear(); sfx?.('hammer'); toast('Auto Equip is on'); autoGear(); return; }
   if (d.agon) { S.autoGear = d.agon === 'on'; save(); autoGear(); return openAutoGear(); }
   if (d.assistbuy) { if (S.assistOwn || !pay(ASSIST_PLAT, d.assistbuy)) return; S.assistOwn = 1; S.assist = { sk: 'logging', item: 'auto' }; const went = !S.on && assistFallback(false); save(); rTop(); if (view === 'shop') rShop(); openAssist(); sfx?.('hammer'); if (!went) toast('The AFK Assistant is ready'); return; }   // standing idle when you buy it: it starts right away
   if (d.restockbuy) { if (S.restockOwn || !pay(RESTOCK_PLAT, d.restockbuy)) return; S.restockOwn = 1; S.restock = { on: true, amount: 100, keep: 0 }; save(); rTop(); if (view === 'shop') rShop(); openRestock(); sfx?.('hammer'); toast('Auto-Restock is on'); return; }
