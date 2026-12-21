@@ -2227,6 +2227,24 @@ function gift157() {
   }
 }
 gift157();   // also run after a cloud save is loaded, since that replaces this device's save
+/* 0.1.70e: a sorry for the time away lost when a building finished (fixed in 0.1.70d). Once per save; the server knows its worth (functions/rules.js) */
+function gift170() {
+  if (S.mig?.gift170) return;
+  const playing = (S.stats?.played || 0) > 0 || (S.skills?.logging?.xp || 0) > 0;
+  S.mig = { ...S.mig, gift170: 1 };
+  if (!playing) return;
+  S.plat = (S.plat || 0) + 50; save(); rTop();
+  const show = () => {
+    if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup, #daily:not([hidden])')) return setTimeout(show, 1500);   // after the Welcome back, daily reward and other pop-ups
+    sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+    $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/platinum.webp" alt=""></span><div><b>A gift for you</b><small>Sorry about the lost time</small></div><button class="btn ghost" data-close="1">Close</button></div>
+      <p class="sdesc" style="font-size:17px">${PLAT}<b>50 Platinum</b> has been added to your account. If a Homestead building finished while you were away, your time away could count as nothing. That's fixed now, and we're sorry if it cost you any progress.</p>
+      <button class="btn gold sellq" data-close="1">Thanks!</button>`;
+    $('sheet').hidden = false;
+  };
+  if (!gift170.shown) { gift170.shown = 1; setTimeout(show, 2500); }
+}
+gift170();
 setTimeout(() => npcSay(), 2500);   // 0.1.58: whoever gives the current quest says their line (once per quest)
 
 /* ---------- 0.1.62 upgrades: AFK Assistant and Auto-Restock, and the whetstone menu ---------- */

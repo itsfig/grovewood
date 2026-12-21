@@ -178,6 +178,7 @@ function useCloud(cs, d, test) {
   _localSave();
   if (!test) { CLOUD.last = d.updated?.toMillis?.() || Date.now(); CLOUD.syncAt = Date.now(); }
   if (!test && typeof gift157 === 'function') gift157();
+  if (!test && typeof gift170 === 'function') gift170();
   if (typeof questSkip === 'function') questSkip();
   restart(); applyLook(); if (typeof audioSessionSet === 'function') audioSessionSet(); rScene(); rAll(); if (view === 'settings') rSettings();
   toast('Loaded your saved progress');
