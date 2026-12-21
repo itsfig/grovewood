@@ -73,6 +73,21 @@ const { rankFields } = require('./rank');
     const zero = at(fresh, s => { s.stats.played = 5; }), t4 = track(t1.text, p1, zero);
     ok('once: starting over begins a new list', t4.again.length === 0 && track(t4.text, zero, at(zero, s => { s.ach = { a1: 'claimed' }; s.qstep = 2; s.stats.played = 100; })).again.length === 0);
     ok('once: an admin\'s restore begins a new list', track(t1.text, less, p1, 123).again.length === 0); }
+  /* 0.1.70h: Platinum upgrades have to be paid for */
+  { const { UPGRADES: U } = require('./check'), RP = require('./replay').ctx(), real = JSON.parse(vm.runInContext('JSON.stringify({ bagFrom: BAG_CAP, bagAdd: SLOT_UP.add, bag: SLOT_UP.plat, builder: BUILDER_PLAT, builders: BUILDERS_MAX - 1, queue: TQ_PLAT, queues: TQ_MAX, assist: ASSIST_PLAT, restock: RESTOCK_PLAT, coins: PLAT_COINS })', RP));
+    ok('upgrades: prices match the game\'s', JSON.stringify(real) === JSON.stringify(U));
+    const none = { xp: 0, wealth: 0, plat: 0 }, chk = (a, b, l = none) => checkSave(a, b, 20, l, Date.now(), lim(a, b)).ok;
+    const rich = at(fresh, s => { s.plat = 1000; s.coins = 1e6; });
+    const all = { bag: [50, s => { s.bagCap = 75; }], builder: [100, s => { s.builders = 1; }], queue: [100, s => { s.qslots = 1; }], assistant: [250, s => { s.assistOwn = 1; }], restock: [100, s => { s.restockOwn = 1; }] };
+    for (const [name, [cost, f]] of Object.entries(all)) {
+      ok(`upgrades: ${name} bought with Platinum or coins is fine`, chk(rich, at(rich, s => { f(s); s.plat -= cost; })) && chk(rich, at(rich, s => { f(s); s.coins -= cost * 1000; s.stats.platCoins = cost * 1000; })));
+      ok(`upgrades: ${name} that wasn't paid for is turned down`, !chk(rich, at(rich, f), null)); }
+    ok('upgrades: saying it was paid in coins without paying is turned down', !chk(rich, at(rich, s => { s.assistOwn = 1; s.stats.platCoins = 250000; }), null));
+    ok('upgrades: paying too little is turned down', !chk(rich, at(rich, s => { s.assistOwn = 1; s.plat -= 100; }), null));
+    ok('upgrades: everything at once, paid both ways, is fine', chk(rich, at(rich, s => { for (const k in all) all[k][1](s); s.plat -= 350; s.coins -= 250000; s.stats.platCoins = 250000; })));
+    const owner = at(rich, s => { for (const k in all) all[k][1](s); s.stats.platCoins = 600000; });
+    ok('upgrades: starting over is fine', chk(owner, fresh)); ok('upgrades: owning them already changes nothing', chk(owner, at(owner, s => { s.stats.played += 20; })));
+    ok('upgrades: text or negative numbers are turned down', !chk(rich, at(rich, s => { s.qslots = '5'; }), null) && !chk(rich, at(rich, s => { s.bagCap = -1; }), null)); }
   /* 0.1.70g: a new account's first save */
   { const { checkFirst } = require('./first'), at0 = Date.UTC(2026, 11, 21), xp = L => vm.runInContext(`xpTo(${L})`, c), H = 3600, blank = JSON.parse(vm.runInContext('JSON.stringify(fresh())', c));
     const first = f => checkFirst(at(blank, f), at0);
@@ -82,6 +97,8 @@ const { rankFields } = require('./rank');
     ok('first save: every skill at 70 in 10 seconds is held', !first(s => { s.stats.played = 10; for (const k in s.skills) s.skills[k].xp = xp(70); }).ok);
     ok('first save: a billion coins is held', !first(s => { s.stats.played = 5 * H; s.coins = 1e9; }).ok);
     ok('first save: 100,000 Platinum is held', !first(s => { s.stats.played = 50 * H; s.plat = 1e5; }).ok);
+    ok('first save: a guest with upgrades they could afford is fine', first(s => { s.stats.played = 10 * H; s.qstep = 20; s.qslots = 1; s.bagCap = 75; s.plat = 5; }).ok);
+    ok('first save: 200 Inventory upgrades out of nowhere is held', !first(s => { s.stats.played = 10 * H; s.bagCap = 5050; }).ok);
     ok('first save: 1,000 hours played is held', !first(s => { s.stats.played = 1000 * H; }).ok); }
   const ach = R.G('ACHIEVEMENTS').find(a => a.id && !a.hidden && R.G('platOf')(a) >= 11);
   const fake = at(fresh, s => { s.ach = { ...(s.ach || {}), [ach.id]: 'claimed' }; s.plat = (s.plat || 0) + R.G('platOf')(ach); });

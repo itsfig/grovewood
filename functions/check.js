@@ -42,6 +42,14 @@ const wealth = s => { const g = game(); return (num(s.coins) ? s.coins : 0) + Ob
 const inBuilds = s => { const g = game(); return Object.values(s.hbuild || {}).reduce((t, j) => t + (num(j?.coins) ? j.coins : 0) + Object.entries(j?.cost || {}).reduce((u, [id, n]) => u + (num(n) ? g.sell(id) * n : 0), 0), 0); };
 const measures = s => ({ xp: totalXp(s), wealth: wealth(s) + inBuilds(s), plat: num(s.plat) ? s.plat : 0 });
 
+/* 0.1.70h: what the Shop's Platinum upgrades in a save cost, in Platinum (test.js checks these prices against the game's).
+   They can be paid for in coins instead, 1,000 for each Platinum; the save keeps count of those (stats.platCoins) */
+const UPGRADES = { bagFrom: 50, bagAdd: 25, bag: 50, builder: 100, builders: 1, queue: 100, queues: 5, assist: 250, restock: 100, coins: 1000 };
+const upgrades = s => { const U = UPGRADES, n = v => (num(v) ? Math.max(0, v) : 0);
+  return Math.max(0, (n(s.bagCap) || U.bagFrom) - U.bagFrom) / U.bagAdd * U.bag + Math.min(U.builders, n(s.builders)) * U.builder + Math.min(U.queues, n(s.qslots)) * U.queue
+    + (s.assistOwn ? U.assist : 0) + (s.restockOwn ? U.restock : 0); };
+const paidInCoins = s => (num(s.stats?.platCoins) ? Math.max(0, s.stats.platCoins) : 0);
+
 /* Something no real save can hold */
 function broken(s) {
   if (!s || typeof s !== 'object' || !s.skills || typeof s.skills !== 'object') return 'not a save';
@@ -49,6 +57,8 @@ function broken(s) {
   if (s.plat != null && (!num(s.plat) || s.plat < 0)) return 'bad platinum';
   for (const [id, k] of Object.entries(s.skills)) if (k && k.xp != null && (!num(k.xp) || k.xp < 0)) return 'bad xp: ' + id;
   for (const [id, n] of Object.entries(s.inv || {})) if (n != null && (!num(n) || n < 0)) return 'bad item count: ' + id;
+  for (const k of ['bagCap', 'builders', 'qslots']) if (s[k] != null && (!num(s[k]) || s[k] < 0)) return 'bad upgrade: ' + k;
+  if (s.stats?.platCoins != null && !num(s.stats.platCoins)) return 'bad upgrade: coins';
   for (const [id, j] of Object.entries(s.hbuild || {})) if (j && ((j.coins != null && (!num(j.coins) || j.coins < 0)) || Object.values(j.cost || {}).some(n => !num(n) || n < 0))) return 'bad build: ' + id;
   return '';
 }
@@ -80,6 +90,11 @@ function checkSave(prev, next, secs, left, now, x, tune) {
   const LIM = limitsFor(x, tune), full = Object.fromEntries(Object.entries(LIM).map(([k, l]) => [k, l.cap]));
   if (!prev || secs == null || broken(prev)) return { ok: true, why: 'first', detail: measures(next), left: full };
   const t = Math.max(0, secs) + SLACK_SECS, a = measures(prev), b = measures(next), out = {}, detail = { secs: Math.round(secs) };
+  /* new upgrades have to be paid for: they count as Platinum still held, less what was paid in coins, and those coins
+     count as still held too. An honest purchase comes out at 0. (Fewer upgrades than before, after a reset or a backup, counts for nothing) */
+  const bought = Math.max(0, upgrades(next) - upgrades(prev)), coins = Math.max(0, paidInCoins(next) - paidInCoins(prev));
+  b.plat += bought - coins / UPGRADES.coins; b.wealth += coins;
+  if (bought || coins) detail.upgrades = { bought, coins };
   for (const [k, l] of Object.entries(LIM)) {
     const have = Math.min(l.cap, (left && num(left[k]) ? left[k] : l.cap) + l.refill * t / 3600);
     const gain = b[k] - a[k], need = Math.max(0, gain - l.rate * t - (l.bonus || 0));
@@ -93,4 +108,4 @@ function checkSave(prev, next, secs, left, now, x, tune) {
   return { ok: true, why: '', detail, left: out };
 }
 
-module.exports = { checkSave, measures, wealth, game, limitsFor, LIMITS };
+module.exports = { checkSave, upgrades, paidInCoins, UPGRADES, measures, wealth, game, limitsFor, LIMITS };

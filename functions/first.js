@@ -5,7 +5,7 @@
    until an admin has looked: set held to false in flags/<player> to let it in. */
 const vm = require('vm');
 const { ctx, withSave, bestRates, rewards } = require('./rules');
-const { measures } = require('./check');
+const { measures, upgrades, paidInCoins, UPGRADES } = require('./check');
 
 const BEGAN = Date.UTC(2026, 11, 8);   // no save can be older than the game
 const ROOM = 2.5;                      // faster than the steady best rate: 2x XP, Perfect hits, better XP in older versions
@@ -43,6 +43,7 @@ function leastTime(save) {
 function checkFirst(save, now) {
   const since = Math.max(0, (now - BEGAN) / 1000), said = num(save.stats?.played) + num(save.stats?.away);
   const secs = Math.min(said * 1.1 + 3600, since), days = since / 86400, m = measures(save), why = [];
+  m.plat += Math.max(0, upgrades(save) - paidInCoins(save) / UPGRADES.coins); m.wealth += paidInCoins(save);   // what its Shop upgrades cost
   const least = leastTime(save) / ROOM;
   /* everything its quests, achievements, buildings and gifts were worth, and a daily reward for every day there's been */
   const blank = JSON.parse(vm.runInContext('JSON.stringify(fresh())', ctx())); blank.mig = {}; blank.plat = 0;
