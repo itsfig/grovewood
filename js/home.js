@@ -397,7 +397,8 @@ function cancelBuild(id) {
   save(); rTop(); rHome(); openBuilding(id); homeTab(); toast('Cancelled. Everything it cost is back');
 }
 /* Finished builds: the new level (and look) goes in, with its Platinum. Runs every second, on load and when you come back */
-function finishBuilds(quiet) {
+/* noSave: while the time away is being counted. A save marks "now" as when you were last here, which would wipe that time out */
+function finishBuilds(quiet, noSave) {
   const done = Object.entries(hJobs()).filter(([, j]) => Date.now() >= j.end); if (!done.length) return;
   for (const [id, j] of done) {
     const b = B(id), from = levelOf(id), nx = levelCost(b, j.to);
@@ -406,7 +407,8 @@ function finishBuilds(quiet) {
     if (!quiet && typeof toast === 'function') toast(!from ? `Your ${nx.name} is built!` : nx.big ? `Upgraded to the ${nx.name}! +${nx.plat} Platinum` : `${b.name} renovated to Level ${j.to}: ${bonusText(b, j.to)}`);
     if (!quiet) homeJust = id;
   }
-  save(); if (typeof rTop === 'function') rTop();
+  if (!noSave) save();
+  if (typeof rTop === 'function') rTop();
   if (typeof view !== 'undefined' && view === 'home') { rHome(); done.forEach(([id]) => dustPuff(id)); if (homeOpen && !$('sheet').hidden) openBuilding(homeOpen); }
   homeTab();
 }

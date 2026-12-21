@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.70d', notes: ['Fixed: if a Homestead building finished while you were away, your time away could count as nothing. It now counts in full.'] },
   { v: '0.1.70c', notes: ['Small behind-the-scenes improvements to cloud saves. Nothing changes in how you play.'] },
   { v: '0.1.70b', notes: ['If a test notification can\'t reach the server, the message now says why.'] },
   { v: '0.1.70a', notes: ['New in Settings, under Notifications: Send a test notification, to check they reach your device.'] },

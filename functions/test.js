@@ -63,6 +63,10 @@ const { rankFields } = require('./rank');
 /* 0.1.69: catch-ups recorded in the game (Chrome) come out the same when the server works them out again */
 { const { replay, differences } = require('./replay'), recs = require('./fixtures/away.json');
   recs.forEach((r, i) => ok(`replay: recorded catch-up ${i + 1} matches`, differences(JSON.parse(r.end), JSON.parse(replay(r.start, r.to))).length === 0));
+  /* 0.1.70d: a Homestead build that finished while away must not wipe out the time away */
+  { const s = JSON.parse(recs[0].start), plain = JSON.parse(replay(JSON.stringify({ ...s, hbuild: {} }), recs[0].to));
+    const built = JSON.parse(replay(JSON.stringify({ ...s, hbuild: { forge: { to: (s.home?.forge || 0) + 1, end: recs[0].to - 60e3, coins: 10 } } }), recs[0].to));
+    ok('replay: a build finishing while away keeps the time away', built.stats.away - s.stats.away > 15 && built.stats.away === plain.stats.away && built.home.forge === (s.home?.forge || 0) + 1); }
   const r = recs[0], e = JSON.parse(r.end); e.skills.strength.xp += 50000;
   ok('replay: a catch-up with extra XP added is spotted', differences(e, JSON.parse(replay(r.start, r.to))).length > 0); }
 /* 0.1.70c: limits kept in Firestore */
