@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.70k', notes: ['The AFK Assistant now also steps in if you were already out of materials when you got it, and uses your other gathering skill if you don\'t have the tool for the one you picked.', 'Fixed: if every craft failed while the game was in the background, it could miss that you\'d run out of materials.'] },
   { v: '0.1.70j', notes: [
     'The AFK Assistant now takes over when your Task queue finishes, while you play and while you\'re away. If you\'re standing idle when you buy it or switch it on, it starts right away.',
     'Fixed: the patch notes kept adding empty space between updates.',

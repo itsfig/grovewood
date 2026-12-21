@@ -162,7 +162,8 @@ function bulk(k) {
   const a = action(), tot = hits + k, n = swingsFor(a), tries = a.inputs ? Math.min(Math.floor(tot / n), canMake(a)) : Math.floor(tot / n), times = rolls(tries, successFor(a));
   spend(a, tries - times);   // failed attempts still use up materials
   hits = tot % n;
-  if (times) { const r = grant(a, times); if (r.n) { after(r, true); report({ sec: tot * swingT() * devK(), a, done: times, failed: tries - times, r }); } if (a.inputs && canMake(a) < 1) { outOf(a); return; } }
+  if (times) { const r = grant(a, times); if (r.n) { after(r, true); report({ sec: tot * swingT() * devK(), a, done: times, failed: tries - times, r }); } }
+  if (a.inputs && canMake(a) < 1) { outOf(a); return; }   // also when every attempt failed
   rSegs();
 }
 

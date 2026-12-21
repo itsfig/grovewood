@@ -1768,7 +1768,7 @@ $('npDots').addEventListener('click', e => { const b = e.target.closest('[data-p
 $('nowPause').addEventListener('click', e => {
   e.stopPropagation();   // a pause tap doesn't also resize the banner
   const sk = S.act.skill, a = action();
-  if (!S.on) { if (tooHurt(sk)) return; if (a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; } }
+  if (!S.on) { if (tooHurt(sk)) return; if (a.inputs && canMake(a) < 1) { if (assistFallback(false, `Not enough materials for ${a.name}.`)) { save(); return; } toast(`Not enough materials for ${a.name}`); return; } }
   S.on = !S.on; restart(); rScene(); rAll(); save();
 });
 /* Full-screen scene: hides the side panel, keeps menu, title and banner */
@@ -2261,14 +2261,20 @@ function assistAction(sk, pick) {
 /* fromQueue: the Task queue just finished; if its last task was already what the Assistant would pick, just carry on with it */
 function assistFallback(quiet, why, fromQueue) {
   if (!S.assistOwn || S.assist?.on === false) return false;
-  const sk = S.assist?.sk || 'logging'; if (!skillOpen(sk)) return false;
-  const a = assistAction(sk, S.assist?.item); if (!a || needTool(sk, a)) return false;
+  /* the skill picked, or the other one if that can't be done (no axe or pickaxe, or not unlocked yet) */
+  const first = S.assist?.sk || 'logging', can = k => { const x = skillOpen(k) && assistAction(k, k === first ? S.assist?.item : 'auto'); return x && !needTool(k, x) ? x : null; };
+  const sk = [first, ...ASSIST_SKILLS.filter(k => k !== first)].find(can); if (!sk) return false;
+  const a = can(sk);
   if (S.on && S.act.skill === sk && S.act.action === a.id) return !!fromQueue;
   if (quiet) { S.act = { skill: sk, action: a.id }; S.last = { ...S.last, [sk]: a.id }; S.on = true; awayNotes.push(`${why ? why + ' ' : ''}The AFK Assistant switched you to ${a.name}.`); }
   else { startAction(sk, a.id); if (!(S.on && S.act.skill === sk)) return false; toast(`${why ? why + ' ' : ''}AFK Assistant: now ${SKILL[sk].verb.toLowerCase()} ${a.name}`); }
   S.stats.assisted = (S.stats.assisted || 0) + 1;
   return true;
 }
+/* 0.1.70k: standing idle at a recipe with nothing left to make it from (from before the Assistant was bought, say) isn't
+   a pause you chose, so the Assistant steps in. Pausing anything that could carry on is left alone */
+const assistStuck = () => !S.on && !!action()?.inputs && canMake(action()) < 1;
+setInterval(() => { try { if (booted && !document.hidden && !tabAsleep && !resuming && S.assistOwn && assistStuck() && $('modal').hidden && !document.querySelector('.updwall:not([hidden]), .banned')) { const why = `Nothing left to make ${action().name}.`; if (assistFallback(false, why)) { const o = $('outPop'); if (o) o.hidden = true; save(); } } } catch (e) {} }, 3000);
 const upTile = (attr, ic, name, own, plat, extra = '') => `<button class="stile ptile" ${attr}="1"><span class="sic">${ic}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${name}</b>${own ? `<small>${extra || 'Tap to change settings'}</small>` : `<small>${PLAT}${fmt(plat)}</small><em class="orc">or ${COIN}${fmt(plat * PLAT_COINS)}</em>`}<span class="btn ${own ? 'ghost' : 'gold'} sbtn">${own ? 'Settings' : 'Buy'}</span></button>`;
 const newUpTiles = () => upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT);
 const segBtns = (attr, opts, cur) => `<div class="seg segn" style="--n:${opts.length}">${opts.map(([v, t]) => `<button ${attr}="${v}" aria-selected="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
