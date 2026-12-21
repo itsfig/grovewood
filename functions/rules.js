@@ -106,6 +106,8 @@ function rewards(prev, next, prizeOk) {
   }
   /* 0.1.57d's thank-you gift */
   if (next.mig?.gift157 && !prev.mig?.gift157) r.plat += 100;
+  /* 0.1.70e's sorry gift */
+  if (next.mig?.gift170 && !prev.mig?.gift170) r.plat += 50;
   return r;
 }
 

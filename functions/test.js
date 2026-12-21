@@ -51,6 +51,9 @@ const { rankFields } = require('./rank');
   ok('rules: finishing Getting Started pays its coins and Platinum', checkSave(fresh, quests, 30, null, Date.now(), lim(fresh, quests)).ok);
   const plat = at(fresh, s => { s.plat = (s.plat || 0) + 100; });
   ok('rules: +100 Platinum from nowhere is turned down', !checkSave(fresh, plat, 600, null, Date.now(), lim(fresh, plat)).ok);
+  { const old = at(fresh, s => { s.plat = 5; delete s.mig.gift170; }), got = at(old, s => { s.mig.gift170 = 1; s.plat += 50; }), more = at(old, s => { s.mig.gift170 = 1; s.plat += 150; }), again = at(got, s => { s.plat += 50; });
+    ok('rules: the 50 Platinum gift is accepted', checkSave(old, got, 20, { xp: 0, wealth: 0, plat: 0 }, Date.now(), lim(old, got)).ok);
+    ok('rules: ...but not more than 50, and not twice', !checkSave(old, more, 20, null, Date.now(), lim(old, more)).ok && !checkSave(got, again, 20, null, Date.now(), lim(got, again)).ok); }
   const ach = R.G('ACHIEVEMENTS').find(a => a.id && !a.hidden && R.G('platOf')(a) >= 11);
   const fake = at(fresh, s => { s.ach = { ...(s.ach || {}), [ach.id]: 'claimed' }; s.plat = (s.plat || 0) + R.G('platOf')(ach); });
   ok('rules: an achievement that isn\'t met pays nothing', !checkSave(fresh, fake, 60, null, Date.now(), lim(fresh, fake)).ok);
