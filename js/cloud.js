@@ -653,6 +653,19 @@ async function pushOn() {
     toast('Notifications are on'); rSettings();
   } catch (e) { toast("Couldn't turn on notifications on this device"); }
 }
+/* 0.1.71: a test notification to your own devices, with a plain answer if it didn't arrive */
+async function pushTest() {
+  if (!CLOUD.user || !fbFn) { toast('Sign in first'); return; }
+  toast('Sending a test notification…');
+  try {
+    const r = await fnCall('testPush', { me: pushKey() }, 15000);
+    if (r.wait) return toast('Give it 30 seconds between tests');
+    if (!r.devices) return toast('This account has no devices for notifications. Turn them off and on again here');
+    if (r.sent === r.devices) return toast(`Sent to ${r.devices === 1 ? 'your device' : `all ${r.devices} of your devices`}. It should arrive within a few seconds`);
+    const e = r.errors[0] || {};
+    toast(`${r.sent ? `Sent to ${r.sent} of ${r.devices} devices. ` : ''}Not delivered to ${e.device}: ${e.code === 403 ? 'refused by the phone\'s notification service' : e.code === 404 || e.code === 410 ? 'that device signed out of notifications, turn them on again there' : 'error ' + e.code}${e.why ? ` (${e.why.slice(0, 80)})` : ''}`);
+  } catch (e) { toast(/not-found/.test(e?.code || '') ? 'The server is still updating. Try again in a few minutes' : "Couldn't reach the server. Try again"); }
+}
 async function pushOff() {
   const id = pushKey(); localStorage.removeItem('gw_push');
   try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
@@ -706,9 +719,10 @@ function pushHTML() {
   if (!on) return `<button class="set" data-push="on"><span><b>Turn on notifications</b><small>${Notification.permission === 'denied' ? 'Blocked: allow notifications for Grovewood in your device or browser settings first' : 'Get told when your adventurer stops, a building finishes and more'}</small></span><span class="chev">›</span></button>`;
   const pn = S.set.pn || {};
   return PUSH_TYPES.map(([k, t, d]) => `<button class="set" role="switch" aria-checked="${pn[k] !== false}" data-pn="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`).join('')
+    + `<button class="set" data-push="test"><span><b>Send a test notification</b><small>To check it reaches this device. Close or leave the game first if your phone hides notifications from open apps</small></span><span class="chev">›</span></button>`
     + `<button class="set" data-push="off"><span><b>Turn off on this device</b></span><span class="chev">›</span></button>`;
 }
 document.addEventListener('click', e => {
-  const p = e.target.closest('[data-push]'); if (p) { p.dataset.push === 'on' ? pushOn() : pushOff(); return; }
+  const p = e.target.closest('[data-push]'); if (p) { const k = p.dataset.push; k === 'on' ? pushOn() : k === 'test' ? pushTest() : pushOff(); return; }
   const n = e.target.closest('[data-pn]'); if (n) { S.set.pn ||= {}; S.set.pn[n.dataset.pn] = S.set.pn[n.dataset.pn] === false; save(); rSettings(); }
 });

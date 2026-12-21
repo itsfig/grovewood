@@ -163,3 +163,26 @@ exports.sendPush = onSchedule({ schedule: 'every 5 minutes', timeoutSeconds: 120
     await doc.ref.update(upd);
   }));
 });
+
+/* A test notification to your own devices, from Settings (0.1.71). At most one every 30 seconds.
+   Answers how many devices got it, and for any that didn't, what the phone maker's service said */
+exports.testPush = onCall(async req => {
+  const uid = req.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first');
+  /* when you last tested is kept with the server's own notes on you (audit/), not beside your devices, which only you write */
+  const ref = db.doc(`push/${uid}`), aref = db.doc(`audit/${uid}`), now = Date.now();
+  const [snap, asnap] = await Promise.all([ref.get(), aref.get()]), p = snap.exists ? snap.data() : {};
+  if (now - (asnap.data()?.pushTestAt || 0) < 30000) return { wait: true };
+  await aref.set({ pushTestAt: now }, { merge: true });
+  const subs = Object.entries(p.subs || {});
+  if (!subs.length) return { devices: 0, sent: 0, errors: [] };
+  const k = await vapid(); webpush.setVapidDetails(SITE, k.publicKey, k.privateKey);
+  const body = JSON.stringify({ title: 'Grovewood', body: 'Notifications are working. You\'ll hear from us when something\'s ready.', tag: 'test', url: SITE });
+  const res = await Promise.all(subs.map(([id, sub]) => webpush.sendNotification(sub, body, { TTL: 600, urgency: 'high' })
+    .then(() => ({ id, ok: true }))
+    .catch(e => ({ id, ok: false, code: e.statusCode || 0, why: String(e.body || e.message || '').slice(0, 160) }))));
+  const upd = {};
+  for (const r of res) if (!r.ok && (r.code === 404 || r.code === 410)) upd[`subs.${r.id}`] = admin.firestore.FieldValue.delete();
+  if (Object.keys(upd).length) await ref.update(upd);
+  return { devices: subs.length, sent: res.filter(r => r.ok).length, errors: res.filter(r => !r.ok).map(r => ({ device: r.id === req.data?.me ? 'this device' : 'another device', code: r.code, why: r.why })) };
+});

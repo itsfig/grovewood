@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.71', notes: ['New in Settings, under Notifications: Send a test notification, to check they reach your device.'] },
   { v: '0.1.70', notes: [
     'Smoother on phones: the game does much less work every frame. The painted backgrounds are no longer redrawn whenever a leaf falls or an ember rises, and the Homestead map, the top bar and the glowing buttons all cost far less to keep moving.',
     'Pictures for where you are now are prepared ahead, so switching skills stutters less.',
