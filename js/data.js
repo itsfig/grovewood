@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.72a';
+const GAME_VERSION = 'Alpha 0.1.72b';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -600,14 +600,15 @@ SKILLS.forEach(s => (s.actions || []).forEach(a => {
 }));
 /* 0.1.72: Smithing's XP comes from using bars, not making them (about 15% / 85%). Forging pays by the bars a piece uses,
    so platebodies give the most. Set last, after everything above. [XP to make a bar, XP for each bar used]
-   0.1.72a: pieces that use the same number of bars take the same time, in every metal: 4 swings a bar, 12 at most.
+   0.1.72b: pieces that use the same number of bars take the same time, in every metal: 3 swings (3.3s) for 1 bar, and
+   2 more (2.2s) for each extra bar, so bigger pieces take longer but still give the most XP for the time.
    Iron bars take 5 swings: matching them to the Bronze platebody above had made them 9 */
 const SMITH_XP = { bronze: [30, 160], iron: [65, 375], steel: [110, 625], moon: [300, 1700], ember: [600, 3400] };
 RECIPES.forEach(a => {
   const metal = a.id.split('_').pop(), [make, use] = SMITH_XP[metal] || [];
   if (!make) return;
   if (a.group === 'Bars') { a.xp = make; if (a.id === 'r_iron') a.swings = 5; return; }
-  const bars = a.inputs[`bar_${metal}`]; a.xp = use * bars; a.swings = Math.min(12, bars * 4);
+  const bars = a.inputs[`bar_${metal}`]; a.xp = use * bars; a.swings = 1 + bars * 2;
 });
 MONSTERS.forEach(m => { const L = m.lvl + 4; m.xp = Math.round(m.xp * (30 * L ** 2.25) / (40 * L ** 1.6)); });
 /* 0.1.55s: combat was levelling 2.5-3x faster than gathering. Every monster gives 40% of its XP, so Strength keeps pace with the other skills */
