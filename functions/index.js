@@ -13,6 +13,7 @@ const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
 const webpush = require('web-push');
 const { checkSave } = require('./check');
+const { limitsReader } = require('./limits');
 const { rankFields, perId } = require('./rank');
 const rules = require('./rules');
 const { replay, differences } = require('./replay');
@@ -70,6 +71,7 @@ admin.initializeApp();
 setGlobalOptions({ region: 'us-central1', maxInstances: 20, memory: '256MiB' });
 const db = admin.firestore(); db.settings({ ignoreUndefinedProperties: true });
 const TS = admin.firestore.FieldValue.serverTimestamp, INC = admin.firestore.FieldValue.increment;
+const saveLimits = limitsReader(db.doc('private/limits'), logger);   // see limits.js
 const SITE = 'https://itsfig.github.io/grovewood/';
 
 /* The notification keys are made once, the first time they're needed, and kept where no player can read them */
@@ -99,6 +101,7 @@ exports.saveGame = onCall(async req => {
   const ref = db.doc(`saves/${uid}`), aref = db.doc(`audit/${uid}`), rref = db.doc(`ranks/${uid}`);
   let prizes = {};
   try { const p0 = (await ref.get()).data(); prizes = await prizeChecks(uid, p0?.save ? JSON.parse(p0.save) : null, next); } catch (e) {}
+  const tune = await saveLimits();
   let prevKept = null;
   const res = await db.runTransaction(async tx => {
     const [snap, asnap, rsnap] = await Promise.all([tx.get(ref), tx.get(aref), tx.get(rref)]);
@@ -107,7 +110,7 @@ exports.saveGame = onCall(async req => {
     prevKept = prevS;
     const prevAt = prev?.updated?.toMillis?.() || 0;
     const x = prevS && prevAt ? limitsInfo(prevS, next, prizes) : null;
-    const r = checkSave(prevS, next, prevAt ? (now - prevAt) / 1000 : null, au.left, now, x);
+    const r = checkSave(prevS, next, prevAt ? (now - prevAt) / 1000 : null, au.left, now, x, tune);
     if (!r.ok && !adm.exists) {   // admins test freely
       tx.set(db.doc(`flags/${uid}`), { count: INC(1), last: { why: r.why, detail: r.detail, ver: String(d.ver || '').slice(0, 40), at: TS() }, first: au.flagged ? au.flagged : now }, { merge: true });
       tx.set(aref, { flagged: au.flagged || now }, { merge: true });

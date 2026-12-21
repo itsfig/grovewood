@@ -65,4 +65,23 @@ const { rankFields } = require('./rank');
   recs.forEach((r, i) => ok(`replay: recorded catch-up ${i + 1} matches`, differences(JSON.parse(r.end), JSON.parse(replay(r.start, r.to))).length === 0));
   const r = recs[0], e = JSON.parse(r.end); e.skills.strength.xp += 50000;
   ok('replay: a catch-up with extra XP added is spotted', differences(e, JSON.parse(replay(r.start, r.to))).length > 0); }
-process.exit(bad ? 1 : 0);
+/* 0.1.70c: limits kept in Firestore */
+(async () => {
+  const { DEFAULTS, readLimits, limitsReader } = require('./limits'), { limitsFor } = require('./check');
+  const x = { rates: { xp: 100, value: 10 }, rw: { coins: 7, plat: 3 } }, L = limitsFor(x);
+  ok('limits: the starting numbers match 0.1.70b', JSON.stringify(L) === JSON.stringify({ xp: { rate: 437.5, cap: 200000, refill: 200000, bonus: 0 }, wealth: { rate: 30, cap: 60000, refill: 25000, bonus: 7 }, plat: { rate: 0, cap: 10, refill: 4, bonus: 3 } }));
+  const odd = readLimits({ ...DEFAULTS, xpRoom: 0, coinRoom: '5', platAllowance: NaN, xpRefill: 300000 });
+  ok('limits: typos are ignored, good values are used', odd.ignored.join() === 'xpRoom,coinRoom,platAllowance' && odd.tune.xpRoom === 4.375 && odd.tune.xpRefill === 300000);
+  const a = save(0, 0), b = save(0, 100000), xs = { rates: { xp: 1, value: 1 }, rw: { coins: 0, plat: 0 } };
+  ok('limits: changing one changes the check', !checkSave(a, b, 20, null, now, xs, DEFAULTS).ok && checkSave(a, b, 20, null, now, xs, { ...DEFAULTS, coinAllowance: 200000 }).ok);
+  const log = { warn() {}, error() {} };
+  let doc = null, down = false, t = 0, reads = 0;
+  const ref = { get: async () => { reads++; if (down) throw new Error('down'); return { exists: !!doc, data: () => doc }; }, create: async d => { doc = { ...d }; } };
+  const get = limitsReader(ref, log, () => t);
+  ok('limits: a missing document is made with the starting numbers', JSON.stringify(await get()) === JSON.stringify(DEFAULTS) && JSON.stringify(doc) === JSON.stringify(DEFAULTS));
+  doc.xpRoom = 4; await get();
+  ok('limits: only looked up every 5 minutes', reads === 1);
+  t += 5 * 60e3; ok('limits: a change in the console is picked up', (await get()).xpRoom === 4);
+  down = true; t += 5 * 60e3; ok('limits: if Firestore can\'t be read, the last good ones stay', (await get()).xpRoom === 4);
+  process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

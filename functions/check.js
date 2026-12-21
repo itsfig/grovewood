@@ -9,6 +9,7 @@
    Measured in 0.1.65 at level 70 with the best tools: the fastest XP is Smithing (about 1.7M XP an hour, so 475 a second);
    2x XP and a Perfect-hit streak can raise that to about 1,660 a second. The best coin value is about 118k an hour. */
 const vm = require('vm'), fs = require('fs'), path = require('path');
+const { DEFAULTS } = require('./limits');
 
 const LIMITS = {
   //        per second    allowance (most saved up)   refills per hour
@@ -50,28 +51,29 @@ function broken(s) {
 
 /* 0.1.68: the limits for this player, from the game's own rules (functions/rules.js): how fast they can earn with
    their levels and gear, plus exactly what the rewards they collected were worth. Room on top for 2x XP,
-   Perfect hits (x1.75) and luck. The allowances that are left cover only rare drops and Platinum finds. */
-const ROOM = { xp: 2 * 1.75 * 1.25, value: 3 };
-function limitsFor(x) {
+   Perfect hits (x1.75) and luck. The allowances that are left cover only rare drops and Platinum finds.
+   0.1.70c: how much room there is comes from private/limits (see limits.js). */
+function limitsFor(x, tune = DEFAULTS) {
   if (!x) return LIMITS;
   return {
-    xp:     { rate: Math.max(50, x.rates.xp * ROOM.xp),      cap: 200000, refill: 200000, bonus: 0 },
-    wealth: { rate: Math.max(5, x.rates.value * ROOM.value), cap: 60000,  refill: 25000,  bonus: x.rw.coins },   // room for a rare find or two (up to 25k each)
-    plat:   { rate: 0,                                       cap: 10,     refill: 4,      bonus: x.rw.plat },
+    xp:     { rate: Math.max(50, x.rates.xp * tune.xpRoom),     cap: tune.xpAllowance,   refill: tune.xpRefill,   bonus: 0 },
+    wealth: { rate: Math.max(5, x.rates.value * tune.coinRoom), cap: tune.coinAllowance, refill: tune.coinRefill, bonus: x.rw.coins },   // room for a rare find or two (up to 25k each)
+    plat:   { rate: 0,                                          cap: tune.platAllowance, refill: tune.platRefill, bonus: x.rw.plat },
   };
 }
 
 /* prev: the last accepted save (or null), next: the new one, secs: server seconds since prev was accepted,
    left: allowances left over from last time ({ xp, wealth, plat }), or null for full ones.
-   now: the server's time, x: this player's limits from the game's rules ({ rates, rw }; without it, the general ones).
+   now: the server's time, x: this player's limits from the game's rules ({ rates, rw }; without it, the general ones),
+   tune: the numbers from private/limits.
    Returns { ok, why, detail, left } */
-function checkSave(prev, next, secs, left, now, x) {
+function checkSave(prev, next, secs, left, now, x, tune) {
   const bad = broken(next);
   if (bad) return { ok: false, why: bad, detail: {}, left };
   /* every save stamps the device's time (seen); one from the future means the device clock was moved ahead,
      which would also have counted extra AFK time */
   if (num(now) && num(next.seen) && next.seen - now > CLOCK_AHEAD) return { ok: false, why: 'device clock ahead', detail: { ahead: Math.round((next.seen - now) / 1000) }, left, clock: true };
-  const LIM = limitsFor(x), full = Object.fromEntries(Object.entries(LIM).map(([k, l]) => [k, l.cap]));
+  const LIM = limitsFor(x, tune), full = Object.fromEntries(Object.entries(LIM).map(([k, l]) => [k, l.cap]));
   if (!prev || secs == null || broken(prev)) return { ok: true, why: 'first', detail: measures(next), left: full };
   const t = Math.max(0, secs) + SLACK_SECS, a = measures(prev), b = measures(next), out = {}, detail = { secs: Math.round(secs) };
   for (const [k, l] of Object.entries(LIM)) {
