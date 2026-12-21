@@ -653,7 +653,7 @@ async function pushOn() {
     toast('Notifications are on'); rSettings();
   } catch (e) { toast("Couldn't turn on notifications on this device"); }
 }
-/* 0.1.71: a test notification to your own devices, with a plain answer if it didn't arrive */
+/* 0.1.70a: a test notification to your own devices, with a plain answer if it didn't arrive */
 async function pushTest() {
   if (!CLOUD.user || !fbFn) { toast('Sign in first'); return; }
   toast('Sending a test notification…');

@@ -177,7 +177,7 @@ exports.testPush = onCall(async req => {
   const subs = Object.entries(p.subs || {});
   if (!subs.length) return { devices: 0, sent: 0, errors: [] };
   const k = await vapid(); webpush.setVapidDetails(SITE, k.publicKey, k.privateKey);
-  const body = JSON.stringify({ title: 'Grovewood', body: 'Notifications are working. You\'ll hear from us when something\'s ready.', tag: 'test', url: SITE });
+  const body = JSON.stringify({ title: 'Test notification', body: 'Notifications are working. You\'ll hear from us when something\'s ready.', tag: 'test', url: SITE });
   const res = await Promise.all(subs.map(([id, sub]) => webpush.sendNotification(sub, body, { TTL: 600, urgency: 'high' })
     .then(() => ({ id, ok: true }))
     .catch(e => ({ id, ok: false, code: e.statusCode || 0, why: String(e.body || e.message || '').slice(0, 160) }))));
