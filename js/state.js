@@ -38,7 +38,7 @@ function fresh() {
     last: {},                                        // what you last did in each skill (tree, rock, recipe...)
     rtab: {},
     rmetal: {},                                      // material picked on the Weapons and Armor tabs                                        // recipe tab each skill was left on
-    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, hlv155: 1, tent155: 1, gift157: 1, gift170: 1, quests158: 1, ach160: 1, q163: 1 },                              // one-time save fixes already done
+    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, gear170: 1, hlv155: 1, tent155: 1, gift157: 1, gift170: 1, quests158: 1, ach160: 1, q163: 1 },                              // one-time save fixes already done
     title: 'alpha',                                        // chosen title id, or '' for none                                      // last version whose patch notes were shown                                       // items protected from selling                                       // upgrades the player has already looked at (clears red dots)
     stats: { played: 0, away: 0, since: Date.now(), acts: {}, targets: {}, coins: 0, sold: 0 },   // for the Statistics page
   };
@@ -123,6 +123,17 @@ function mergeSave(d) {
     ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => Object.keys(n[k] || {}).forEach(id => { if (gone(id)) delete n[k][id]; }));
     for (const sk in n.load) for (const sl in n.load[sk]) if (gone(n.load[sk][sl])) n.load[sk][sl] = null;
     n.mig = { ...n.mig, nogear155: 1 };
+  }
+  /* 0.1.70q: the Ranged and Magic gear players had bought goes too, until Dexterity and Spirit are here. Its full price is paid back.
+     (Bows and arrows made in Fletching are materials, not gear: they stay) */
+  if (!n.mig?.gear170) {
+    const off = id => { const it = ITEMS[id]; return !!it?.slot && (it.skill === 'dexterity' || it.skill === 'spirit'); };
+    let back = 0; const names = [];
+    for (const id in n.inv) if (off(id) && n.inv[id] > 0 && ITEMS[id].cost > 0) { back += ITEMS[id].cost * n.inv[id]; names.push(ITEMS[id].name); }
+    ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => Object.keys(n[k] || {}).forEach(id => { if (off(id)) delete n[k][id]; }));
+    for (const sk in n.load) for (const sl in n.load[sk]) if (off(n.load[sk][sl])) n.load[sk][sl] = null;
+    if (back) { n.coins = (n.coins || 0) + back; n.retired = { coins: (n.retired?.coins || 0) + back, names: [...(n.retired?.names || []), ...names], why: 'later' }; }
+    n.mig = { ...n.mig, gear170: 1 };
   }
   /* Drop items that no longer exist (old logging outfits and hats) and put the starter gear back where they were worn */
   ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => Object.keys(n[k]).forEach(id => { if (!ITEMS[id]) delete n[k][id]; }));

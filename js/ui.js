@@ -2029,15 +2029,17 @@ const mqMO = new MutationObserver(recs => {
 });
 setInterval(marquee, 1000); addEventListener('resize', () => setTimeout(marquee, 200));
 /* 0.1.41: tell players whose retired gear (Silver sword and shield, Iron helm, Chainmail) was paid back */
-setTimeout(() => {
+function retiredPop() {   // also after an account's save is loaded
   const r = S.retired; if (!r) return; delete S.retired; save();
+  if (retiredPop.said === r.coins) return; retiredPop.said = r.coins;   // already told, for this device's copy
   const el = document.createElement('div'); el.className = 'fullpop rspop'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
-  el.innerHTML = `<div class="fpbox"><span class="fpic rsic"><img src="art/icons/gold.webp" alt="" style="width:40px;height:40px"></span><b>Gear retired</b>
-    <p>Full metal armor sets and new weapons are here, so your ${r.names.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${r.names.length > 1 ? 'were' : 'was'} retired. You got their full price back: <b>${fmt(r.coins)} coins</b>.</p>
+  el.innerHTML = `<div class="fpbox"><span class="fpic rsic"><img src="art/icons/gold.webp" alt="" style="width:40px;height:40px"></span><b>${r.why === 'later' ? 'Gear put away' : 'Gear retired'}</b>
+    <p>${r.why === 'later' ? 'Ranged and Magic gear can\'t be used until Dexterity and Spirit arrive in a future update' : 'Full metal armor sets and new weapons are here'}, so your ${andList(r.names)} ${r.names.length > 1 ? 'were' : 'was'} ${r.why === 'later' ? 'put away' : 'retired'}. You got ${r.names.length > 1 ? 'their' : 'its'} full price back: <b>${fmt(r.coins)} coins</b>.</p>
     <div class="fpbtns"><button class="btn gold" data-rs="ok">OK</button></div></div>`;
   el.addEventListener('click', e => { if (e.target.closest('[data-rs]')) el.remove(); });
   document.body.append(el);
-}, 2500);
+}
+setTimeout(retiredPop, 2500);
 
 /* Hover tips (mouse only): point at an item anywhere to see its name, value, how many you have and what it's for */
 const hoverOK = matchMedia('(hover: hover) and (pointer: fine)');
