@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.70t';
+const GAME_VERSION = 'Alpha 0.1.71';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -56,10 +56,8 @@ const SLOTS = [
   { id: 'feet',     name: 'Feet' },
 ];
 /* Slots each skill shows; a skill can list its own (Logging has a belt instead of a hat) */
-/* How a skill's gear screen works (SKILLS[].gear). Outside combat, gear is put on from the Bag, which points out upgrades:
-   'none'  no gear tab (production skills)
-   'list'  the gear tab lists just the skill's tools to see, buy and use (Logging, Mining, Fishing; Fishing picks the tool each spot needs)
-   unset   the full gear screen with a button per slot (combat) */
+/* SKILLS[].gear: 'none' for skills that make things (Smithing, Cooking, Fletching): their screen has no list tab, just the Equipment button.
+   What each skill can wear is its own `slots`, or these three. The Equipment pop-up (js/ui.js) shows them all */
 const slotsOf = sk => (SKILL[sk]?.slots || ['mainHand', 'body', 'head']).map(id => SLOTS.find(s => s.id === id));
 
 /* ITEMS: one format for everything.

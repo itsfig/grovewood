@@ -2214,3 +2214,60 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
 
 /* Queue Manager: room above the upgrade button, and the little add icon sits in line with its sentence */
 .tqupb{display:block;width:100%;margin-top:14px}.tqnow small svg{width:16px;height:16px;vertical-align:-3px;margin:0 2px}
+
+/* 0.1.71: Equipment, one pop-up for every skill */
+.sbox:has(.eqm){width:min(100%,480px)}
+.eqic{width:20px;height:20px;flex:none}
+.eqbtn,.bagacts .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.seg.eqseg .eqbtn{color:var(--ink);position:relative}
+.eqsolo{display:grid;margin:2px 0 10px}.eqsolo .eqbtn{position:relative;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.eqsolo .dot::after,.seg.eqseg .dot::after{top:-7px;right:8px}
+.eqtop{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.eqt{font-size:20px;font-weight:700;margin-right:auto;min-width:0}
+.eqsk{position:relative;display:flex;align-items:center;gap:7px;height:44px;padding:0 10px 0 6px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.28);font-weight:700;cursor:pointer}
+.eqsk .si{width:32px;height:32px;border:0;background:none;box-shadow:none}.eqsk .si img{width:30px;height:30px;object-fit:contain}
+.eqsk .eqcv{width:16px;height:16px;opacity:.7}
+.eqsk select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}.eqsk:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.eqx{flex:none;width:44px;height:44px;min-height:0;padding:0;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font:600 19px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.eqst{display:grid;grid-template-columns:78px minmax(0,1fr) 78px;gap:6px;padding:12px;border-radius:18px;border:1px solid rgba(242,180,60,.35);background:radial-gradient(circle at 50% 42%,rgba(242,180,60,.2),transparent 58%),linear-gradient(#2c2116,#17100a);box-shadow:inset 0 2px 14px rgba(0,0,0,.55)}
+.eqcol{display:grid;gap:10px;align-content:center}
+.eqmid{display:grid;justify-items:center;align-content:center;gap:6px;min-width:0}.eqhero{display:block;width:100%;height:206px;overflow:visible}
+.eqs{position:relative;width:78px;height:78px;min-height:0;padding:0;border-radius:14px;border:1.5px solid var(--rc,#8a6d35);background:rgba(0,0,0,.38);display:grid;place-items:center;align-content:center;gap:3px;color:#c9b798;font:inherit;cursor:pointer}
+.eqs:active{transform:scale(.95)}
+@media (hover:hover){.eqs:hover{border-color:var(--gold)}}
+.eqs .iw{width:54px;height:54px;display:grid;place-items:center}.eqs .iw>*{width:54px;height:54px;object-fit:contain}
+.eqs.e{border-style:dashed;border-color:rgba(241,228,200,.24)}.eqs.e .iw,.eqs.e .iw>*{width:36px;height:36px}.eqs.e .iw{filter:grayscale(1) brightness(.8);opacity:.38}
+.eqs small{font-size:12px;font-weight:600;line-height:1}
+.eqs em{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#5aa04a;color:#fff;font:700 11px/22px Inter,system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #17100a}
+.eqs.new{animation:eqpop .35s ease-out}@keyframes eqpop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.eqs.new{animation:none}}
+.eqbest{display:block;width:100%;min-height:48px;margin-top:12px}
+.sbox .eqnote{margin:10px 0 0;color:var(--mute);font-size:14px;text-align:center}
+.eqb{margin-top:12px;border:1px solid var(--line);border-radius:16px;padding:3px 14px}
+.eqb div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--mute)}.eqb div:last-child{border:0}.eqb b{color:var(--gold);white-space:nowrap}.sbox .eqb p{margin:9px 0;color:var(--mute);font-size:14px;text-align:center}
+.eqall{display:block;margin:10px auto -4px;min-height:40px}
+.eqh{margin:16px 0 8px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
+.eqr{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 12px 9px 9px;border-radius:14px;border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
+.eqr .rf{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1.5px var(--rc,transparent)}.eqr .rf>*{width:42px;height:42px;object-fit:contain}
+.eqr b,.eqr small{display:block}.eqr small{color:var(--mute);font-size:13.5px}.eqr .btn{min-height:42px;padding:0 14px}
+.eqr.on{border-color:var(--gold);background:rgba(242,180,60,.08)}.eqr.far .rf{opacity:.6}
+.upv{color:#8fce7a;font-weight:700;white-space:nowrap}.dnv{color:#e08a76;font-weight:700;white-space:nowrap}
+.sbox .eqnone{margin:0 0 8px;color:var(--mute);font-size:14px}
+.eqnext{border:1px dashed var(--line);border-radius:14px;padding:0 12px 10px 0}.eqnext .eqr{border:0;margin:0}.eqnext .srcl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0 5px 12px;font-size:14px;color:var(--mute)}
+/* 0.1.71: Inventory: Equipment and Sell buttons, and picking several things to sell */
+.bagacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px;align-items:center}.bagacts .btn{min-height:44px}.bagacts img.coin{width:18px;height:18px}
+.bagacts:has(.sellhint){grid-template-columns:1fr auto}.sellhint{font-size:15px}
+.ck{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px solid rgba(241,228,200,.4);background:#1b130b;color:#2a1a08;font:800 13px/1 Inter,system-ui,sans-serif}
+.btile .ck{position:absolute;top:5px;right:5px;z-index:2}.ck.on{background:var(--gold);border-color:var(--gold)}
+.pick{cursor:pointer}.btile.pk,body.calm .btile.pk,body.calm .card.brow.pk{border-color:var(--gold);background:rgba(242,180,60,.12)}.btile.no,.brow.no{opacity:.5;cursor:default}.bst.why{color:#c9b798;background:rgba(255,255,255,.08)}
+#sellBar{position:sticky;bottom:8px;z-index:6}
+.sellbar{display:grid;gap:9px;margin-top:14px;padding:11px;border-radius:18px;background:#2a2016;border:1.5px solid var(--gold);box-shadow:0 8px 28px rgba(0,0,0,.6);color:#f1e4c8}
+.sbr{display:grid;grid-template-columns:1fr auto;gap:8px}.sellbar .btn{min-height:42px}.sbgo{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:5px}.sbgo img.coin{width:18px;height:18px}
+.sbq{display:flex;align-items:center;gap:6px}.sbq[hidden]{display:none}.sbq>span{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.2}.sbq .qb,.sbq .qs{flex:none;min-height:40px}.sbq .qb{width:40px;padding:0}.sbq input{width:72px;min-width:0;min-height:40px;font:inherit;font-size:16px;font-weight:700;text-align:center;color:inherit;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.3)}
+.salepop.long.go .tbar{animation-duration:6s}
+body.calm .seg.eqseg .eqbtn{overflow:visible}
+.sbq .qs{padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.eqm{container-type:inline-size}
+@container (max-width:285px){.eqst{grid-template-columns:62px minmax(0,1fr) 62px;gap:4px;padding:10px 8px}.eqs{width:62px;height:62px}.eqs .iw,.eqs .iw>*{width:44px;height:44px}.eqs.e .iw,.eqs.e .iw>*{width:28px;height:28px}.eqs small{font-size:11px}.eqhero{height:172px}.eqt{font-size:17px}.eqtop{gap:6px}.eqsk{font-size:14px;padding-right:7px;gap:4px}}
+#sellBar{container-type:inline-size}
+@container (min-width:560px){.sellbar{grid-template-columns:auto minmax(0,1fr);align-items:center}.sbq{grid-column:1/-1}.sbq>span{flex:0 1 auto;margin-right:8px}}
