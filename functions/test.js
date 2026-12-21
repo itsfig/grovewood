@@ -56,6 +56,17 @@ const { rankFields } = require('./rank');
   const big = at(fresh, s => { s.skills.logging.xp += 2e6; });
   ok('rules: a new player gaining 2M XP in a minute is turned down', !checkSave(fresh, big, 60, null, Date.now(), lim(fresh, big)).ok);
   ok('rules: ...which the general limits would have let through', checkSave(fresh, big, 60, null, Date.now(), null).ok);
+  /* 0.1.72: Smithing pays for using bars */
+  { const xpTo = L => vm.runInContext(`xpTo(${L})`, c), RE = R.G('RECIPES'), of = id => RE.find(x => x.id === id), H = 3600, none = { xp: 0, wealth: 0, plat: 0 };
+    const smith = (L, bars) => at(fresh, s => { s.skills.smithing.xp = xpTo(L); s.stats.played = 1e6; s.inv = { ...s.inv, bar_steel: bars, hammer_bronze: 1 }; s.load.smithing.mainHand = 'hammer_bronze'; });
+    const chk = (a, b, secs, x = {}) => checkSave(a, b, secs, none, Date.now(), { ...lim(a, b), barXp: R.barXp(a, b), ...x });
+    ok('smithing: using bars gives most of the XP', ['bronze', 'iron', 'steel', 'moon', 'ember'].every(m => of('f_helm_' + m).xp >= 4 * of('r_' + m).xp));
+    ok('smithing: gear pays by its bars, platebodies the most', ['bronze', 'iron', 'steel', 'moon', 'ember'].every(m => { const l = RE.filter(x => x.inputs['bar_' + m] && x.id.startsWith('f_') && x.id.endsWith('_' + m)), per = x => x.xp / x.inputs['bar_' + m]; return l.every(x => per(x) === per(l[0])) && l.every(x => x.id === 'f_plate_' + m || x.xp < of('f_plate_' + m).xp); }));
+    const a = smith(48, 1000), made = 200, secs = made * of('f_plate_steel').swings * 1.1, b = at(a, s => { s.inv.bar_steel = 0; s.inv.plate_steel = made; s.skills.smithing.xp += made * of('f_plate_steel').xp * 2; });
+    ok('smithing: forging 1,000 saved-up bars with 2x XP passes', chk(a, b, secs).ok);
+    ok('smithing: only bars that were used give that room', !chk(a, at(b, s => { s.inv.bar_steel = 1000; s.inv.plate_steel = 0; }), secs / 3).ok && chk(a, b, secs / 3).ok);
+    ok('smithing: bars made in the same hour count too', (() => { const x = smith(70, 0), n = R.bestRates(x).xp * H; return chk(x, at(x, s => { s.skills.smithing.xp += n * 2; }), H).ok; })());
+    ok('smithing: quick platebodies don\'t loosen the limit', R.bestRates(smith(70, 0)).xp * H < 1.4e6); }
   const quests = at(fresh, s => { s.qstep = 13; s.coins = (s.coins || 0) + R.G('QUESTS').slice(0, 13).reduce((t, q) => t + (q.reward || 0), 0); s.plat = (s.plat || 0) + 10; });
   ok('rules: finishing Getting Started pays its coins and Platinum', checkSave(fresh, quests, 30, null, Date.now(), lim(fresh, quests)).ok);
   const plat = at(fresh, s => { s.plat = (s.plat || 0) + 100; });

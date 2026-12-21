@@ -71,7 +71,7 @@ function broken(s) {
 function limitsFor(x, tune = DEFAULTS) {
   if (!x) return LIMITS;
   return {
-    xp:     { rate: Math.max(50, x.rates.xp * tune.xpRoom),     cap: tune.xpAllowance,   refill: tune.xpRefill,   bonus: 0 },
+    xp:     { rate: Math.max(50, x.rates.xp * tune.xpRoom),     cap: tune.xpAllowance,   refill: tune.xpRefill,   bonus: (x.barXp || 0) * tune.xpRoom },   // barXp: forging bars saved up earlier (0.1.72)
     wealth: { rate: Math.max(5, x.rates.value * tune.coinRoom), cap: tune.coinAllowance, refill: tune.coinRefill, bonus: x.rw.coins },   // room for a rare find or two (up to 25k each)
     plat:   { rate: 0,                                          cap: tune.platAllowance, refill: tune.platRefill, bonus: x.rw.plat },
   };

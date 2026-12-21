@@ -59,12 +59,35 @@ function bestRates(save) {
           const out = (a.drop && ITEMS[a.drop] ? sellValue(a.drop) * (a.qty || 1) * (1 + (m.dbl || 0)) : 0)
             + (a.extra || []).reduce((t, e) => t + (ITEMS[e.id] ? sellValue(e.id) * e.p * (Array.isArray(e.amt) ? Math.max(...e.amt) : e.amt || 1) : 0), 0);
           const inp = Object.entries(a.inputs || {}).reduce((t, [i, q]) => t + q * (ITEMS[i]?.value || 0), 0) * (1 - (m.save || 0));
-          __best.xp = Math.max(__best.xp, a.xp * (1 + (m.xp || 0)) * ok / per);
+          let gain = a.xp * ok, time = per;
+          /* 0.1.72: forging is quick but uses bars, and the bars take time too: count both. (Bars saved up earlier: see barXp) */
+          if (s.id === 'smithing' && a.group !== 'Bars') for (const [i, q] of Object.entries(a.inputs || {})) {
+            const b = s.actions.find(x => x.drop === i && x.group === 'Bars'); if (!b) continue;
+            const n = q * (1 - (m.save || 0)); gain += n * b.xp; time += n * swingsFor(b, s.id) * swingT(s.id) / Math.max(.01, successFor(b, s.id));
+          }
+          __best.xp = Math.max(__best.xp, gain * (1 + (m.xp || 0)) / time);
           __best.value = Math.max(__best.value, (out * ok - inp) / per);
         }
       }`, c);
     ({ xp, value } = c.__best);
     return { xp, value };
+  });
+}
+
+/* XP that bars saved up before the last accepted save could have given since: only the ones that are gone now count */
+function barXp(prev, next) {
+  return withSave(next, () => {
+    const c = ctx(); c.__had = JSON.parse(JSON.stringify(prev?.inv || {}));
+    return vm.runInContext(`(() => {
+      const m = mods('smithing'), L = lvl('smithing').L; let t = 0;
+      for (const b of RECIPES) {
+        if (b.group !== 'Bars' || b.soon) continue;
+        const used = Math.max(0, (__had[b.drop] || 0) - (S.inv?.[b.drop] || 0)); if (!used) continue;
+        const best = Math.max(0, ...RECIPES.filter(a => a.inputs?.[b.drop] && !a.soon && (a.lvl || 1) <= L).map(a => a.xp / a.inputs[b.drop]));
+        t += used * best * (1 + (m.xp || 0)) / (1 - Math.min(.5, m.save || 0));
+      }
+      return t;
+    })()`, c);
   });
 }
 
@@ -109,4 +132,4 @@ function rewards(prev, next, prizeOk) {
   return r;
 }
 
-module.exports = { ctx, withSave, bestRates, rewards, G };
+module.exports = { ctx, withSave, bestRates, barXp, rewards, G };

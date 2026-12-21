@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.72', notes: ['Smithing XP now comes mostly from using bars, not making them. Forging armor, weapons and tools gives much more XP than before, and making bars gives less.', 'Gear gives XP for the bars it uses, so platebodies give the most.', 'Platebodies are quicker to make: 13.2 seconds instead of 22. (Bronze stays at 9.9.)', 'Iron bars are quicker to make: 5.5 seconds instead of 9.9.'] },
   { v: '0.1.71c', notes: ['Auto-Equip is spelled the same way everywhere, to match Auto-Restock.'] },
   { v: '0.1.71b', notes: ['Equipment: your character stands in the center with more room above their head, and Strength is first in the list.', 'Equipment: Auto-Equip and All Gear are side by side. If you own Auto-Equip, tap it there to turn it on or off.', 'Equipment buttons show a green triangle when you own something better to put on.', 'Clearer combat stats: Damage range per hit, Attack speed and Damage reduction now read the same everywhere.'] },
   { v: '0.1.71a', notes: ['New Shop upgrade: Auto-Equip (100 Platinum or 100,000 coins). Your best gear always goes on by itself, for every skill. You can turn it off any time.', 'Auto-Equip replaces the Equip best gear button. Without it, tap a slot in Equipment and choose what to wear.', 'Melee gear is now called Strength gear.'] },
