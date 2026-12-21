@@ -174,7 +174,8 @@ function useCloud(cs, d, test) {
   S = cs; hits = 0; vs = S.act.skill; S.set.dev = test ? true : !!CLOUD.admin; devPill();   // a save never turns the Dev Menu on; only an admin account does
   /* What your character did since that save, on any device. Count it before saving (a save marks "now" as the time you were last here),
      and drop any catch-up this device already showed for its own older copy, which has just been replaced */
-  { const g = S.seen ? Date.now() - S.seen : 0, x0 = totalXp(); rep = null; $('modal').hidden = true; offline();
+  { const g = S.seen ? Date.now() - S.seen : 0, x0 = totalXp(); rep = null; $('modal').hidden = true; rkBase(); offline();   // rkBase first: a new week or month starts from before the time away
+   
     awayLog(`Loaded your account's save (from ${dur(g / 1000)} ago) · counted +${fmt(totalXp() - x0)} XP${S.on || g < 15000 ? '' : ' (no activity running)'}`); }
   _localSave();
   if (!test) { CLOUD.last = d.updated?.toMillis?.() || Date.now(); CLOUD.syncAt = Date.now(); }

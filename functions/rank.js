@@ -15,12 +15,16 @@ const perId = (k, s) => { const d = new Date(s); return k === 'week' ? 'w' + Mat
 /* save: the accepted save. rank: the player's Rankings entry as it is (or null). base: where this week's and month's
    counts started ({ week: { id, x, l, resetAt }, month: ... }, kept by the server). reset: an admin's reset of
    this week's or month's gains (saves/<player>.rkReset). ap: achievement points (ach.js).
+   prev: the last accepted save. A new week or month starts from it, so what was earned while away over the changeover
+   counts, as it does in the game (0.1.70r; before, it started from the first save after it, which left that out).
+   most: the most XP that can come from one time away, for putting this week's late starts right (see FIX_WEEK).
    Returns { fields: what to write to the Rankings entry, base } */
-function rankFields(save, rank, base, reset, now, ap) {
+const FIX_WEEK = 'w2972';   // Dec 21-27 2026: the week that started late for players who were away as it began
+function rankFields(save, rank, base, reset, now, ap, prev = null, most = 0) {
   const { SKILLS } = game(), sk = save.skills || {};
   const live = SKILLS.filter(s => s.actions && !s.soon);
-  const tl = SKILLS.reduce((t, s) => t + level(sk[s.id]?.xp), 0);
-  const tx = live.reduce((t, s) => t + (sk[s.id]?.xp || 0), 0);
+  const levels = k => SKILLS.reduce((t, s) => t + level(k[s.id]?.xp), 0), xpOf = k => live.reduce((t, s) => t + (k[s.id]?.xp || 0), 0);
+  const tl = levels(sk), tx = xpOf(sk), ptl = prev ? levels(prev.skills || {}) : tl, ptx = prev ? xpOf(prev.skills || {}) : tx;
   const f = { tl, tx, score: tl * 1e9 + Math.min(tx, 999999999), gold: Math.round(wealth(save)), qd: Math.max(0, Math.floor(save.qstep || 0)) };
   live.forEach(s => f['x_' + s.id] = sk[s.id]?.xp || 0);
   f.ap = Math.max(0, Math.min(100000, Math.floor(Number(ap) || 0)));
@@ -29,11 +33,18 @@ function rankFields(save, rank, base, reset, now, ap) {
   const nb = { ...(base || {}) }, resetAt = reset?.at?.toMillis?.() || 0;
   for (const k of ['week', 'month']) {
     const id = perId(k, PER[k](now)), b = nb[k];
-    if (!b || b.id !== id) {
+    if (b && b.id !== id) nb[k] = { id, x: Math.min(tx, ptx), l: Math.min(tl, ptl), resetAt: b.resetAt || 0, fx: 1 };   // a new week or month: from the last save before it
+    else if (!b) {
       /* a new week or month, or the first time the server counts it: carry on from what the Rankings show */
-      nb[k] = { id, x: tx - (Number(rank?.['g_' + id]) || 0), l: tl - (Number(rank?.['l_' + id]) || 0), resetAt: b?.resetAt || 0 };
+      nb[k] = { id, x: tx - (Number(rank?.['g_' + id]) || 0), l: tl - (Number(rank?.['l_' + id]) || 0), resetAt: 0 };
     }
-    if (reset && reset[k] === id && resetAt > (nb[k].resetAt || 0)) nb[k] = { id, x: tx, l: tl, resetAt };   // an admin set it back to 0
+    /* This week only, once for each player: the game kept the right starting point (save.rk), so use it if it's believable */
+    if (k === 'week' && id === FIX_WEEK && !nb[k].fx) {
+      const c = save.rk?.week, w = nb[k];
+      if (c && c.id === id && !(w.resetAt >= PER.week(now)) && c.x >= 0 && c.x < w.x && w.x - c.x <= most && c.l >= 0 && c.l <= w.l) nb[k] = { ...w, x: c.x, l: c.l };
+      nb[k] = { ...nb[k], fx: 1 };
+    }
+    if (reset && reset[k] === id && resetAt > (nb[k].resetAt || 0)) nb[k] = { id, x: tx, l: tl, resetAt, fx: 1 };   // an admin set it back to 0
     f[k === 'week' ? 'wk' : 'mo'] = id;
     f['g_' + id] = Math.max(0, tx - nb[k].x); f['l_' + id] = Math.max(0, tl - nb[k].l);
   }

@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.70r', notes: ['Fixed: This week and This month in the Rankings could leave out XP you earned while you were away as the week or month began, so players saw different numbers. This week\'s are put right the next time each player\'s game saves.'] },
   { v: '0.1.70q', notes: ['Ranged and Magic gear bought in earlier versions has been put away until Dexterity and Spirit arrive, and its full price is paid back. Bows and arrows you made in Fletching stay.'] },
   { v: '0.1.70p', notes: [
     'Every item\'s Usage and How to acquire have been rewritten to be clearer. They now also show which Homestead buildings use a material, where burnt food and gems come from, and what items with no use yet are planned for.',

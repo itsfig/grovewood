@@ -34,6 +34,15 @@ const { rankFields } = require('./rank');
   ok('rankings: an admin reset starts the week again', c.fields['g_' + c.fields.wk] === 0);
   const d = rankFields(sv, { ['g_' + a.fields.wk]: 2500 }, null, null, t, 12);
   ok('rankings: carries on from the gains already shown', d.fields['g_' + d.fields.wk] === 2500);
+  /* 0.1.70r: a new week starts from the last save before it */
+  { const mon = Date.UTC(2026, 11, 21), at = (x, rk) => ({ skills: { logging: { xp: x } }, coins: 0, inv: {}, qstep: 0, ...(rk ? { rk: { week: rk } } : {}) }), g = r => r.fields['g_' + r.fields.wk];
+    const sun = rankFields(at(1e6), { name: 'x' }, null, null, mon - 3 * 3600e3, 0), back = rankFields(at(1.9e6), { name: 'x', ...sun.fields }, sun.base, null, mon + 5 * 3600e3, 0, at(1e6));
+    ok('rankings: XP earned while away as the week began counts', g(back) === 9e5 && back.fields['l_' + back.fields.wk] > 0);
+    ok('rankings: ...and the new month works the same way', (() => { const jan = Date.UTC(2027, 0, 1), r = rankFields(at(3e6), { name: 'x' }, back.base, null, jan + 3600e3, 0, at(2e6)); return r.fields['g_' + r.fields.mo] === 1e6; })());
+    const late = { week: { id: 'w2972', x: 1.9e6, l: 40 }, month: { id: 'm202612', x: 0, l: 18 } }, fix = (c, most = 2e6, b = late, rst) => rankFields(at(2e6, c), { name: 'x' }, b, rst, mon + 6 * 3600e3, 0, at(1.95e6), most);
+    const good = fix({ id: 'w2972', x: 1e6, l: 34 }); ok('rankings: this week\'s late start is put right, once', g(good) === 1e6 && g(rankFields(at(2.1e6, { id: 'w2972', x: 0, l: 18 }), { name: 'x' }, good.base, null, mon + 7 * 3600e3, 0, at(2e6), 1e9)) === 1.1e6);
+    ok('rankings: an unbelievable starting point is ignored', g(fix({ id: 'w2972', x: 0, l: 18 }, 1e6)) === 1e5);
+    ok('rankings: an admin\'s reset this week stays', g(fix({ id: 'w2972', x: 1e6, l: 34 }, 2e6, { ...late, week: { ...late.week, resetAt: mon + 3600e3 } })) === 1e5); }
   ok('rankings: week number matches the label', d.fields.wk === 'w' + d.fields.wn); }
 /* 0.1.68: limits from the game's own rules */
 { const R = require('./rules'), vm = require('vm'), c = R.ctx();

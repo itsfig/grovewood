@@ -155,7 +155,7 @@ exports.saveGame = onCall(async req => {
     let rk = au.rk || null, ap = null; try { ap = achPoints(prevS, next, au.unmet); } catch (e) { logger.error('achievement points not added up', { uid, e: String(e && e.stack || e).slice(0, 400) }); }
     const rank = rsnap.exists ? rsnap.data() : null;
     if (rank?.name && !held) {
-      const out = rankFields(next, rank, au.rk, prev?.rkReset, now, ap ? ap.ap : d.ap);
+      const out = rankFields(next, rank, au.rk, prev?.rkReset, now, ap ? ap.ap : d.ap, prevS, (x?.rates.xp || 0) * 2 * 11 * 3600);   // one time away: 11 hours at most, with 2x XP
       rk = out.base; tx.set(rref, { ...out.fields, updated: TS() }, { merge: true });
     }
     tx.set(aref, { left: r.left, at: now, rk, held, ...(ap && (ap.unmet.length || au.unmet?.length) ? { unmet: ap.unmet } : {}), ...(once && once.text !== au.once ? { once: once.text } : {}) }, { merge: true });
