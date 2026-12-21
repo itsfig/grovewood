@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.74a';
+const GAME_VERSION = 'Alpha 0.1.74b';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -220,14 +220,14 @@ const ITEMS = {
   fl_maple_short:  { name: 'Maple shortbow',  type: 'resource', value: 150, desc: 'A handsome maple shortbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-maple-shortbow.webp' } },
   fl_yew_short:    { name: 'Yew shortbow',    type: 'resource', value: 270, desc: 'A swift yew shortbow. Dexterity (ranged combat) will put it to use when it arrives.', look: { iconImg: 'art/icons/bow-yew-shortbow.webp' } },
   /* Strength gear: atk adds damage per hit */
-  sword_training: { name: 'Training sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 1,  cost: 0,    mods: {}, stats: { atk: 2 },  look: { layer: 'art/hero/fight/sword-training.webp', iconImg: 'art/icons/wep-training-sword.webp', tool: 'sword', col: '#c9b48a' } },
+  sword_training: { name: 'Training sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 1,  cost: 0,    mods: {}, stats: { atk: 2 },  look: { layer: 'art/hero/fight/sword-training2.webp', iconImg: 'art/icons/wep-training-sword.webp', tool: 'sword', col: '#c9b48a' } },
   sword_bronze:   { name: 'Bronze sword',   type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 5,  cost: 80,   mods: {}, stats: { atk: 5 },  look: { layer: 'art/hero/str-sword-bronze.webp', iconImg: 'art/icons/sword-bronze.webp', tool: 'sword', col: '#d09050' } },
   sword_iron:     { name: 'Iron sword',     type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 12, cost: 400,  mods: {}, stats: { atk: 9 },  look: { layer: 'art/hero/str-sword-iron.webp', iconImg: 'art/icons/sword-iron.webp', tool: 'sword', col: '#a7b0b8' } },
   sword_steel:    { name: 'Steel sword',    type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 20, cost: 1500, mods: {}, stats: { atk: 14 }, look: { layer: 'art/hero/str-sword-steel.webp', iconImg: 'art/icons/sword-steel.webp', tool: 'sword', col: '#e4ebf0' } },
   sword_moon:     { name: 'Moonsilver sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 36, cost: 10000, mods: {}, stats: { atk: 25 }, look: { layer: 'art/hero/str-sword-moon.webp', iconImg: 'art/icons/sword-moon.webp', tool: 'sword', col: '#9fc8f5' } },
   sword_ember:    { name: 'Emberforged sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 45, cost: 25000, mods: {}, stats: { atk: 32 }, look: { layer: 'art/hero/str-sword-ember.webp', iconImg: 'art/icons/sword-ember.webp', tool: 'sword', col: '#f07a3a' } },
   /* Shields (off hand) */
-  shield_training: { name: 'Training shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 1, cost: 0, mods: {}, stats: { def: 1 }, look: { iconImg: 'art/icons/wep-training-shield.webp', layer: 'art/hero/fight/shield-front-training.webp', shield: '#9a6a3a' } },
+  shield_training: { name: 'Training shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 1, cost: 0, mods: {}, stats: { def: 1 }, look: { iconImg: 'art/icons/wep-training-shield.webp', layer: 'art/hero/fight/shield-front-training2.webp', shield: '#9a6a3a' } },
   shield_bronze: { name: 'Bronze shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 5, cost: 60, mods: {}, stats: { def: 2 }, look: { iconImg: 'art/icons/shield-bronze.webp', layer: 'art/hero/str-shield-bronze.webp', shield: '#d09050' } },
   shield_iron: { name: 'Iron shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 12, cost: 300, mods: {}, stats: { def: 4 }, look: { iconImg: 'art/icons/shield-iron.webp', layer: 'art/hero/str-shield-iron.webp', shield: '#a7b0b8' } },
   shield_steel: { name: 'Steel shield', type: 'armor', slot: 'offHand', skill: 'strength', req: 20, cost: 1200, mods: {}, stats: { def: 6 }, look: { iconImg: 'art/icons/shield-steel.webp', layer: 'art/hero/str-shield-steel.webp', shield: '#e4ebf0' } },
