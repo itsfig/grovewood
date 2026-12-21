@@ -169,7 +169,8 @@ function preloadArt(sk) {
   urls.forEach(u => {
     if (!u || keep.has(u)) return; fetched.add(u);
     let i = artKeep.get(u);
-    if (!i) { i = new Image(); i.decoding = 'async'; i.src = u; i.decode?.().catch(() => {}); }
+    if (!i) { i = new Image(); i.decoding = 'async'; i.onerror = () => { if (artKeep.get(u) === i) artKeep.delete(u); }; i.src = u;   // didn't arrive: fetched again next time
+      i.decode?.().catch(() => {}); }
     keep.set(u, i);
   });
   artKeep = keep;

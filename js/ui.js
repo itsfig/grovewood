@@ -186,13 +186,34 @@ function fitSkbar() {
 }
 addEventListener('resize', () => requestAnimationFrame(fitSkbar));
 setInterval(fitSkbar, 1000);
-/* A scene picture that fails to load (Safari sometimes drops one on the first visit) tries again once */
-$('scene').addEventListener('error', e => {
-  const t = e.target, h = t.getAttribute?.('href') || t.getAttribute?.('src');
-  if (!h || t.dataset.retry) return;
-  t.dataset.retry = 1;
-  setTimeout(() => t.setAttribute(t.hasAttribute('href') ? 'href' : 'src', h + (h.includes('?') ? '&' : '?') + 'r=' + Date.now()), 400);
-}, true);
+/* Scene pictures that don't arrive (0.1.70l). A phone waking up or changing networks can drop a download, and the scenery
+   used to stay missing after one quick retry. Now it keeps trying: soon at first, then every 30 seconds, and right away when
+   you're back online or back in the game. One that stalls gets a second try beside it, without cancelling the first.
+   Each try loads apart from the scene and is only put in once it's complete */
+const ART_WAIT = [400, 1500, 4000, 10000, 30000];
+const artSrc = t => t.getAttribute('href') || t.getAttribute('src') || '';
+const artClean = u => u.replace(/([?&])r=\d+(&|$)/, (m, a, b) => b ? a : '');
+function artRetry(t, now) {
+  const u = artClean(artSrc(t)); if (!u || t._artOk || t._artTry) return;
+  const n = t._artN || 0; t._artN = n + 1;
+  t._artTry = setTimeout(() => {
+    if (!t.isConnected || t._artOk || artClean(artSrc(t)) !== u) { t._artTry = 0; return; }   // you've moved on, or it came through after all
+    const i = new Image(), src = u + (u.includes('?') ? '&' : '?') + 'r=' + Date.now(), end = ok => {
+      if (!i.onload) return; i.onload = i.onerror = null; clearTimeout(slow); t._artTry = 0;
+      if (!t.isConnected || t._artOk || artClean(artSrc(t)) !== u) return;
+      if (ok) t.setAttribute(t.hasAttribute('href') ? 'href' : 'src', src); else artRetry(t);
+    }, slow = setTimeout(() => end(false), 60000);
+    i.onload = () => end(true); i.onerror = () => end(false); i.src = src;
+  }, now ? 0 : ART_WAIT[Math.min(n, ART_WAIT.length - 1)]);
+}
+$('scene').addEventListener('error', e => { const t = e.target; if (!t.getAttribute || !artSrc(t)) return; t._artOk = 0; t._artBad = 1; artRetry(t); }, true);
+$('scene').addEventListener('load', e => { const t = e.target; if (!t.getAttribute || !artSrc(t)) return; t._artOk = 1; t._artBad = 0; t._artN = 0; if (t.classList.contains('bgimg')) bgNudge(); }, true);
+/* Have the backdrop drawn again (iPhones can keep showing an empty layer after its picture arrives) */
+function bgNudge() { const b = $('sceneBg'); if (!b) return; b.style.opacity = '.999'; requestAnimationFrame(() => requestAnimationFrame(() => { b.style.opacity = ''; })); }
+/* the backdrop hasn't arrived after 12 seconds: try beside it */
+setInterval(() => { const t = $('bg')?.querySelector('.bgimg'); if (!t || document.hidden || t._artOk || t._artBad) return; t._artAt ||= Date.now(); if (Date.now() - t._artAt > 12000) artRetry(t, true); }, 3000);
+const artAgain = () => { if (document.hidden) return; bgNudge(); $('scene').querySelectorAll('image, img').forEach(t => { if (!t._artBad) return; if (t._artTry) { clearTimeout(t._artTry); t._artTry = 0; } t._artN = 0; artRetry(t, true); }); };
+addEventListener('online', artAgain); document.addEventListener('visibilitychange', artAgain);
 /* Smithing: what you're working lies on the anvil (the ores or bars going in), turns into what you made, or crumbles away on a fail */
 let anvTimer = 0;
 const ANV_SPOT = { x: ANV.x + ANV.w * .42, y: ANV.y + 5.5 };   // where pieces rest on the anvil's face (their bottom centre), under the hammer's strike

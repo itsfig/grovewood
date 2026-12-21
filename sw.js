@@ -20,6 +20,7 @@ self.addEventListener('fetch', e => {
   if (req.headers.has('range') || req.destination === 'audio' || req.destination === 'video') return;   // music streams in pieces: leave it to the browser
   if (req.mode === 'navigate') { e.respondWith(page(req, url)); return; }
   if (url.searchParams.has('v')) { e.respondWith(versioned(req, url)); return; }
+  if (url.searchParams.has('r')) { e.respondWith(again(req, url)); return; }
   e.respondWith(fresh(req, e));
 });
 
@@ -51,6 +52,17 @@ async function versioned(req, url) {
     for (const k of await c.keys()) if (new URL(k.url).pathname === url.pathname) return c.match(k);
     return Response.error();
   }
+}
+
+/* 0.1.70l: a picture that didn't load, asked for again (?r=...): straight from the site, in case the saved copy is damaged,
+   and saved under its normal address. With no signal, the saved copy is better than nothing */
+async function again(req, url) {
+  const c = await caches.open(CACHE); url.searchParams.delete('r'); const key = url.href;
+  try {
+    const res = await fetch(key, { cache: 'reload' });
+    if (res.ok) await c.put(key, res.clone());
+    return res;
+  } catch (err) { return (await c.match(key)) || Response.error(); }
 }
 
 /* Art and sounds: the saved copy right away, refreshed in the background for next time */
