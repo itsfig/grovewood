@@ -365,33 +365,38 @@ const DOLL_W = 800, DOLL_PAD = 144;   // frame size of the finished sheet, and i
 const dolls = new Map();              // what's worn -> { url } once it's ready; the last few are kept
 const dollPart = m => `art/hero/fight/parts-${m}.webp`;
 const dollImg = src => new Promise((ok, no) => { let n = 0; const go = () => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if (n++ < 3) setTimeout(go, 800 * n); else no(new Error('art ' + src)); }; i.src = src + (n ? `?r=${n}` : ''); }; go(); });
-function dollDraw(x, wear, pic, shield, weapon) {
-  const pad = (DOLL_W - 704) / 2;
+function dollDraw(x, wear, pic, shield, weapon, base) {
+  const pad = (DOLL_W - 704) / 2, bare = !Object.keys(wear).length;
+  /* 0.1.74c: the back foot stays planted. The art drifts left through the swing, so each frame is moved to keep that ankle where it is in the first frame */
+  const ankle = i => { const L = DOLL[wear.legs ? 'armor' : 'base'][i]; return DOLL.base[i].w[0] - L.w[0] + L.f1[0]; };
   for (let i = 0; i < 5; i++) {
+    const slide = Math.round(ankle(0) - ankle(i)) + (wear.feet ? 0 : [0, 4, 8, 9, 9][i]), lift = wear.feet ? 0 : [0, 1, 0, -1, -2][i];   // his own boots tip over the heel: measured by the heel instead
     const kind = s => DOLL[wear[s] ? 'armor' : 'base'][i], B = DOLL.base[i], legs = kind('legs'), body = kind('body'), head = kind('head'), feet = kind('feet'), hand = kind('hands');
     const add = (a, b, c) => [a[0] + b[0] - c[0], a[1] + b[1] - c[1]];
     const lo = [B.w[0] - legs.w[0], 527 - legs.f1[1]], bo = add(lo, legs.w, body.w), ho = add(bo, body.n, head.n), h1 = add(bo, body.h1, hand.h1), h2 = body.h2 && hand.h2 && add(bo, body.h2, hand.h2);
-    x.save(); x.beginPath(); x.rect(i * DOLL_W, 0, DOLL_W, DOLL_W); x.clip(); x.translate(i * DOLL_W + pad, pad);
+    x.save(); x.beginPath(); x.rect(i * DOLL_W, 0, DOLL_W, DOLL_W); x.clip(); x.translate(i * DOLL_W + pad + slide, pad + lift);
     const put = (slot, k, o) => { const c = kind(slot).p[k]; if (c && o) x.drawImage(pic[wear[slot] || 'base'], c[0], c[1], c[2], c[3], c[4] + o[0], c[5] + o[1], c[2], c[3]); };
     const sheet = (im, o) => im && x.drawImage(im, i * 704, 0, 704, 704, o[0], o[1], 704, 704);
     const so = body.h2 ? add(bo, body.h2, B.h2) : add(bo, body.w, B.w), behind = !body.h2;   // last two frames: the shield arm is behind him
     if (behind && shield && wear.body) { const k = .8, r = i === 3 ? 478 : 462, t = i === 3 ? 298 : 301; x.drawImage(shield, 0, 0, 704, 704, so[0] - 12 + r - 458 * k, so[1] + t - 276 * k, 704 * k, 704 * k); }   // those frames' art is trimmed round the unarmored body: in armor, the first frame's whole shield goes there, a bit smaller
     else if (behind) sheet(shield, so);
+    if (bare) sheet(base, [0, 0]); else {
     put('feet', 'f1', add(lo, legs.f1, feet.f1)); put('feet', 'f2', add(lo, legs.f2, feet.f2)); put('legs', 'legs', lo);
     if (i === 2) { put('head', 'head', ho); put('body', 'body', bo); } else { put('body', 'body', bo); put('head', 'head', ho); }
-    put('hands', 'h2', h2); if (!behind) sheet(shield, so);
-    put('hands', 'h1', h1); const wo = add(h1, hand.g, B.g), near = wear.hands && [0, 0, 0, [-13, -3], [-13, -8]][i];   // a gauntlet is smaller than the bare fist the grip was drawn for: closer in on the strike
+    put('hands', 'h2', h2); }
+    if (!behind) sheet(shield, so);
+    if (!bare) put('hands', 'h1', h1); const wo = add(h1, hand.g, B.g), near = wear.hands && [0, 0, 0, [-13, -3], [-13, -8]][i];   // a gauntlet is smaller than the bare fist the grip was drawn for: closer in on the strike
     sheet(weapon, near ? [wo[0] + near[0], wo[1] + near[1]] : wo);
     x.restore();
   }
 }
-async function dollMake(key, wear, off, main) {
+async function dollMake(key, wear, off, main, base) {
   const d = {}; dolls.set(key, d);
   try {
-    const pic = {}, need = [...new Set(['head', 'body', 'legs', 'hands', 'feet'].map(s => wear[s] || 'base'))];
-    const [sh, wp] = await Promise.all([off && dollImg(off), main && dollImg(main), ...need.map(async m => { pic[m] = await dollImg(dollPart(m)); })]);
+    const pic = {}, need = Object.keys(wear).length ? [...new Set(['head', 'body', 'legs', 'hands', 'feet'].map(s => wear[s] || 'base'))] : [];   // without armor his own whole picture is used
+    const [sh, wp, bs] = await Promise.all([off && dollImg(off), main && dollImg(main), !need.length && dollImg(base), ...need.map(async m => { pic[m] = await dollImg(dollPart(m)); })]);
     const c = document.createElement('canvas'); c.width = DOLL_W * 5; c.height = DOLL_W;
-    dollDraw(c.getContext('2d'), wear, pic, sh, wp);
+    dollDraw(c.getContext('2d'), wear, pic, sh, wp, bs);
     const blob = await new Promise(ok => c.toBlob(ok, 'image/png')); c.width = c.height = 0;   // give the memory back right away (iPhones keep it otherwise)
     if (!blob) throw new Error('no picture');
     d.url = URL.createObjectURL(blob);
@@ -413,7 +418,7 @@ function dollShow(key) {
 }
 function dollHero(wear, layers, [x, y, s]) {
   const key = JSON.stringify([wear, layers]).replace(/"/g, "'"), k = s / 512, w = DOLL_W * k, [base, off, main] = layers;
-  if (!dolls.get(key)) dollMake(key, wear, off, main);
+  if (!dolls.get(key)) dollMake(key, wear, off, main, base);
   return `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000" opacity=".18"/><svg data-doll="${key}" data-plain="${layers.filter(Boolean).join('|')}" x="${x - DOLL_PAD * k}" y="${y - DOLL_PAD * k}" width="${w}" height="${w}" viewBox="0 0 ${DOLL_W} ${DOLL_W}" overflow="hidden">${dollPic(key, layers.filter(Boolean).join('|'))}</svg>`;
 }
 function heroSVG(sk) {
@@ -423,7 +428,7 @@ function heroSVG(sk) {
   if (skill?.heroBase) {
     const lay = slot => ITEMS[ld[slot]]?.look?.layer;
     const wear = {}; if (skill.heroPad) for (const s of ['head', 'body', 'legs', 'hands', 'feet']) { const m = ITEMS[ld[s]]?.look?.part; if (m) wear[s] = m; }
-    if (Object.keys(wear).length) return dollHero(wear, [skill.heroBase, lay('offHand') || null, lay('mainHand') || null], skill.heroRect);   // in armor
+    if (skill.heroPad) return dollHero(wear, [skill.heroBase, lay('offHand') || null, lay('mainHand') || null], skill.heroRect);   // the fighter is always put together on a canvas (armor, planted feet)
     const h = skill.heroPad ? padHero([skill.heroBase, lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect, skill.heroPad) : layerHero([skill.heroBase, lay('body'), lay('head'), lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect);   // heroRect: where that base's figure sits
     if (skill.hold) return h.replace('<image class="frames"', '<g id="holdItem"></g><image class="frames"');   // Fletching: what you're working on sits in the empty hand, behind the fist
     return skill.pan ? h.replace(/<\/svg>$/, '<image id="panFood" width="54" height="54" href="" preserveAspectRatio="xMidYMid meet"/></svg>') : h;   // food in the frying pan
