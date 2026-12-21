@@ -255,7 +255,7 @@ let foeKey = '';
 function foeBar() {
   const a = action(), hp = downAt ? 0 : foe == null ? a.hp : Math.max(0, Math.ceil(foe));
   const key = a.id + ':' + hp + ':' + !!downAt; if (key === foeKey) return; foeKey = key;
-  $('nowFill').style.width = (hp / a.hp * 100) + '%';
+  setFill(hp / a.hp);
   $('now').classList.add('foehp'); $('now').classList.toggle('dead', !!downAt);
   $('nowTxt').textContent = downAt ? `The ${a.name} died!` : `${a.name} · ${hp} / ${a.hp} HP`;
 }
@@ -282,8 +282,8 @@ function frame(now) {
   } else if (S.on) {
     const T = swingT() * 1000, n = Math.floor((now - start) / T - IMPACT) + 1;
     if (n > done) { const k = n - done; done = n; k > 3 ? bulk(k) : Array.from({ length: k }).forEach(impact); }
-    const e = (now - start) / T, f = e < IMPACT ? 0 : (e - IMPACT) % 1, w = Math.min(100, (hits + f) / swingsFor(action()) * 100) + '%';
-    $('nowFill').style.width = w;
+    const e = (now - start) / T, f = e < IMPACT ? 0 : (e - IMPACT) % 1;
+    setFill(Math.min(1, (hits + f) / swingsFor(action())));
   }
   perfFrame(now);
   heal(Math.min(gap, 1));

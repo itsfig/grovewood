@@ -37,7 +37,7 @@ const LEAVES = [[-260, 2, '#b8862f'], [-120, 7, '#7fae4a'], [90, 0, '#7fae4a'], 
   .map(([x, d, c]) => `<ellipse class="leaf" style="--x:${x}px;animation-delay:-${d}s" cx="0" cy="0" rx="3.2" ry="1.8" fill="${c}"/>`).join('');
 const DUST = [[0, 0], [1, 9], [2, 18], [0, 24]].map(([i, d]) => `<ellipse class="dust" style="--y:${206 + i * 9}px;animation-delay:-${d}s" cx="0" cy="0" rx="${10 + i * 4}" ry="3" fill="#e8d2a2"/>`).join('');
 const MOTES = (c, n) => Array.from({ length: n }, (_, i) => `<circle class="mote" style="--x:${XL + 40 + i * (XW - 80) / n + (i * 37) % 30}px;animation-delay:-${(i * 1.7) % 9}s" cx="0" cy="0" r="${i % 3 ? 1.2 : 1.8}" fill="${c}"/>`).join('');
-const AMBIENT = { river: BIRDS, meadow: BIRDS, forest: BIRDS + LEAVES, arena: BIRDS + DUST, cave: MOTES('#d8cbb0', 18), forge: MOTES('#ffb347', 22) };
+const AMBIENT = { river: BIRDS, meadow: BIRDS, forest: BIRDS + LEAVES, arena: BIRDS + DUST, cave: MOTES('#d8cbb0', 10), forge: MOTES('#ffb347', 12) };   // 0.1.70: fewer specks, about the same look, much less work for phones
 
 /* Night sky, shown by the real clock (see rTime in ui.js) */
 const STARS = [[30,22],[62,48],[96,16],[128,40],[160,12],[196,34],[230,18],[262,46],[288,10],[330,28],[46,76],[140,70],[214,64],[344,62],
@@ -140,7 +140,7 @@ const miniTree = t => t.img ? `<svg viewBox="0 0 100 100"><image href="${t.img}"
 /* Hand-painted backgrounds are 3:1. They fill the scene and are re-fitted in full screen (see fitBg). */
 const sceneImg = src => `<image class="bgimg" href="${src}" x="-180" y="0" width="720" height="240" preserveAspectRatio="xMidYMax slice"/>`;
 /* Living effects laid over a painted backdrop, in the painting's own pixels (2172 x 724) */
-const EMBERS = Array.from({ length: 9 }, (_, i) => `<circle class="ember" cx="${1110 + (i * 37) % 160}" cy="390" r="${5 + i % 3 * 2}" style="--d:${2.2 + i % 4 * .6}s;--w:${(i % 2 ? 1 : -1) * (20 + i * 6)}px;animation-delay:-${i * .45}s"/>`).join('');
+const EMBERS = Array.from({ length: 9 }, (_, i) => `<circle class="ember" cx="${1110 + (i * 37) % 160}" cy="390" r="${(5 + i % 3 * 2) * 2.4}" style="--d:${2.2 + i % 4 * .6}s;--w:${(i % 2 ? 1 : -1) * (20 + i * 6)}px;animation-delay:-${i * .45}s"/>`).join('');
 /* Wind: thin streaks drifting across the sky near the clouds */
 const WIND = Array.from({ length: 7 }, (_, i) => { const y = 40 + (i * 53) % 190, w = 180 + (i * 71) % 160;
   return `<path class="wind" style="--d:${5.5 + (i % 3) * 1.6}s;animation-delay:-${i * 1.3}s" d="M0 ${y}q${w * .3}-14 ${w * .55}-2t${w * .45}-6${i % 2 ? `q30-4 34-22q-2-14-16-10` : ''}"/>`; }).join('');
@@ -150,7 +150,7 @@ const ART_FX = {
     <defs><radialGradient id="fireAura"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset=".35" stop-color="#ff8a2a" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/></radialGradient></defs>
     <ellipse class="aura a1" cx="1185" cy="340" rx="560" ry="380" fill="url(#fireAura)"/>
     <ellipse class="aura a2" cx="1185" cy="350" rx="230" ry="150" fill="url(#fireAura)"/>
-    <g fill="#ffb347">${EMBERS}</g></svg>`,
+    <radialGradient id="emberGlow"><stop offset="0" stop-color="#fff1c2"/><stop offset=".35" stop-color="#ffb347"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient><g fill="url(#emberGlow)">${EMBERS}</g></svg>`,
 };
 /* Download all the art early so switching trees never flashes an empty scene */
 /* Download art only when it's needed: a skill's scenes and the gear it's wearing when you open it,
@@ -163,8 +163,18 @@ function preloadArt(sk) {
   const urls = [s.heroBase];
   acts.forEach(a => urls.push(a.look?.img, a.look?.bg, a.look?.attack, a.look?.death));
   Object.values(loadout(sk)).forEach(id => { const k = ITEMS[id]?.look; if (k) urls.push(k.layer, k.sprite, k.full); });
-  urls.forEach(u => { if (u && !fetched.has(u)) { fetched.add(u); const i = new Image(); i.src = u; } });
+  /* 0.1.70: the pictures for where you are now are fetched and unpacked ahead (off the main thread), and kept ready,
+     so switching to them doesn't stutter. Only this place's are kept, so phones don't run short of memory */
+  const keep = new Map();
+  urls.forEach(u => {
+    if (!u || keep.has(u)) return; fetched.add(u);
+    let i = artKeep.get(u);
+    if (!i) { i = new Image(); i.decoding = 'async'; i.src = u; i.decode?.().catch(() => {}); }
+    keep.set(u, i);
+  });
+  artKeep = keep;
 }
+let artKeep = new Map();
 
 /* ---------- monsters (facing left, standing on y=204) ---------- */
 const MONSTER_ART = {

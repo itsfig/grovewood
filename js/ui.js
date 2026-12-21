@@ -92,8 +92,22 @@ let bgNow = '', tintNow = '';
 const VB = { x: 0, w: 360, y: 0, h: 240 };
 const px = x => ((x - VB.x) / VB.w * 100) + '%';   // scene x -> position on screen
 const py = p => (((parseFloat(p) / 100 * 240) - VB.y) / VB.h * 100) + '%';   // a height given as % of the usual 240-tall scene -> % of the scene as shown
+/* 0.1.70 smoother on phones: the scene is three see-through pictures stacked exactly on top of each other.
+   At the back, the painted backdrop, which almost never changes. In the middle, the little moving things (leaves,
+   birds, embers, wind). In front, everything else (you, the tree or monster). Each is drawn on its own, so a falling
+   leaf no longer makes the phone redraw the whole painting sixty times a second */
+const sceneSvg = $('scene').querySelector('svg');
+function sceneLayer(id) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.id = id; s.setAttribute('class', 'sclayer'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('viewBox', sceneSvg.getAttribute('viewBox'));
+  sceneSvg.before(s); return s;
+}
+if ($('bg')) {
+  sceneLayer('sceneBg').append($('bg'));
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'bgfx'; sceneLayer('sceneFx').append(g);
+}
 function fitView() {
-  const sc = $('scene'), svg = sc.querySelector('svg');
+  const sc = $('scene'), svg = sceneSvg;
   const fit = stageView() && sc.clientHeight > 0, ar = fit ? sc.clientWidth / sc.clientHeight : 1.5;
   const w = Math.max(240, Math.min(720, 240 * ar));                 // the painting is 720 x 240
   /* Where the action is: from the character (x 107) to the far edge of the monster, tree, rock or anvil */
@@ -101,7 +115,7 @@ function fitView() {
     A = (107 + far) / 2;
   const c = A;   // every view centres on the character and their target together
   VB.x = Math.max(-180, Math.min(540 - w, c - w / 2)); VB.w = w; VB.y = 0; VB.h = 240;
-  svg.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+  sc.querySelectorAll(':scope>svg').forEach(s => s.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`));
   $('mhp').style.left = px(263);
   fitBg();
 }
@@ -111,7 +125,7 @@ function fitBg() {
   const w = Math.max(720, VB.w), h = w / 3;   // the painting keeps its size (the view never goes past its edges)
   im.setAttribute('x', 180 - w / 2); im.setAttribute('width', w);
   im.setAttribute('y', 240 - h); im.setAttribute('height', h);
-  const fx = $('bg').querySelector('.bgfx');   // effects painted onto the backdrop move with it
+  const fx = ($('bgfx') || $('bg')).querySelector('.bgfx');   // effects painted onto the backdrop move with it
   if (fx) { fx.setAttribute('x', 180 - w / 2); fx.setAttribute('width', w); fx.setAttribute('y', 240 - h); fx.setAttribute('height', h); }
 }
 const sceneRO = new ResizeObserver(() => { fitView(); placeMhp(); });
@@ -204,7 +218,10 @@ function monTop(a) { const k = a.look, [bx, , bs] = k.box || [210, 0, 100]; retu
 function rScene() {
   const tool = ITEMS[loadout(vs).mainHand]?.look?.tool, scene = SKILL[vs].scene || 'meadow';
   const art = shown().look.bg, bgKey = art || scene;
-  if (bgKey !== bgNow) { $('bg').innerHTML = (art ? sceneImg(art) + (ART_FX[art] || '') : SCENES[scene]) + (art && scene === 'arena' ? '' : AMBIENT[scene]); /* painted battlefields bring their own effects */ bgNow = bgKey; fitBg(); }
+  if (bgKey !== bgNow) {
+    const fxs = (art ? ART_FX[art] || '' : '') + (art && scene === 'arena' ? '' : AMBIENT[scene]), fl = $('bgfx');
+    if (fl) { $('bg').innerHTML = art ? sceneImg(art) : SCENES[scene]; fl.innerHTML = fxs; $('sceneFx').classList.toggle('screen', !!ART_FX[art]); }
+    else $('bg').innerHTML = (art ? sceneImg(art) : SCENES[scene]) + fxs; /* painted battlefields bring their own effects */ bgNow = bgKey; fitBg(); }
   rTime();
   $('tree').classList.remove('hit', 'kill');
   preloadArt(vs);
@@ -327,7 +344,7 @@ function rNow() {
   const failing = S.on && !broke && typeof failUntil !== 'undefined' && performance.now() < failUntil;
   if (failing) $('nowTxt').textContent = failText;
   $('now').classList.toggle('failed', failing);
-  if (!S.on) $('nowFill').style.width = '0%';
+  if (!S.on) setFill(0);
   foeKey = ''; $('now').classList.remove('foehp', 'dead');
   if (S.on && isCombat(sk.id) && !broke) foeBar();   // fighting: the bar is the enemy's health
   rNowTab();
@@ -1871,6 +1888,13 @@ setInterval(() => {
 
 /* Marquee: one-line labels that are cut off (the progress banner, quest bar, list rows, Homestead needs...) slide
    sideways to show the rest. Measured from the text itself, so it keeps working while the text changes. */
+/* 0.1.70: the top bar's fill grows by scaling (drawn by the graphics chip) instead of changing its width,
+   which made the browser re-measure the whole page every frame. Only written when it visibly changes */
+let fillAt = -1;
+function setFill(f) {
+  f = Math.round(Math.max(0, Math.min(1, f || 0)) * 400) / 400; if (f === fillAt) return; fillAt = f;
+  const el = $('nowFill'); if (el) el.style.transform = `scaleX(${f})`;
+}
 const MQ_SEL = '.ntop b, .now.stat .nw b, .qtl b, .card.brow b, .hnn, details.nv>summary span, details.nvpre>summary span, .seg button, .top .verlink';
 const mqRange = document.createRange();
 const mqStill = matchMedia('(prefers-reduced-motion: reduce)');   // players who turned motion down get "…" instead
@@ -1881,20 +1905,39 @@ function marquee() {
     mqRange.selectNodeContents(el);
     const cs = getComputedStyle(el), room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const over = Math.ceil(mqRange.getBoundingClientRect().width - room);
+    const inner = el.firstElementChild?.classList.contains('mqi') && el.childNodes.length === 1 ? el.firstElementChild : null;
     if (over > 2) {
-      /* started once, and only restarted when the text's length really changes (Safari restarts CSS animations whenever they're touched) */
-      if (el._mqA && el._mqText === el.textContent) return;   // same text: leave it running
+      /* started once, and only restarted when the text really changes (Safari restarts CSS animations whenever they're touched) */
+      if (el._mqA && inner && el._mqText === el.textContent) return;   // same text: leave it running
       el._mqA?.cancel(); el._mqOver = over; el._mqText = el.textContent; el.classList.add('mq');
-      const x = -(over + 4) + 'px';
-      /* hold 1.5s at the start, slide, hold 2.5s at the end so it can be read, then back to the start */
-      const hold0 = 1.5, slide = Math.max(1, over / 30), hold1 = 2.5, T = hold0 + slide + hold1;
-      el._mqA = el.animate([
-        { textIndent: '0px', offset: 0 }, { textIndent: '0px', offset: hold0 / T, easing: 'ease-in-out' },
-        { textIndent: x, offset: (hold0 + slide) / T }, { textIndent: x, offset: 1 }],
-        { duration: T * 1000, iterations: Infinity });
-    } else if (el._mqA) { el._mqA.cancel(); el._mqA = null; el.classList.remove('mq'); }
+      /* 0.1.70: the text slides inside its own little box, moved by the graphics chip, instead of changing its indent
+         (which made the browser re-measure the page every frame) */
+      mqStart(el, inner, over);
+    } else if (el._mqA) { el._mqA.cancel(); el._mqA = null; el.classList.remove('mq'); if (inner) el.textContent = inner.textContent; }
   });
 }
+function mqStart(el, inner, over, at = null) {
+  let sp = inner;
+  if (!sp) { sp = document.createElement('span'); sp.className = 'mqi'; sp.textContent = el.textContent; el.replaceChildren(sp); }
+  const x = `translateX(${-(over + 4)}px)`, z = 'translateX(0px)';
+  /* hold 1.5s at the start, slide, hold 2.5s at the end so it can be read, then back to the start */
+  const hold0 = 1.5, slide = Math.max(1, over / 30), hold1 = 2.5, T = hold0 + slide + hold1;
+  el._mqA = sp.animate([
+    { transform: z, offset: 0 }, { transform: z, offset: hold0 / T, easing: 'ease-in-out' },
+    { transform: x, offset: (hold0 + slide) / T }, { transform: x, offset: 1 }],
+    { duration: T * 1000, iterations: Infinity });
+  if (at != null) el._mqA.currentTime = at;
+  if (!el._mqWatch) { el._mqWatch = 1; mqMO.observe(el, { childList: true }); }
+}
+/* The game rewrites these texts often (the same words, each action): put the sliding box straight back, carrying on
+   from where it was, before the screen is drawn. New words start over at the next check */
+const mqMO = new MutationObserver(recs => {
+  for (const el of new Set(recs.map(r => r.target))) {
+    if (!el._mqA || (el.firstElementChild?.classList.contains('mqi') && el.childNodes.length === 1)) continue;
+    const at = el._mqA.currentTime; el._mqA.cancel(); el._mqA = null;
+    if (el.textContent === el._mqText) mqStart(el, null, el._mqOver, at); else el.classList.remove('mq');
+  }
+});
 setInterval(marquee, 1000); addEventListener('resize', () => setTimeout(marquee, 200));
 /* 0.1.41: tell players whose retired gear (Silver sword and shield, Iron helm, Chainmail) was paid back */
 setTimeout(() => {

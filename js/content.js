@@ -240,6 +240,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.70', notes: [
+    'Smoother on phones: the game does much less work every frame. The painted backgrounds are no longer redrawn whenever a leaf falls or an ember rises, and the Homestead map, the top bar and the glowing buttons all cost far less to keep moving.',
+    'Pictures for where you are now are prepared ahead, so switching skills stutters less.',
+    'Pictures already saved on your device are no longer downloaded again every time they appear, which saves data and battery.'] },
   { v: '0.1.69', notes: ['More work behind the scenes to keep things fair. Your time away counts exactly as before.'] },
   { v: '0.1.68', notes: ['More work behind the scenes to keep the Rankings fair.'] },
   { v: '0.1.67', notes: ['The Rankings are now kept by the Grovewood server.'] },

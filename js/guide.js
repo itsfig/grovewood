@@ -139,6 +139,8 @@ function guideTarget() {
 /* The screen redraws often (each log, each hit), which swaps out the highlighted button for a new copy.
    So find it again every frame, and only let the highlight go if it's been missing for a moment. */
 const gFind = t => t.sel ? document.querySelector(t.sel) : (t.el.isConnected ? t.el : document.querySelector(`#p-bag .card[data-item="${t.el.dataset.item}"], #p-bag .btile[data-item="${t.el.dataset.item}"]`));
+/* 0.1.70: set styles only when they really change, so a guide sitting still costs nothing */
+function gSet(el, st) { for (const k in st) if (el.style[k] !== st[k]) el.style[k] = st[k]; }
 function guideFrame(ts) {
   if (ts - gLast > 150) {   // work out the target a few times a second; position it every frame
     gLast = ts;
@@ -166,15 +168,15 @@ function guideFrame(ts) {
   let el = gNow && gFind(gNow), r = el?.getBoundingClientRect(), say = gNow?.say, why = gNow?.why || '';
   /* Full screen hides the lists: point at the button that leaves full screen instead */
   if (el && document.body.hasAttribute('data-full') && !$('scene').contains(el) && !el.closest('.tabs, .top, .nowwrap, .sheet')) { el = $('fullBtn'); r = el.getBoundingClientRect(); say = 'Tap here to leave full screen'; why = 'Your next step is in the list, which full screen hides.'; }
-  if (!r || !r.width || !r.height) { guideBox.hidden = true; requestAnimationFrame(guideFrame); return; }
-  guideBox.hidden = false;
+  if (!r || !r.width || !r.height) { if (!guideBox.hidden) guideBox.hidden = true; requestAnimationFrame(guideFrame); return; }   // 0.1.70: only touched when it changes (touching it every frame made the page restyle)
+  if (guideBox.hidden) guideBox.hidden = false;
   if (gTx.textContent !== say) gTx.textContent = say; if (gWhy.textContent !== why) gWhy.textContent = why;
   /* Only the part you can actually see counts: not what's under the menu bar or the sticky top bars.
      Too little showing? An arrow says which way to scroll. */
   const vb = gVisible(el, r), seen = vb.bottom - vb.top;
   if (seen < Math.min(r.height, 44) * .7 || vb.right - vb.left < 20) {
     /* Only point the way when there's something you need to do. "Just so you know" notes stay quiet while you work. */
-    if (gNow.soft) { guideBox.hidden = true; requestAnimationFrame(guideFrame); return; }
+    if (gNow.soft) { if (!guideBox.hidden) guideBox.hidden = true; requestAnimationFrame(guideFrame); return; }
     const down = r.top + r.height / 2 > (vb.top + vb.bottom) / 2 || r.top >= vb.top;
     guideBox.classList.add('off'); gScroll.classList.toggle('up', !down);
     gScroll.querySelector('span').textContent = `Scroll ${down ? 'down' : 'up'}`;
@@ -188,16 +190,16 @@ function guideFrame(ts) {
   r = { left: vb.left, right: vb.right, top: vb.top, bottom: vb.bottom, width: vb.right - vb.left, height: vb.bottom - vb.top };
   const pad = 4;
   const ca = gArea(el), gc = gRing.parentElement;   // the ring's glow stays inside the open area (never over the menu bar)
-  Object.assign(gc.style, { left: ca.left + 'px', top: ca.top + 'px', width: ca.right - ca.left + 'px', height: ca.bottom - ca.top + 'px' });
-  Object.assign(gRing.style, { left: r.left - pad - ca.left + 'px', top: r.top - pad - ca.top + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+  gSet(gc, { left: ca.left + 'px', top: ca.top + 'px', width: ca.right - ca.left + 'px', height: ca.bottom - ca.top + 'px' });
+  gSet(gRing, { left: r.left - pad - ca.left + 'px', top: r.top - pad - ca.top + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
   /* bubble above the target if there's room, otherwise below; kept on screen */
   const tw = gTip.offsetWidth, th = gTip.offsetHeight, gap = 14, ar = gArea(el), topMin = Math.max(8, ar.top + 4);
   const above = r.top - th - gap > topMin || r.bottom + th + gap > Math.min(innerHeight, ar.bottom) - 4;
   const cx = r.left + r.width / 2, x = Math.max(8, Math.min(innerWidth - tw - 8, cx - tw / 2));
   const y = above ? Math.max(topMin, r.top - th - gap) : r.bottom + gap;
-  gTip.style.left = x + 'px'; gTip.style.top = y + 'px';
+  gSet(gTip, { left: x + 'px', top: y + 'px' });
   gTip.classList.toggle('below', !above);
-  gArr.style.left = Math.max(14, Math.min(tw - 14, cx - x)) + 'px';
+  gSet(gArr, { left: Math.max(14, Math.min(tw - 14, cx - x)) + 'px' });
   requestAnimationFrame(guideFrame);
 }
 /* Bars that stay put while the page scrolls (fixed or sticky) and can cover things */

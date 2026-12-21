@@ -56,6 +56,10 @@ async function versioned(req, url) {
 /* Art and sounds: the saved copy right away, refreshed in the background for next time */
 async function fresh(req, e) {
   const c = await caches.open(CACHE), hit = await c.match(req);
+  /* 0.1.70: a saved copy less than 12 hours old is used as it is; older ones are checked for a newer picture in the
+     background (before, every picture was downloaded again each time it was shown, using data and battery) */
+  const age = hit ? Date.now() - (Date.parse(hit.headers.get('date') || '') || 0) : Infinity;
+  if (hit && age < 12 * 3600e3) return hit;
   const net = fetch(req).then(res => { if (res.ok && res.type === 'basic') c.put(req, res.clone()); return res; }).catch(() => null);
   if (hit) { e.waitUntil(net); return hit; }
   return (await net) || Response.error();
