@@ -665,6 +665,11 @@ function usesOf(id) {
   SKILLS.forEach(sk => (sk.actions || []).forEach(a => { if (a.inputs && a.inputs[id]) out.push(`${a.name} (${sk.name} Lv ${a.lvl}) uses ${a.inputs[id]}`); }));
   return out;
 }
+/* A fishing tool: the fish it catches, and the level each needs (0.1.70m) */
+function catchesOf(id, it) {
+  const all = SKILL[it.skill].actions.filter(a => a.tool === id && !a.dev), now = all.filter(a => !a.soon), list = l => l.map(a => `${a.name} (Lv ${a.lvl})`).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  return now.length ? `Catches ${list(now)}. Picked up automatically when you fish for ${now.length > 1 ? 'them' : 'it'}` : `Will catch ${list(all)} in a future update`;
+}
 /* What an item is used for: healing, recipes that take it, gear it's worn for, or a note that it's for later */
 function usageOf(id) {
   const it = ITEMS[id], out = [];
@@ -672,7 +677,7 @@ function usageOf(id) {
   if (it.whet) { const M = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' };
     out.push(`Sharpens ${it.whet.metals.map(m => M[m]).join(' and ')} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}`, 'To choose how dull it can get first, tap the Sharp button at the bottom right of a fight'); }
   out.push(...usesOf(id));
-  if (it.slot && SKILL[it.skill]) out.push(isCombat(it.skill) ? `Worn when fighting with ${SKILL[it.skill].name}` : bySpot(it) ? 'Picked up automatically at the fishing spots that need it' : `Worn while training ${SKILL[it.skill].name}`);
+  if (it.slot && SKILL[it.skill]) out.push(isCombat(it.skill) ? `Worn when fighting with ${SKILL[it.skill].name}` : bySpot(it) ? catchesOf(id, it) : `Worn while training ${SKILL[it.skill].name}`);
   if (it.future) out.push(it.future);
   if (!out.length && it.type === 'resource') out.push(it.value <= 1 && /burnt/i.test(id) ? 'Only good for selling' : 'Not used yet. It will be useful in a future update, so you may want to keep some.');
   return out;
