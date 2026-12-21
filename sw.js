@@ -72,8 +72,9 @@ async function fresh(req, e) {
      background (before, every picture was downloaded again each time it was shown, using data and battery) */
   const age = hit ? Date.now() - (Date.parse(hit.headers.get('date') || '') || 0) : Infinity;
   if (hit && age < 12 * 3600e3) return hit;
+  /* 0.1.70o: an older copy is read in full before its replacement is saved over it */
+  if (hit) { const body = await hit.blob(); if (body.size) { e.waitUntil(new Promise(r => setTimeout(r, 3000)).then(() => fetch(req)).then(res => res.ok && res.type === 'basic' ? c.put(req, res) : null).catch(() => null)); return new Response(body, { status: 200, headers: hit.headers }); } }
   const net = fetch(req).then(res => { if (res.ok && res.type === 'basic') c.put(req, res.clone()); return res; }).catch(() => null);
-  if (hit) { e.waitUntil(net); return hit; }
   return (await net) || Response.error();
 }
 

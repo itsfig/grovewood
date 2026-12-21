@@ -2175,3 +2175,9 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
 .hfogt{animation-timing-function:steps(36)}
 .cloud{animation-timing-function:steps(240)}
 .bgfx .ember{filter:none}   /* 0.1.70: the glow is in the ember's own colours now (a filter on each one was costly) */
+
+/* 0.1.70o: a scene waits for its pictures, then appears whole */
+.scene>svg{transition:opacity .2s}
+.scene.artwait>svg{opacity:0;transition:none}
+.scene.artwait::after{content:"Loading\2026";position:absolute;left:0;right:0;top:52%;text-align:center;color:#e8d9b8;font-weight:700;opacity:0;animation:artwait .3s .6s forwards;pointer-events:none}
+@keyframes artwait{to{opacity:.8}}

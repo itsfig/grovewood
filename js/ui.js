@@ -207,12 +207,10 @@ function artRetry(t, now) {
   }, now ? 0 : ART_WAIT[Math.min(n, ART_WAIT.length - 1)]);
 }
 $('scene').addEventListener('error', e => { const t = e.target; if (!t.getAttribute || !artSrc(t)) return; t._artOk = 0; t._artBad = 1; artRetry(t); }, true);
-$('scene').addEventListener('load', e => { const t = e.target; if (!t.getAttribute || !artSrc(t)) return; t._artOk = 1; t._artBad = 0; t._artN = 0; if (t.classList.contains('bgimg')) bgNudge(); }, true);
-/* Have the backdrop drawn again (iPhones can keep showing an empty layer after its picture arrives) */
-function bgNudge() { const b = $('sceneBg'); if (!b) return; b.style.opacity = '.999'; requestAnimationFrame(() => requestAnimationFrame(() => { b.style.opacity = ''; })); }
+$('scene').addEventListener('load', e => { const t = e.target; if (!t.getAttribute || !artSrc(t)) return; t._artOk = 1; t._artBad = 0; t._artN = 0; }, true);
 /* the backdrop hasn't arrived after 12 seconds: try beside it */
 setInterval(() => { const t = $('bg')?.querySelector('.bgimg'); if (!t || document.hidden || t._artOk || t._artBad) return; t._artAt ||= Date.now(); if (Date.now() - t._artAt > 12000) artRetry(t, true); }, 3000);
-const artAgain = () => { if (document.hidden) return; bgNudge(); $('scene').querySelectorAll('image, img').forEach(t => { if (!t._artBad) return; if (t._artTry) { clearTimeout(t._artTry); t._artTry = 0; } t._artN = 0; artRetry(t, true); }); };
+const artAgain = () => { if (document.hidden) return; $('scene').querySelectorAll('image, img').forEach(t => { if (!t._artBad) return; if (t._artTry) { clearTimeout(t._artTry); t._artTry = 0; } t._artN = 0; artRetry(t, true); }); };
 addEventListener('online', artAgain); document.addEventListener('visibilitychange', artAgain);
 /* Smithing: what you're working lies on the anvil (the ores or bars going in), turns into what you made, or crumbles away on a fail */
 let anvTimer = 0;
@@ -236,18 +234,37 @@ const ANV_TOP = () => ({ x: ANV_SPOT.x, y: ((ANV_SPOT.y - 24) / 240 * 100) + '%'
 const fxAt = x => px(x);
 const LAND = () => ({ x: 218, y: '73%' });   // a log or ore landing by the tree or rock
 function monTop(a) { const k = a.look, [bx, , bs] = k.box || [210, 0, 100]; return { x: bx + bs * .52, y: (((k.top || MONSTER_TOP[k.monster] || 150) - 24) / 240 * 100) + '%' }; }
+/* 0.1.70o: scene pictures are drawn whole. decoding="sync": the phone finishes unpacking a picture before drawing the scene,
+   instead of drawing without it (iPhones didn't always come back to add it) */
+const wholePic = h => h.replace(/<image /g, '<image decoding="sync" ');
+/* When you open a scene whose pictures aren't here yet, it waits for all of them and is then drawn once, complete.
+   After 5 seconds it shows whatever has come, and is drawn again when the rest arrives */
+let waitKey = '', waitN = 0, waitPics = [];
+function sceneWait() {
+  if (!stageView()) return;
+  const urls = [...new Set([...$('scene').querySelectorAll('image')].map(t => artClean(t.getAttribute('href') || '')).filter(u => u && !u.includes('art/icons/')))], key = urls.slice().sort().join('|');
+  if (key === waitKey) return;
+  waitKey = key; const n = ++waitN, sc = $('scene');
+  const pics = waitPics = urls.map(u => { const i = new Image(); i.src = u; return i; }), left = pics.filter(i => !i.complete);
+  if (!left.length) { sc.classList.remove('artwait'); return; }
+  sc.classList.add('artwait');
+  const show = () => { if (n !== waitN) return; clearTimeout(late); bgNow = ''; rScene(); sc.classList.remove('artwait'); };
+  const late = setTimeout(() => { if (n === waitN) sc.classList.remove('artwait'); }, 5000);
+  let todo = left.length; left.forEach(i => { i.onload = i.onerror = () => { i.onload = i.onerror = null; if (!--todo) show(); }; });
+}
 function rScene() {
   const tool = ITEMS[loadout(vs).mainHand]?.look?.tool, scene = SKILL[vs].scene || 'meadow';
   const art = shown().look.bg, bgKey = art || scene;
   if (bgKey !== bgNow) {
     const fxs = (art ? ART_FX[art] || '' : '') + (art && scene === 'arena' ? '' : AMBIENT[scene]), fl = $('bgfx');
-    if (fl) { $('bg').innerHTML = art ? sceneImg(art) : SCENES[scene]; fl.innerHTML = fxs; $('sceneFx').classList.toggle('screen', !!ART_FX[art]); }
+    if (fl) { $('bg').innerHTML = art ? wholePic(sceneImg(art)) : SCENES[scene]; fl.innerHTML = fxs; $('sceneFx').classList.toggle('screen', !!ART_FX[art]); }
     else $('bg').innerHTML = (art ? sceneImg(art) : SCENES[scene]) + fxs; /* painted battlefields bring their own effects */ bgNow = bgKey; fitBg(); }
   rTime();
   $('tree').classList.remove('hit', 'kill');
   preloadArt(vs);
-  $('tree').innerHTML = targetSVG(shown().look, shown().id);
-  $('hero').innerHTML = heroSVG(vs);
+  $('tree').innerHTML = wholePic(targetSVG(shown().look, shown().id));
+  $('hero').innerHTML = wholePic(heroSVG(vs));
+  sceneWait();
   $('skovName').textContent = SKILL[vs].name; skovLive();
   anvilItem('in');
   $('scene').style.setProperty('--T', swingT() + 's');

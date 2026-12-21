@@ -163,14 +163,14 @@ function preloadArt(sk) {
   const urls = [s.heroBase];
   acts.forEach(a => urls.push(a.look?.img, a.look?.bg, a.look?.attack, a.look?.death));
   Object.values(loadout(sk)).forEach(id => { const k = ITEMS[id]?.look; if (k) urls.push(k.layer, k.sprite, k.full); });
-  /* 0.1.70: the pictures for where you are now are fetched and unpacked ahead (off the main thread), and kept ready,
-     so switching to them doesn't stutter. Only this place's are kept, so phones don't run short of memory */
+  /* The pictures for where you are now are fetched ahead and kept, so switching to them is quick. Only this place's are kept,
+     so phones don't run short of memory. (0.1.70o: no longer unpacked ahead with decode(): iPhones could then skip drawing
+     a picture that was still being unpacked, and leave the scene empty) */
   const keep = new Map();
   urls.forEach(u => {
     if (!u || keep.has(u)) return; fetched.add(u);
     let i = artKeep.get(u);
-    if (!i) { i = new Image(); i.decoding = 'async'; i.onerror = () => { if (artKeep.get(u) === i) artKeep.delete(u); }; i.src = u;   // didn't arrive: fetched again next time
-      i.decode?.().catch(() => {}); }
+    if (!i) { i = new Image(); i.onerror = () => { if (artKeep.get(u) === i) artKeep.delete(u); }; i.src = u; }   // didn't arrive: fetched again next time
     keep.set(u, i);
   });
   artKeep = keep;
@@ -352,7 +352,7 @@ const layerHero = (srcs, [x, y, s] = [98, 67, 144.5], n = 5, fw = 512, mode = ''
   <svg x="${x}" y="${y}" width="${s * fw / 512}" height="${s}" viewBox="0 0 ${fw} 512" overflow="hidden">${srcs.map(s => `<image class="frames" data-w="${fw}" data-n="${n}"${mode ? ` data-mode="${mode}"` : ''} href="${s}" width="${fw * n}" height="512" preserveAspectRatio="none"/>`).join('')}</svg>`;
 function heroSVG(sk) {
   const ld = loadout(sk);
-  const tool = ITEMS[ld.mainHand]?.look || {};
+  const tool = ITEMS[ld.mainHand || (sk === vs && shown()?.tool)]?.look || {};   // Fishing before your first catch: the tool this spot uses
   const skill = typeof sk === 'string' ? SKILL[sk] : sk;
   if (skill?.heroBase) {
     const lay = slot => ITEMS[ld[slot]]?.look?.layer;
