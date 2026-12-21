@@ -3,7 +3,7 @@
    it's deployed), so it can work out, for any save:
    - how fast that player can possibly earn XP and coins with their levels and gear (bestRates)
    - which rewards a save may have collected since the last one, and what they were worth (rewards):
-     quests, quest stories, achievements, the daily reward, Homestead levels, cancelled builds, Rankings prizes.
+     quests, quest stories, achievements, the daily reward, Homestead levels, Rankings prizes.
    None of the game's screens run here: anything that would touch the page is a harmless stand-in. */
 const vm = require('vm'), fs = require('fs'), path = require('path');
 
@@ -89,13 +89,11 @@ function rewards(prev, next, prizeOk) {
     if (g.plat) r.plat += g.plat;
     if (g.coins) r.coins += withSave(next, () => G('dailyCoins')(g));
   }
-  /* Homestead: Platinum for big upgrades; coins back for a cancelled build */
+  /* Homestead: Platinum for big upgrades (a cancelled build's refund needs nothing: see inBuilds in check.js) */
   const B = G('BUILDINGS'), levelCost = G('levelCost');
   for (const b of B) {
     const l0 = prev.home?.[b.id] || 0, l1 = next.home?.[b.id] || 0;
     for (let L = l0 + 1; L <= l1; L++) { try { r.plat += levelCost(b, L)?.plat || 0; } catch (e) {} }
-    const j = prev.hbuild?.[b.id];
-    if (j && !next.hbuild?.[b.id] && l1 <= l0) r.coins += j.coins || 0;
   }
   /* Rankings prizes (Platinum for the top 3 of a week or month) */
   const PRIZES = G('PRIZES');

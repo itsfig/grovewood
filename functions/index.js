@@ -14,6 +14,7 @@ const admin = require('firebase-admin');
 const webpush = require('web-push');
 const { checkSave } = require('./check');
 const { limitsReader } = require('./limits');
+const { keepGifts, track } = require('./once');
 const { rankFields, perId } = require('./rank');
 const rules = require('./rules');
 const { replay, differences } = require('./replay');
@@ -117,8 +118,20 @@ exports.saveGame = onCall(async req => {
       logger.warn('save turned down', { uid, why: r.why, detail: r.detail });
       return { ok: false, why: r.why, clock: !!r.clock, save: prev?.save || null, ver: prev?.ver || '', now };
     }
+    /* one-time rewards (see once.js): gift marks can't disappear; anything paid for a second time is noted */
+    let keep = d.save, once = null;
+    try {
+      const back = prevS ? keepGifts(prevS, next) : [];
+      if (back.length) keep = JSON.stringify(next);
+      if (prevS) once = track(au.once, prevS, next, prev?.restoredAt?.toMillis?.() || 0);
+      if ((back.length || once?.again.length) && !adm.exists) {
+        const note = [...back.map(g => 'gift mark removed: ' + g), ...(once?.again || [])].slice(0, 30);
+        tx.set(db.doc(`flags/${uid}`), { repeats: INC(note.length), repeat: { what: note, played: [prevS.stats?.played || 0, next.stats?.played || 0], plat: [prevS.plat || 0, next.plat || 0], ver: String(d.ver || '').slice(0, 40), at: TS() } }, { merge: true });
+        logger.warn('one-time rewards repeated', { uid, note });
+      }
+    } catch (e) { logger.error('one-time rewards not checked', { uid, e: String(e && e.stack || e).slice(0, 400) }); }
     tx.set(ref, {
-      save: d.save, total: Math.max(0, Math.min(99999, Number(d.total) || 0)), played: Math.max(0, Math.floor(Number(next.stats?.played) || 0)),
+      save: keep, total: Math.max(0, Math.min(99999, Number(d.total) || 0)), played: Math.max(0, Math.floor(Number(next.stats?.played) || 0)),
       ver: String(d.ver || '').slice(0, 40), by: String(d.by || '').slice(0, 24), at: now, updated: TS(),
     }, { merge: true });
     /* the Rankings entry, from this save (only once the player has picked a name for the Rankings) */
@@ -128,7 +141,7 @@ exports.saveGame = onCall(async req => {
       const out = rankFields(next, rank, au.rk, prev?.rkReset, now, d.ap);
       rk = out.base; tx.set(rref, { ...out.fields, updated: TS() }, { merge: true });
     }
-    tx.set(aref, { left: r.left, at: now, rk }, { merge: true });
+    tx.set(aref, { left: r.left, at: now, rk, ...(once && once.text !== au.once ? { once: once.text } : {}) }, { merge: true });
     return { ok: true, now, ranked: !!rank?.name };
   });
   if (res.ok && d.away) await watchReplay(uid, d.away, prevKept, d.ver);

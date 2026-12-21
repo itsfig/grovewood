@@ -54,6 +54,25 @@ const { rankFields } = require('./rank');
   { const old = at(fresh, s => { s.plat = 5; delete s.mig.gift170; }), got = at(old, s => { s.mig.gift170 = 1; s.plat += 50; }), more = at(old, s => { s.mig.gift170 = 1; s.plat += 150; }), again = at(got, s => { s.plat += 50; });
     ok('rules: the 50 Platinum gift is accepted', checkSave(old, got, 20, { xp: 0, wealth: 0, plat: 0 }, Date.now(), lim(old, got)).ok);
     ok('rules: ...but not more than 50, and not twice', !checkSave(old, more, 20, null, Date.now(), lim(old, more)).ok && !checkSave(got, again, 20, null, Date.now(), lim(got, again)).ok); }
+  /* 0.1.70f: refunds and one-time rewards */
+  { const { keepGifts, track } = require('./once'), none = { xp: 0, wealth: 0, plat: 0 }, big = 5e6, chk = (a, b, l = none) => checkSave(a, b, 20, l, Date.now(), lim(a, b)).ok;
+    const rich = at(fresh, s => { s.coins = big; s.inv.log_normal = 1e6; s.home = { ...s.home, forge: 3 }; }), job = { to: 4, end: Date.now() + 1e7, coins: big, cost: { log_normal: 1e6 } };
+    const started = at(rich, s => { s.coins = 0; s.inv.log_normal = 0; s.hbuild = { forge: job }; }), done = at(started, s => { s.hbuild = {}; s.home.forge = 4; });
+    ok('builds: starting, cancelling and finishing an expensive one is fine', chk(rich, started) && chk(started, rich) && chk(started, done));
+    ok('builds: one that was never paid for is turned down', !chk(fresh, at(fresh, s => { s.hbuild = { forge: job }; }), null));
+    ok('builds: a refund bigger than what was paid is turned down', !chk(started, at(rich, s => { s.coins = big * 2; }), null));
+    ok('builds: a negative one is turned down', !chk(fresh, at(fresh, s => { s.hbuild = { forge: { to: 1, end: 1, coins: -5 } }; }), null));
+    const g = at(fresh, s => { s.mig.gift170 = 1; s.plat = 55; }), cut = at(g, s => { delete s.mig.gift170; });
+    ok('gifts: a removed mark is put back', keepGifts(g, cut).join() === 'gift170' && cut.mig.gift170 === 1 && !chk(cut, at(cut, s => { s.plat += 50; })));
+    ok('gifts: an honest save is left alone', keepGifts(g, at(g, () => {})).length === 0 && keepGifts(at(g, s => { delete s.mig.gift170; }), g).length === 0);
+    const p0 = at(fresh, s => { s.stats.played = 90000; s.qstep = 13; s.ach = { a1: 'claimed' }; s.home = { home: 5 }; s.daily = { last: '2026-12-20', streak: 3 }; s.skills.logging.xp = 1e6; });
+    const p1 = at(p0, s => { s.qstep = 14; s.ach.a2 = 'claimed'; s.home.home = 6; s.daily.last = '2026-12-21'; }), t1 = track(null, p0, p1);
+    ok('once: honest progress notes nothing', t1.again.length === 0 && track(t1.text, p1, at(p1, s => { s.ach.a3 = 'claimed'; s.qstep = 15; })).again.length === 0);
+    const less = at(p1, s => { s.qstep = 0; s.ach = {}; s.home.home = 1; s.daily.last = '2026-12-19'; }), t2 = track(t1.text, p1, less), t3 = track(t2.text, less, p1);
+    ok('once: rewards taken off and earned again are noted', t2.again.length === 1 && t3.again.length === 5);
+    const zero = at(fresh, s => { s.stats.played = 5; }), t4 = track(t1.text, p1, zero);
+    ok('once: starting over begins a new list', t4.again.length === 0 && track(t4.text, zero, at(zero, s => { s.ach = { a1: 'claimed' }; s.qstep = 2; s.stats.played = 100; })).again.length === 0);
+    ok('once: an admin\'s restore begins a new list', track(t1.text, less, p1, 123).again.length === 0); }
   const ach = R.G('ACHIEVEMENTS').find(a => a.id && !a.hidden && R.G('platOf')(a) >= 11);
   const fake = at(fresh, s => { s.ach = { ...(s.ach || {}), [ach.id]: 'claimed' }; s.plat = (s.plat || 0) + R.G('platOf')(ach); });
   ok('rules: an achievement that isn\'t met pays nothing', !checkSave(fresh, fake, 60, null, Date.now(), lim(fresh, fake)).ok);

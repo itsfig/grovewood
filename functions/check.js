@@ -37,7 +37,10 @@ function game() {
 const num = v => typeof v === 'number' && Number.isFinite(v);
 const totalXp = s => Object.values(s.skills || {}).reduce((t, k) => t + (num(k?.xp) ? k.xp : 0), 0);
 const wealth = s => { const g = game(); return (num(s.coins) ? s.coins : 0) + Object.entries(s.inv || {}).reduce((t, [id, n]) => t + (num(n) && n > 0 ? g.sell(id) * n : 0), 0); };
-const measures = s => ({ xp: totalXp(s), wealth: wealth(s), plat: num(s.plat) ? s.plat : 0 });
+/* 0.1.70f: coins and materials tied up in Homestead builds still count, so starting or cancelling one changes nothing,
+   and a build that was never paid for can't be cancelled for a refund */
+const inBuilds = s => { const g = game(); return Object.values(s.hbuild || {}).reduce((t, j) => t + (num(j?.coins) ? j.coins : 0) + Object.entries(j?.cost || {}).reduce((u, [id, n]) => u + (num(n) ? g.sell(id) * n : 0), 0), 0); };
+const measures = s => ({ xp: totalXp(s), wealth: wealth(s) + inBuilds(s), plat: num(s.plat) ? s.plat : 0 });
 
 /* Something no real save can hold */
 function broken(s) {
@@ -46,6 +49,7 @@ function broken(s) {
   if (s.plat != null && (!num(s.plat) || s.plat < 0)) return 'bad platinum';
   for (const [id, k] of Object.entries(s.skills)) if (k && k.xp != null && (!num(k.xp) || k.xp < 0)) return 'bad xp: ' + id;
   for (const [id, n] of Object.entries(s.inv || {})) if (n != null && (!num(n) || n < 0)) return 'bad item count: ' + id;
+  for (const [id, j] of Object.entries(s.hbuild || {})) if (j && ((j.coins != null && (!num(j.coins) || j.coins < 0)) || Object.values(j.cost || {}).some(n => !num(n) || n < 0))) return 'bad build: ' + id;
   return '';
 }
 
