@@ -375,7 +375,8 @@ function dollDraw(x, wear, pic, shield, weapon) {
     const put = (slot, k, o) => { const c = kind(slot).p[k]; if (c && o) x.drawImage(pic[wear[slot] || 'base'], c[0], c[1], c[2], c[3], c[4] + o[0], c[5] + o[1], c[2], c[3]); };
     const sheet = (im, o) => im && x.drawImage(im, i * 704, 0, 704, 704, o[0], o[1], 704, 704);
     const so = body.h2 ? add(bo, body.h2, B.h2) : add(bo, body.w, B.w), behind = !body.h2;   // last two frames: the shield arm is behind him
-    if (behind) sheet(shield, wear.body ? [so[0] - 12, so[1]] : so);
+    if (behind && shield && wear.body) { const k = .8, r = i === 3 ? 478 : 462, t = i === 3 ? 298 : 301; x.drawImage(shield, 0, 0, 704, 704, so[0] - 12 + r - 458 * k, so[1] + t - 276 * k, 704 * k, 704 * k); }   // those frames' art is trimmed round the unarmored body: in armor, the first frame's whole shield goes there, a bit smaller
+    else if (behind) sheet(shield, so);
     put('feet', 'f1', add(lo, legs.f1, feet.f1)); put('feet', 'f2', add(lo, legs.f2, feet.f2)); put('legs', 'legs', lo);
     if (i === 2) { put('head', 'head', ho); put('body', 'body', bo); } else { put('body', 'body', bo); put('head', 'head', ho); }
     put('hands', 'h2', h2); if (!behind) sheet(shield, so);

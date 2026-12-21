@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.74a', notes: ['New shield art for every shield, now seen from the front.'] },
   { v: '0.1.74', notes: ['Your armor now shows on your character! Every helmet, platebody, platelegs, gloves and boots has its own look in each metal, in fights and in Equipment.', 'Mix and match as you like: each piece you wear is drawn on its own.'] },
   { v: '0.1.73a', notes: ['New shield art: you now hold your shield by its handle, and see it from behind.'] },
   { v: '0.1.73', notes: ['New fighting animation, and every weapon now has its own look in your hand.', 'You can now fight with daggers, warhammers, great swords and battle axes. Daggers are quick and accurate, and warhammers land harder critical hits.', 'Great swords and battle axes hit the hardest, but they need both hands, so you can\'t use a shield with them.', 'Auto-Equip sticks to the kind of weapon you use, and moves you up when you own one in a better metal.'] },
