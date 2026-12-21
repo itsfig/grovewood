@@ -680,7 +680,7 @@ const EQ_MID = { logging: 164, mining: 164, strength: 165, smithing: 168, fletch
 function eqHero(sk) {
   const bare = !SKILL[sk].heroBase && !ITEMS[loadout(sk).mainHand]?.look?.full;   // these skills' art comes with the tool in hand: without one, they stand empty-handed
   const art = bare ? layerHero([SKILL.mining.heroBase], SKILL.mining.heroRect) : heroSVG(sk);
-  return `<svg class="eqhero" viewBox="${(EQ_MID[sk] || 164) - 56} 62 112 148" aria-hidden="true">${art.replace(/<image id="panFood"[^>]*\/>/, '').replace('<g id="holdItem"></g>', '').replace(/class="frames"/g, 'x="0"')}</svg>`;
+  return `<svg class="eqhero" viewBox="${(EQ_MID[sk] || 164) - (sk === 'strength' && ITEMS[loadout(sk).legs]?.look?.part ? 60 : 56)} 62 112 148" aria-hidden="true">${art.replace(/<image id="panFood"[^>]*\/>/, '').replace('<g id="holdItem"></g>', '').replace(/class="frames"/g, 'x="0"')}</svg>`;
 }
 function eqTile(sk, slot) {
   const id = loadout(sk)[slot], nm = eqName(sk, slot), up = eqBetter(sk, slot), own = id && ITEMS[id];

@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.73a';
+const GAME_VERSION = 'Alpha 0.1.74';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -271,7 +271,7 @@ GEM_LIST.forEach(g => {
 /* ---------- Strength gear forged in Smithing: 5 metals x 11 pieces ----------
    Weapons each play differently (see WEAPONS). Two-handed ones leave no hand for a shield.
    Bars per piece follow its size; stats and prices scale from the metal's sword and shield.
-   Armor isn't drawn on the character yet; weapons and shields are. */
+   All of it is drawn on the character while fighting. */
 const FORGE_METALS = [
   { k: 'bronze', name: 'Bronze',      req: 1,  cost: 80,    atk: 5,  def: 2,  col: '#d09050', dk: '#7a4a22', lvl: 1,  base: .60, max: .90, sw: 5, xp: 12.5 },
   { k: 'iron',   name: 'Iron',        req: 10, cost: 400,   atk: 9,  def: 4,  col: '#a7b0b8', dk: '#5f6870', lvl: 10, base: .50, max: .80, sw: 5, xp: 27.5 },
@@ -302,6 +302,7 @@ FORGE_METALS.forEach(m => {
     const id = `${pc.p}_${m.k}`, name = `${m.name} ${pc.name}`, old = ITEMS[id];
     const look = { ...(old?.look || {}), col: m.col, dk: m.dk, glow: m.glow, gicon: pc.p };
     if (pc.weapon || pc.p === 'shield') look.layer = `art/hero/fight/${pc.p === 'shield' ? 'shield-back' : pc.p}-${m.k}.webp`;   // 0.1.73: every weapon and shield has its own art in the hand
+    else look.part = m.k;   // 0.1.74: armor shows on the hero (see DOLL in draw.js)
     if (pc.weapon) look.tool = 'sword';
     look.iconImg = pc.weapon || pc.p === 'shield' ? `art/icons/wep-${m.k}-${pc.p}.webp` : `art/icons/armor-${m.k}-${pc.p}.webp`;   // painted icons (armor 0.1.55l, weapons and shields 0.1.55m)
     const st = pc.weapon ? { atk: Math.max(1, Math.round(m.atk * pc.atk)) } : { def: Math.max(1, Math.round(m.def * pc.def)) };

@@ -354,12 +354,75 @@ const layerHero = (srcs, [x, y, s] = [98, 67, 144.5], n = 5, fw = 512, mode = ''
    Same 5 frames and timing. Its art is in art/hero/fight: base, then the shield, then the weapon */
 const padHero = (srcs, [x, y, s], pad) => { const k = s / 512, w = 512 + pad * 2; return `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000" opacity=".18"/>
   <svg x="${x - pad * k}" y="${y - pad * k}" width="${w * k}" height="${w * k}" viewBox="0 0 ${w} ${w}" overflow="hidden">${srcs.map(u => `<image class="frames" data-w="${w}" data-n="5" href="${u}" width="${w * 5}" height="${w}" preserveAspectRatio="none"/>`).join('')}</svg>`; };
+/* Armor on the fighter (0.1.74). The hero is put together from parts: feet, legs, body, head and both hands, each either his own
+   (parts-base) or from the metal he's wearing there (parts-<metal>). The armored figure stands a little differently in each frame,
+   so parts are lined up at the neck, waist, wrists and ankles, and the weapon follows the fist.
+   DOLL, for each kind of figure and each of the 5 frames:
+     p: part -> [x, y, w, h in its sheet, then where it goes on the figure]; n, w, h1, h2, f1, f2: neck, waist, wrists, ankles; g: middle of the weapon fist
+   The finished 5-frame sheet is kept, so it's one picture to animate however much he's wearing. */
+const DOLL = {base:[{p:{f1:[1628,207,70,60,198,517],f2:[1848,207,90,58,366,517],legs:[226,207,209,149,212,378],body:[1749,0,169,161,215,259],head:[1349,0,203,166,222,119],h2:[1310,207,44,62,357,323],h1:[339,367,58,54,219,382]},n:[325,280],w:[320,374],h1:[248,392],h2:[366,362],f1:[234,527],f2:[394,527],g:[245,414]},{p:{f1:[1777,207,69,59,189,517],f2:[188,367,89,56,362,517],legs:[0,207,224,158,207,369],body:[1554,0,193,162,195,259],head:[976,0,198,168,230,121],h2:[1262,207,46,65,361,321],h1:[399,367,59,50,154,274]},n:[328,282],w:[326,374],h1:[203,303],h2:[370,364],f1:[229,527],f2:[392,527],g:[181,300]},{p:{f1:[1700,207,75,60,178,517],f2:[1940,207,95,58,355,517],legs:[437,207,240,146,197,381],body:[0,0,188,205,224,219],head:[190,0,201,189,289,133],h2:[1435,207,49,61,383,339],h1:[279,367,58,56,215,188]},n:[376,290],w:[351,378],h1:[256,236],h2:[392,380],f1:[222,527],f2:[388,527],g:[244,213]},{p:{f1:[1486,207,78,61,165,517],f2:[95,367,91,57,344,517],legs:[679,207,256,144,185,383],body:[1176,0,171,168,263,258],head:[577,0,196,171,296,138],h1:[1200,207,60,66,388,369]},n:[385,287],w:[345,380],h1:[416,382],h2:0,f1:[210,527],f2:[378,527],g:[419,405]},{p:{f1:[1356,207,77,62,159,517],f2:[0,367,93,58,339,517],legs:[937,207,261,138,179,389],body:[393,0,182,173,249,263],head:[775,0,199,169,286,139],h1:[1566,207,60,61,383,398]},n:[380,288],w:[336,383],h1:[414,408],h2:0,f1:[204,527],f2:[374,527],g:[413,433]}],armor:[{p:{f1:[1642,262,69,59,39,501],f2:[1713,262,95,59,213,501],legs:[743,0,224,165,47,346],body:[1209,0,185,159,62,240],head:[695,262,186,144,80,129],h2:[1131,262,53,71,207,295],h1:[102,415,61,58,66,364]},n:[181,263],w:[184,358],h1:[96,375],h2:[216,342],f1:[71,511],f2:[243,511],g:[96,396]},{p:{f1:[1467,262,73,60,37,501],f2:[1810,262,98,59,219,501],legs:[969,0,238,160,45,351],body:[176,0,205,175,43,225],head:[883,262,191,142,82,130],h2:[1076,262,53,74,210,298],h1:[165,415,57,54,1,236]},n:[184,263],w:[184,357],h1:[50,263],h2:[219,343],f1:[69,511],f2:[252,511],g:[26,259]},{p:{f1:[1241,262,74,61,39,501],f2:[1542,262,98,60,223,501],legs:[458,262,235,149,50,362],body:[0,0,174,260,73,145],head:[1396,0,171,159,112,139],h2:[1186,262,53,69,207,313],h1:[350,415,64,46,87,127]},n:[189,273],w:[186,360],h1:[119,168],h2:[216,356],f1:[74,511],f2:[256,511],g:[127,149]},{p:{f1:[1317,262,74,61,40,501],f2:[1910,262,100,59,235,501],legs:[1569,0,256,155,48,356],body:[383,0,166,171,106,235],head:[1827,0,199,153,125,133],h1:[224,415,61,53,229,346]},n:[226,266],w:[200,361],h1:[255,358],h2:0,f1:[74,511],f2:[270,511],g:[260,375]},{p:{f1:[1393,262,72,61,38,501],f2:[0,415,100,59,209,501],legs:[199,262,257,150,45,361],body:[551,0,190,168,104,237],head:[0,262,197,151,143,135],h1:[287,415,61,53,240,371]},n:[246,266],w:[199,361],h1:[267,381],h2:0,f1:[72,511],f2:[246,511],g:[271,402]}]};
+const DOLL_W = 800, DOLL_PAD = 144;   // frame size of the finished sheet, and its margin round the usual 512 (armor lifts the weapon higher than the art's own 96)
+const dolls = new Map();              // what's worn -> { url } once it's ready; the last few are kept
+const dollPart = m => `art/hero/fight/parts-${m}.webp`;
+const dollImg = src => new Promise((ok, no) => { let n = 0; const go = () => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if (n++ < 3) setTimeout(go, 800 * n); else no(new Error('art ' + src)); }; i.src = src + (n ? `?r=${n}` : ''); }; go(); });
+function dollDraw(x, wear, pic, shield, weapon) {
+  const pad = (DOLL_W - 704) / 2;
+  for (let i = 0; i < 5; i++) {
+    const kind = s => DOLL[wear[s] ? 'armor' : 'base'][i], B = DOLL.base[i], legs = kind('legs'), body = kind('body'), head = kind('head'), feet = kind('feet'), hand = kind('hands');
+    const add = (a, b, c) => [a[0] + b[0] - c[0], a[1] + b[1] - c[1]];
+    const lo = [B.w[0] - legs.w[0], 527 - legs.f1[1]], bo = add(lo, legs.w, body.w), ho = add(bo, body.n, head.n), h1 = add(bo, body.h1, hand.h1), h2 = body.h2 && hand.h2 && add(bo, body.h2, hand.h2);
+    x.save(); x.beginPath(); x.rect(i * DOLL_W, 0, DOLL_W, DOLL_W); x.clip(); x.translate(i * DOLL_W + pad, pad);
+    const put = (slot, k, o) => { const c = kind(slot).p[k]; if (c && o) x.drawImage(pic[wear[slot] || 'base'], c[0], c[1], c[2], c[3], c[4] + o[0], c[5] + o[1], c[2], c[3]); };
+    const sheet = (im, o) => im && x.drawImage(im, i * 704, 0, 704, 704, o[0], o[1], 704, 704);
+    const so = body.h2 ? add(bo, body.h2, B.h2) : add(bo, body.w, B.w), behind = !body.h2;   // last two frames: the shield arm is behind him
+    if (behind) sheet(shield, wear.body ? [so[0] - 12, so[1]] : so);
+    put('feet', 'f1', add(lo, legs.f1, feet.f1)); put('feet', 'f2', add(lo, legs.f2, feet.f2)); put('legs', 'legs', lo);
+    if (i === 2) { put('head', 'head', ho); put('body', 'body', bo); } else { put('body', 'body', bo); put('head', 'head', ho); }
+    put('hands', 'h2', h2); if (!behind) sheet(shield, so);
+    put('hands', 'h1', h1); const wo = add(h1, hand.g, B.g), near = wear.hands && [0, 0, 0, [-13, -3], [-13, -8]][i];   // a gauntlet is smaller than the bare fist the grip was drawn for: closer in on the strike
+    sheet(weapon, near ? [wo[0] + near[0], wo[1] + near[1]] : wo);
+    x.restore();
+  }
+}
+async function dollMake(key, wear, off, main) {
+  const d = {}; dolls.set(key, d);
+  try {
+    const pic = {}, need = [...new Set(['head', 'body', 'legs', 'hands', 'feet'].map(s => wear[s] || 'base'))];
+    const [sh, wp] = await Promise.all([off && dollImg(off), main && dollImg(main), ...need.map(async m => { pic[m] = await dollImg(dollPart(m)); })]);
+    const c = document.createElement('canvas'); c.width = DOLL_W * 5; c.height = DOLL_W;
+    dollDraw(c.getContext('2d'), wear, pic, sh, wp);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/png')); c.width = c.height = 0;   // give the memory back right away (iPhones keep it otherwise)
+    if (!blob) throw new Error('no picture');
+    d.url = URL.createObjectURL(blob);
+    await new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = d.url; d.img = i; });
+    dollBad.delete(key);
+    dollShow(key);
+    for (const [k, v] of dolls) { if (dolls.size <= 4) break; if (k !== key && v.url && !document.querySelector(`svg[data-doll="${k}"]`)) { URL.revokeObjectURL(v.url); dolls.delete(k); } }
+  } catch (e) { dolls.delete(key); dollBad.add(key); dollShow(key); }   // didn't load: he's drawn without the armor, and it's tried again the next time
+}
+const dollBad = new Set();
+const dollPic = (key, plain) => { const u = dolls.get(key)?.url; if (!u) return dollBad.has(key) ? `<svg x="48" y="48" width="704" height="704" viewBox="0 0 704 704" overflow="hidden">${plain.split('|').map(h => `<image class="frames" decoding="sync" data-w="704" data-n="5" href="${h}" width="3520" height="704" preserveAspectRatio="none"/>`).join('')}</svg>` : ''; return [u].map(h => `<image class="frames" decoding="sync" data-w="${DOLL_W}" data-n="5" href="${h}" width="${DOLL_W * 5}" height="${DOLL_W}" preserveAspectRatio="none"/>`).join(''); };
+/* It's ready (or couldn't be made): put it in wherever that outfit is on screen, the fight and the Equipment pop-up */
+function dollShow(key) {
+  document.querySelectorAll('svg[data-doll]').forEach(g => {
+    if (g.dataset.doll !== key) return;
+    const still = !!g.closest('.eqhero'), x = still ? 0 : g.querySelector('.frames')?.getAttribute('x') || 0;
+    g.innerHTML = dollPic(key, g.dataset.plain).replace(/<image class="frames"/g, still ? '<image x="0"' : `<image class="frames" x="${x}"`);
+  });
+}
+function dollHero(wear, layers, [x, y, s]) {
+  const key = JSON.stringify([wear, layers]).replace(/"/g, "'"), k = s / 512, w = DOLL_W * k, [base, off, main] = layers;
+  if (!dolls.get(key)) dollMake(key, wear, off, main);
+  return `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000" opacity=".18"/><svg data-doll="${key}" data-plain="${layers.filter(Boolean).join('|')}" x="${x - DOLL_PAD * k}" y="${y - DOLL_PAD * k}" width="${w}" height="${w}" viewBox="0 0 ${DOLL_W} ${DOLL_W}" overflow="hidden">${dollPic(key, layers.filter(Boolean).join('|'))}</svg>`;
+}
 function heroSVG(sk) {
   const ld = loadout(sk);
   const tool = ITEMS[ld.mainHand || (sk === vs && shown()?.tool)]?.look || {};   // Fishing before your first catch: the tool this spot uses
   const skill = typeof sk === 'string' ? SKILL[sk] : sk;
   if (skill?.heroBase) {
     const lay = slot => ITEMS[ld[slot]]?.look?.layer;
+    const wear = {}; if (skill.heroPad) for (const s of ['head', 'body', 'legs', 'hands', 'feet']) { const m = ITEMS[ld[s]]?.look?.part; if (m) wear[s] = m; }
+    if (Object.keys(wear).length) return dollHero(wear, [skill.heroBase, lay('offHand') || null, lay('mainHand') || null], skill.heroRect);   // in armor
     const h = skill.heroPad ? padHero([skill.heroBase, lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect, skill.heroPad) : layerHero([skill.heroBase, lay('body'), lay('head'), lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect);   // heroRect: where that base's figure sits
     if (skill.hold) return h.replace('<image class="frames"', '<g id="holdItem"></g><image class="frames"');   // Fletching: what you're working on sits in the empty hand, behind the fist
     return skill.pan ? h.replace(/<\/svg>$/, '<image id="panFood" width="54" height="54" href="" preserveAspectRatio="xMidYMid meet"/></svg>') : h;   // food in the frying pan
