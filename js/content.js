@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.70n', notes: ['Clearer wording for how fishing tools are equipped.'] },
   { v: '0.1.70m', notes: ['Fishing tools now list the fish they catch, and the level each one needs, under Usage.'] },
   { v: '0.1.70l', notes: ['Fixed: the scenery behind your character could stay missing if its picture didn\'t load the first time. The game now keeps trying until it arrives.'] },
   { v: '0.1.70k', notes: ['The AFK Assistant now also steps in if you were already out of materials when you got it, and uses your other gathering skill if you don\'t have the tool for the one you picked.', 'Fixed: if every craft failed while the game was in the background, it could miss that you\'d run out of materials.'] },
