@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.74c';
+const GAME_VERSION = 'Alpha 0.1.75';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -147,7 +147,7 @@ const ITEMS = {
   whet_slate:   { name: 'Slate whetstone', pl: 'Slate whetstones', rarity: 'uncommon', type: 'resource', value: 125, whet: { metals: ['iron', 'steel'], req: 10 }, desc: 'A fine slate stone for Iron and Steel weapons. Needs Strength level 10.', look: { iconImg: 'art/icons/whet-slate.webp', icon: 'ore' } },
   whet_diamond: { name: 'Diamond-dust whetstone', pl: 'Diamond-dust whetstones', rarity: 'rare', type: 'resource', value: 250, whet: { metals: ['steel', 'moon'], req: 20 }, desc: 'A stone dusted with crushed diamond, for Steel and Moonsilver weapons. Needs Strength level 20.', look: { iconImg: 'art/icons/whet-diamond-dust.webp', icon: 'ore' } },
   whet_ember:   { name: 'Emberforge whetstone', pl: 'Emberforge whetstones', rarity: 'epic', type: 'resource', value: 375, whet: { metals: ['ember'], req: 60 }, desc: 'A stone still warm from the forge, for Emberforged weapons. Needs Strength level 60.', look: { iconImg: 'art/icons/whet-emberforge.webp', icon: 'ore' } },
-  whet_star:    { name: 'Starforged whetstone', pl: 'Starforged whetstones', rarity: 'legendary', type: 'resource', value: 625, whet: { metals: ['star'], req: 70 }, desc: 'A stone that glitters like the night sky, for Starmetal weapons. Starmetal is still a mystery.', look: { iconImg: 'art/icons/whet-starforged.webp', icon: 'ore' } },
+  whet_star:    { name: 'Starforged whetstone', pl: 'Starforged whetstones', rarity: 'legendary', type: 'resource', value: 625, whet: { metals: ['star'], req: 70 }, desc: 'A stone that glitters like the night sky, for Starmetal weapons.', look: { iconImg: 'art/icons/whet-starforged.webp', icon: 'ore' } },
   feather:     { name: 'Feather',     type: 'resource', value: 2,  desc: 'A soft white feather. Fletching uses these to make arrows.', look: { iconImg: 'art/icons/feather.webp', icon: 'feather' } },
   cowhide:     { name: 'Cowhide', pl: 'Cowhides',     type: 'resource', value: 12, desc: 'A sturdy hide. Crafting will turn it into leather gear.', look: { iconImg: 'art/icons/cowhide.webp', icon: 'hide' } },
   wolf_pelt:   { name: 'Wolf pelt',   type: 'resource', value: 30, desc: 'A thick pelt. Crafting will turn it into leather gear.', look: { icon: 'pelt' } },
@@ -168,9 +168,9 @@ const ITEMS = {
   bar_steel:  { name: 'Steel bar',      type: 'resource', value: 40,  desc: 'Strong, light metal for steel gear.',         look: { iconImg: 'art/icons/item-bar-steel.webp', bar: '#c4ced6' } },
   bar_silver: { name: 'Silver bar',     type: 'resource', value: 45,  desc: 'Jewelcrafting will set gems in it.',          look: { iconImg: 'art/icons/item-bar-silver.webp', bar: '#eef3f6' } },
   bar_moon:   { name: 'Moonsilver bar', type: 'resource', value: 100, desc: 'Forge it into moonsilver tools.',             look: { iconImg: 'art/icons/item-bar-moon.webp', bar: '#7fb8f0' } },
-  bar_ember:  { name: 'Emberforged bar', type: 'resource', value: 200, desc: `The finest metal in ${GAME_NAME}.`,             look: { iconImg: 'art/icons/item-bar-ember.webp', bar: '#f06a2a' } },
+  bar_ember:  { name: 'Emberforged bar', type: 'resource', value: 200, desc: 'Hot-forged metal, second only to starmetal.',             look: { iconImg: 'art/icons/item-bar-ember.webp', bar: '#f06a2a' } },
   bar_gold:   { name: 'Gold bar',       type: 'resource', value: 60, desc: 'Jewelcrafting will set gems in it.', look: { iconImg: 'art/icons/item-bar-gold.webp', bar: '#e8b428' } },
-  bar_star:   { name: 'Starmetal bar',  type: 'resource', value: 300, desc: 'A bar of starmetal. What it can become is still a mystery.', look: { iconImg: 'art/icons/item-bar-star.webp', bar: '#7864e6' } },
+  bar_star:   { name: 'Starmetal bar',  type: 'resource', value: 300, desc: 'A bar of starmetal, forged into the finest weapons and armor there are.', look: { iconImg: 'art/icons/item-bar-star.webp', bar: '#7864e6' } },
 
   /* Mining gear */
   pick_bronze: { name: 'Bronze pickaxe',      type: 'tool', slot: 'mainHand', skill: 'mining', req: 1,  cost: 25,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/tool-pick-bronze.webp', layer: 'art/hero/mine-layer-bronze.webp', tool: 'pick', col: '#c8843e' } },
@@ -278,14 +278,15 @@ const FORGE_METALS = [
   { k: 'steel',  name: 'Steel',       req: 20, cost: 1500,  atk: 14, def: 6,  col: '#e4ebf0', dk: '#8a96a0', lvl: 20, base: .45, max: .75, sw: 6, xp: 37 },
   { k: 'moon',   name: 'Moonsilver',  req: 50, cost: 10000, atk: 25, def: 12, col: '#9fc8f5', dk: '#4a76b0', lvl: 50, base: .30, max: .60, sw: 7, xp: 73, glow: '#8cc4ff' },
   { k: 'ember',  name: 'Emberforged', req: 60, cost: 25000, atk: 32, def: 16, col: '#f07a3a', dk: '#9a3412', lvl: 60, base: .20, max: .50, sw: 8, xp: 140, glow: '#ff8a3d' },
+  { k: 'star',   name: 'Starmetal',   req: 70, cost: 60000, atk: 40, def: 20, col: '#b6a6ff', dk: '#4b3a9a', lvl: 70, base: .20, max: .50, sw: 8, xp: 270, glow: '#a48cff' },   // 0.1.75
 ];
 /* off: Smithing levels above the metal's bar; k: share of the metal's sword price (and Attack, for weapons) */
 const WEAPONS = [
-  { p: 'dagger',  name: 'dagger',     bars: 1, off: 0, k: .5,  spd: .7,  atk: .55, acc: 3, desc: 'Quick and accurate: many light hits.' },
+  { p: 'dagger',  name: 'dagger',     bars: 1, off: 0, k: .5,  spd: .7,  atk: .6,  acc: .2, desc: 'Quick and accurate: many light hits.' },
   { p: 'sword',   name: 'sword',      bars: 2, off: 4, k: 1,   spd: 1,   atk: 1,   desc: 'Balanced in speed and damage.' },
-  { p: 'whammer', name: 'warhammer',  bars: 3, off: 6, k: 1.4, spd: 1.4, atk: 1.5, critDmg: .25, desc: 'Slow, heavy blows, and its critical hits land even harder.' },
+  { p: 'whammer', name: 'warhammer',  bars: 3, off: 6, k: 1.4, spd: 1.4, atk: 1.4, critDmg: .25, desc: 'Slow, heavy blows, and its critical hits land even harder.' },
   { p: 'gsword',  name: 'great sword', bars: 4, off: 8, k: 1.8, spd: 1.3, atk: 1.75, two: true, desc: 'Two-handed: big hits, but no hand left for a shield.' },
-  { p: 'baxe',    name: 'battle axe', bars: 4, off: 9, k: 2,   spd: 1.6, atk: 2.3, crit: .03, two: true, desc: 'Two-handed: the hardest hits of all and the slowest, with no hand left for a shield.' },
+  { p: 'baxe',    name: 'battle axe', bars: 4, off: 9, k: 2,   spd: 1.6, atk: 2.1, crit: .03, two: true, desc: 'Two-handed: the hardest hits of all and the slowest, with no hand left for a shield.' },
 ];
 const ARMOR = [
   { p: 'helm',   name: 'helmet',    slot: 'head',    bars: 1, off: 1,  k: .5,  def: .6, desc: 'Protects your head.' },
@@ -306,7 +307,7 @@ FORGE_METALS.forEach(m => {
     if (pc.weapon) look.tool = 'sword';
     look.iconImg = pc.weapon || pc.p === 'shield' ? `art/icons/wep-${m.k}-${pc.p}.webp` : `art/icons/armor-${m.k}-${pc.p}.webp`;   // painted icons (armor 0.1.55l, weapons and shields 0.1.55m)
     const st = pc.weapon ? { atk: Math.max(1, Math.round(m.atk * pc.atk)) } : { def: Math.max(1, Math.round(m.def * pc.def)) };
-    if (pc.acc) st.acc = pc.acc * (FORGE_METALS.indexOf(m) + 1);
+    if (pc.acc) st.acc = Math.round(pc.acc * (4 + m.req));   // 0.1.75: daggers add about 20% to the Accuracy you have when you can wear them
     if (pc.crit) st.crit = pc.crit; if (pc.critDmg) st.critDmg = pc.critDmg;
     ITEMS[id] = { ...(old || {}), name, ...(pc.many ? { pl: name } : {}), type: pc.weapon ? 'weapon' : 'armor', slot: pc.weapon ? 'mainHand' : pc.slot, skill: 'strength',
       ...(pc.weapon ? { spd: pc.spd, wkind: pc.p } : {}), ...(pc.two ? { twoHand: true } : {}),
@@ -327,7 +328,7 @@ const ROCKS = [
   { id: 'gold', soon: true, name: 'Gold rock', lvl: 40, base: .20, max: .50, swings: 8, xp: 60, drop: 'ore_gold',  look: { img: 'art/mining/rock-ember.webp', bg: 'art/mining/bg-mine.webp', rock: '#f06a2a', glow: true } },
   { id: 'moon',   name: 'Moonsilver vein', lvl: 50, base: .30, max: .60, swings: 6, xp: 80,  drop: 'ore_moon',   look: { img: 'art/mining/rock-moon.webp', bg: 'art/mining/bg-mine.webp', rock: '#7fb8f0', glow: true } },
   { id: 'ember',  name: 'Ember vein',      lvl: 60, base: .20, max: .50, swings: 8, xp: 150, drop: 'ore_ember',  look: { img: 'art/mining/rock-ember.webp', bg: 'art/mining/bg-mine.webp', rock: '#f06a2a', glow: true } },
-  { id: 'star', soon: true, name: 'Starmetal vein', lvl: 70, base: .20, max: .50, swings: 8, xp: 220, drop: 'ore_star',  look: { img: 'art/mining/rock-ember.webp', bg: 'art/mining/bg-mine.webp', rock: '#f06a2a', glow: true } },
+  { id: 'star',   name: 'Starmetal vein',  lvl: 70, base: .20, max: .50, swings: 8, xp: 220, drop: 'ore_star',   look: { img: 'art/mining/rock-star.webp', bg: 'art/mining/bg-mine.webp', rock: '#9b8cff', glow: true } },
 ];
 
 /* SMITHING recipes. inputs are used up each time one is made; the character stops when they run out.
@@ -341,7 +342,7 @@ const RECIPES = [
   { id: 'r_gold', soon: true,  group: 'Bars', name: 'Gold bar', lvl: 40, base: .20, max: .50, swings: 6, xp: 45, drop: 'bar_gold',  inputs: { ore_gold: 1 },     look: anvil('#ff6a2a') },
   { id: 'r_moon',   group: 'Bars', name: 'Moonsilver bar',  lvl: 50, base: .30, max: .60, swings: 5, xp: 60,  drop: 'bar_moon',   inputs: { ore_moon: 1, coal: 2 },      look: anvil('#9fd0ff') },
   { id: 'r_ember',  group: 'Bars', name: 'Emberforged bar', lvl: 60, base: .20, max: .50, swings: 6, xp: 110, drop: 'bar_ember',  inputs: { ore_ember: 1, coal: 3 },     look: anvil('#ff6a2a') },
-  { id: 'r_star', soon: true,  group: 'Bars', name: 'Starmetal bar', lvl: 70, base: .20, max: .50, swings: 6, xp: 180, drop: 'bar_star',  inputs: { ore_star: 1, coal: 4 },     look: anvil('#ff6a2a') },
+  { id: 'r_star',   group: 'Bars', name: 'Starmetal bar',   lvl: 70, base: .20, max: .50, swings: 6, xp: 180, drop: 'bar_star',   inputs: { ore_star: 1, coal: 4 },      look: anvil('#b9a6ff') },
   { id: 'f_axe_bronze',   group: 'Tools',   name: 'Bronze axe',       lvl: 3,  base: .60, max: .90, swings: 5, xp: 25,  drop: 'axe_bronze',   inputs: { bar_bronze: 2 }, look: anvil('#ff9a4a') },
   { id: 'f_pick_bronze',  group: 'Tools',   name: 'Bronze pickaxe',   lvl: 3,  base: .60, max: .90, swings: 5, xp: 25,  drop: 'pick_bronze',  inputs: { bar_bronze: 2 }, look: anvil('#ff9a4a') },
   { id: 'f_axe_iron',     group: 'Tools',   name: 'Iron axe',         lvl: 13, base: .50, max: .80, swings: 5, xp: 50,  drop: 'axe_iron',     inputs: { bar_iron: 2 },   look: anvil('#ff8a3d') },
@@ -373,8 +374,8 @@ const MONSTERS = [
   { id: 'rat',     stage: 'farm', name: 'Giant rat', lvl: 5,  hp: 28,  xp: 32,  evade: 18, hit: 3,  spd: 3.0, drop: 'small_bones', extra: [{ id: 'rat_tail', p: .5 }], look: { monster: 'rat', attack: 'art/monsters/rat-attack.webp', death: 'art/monsters/rat-death.webp', box: [196, 95, 120], top: 154 } },
   { id: 'cow',     stage: 'farm', name: 'Cow',       lvl: 7,  hp: 45,  xp: 48,  evade: 16, hit: 5,  spd: 3.6, drop: 'raw_beef', extra: [{ id: 'bones', p: 1 }, { id: 'cowhide', p: 1 }], look: { monster: 'cow', attack: 'art/monsters/cow-attack.webp', death: 'art/monsters/cow-death.webp', box: [192, 77, 140], top: 116, hitFrame: 2 } },
   { id: 'goblin',  stage: 'farm', name: 'Goblin',    lvl: 10, hp: 70,  xp: 75,  evade: 28, hit: 4,  spd: 2.2, drop: 'bones', extra: [{ id: 'chef_hat', p: .0001 }], look: { monster: 'goblin', attack: 'art/monsters/goblin-attack.webp', death: 'art/monsters/goblin-death.webp', box: [196, 86, 130], top: 110, hitFrame: 2 } },
-  { id: 'wolf', stage: 'woods',   name: 'Wolf',      lvl: 15, hp: 120, xp: 110, evade: 40, hit: 6,  spd: 1.6, drop: 'wolf_pelt',  look: { monster: 'wolf' } },
-  { id: 'troll', stage: 'hills',  name: 'Troll',     lvl: 25, hp: 300, xp: 260, evade: 60, hit: 16, spd: 2.6, drop: 'troll_tusk', look: { monster: 'troll' } },
+  { id: 'wolf', stage: 'woods',   name: 'Wolf',      lvl: 15, hp: 120, xp: 135, evade: 40, hit: 4,  spd: 1.6, drop: 'wolf_pelt',  look: { monster: 'wolf' } },
+  { id: 'troll', stage: 'hills',  name: 'Troll',     lvl: 25, hp: 300, xp: 330, evade: 60, hit: 12, spd: 3.0, drop: 'troll_tusk', look: { monster: 'troll' } },
 ];
 /* STAGES: places to fight, shown in a dropdown on the Combat screen. Monsters pick theirs with `stage`.
    bg is the painted battlefield for every monster there (a monster's own look.bg wins).
@@ -556,6 +557,7 @@ const SHOP = [
   { id: 'whet_slate', price: 12500, pack: 25 },
   { id: 'whet_diamond', price: 25000, pack: 25 },
   { id: 'whet_ember', price: 37500, pack: 25 },
+  { id: 'whet_star', price: 62500, pack: 25 },
 ];
 
 /* ---------- XP balance (0.1.43) ----------
@@ -563,7 +565,7 @@ const SHOP = [
    in about 55-65 hours for gathering and about 50 for crafting, and every new tier is worth at least 8% more XP per hour
    than anything before it. (Smithing's numbers here are replaced further down: see SMITH_XP)
    Monsters keep their old pace on the new curve until combat is balanced. */
-const XP_TUNE = { normal: 40, oak: 151, willow: 292, maple: 568, yew: 1431, copper: 38, tin: 38, iron: 109, coal: 163, moon: 557, ember: 1203, f_crawfish: 21, f_shrimp: 44, f_herring: 96, f_trout: 139, f_pike: 236, f_salmon: 283, f_bass: 458, f_ray: 618, c_chicken: 20, c_beef: 60, c_crawfish: 20, c_shrimp: 45, c_herring: 73, c_trout: 100, c_pike: 127, c_salmon: 153, c_bass: 186, c_ray: 235, r_bronze: 38, r_iron: 100, r_steel: 235, r_moon: 887, r_ember: 2299, f_axe_iron: 267, f_pick_iron: 267, f_dagger_iron: 133, f_helm_iron: 133, f_gloves_iron: 133, f_boots_iron: 133, f_sword_iron: 267, f_shield_iron: 267, f_whammer_iron: 400, f_legs_iron: 400, f_gsword_iron: 533, f_baxe_iron: 533, f_plate_iron: 666, f_axe_steel: 470, f_pick_steel: 470, f_dagger_steel: 235, f_helm_steel: 235, f_gloves_steel: 235, f_boots_steel: 235, f_sword_steel: 470, f_shield_steel: 470, f_whammer_steel: 704, f_legs_steel: 704, f_gsword_steel: 939, f_baxe_steel: 939, f_plate_steel: 1174, f_axe_moon: 1419, f_pick_moon: 1419, f_dagger_moon: 710, f_helm_moon: 710, f_gloves_moon: 710, f_boots_moon: 710, f_sword_moon: 1419, f_shield_moon: 1419, f_whammer_moon: 2129, f_legs_moon: 2129, f_gsword_moon: 2838, f_baxe_moon: 2838, f_plate_moon: 3548, f_axe_ember: 3757, f_pick_ember: 3757, f_dagger_ember: 1876, f_helm_ember: 1876, f_gloves_ember: 1876, f_boots_ember: 1876, f_sword_ember: 3757, f_shield_ember: 3757, f_whammer_ember: 5633, f_legs_ember: 5633, f_gsword_ember: 7511, f_baxe_ember: 7511, f_plate_ember: 9393, f_dagger_bronze: 56, f_helm_bronze: 56, f_gloves_bronze: 56, f_boots_bronze: 56, f_sword_bronze: 111, f_shield_bronze: 111, f_whammer_bronze: 167, f_legs_bronze: 167, f_gsword_bronze: 222, f_baxe_bronze: 222, f_plate_bronze: 278, fl_shafts: 17, fl_headless: 17, fl_bronze: 25, fl_iron: 56, fl_steel: 118, fl_moon: 246, fl_ember: 287, fl_sinew: 19, fl_string: 19, fl_short: 13, fl_long: 40, fl_oak: 83, fl_oak_long: 105, fl_willow_s: 127, fl_willow: 201, fl_maple_s: 288, fl_maple: 337, fl_yew_s: 447, fl_yew: 574 };
+const XP_TUNE = { normal: 40, oak: 151, willow: 292, maple: 568, yew: 1431, copper: 38, tin: 38, iron: 109, coal: 163, moon: 557, ember: 1203, star: 2500, f_crawfish: 21, f_shrimp: 44, f_herring: 96, f_trout: 139, f_pike: 236, f_salmon: 283, f_bass: 458, f_ray: 618, c_chicken: 20, c_beef: 60, c_crawfish: 20, c_shrimp: 45, c_herring: 73, c_trout: 100, c_pike: 127, c_salmon: 153, c_bass: 186, c_ray: 235, r_bronze: 38, r_iron: 100, r_steel: 235, r_moon: 887, r_ember: 2299, f_axe_iron: 267, f_pick_iron: 267, f_dagger_iron: 133, f_helm_iron: 133, f_gloves_iron: 133, f_boots_iron: 133, f_sword_iron: 267, f_shield_iron: 267, f_whammer_iron: 400, f_legs_iron: 400, f_gsword_iron: 533, f_baxe_iron: 533, f_plate_iron: 666, f_axe_steel: 470, f_pick_steel: 470, f_dagger_steel: 235, f_helm_steel: 235, f_gloves_steel: 235, f_boots_steel: 235, f_sword_steel: 470, f_shield_steel: 470, f_whammer_steel: 704, f_legs_steel: 704, f_gsword_steel: 939, f_baxe_steel: 939, f_plate_steel: 1174, f_axe_moon: 1419, f_pick_moon: 1419, f_dagger_moon: 710, f_helm_moon: 710, f_gloves_moon: 710, f_boots_moon: 710, f_sword_moon: 1419, f_shield_moon: 1419, f_whammer_moon: 2129, f_legs_moon: 2129, f_gsword_moon: 2838, f_baxe_moon: 2838, f_plate_moon: 3548, f_axe_ember: 3757, f_pick_ember: 3757, f_dagger_ember: 1876, f_helm_ember: 1876, f_gloves_ember: 1876, f_boots_ember: 1876, f_sword_ember: 3757, f_shield_ember: 3757, f_whammer_ember: 5633, f_legs_ember: 5633, f_gsword_ember: 7511, f_baxe_ember: 7511, f_plate_ember: 9393, f_dagger_bronze: 56, f_helm_bronze: 56, f_gloves_bronze: 56, f_boots_bronze: 56, f_sword_bronze: 111, f_shield_bronze: 111, f_whammer_bronze: 167, f_legs_bronze: 167, f_gsword_bronze: 222, f_baxe_bronze: 222, f_plate_bronze: 278, fl_shafts: 17, fl_headless: 17, fl_bronze: 25, fl_iron: 56, fl_steel: 118, fl_moon: 246, fl_ember: 287, fl_sinew: 19, fl_string: 19, fl_short: 13, fl_long: 40, fl_oak: 83, fl_oak_long: 105, fl_willow_s: 127, fl_willow: 201, fl_maple_s: 288, fl_maple: 337, fl_yew_s: 447, fl_yew: 574 };
 const SWINGS_TUNE = { f_axe_iron: 8, f_pick_iron: 8, f_dagger_iron: 4, f_helm_iron: 4, f_gloves_iron: 4, f_boots_iron: 4, f_sword_iron: 8, f_shield_iron: 8, f_whammer_iron: 12, f_legs_iron: 12, f_gsword_iron: 16, f_baxe_iron: 16, f_plate_iron: 20, f_axe_steel: 8, f_pick_steel: 8, f_dagger_steel: 4, f_helm_steel: 4, f_gloves_steel: 4, f_boots_steel: 4, f_sword_steel: 8, f_shield_steel: 8, f_whammer_steel: 12, f_legs_steel: 12, f_gsword_steel: 16, f_baxe_steel: 16, f_plate_steel: 20, f_axe_moon: 8, f_pick_moon: 8, f_dagger_moon: 4, f_helm_moon: 4, f_gloves_moon: 4, f_boots_moon: 4, f_sword_moon: 8, f_shield_moon: 8, f_whammer_moon: 12, f_legs_moon: 12, f_gsword_moon: 16, f_baxe_moon: 16, f_plate_moon: 20, f_axe_ember: 8, f_pick_ember: 8, f_dagger_ember: 4, f_helm_ember: 4, f_gloves_ember: 4, f_boots_ember: 4, f_sword_ember: 8, f_shield_ember: 8, f_whammer_ember: 12, f_legs_ember: 12, f_gsword_ember: 16, f_baxe_ember: 16, f_plate_ember: 20, f_dagger_bronze: 4, f_helm_bronze: 4, f_gloves_bronze: 4, f_boots_bronze: 4, f_sword_bronze: 8, f_shield_bronze: 8, f_whammer_bronze: 12, f_legs_bronze: 12, f_gsword_bronze: 16, f_baxe_bronze: 16, f_plate_bronze: 20 };
 /* 0.1.44: crafting counts the gathering behind it. Each crafting skill's XP is raised so that taking its gathering partner
    to 70 (Mining for Smithing, Fishing for Cooking, Logging for Fletching) brings in about enough materials to take it to 70 too.
@@ -603,7 +605,7 @@ SKILLS.forEach(s => (s.actions || []).forEach(a => {
    0.1.72b: pieces that use the same number of bars take the same time, in every metal: 3 swings (3.3s) for 1 bar, and
    2 more (2.2s) for each extra bar, so bigger pieces take longer but still give the most XP for the time.
    Iron bars take 5 swings: matching them to the Bronze platebody above had made them 9 */
-const SMITH_XP = { bronze: [30, 160], iron: [65, 375], steel: [110, 625], moon: [300, 1700], ember: [600, 3400] };
+const SMITH_XP = { bronze: [30, 160], iron: [65, 375], steel: [110, 625], moon: [300, 1700], ember: [600, 3400], star: [1200, 6800] };
 RECIPES.forEach(a => {
   const metal = a.id.split('_').pop(), [make, use] = SMITH_XP[metal] || [];
   if (!make) return;

@@ -68,7 +68,8 @@ const { rankFields } = require('./rank');
     ok('smithing: forging 1,000 saved-up bars with 2x XP passes', chk(a, b, secs).ok);
     ok('smithing: only bars that were used give that room', !chk(a, at(b, s => { s.inv.bar_steel = 1000; s.inv.plate_steel = 0; }), secs / 3).ok && chk(a, b, secs / 3).ok);
     ok('smithing: bars made in the same hour count too', (() => { const x = smith(70, 0), n = R.bestRates(x).xp * H; return chk(x, at(x, s => { s.skills.smithing.xp += n * 2; }), H).ok; })());
-    ok('smithing: quick platebodies don\'t loosen the limit', R.bestRates(smith(70, 0)).xp * H < 1.4e6); }
+    ok('smithing: quick platebodies don\'t loosen the limit', R.bestRates(smith(69, 0)).xp * H < 1.4e6);
+    ok('smithing: Starmetal (0.1.75) raises it no more than a new tier should', R.bestRates(smith(70, 0)).xp < 1.35 * R.bestRates(smith(69, 0)).xp); }
   const quests = at(fresh, s => { s.qstep = 13; s.coins = (s.coins || 0) + R.G('QUESTS').slice(0, 13).reduce((t, q) => t + (q.reward || 0), 0); s.plat = (s.plat || 0) + 10; });
   ok('rules: finishing Getting Started pays its coins and Platinum', checkSave(fresh, quests, 30, null, Date.now(), lim(fresh, quests)).ok);
   const plat = at(fresh, s => { s.plat = (s.plat || 0) + 100; });

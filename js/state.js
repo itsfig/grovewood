@@ -231,7 +231,7 @@ const totalXp = () => Object.values(S.skills || {}).reduce((a, k) => a + (k.xp |
 function save() { if (DEVSNAP) return; if (tabAsleep || !ownsTab()) return tabSleep(); if (booted) rkBase(); /* in the background, or asleep with the lid shut, the time you left stays put */ if (booted) S.seen = document.hidden && S.hiddenAt ? S.hiddenAt : liveAt && Date.now() - liveAt > 15000 ? liveAt : Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ---------- levels ---------- */
-const MAX_LVL = 70;   // level cap for every skill (for now: raised as new tiers like Starmetal arrive)
+const MAX_LVL = 80;   // level cap for every skill (0.1.75: 80 with Starmetal; raised as new tiers arrive)
 function lvlFrom(xp) { let L = 1, x = xp; while (L < MAX_LVL && x >= need(L)) { x -= need(L); L++; } return L >= MAX_LVL ? { L, into: 1, next: 1, max: true } : { L, into: x, next: need(L) }; }
 const xpTo = L => { let t = 0; for (let i = 1; i < L; i++) t += need(i); return t; };   // total XP to reach level L
 const lvl = (sk = S.act.skill) => lvlFrom(S.skills[sk]?.xp || 0);

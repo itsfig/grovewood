@@ -3,7 +3,7 @@
    The formulas match the game's (js/state.js: need, lvlFrom, totalLvl, allXp, PER, perId); keep them in step. */
 const { game, wealth } = require('./check');
 
-const MAX_LVL = 70;
+const MAX_LVL = 80;
 const need = L => Math.round(30 * L ** 2.25);
 const level = xp => { let L = 1, x = xp || 0; while (L < MAX_LVL && x >= need(L)) { x -= need(L); L++; } return L; };
 const PER = {

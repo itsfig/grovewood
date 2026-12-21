@@ -22,7 +22,7 @@ const ACHIEVEMENTS = [];
 /* 0.1.60: every skill climbs the same ladder (actions, then levels to 70), plus its own feats.
    Ids of achievements from before stay the same, so nobody loses one they've earned. */
 const LADDER_ACTS = [[100, 5], [1000, 10], [10000, 25], [100000, 50]];
-const LADDER_LVLS = [[10, 10, 'Apprentice'], [20, 15, 'Seasoned'], [30, 25, 'Expert'], [40, 25, 'Veteran'], [50, 50, 'Elite'], [60, 50, 'Grand'], [70, 100, 'Master']];
+const LADDER_LVLS = [[10, 10, 'Apprentice'], [20, 15, 'Seasoned'], [30, 25, 'Expert'], [40, 25, 'Veteran'], [50, 50, 'Elite'], [60, 50, 'Grand'], [70, 100, 'Master'], [80, 150, 'Grandmaster']];
 const n1 = v => v.toLocaleString('en-US');
 function ladder(o) {   // o: { sk, cat, icon, noun, act (desc for doing it N times), actIds[4], actNames[4], actPts[4]?, lvlIds{}, progress? }
   LADDER_ACTS.forEach(([g, p], i) => ACHIEVEMENTS.push({ cat: o.cat, id: o.actIds[i], icon: o.icon, name: o.actNames[i], desc: o.act(n1(g)), goal: g, pts: o.actPts?.[i] ?? p, progress: o.progress || (() => st().acts[o.sk] || 0) }));
@@ -93,12 +93,12 @@ feat('wealth', 'p_100', null, 'Platinum hoard', 'Have 100 Platinum', 100, 25, ()
 const C1 = { img: 'art/icons/helmet.webp' };
 feat('collection', 'gear5', null, 'Kitted out', 'Own 15 pieces of gear', 15, 10, gearOwned, C1);
 feat('collection', 'legend', null, 'Legendary', 'Own a Legendary item', 1, 25, () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]?.rarity === 'legendary').length, C1);
-[['bronze', 10, 'Bronze age'], ['iron', 15, 'Iron-clad'], ['steel', 25, 'Steel-clad'], ['moon', 50, 'Moonlit'], ['ember', 100, 'Ember knight']].forEach(([k, p, name]) => feat('collection', 'set_' + k, null, name, `Wear a full ${({ bronze: 'Bronze', iron: 'Iron', steel: 'Steel', moon: 'Moonsilver', ember: 'Emberforged' })[k]} set`, 7, p, () => setWorn(k), { img: `art/icons/armor-${k}-plate.webp` }));
+[['bronze', 10, 'Bronze age'], ['iron', 15, 'Iron-clad'], ['steel', 25, 'Steel-clad'], ['moon', 50, 'Moonlit'], ['ember', 100, 'Ember knight'], ['star', 150, 'Star knight']].forEach(([k, p, name]) => feat('collection', 'set_' + k, null, name, `Wear a full ${({ bronze: 'Bronze', iron: 'Iron', steel: 'Steel', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' })[k]} set`, 7, p, () => setWorn(k), { img: `art/icons/armor-${k}-plate.webp` }));
 feat('collection', 'rare_all', null, 'The full collection', 'Own all 9 rare skill items', 9, 100, () => RARE_GEAR.filter(had).length, C1);
 /* General */
 const T = { img: 'art/icons/trophy.webp' };
 [[25, 10, 'total25', 'Well rounded'], [50, 50, 'total50', 'Adventurer'], [100, 25, 'total100', 'Jack of all trades'], [200, 50, 'total200', 'Local hero'], [300, 50, 'total300', 'Pride of Grovewood'], [400, 100, 'total400', 'Living legend']].forEach(([g, p, id, name]) => feat('general', id, null, name, `Reach total level ${g}`, g, p, totalLvl, T));
-feat('general', 'maxed', null, 'Maxed out', 'Reach level 70 in every skill', () => liveSkills().length, 100, () => liveSkills().filter(s => lvl(s.id).L >= MAX_LVL).length, T);
+feat('general', 'maxed', null, 'Maxed out', `Reach level ${MAX_LVL} in every skill`, () => liveSkills().length, 100, () => liveSkills().filter(s => lvl(s.id).L >= MAX_LVL).length, T);
 [[3600, 10, 'hour', 'Making yourself at home', 'Play for 1 hour'], [36000, 25, 'hour10', 'Regular face', 'Play for 10 hours'], [360000, 50, 'hour100', 'Part of the furniture', 'Play for 100 hours']].forEach(([g, p, id, name, desc]) => feat('general', id, null, name, desc, g, p, () => st().played, { ...T, fmtv: v => dur(v) }));
 feat('general', 'idle24', null, 'Idle hands', 'Spend 24 hours away while your character works', 86400, 25, () => st().away, { ...T, fmtv: v => dur(v) });
 feat('general', 'idle7d', null, 'Long nap', 'Spend 7 days away in total', 604800, 50, () => st().away, { ...T, fmtv: v => dur(v) });
@@ -240,6 +240,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.75', notes: ['NEW: Starmetal, the finest metal yet! Mine Starmetal veins at Mining level 70, smelt Starmetal bars at Smithing 70, and forge a full set of Starmetal weapons, shields and armor, worn from Strength level 70.',
+    'The level cap is now 80 for every skill.',
+    'Starforged whetstones are now in the Shop and keep Starmetal weapons sharp.',
+    'Combat balance: Wolves and Trolls hit less hard and give more XP, so they are safe to idle a few levels after you reach them and are worth moving up to.',
+    'Weapons are more even: daggers add about 20% Accuracy at every tier, and warhammers and battle axes hit a little less hard.',
+    'New achievements: Star knight, and Grandmaster for reaching level 80 in a skill.'] },
   { v: '0.1.74c', notes: ['Your fighter\'s back foot now stays planted when he attacks, instead of sliding around.'] },
   { v: '0.1.74b', notes: ['New art for the wooden Training sword and Training shield.'] },
   { v: '0.1.74a', notes: ['New shield art for every shield, now seen from the front.'] },
