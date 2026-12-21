@@ -2181,3 +2181,19 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
 .scene.artwait>svg{opacity:0;transition:none}
 .scene.artwait::after{content:"Loading\2026";position:absolute;left:0;right:0;top:52%;text-align:center;color:#e8d9b8;font-weight:700;opacity:0;animation:artwait .3s .6s forwards;pointer-events:none}
 @keyframes artwait{to{opacity:.8}}
+
+/* 0.1.70s: the opened progress bar on narrow phones: picture, name, level and buttons on top, the bar and text full width below */
+@media (max-width:559px){
+  #now:not(.compact){display:flex;flex-wrap:wrap;align-items:center;row-gap:6px}
+  #now:not(.compact) .nw{display:contents}
+  #now:not(.compact) .nchev{order:1}#now:not(.compact) #nowIcon{order:2}
+  #now:not(.compact) .ntop{order:3;flex:1 1 0;min-width:0}
+  #now:not(.compact) .nlv{order:4}#now:not(.compact) .nbtns{order:5}
+  #now:not(.compact) .nbar{order:6;flex:0 0 100%;margin-top:2px}
+  #now:not(.compact) #nowSub{order:7;flex:0 0 100%}#now:not(.compact) #nowNext{order:8;flex:0 0 100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #now:not(.compact){column-gap:10px;padding-left:28px;padding-right:12px}
+  #now:not(.compact) .ntop b{font-size:15.5px;line-height:1.25}
+  #now:not(.compact) .nlv{padding-left:10px}#now:not(.compact) .nlv b{font-size:28px}
+  #now:not(.compact) .nchev{top:36px}
+  .qpage:not(.compact) small{white-space:normal}
+}

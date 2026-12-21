@@ -363,13 +363,23 @@ function rQTrack() {
   }
   qtLast = q.id + '|' + num;
 }
+/* About how long until the next level at the pace you're going now (0.1.70s). 2x XP only counts for as long as it lasts */
+function nextLvlSecs() {
+  const l = lvl(), a = action(), sk = S.act.skill; if (!S.on || l.max || !a) return 0;
+  const per = a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk), base = a.xp * (1 + (mods(sk).xp || 0)) * (a.hp ? 1 : successFor(a, sk)) / per;
+  if (!(base > 0) || !isFinite(base)) return 0;
+  let t = (l.next - l.into) / base; const all = t;
+  if (typeof xpBoostAvg === 'function') for (let i = 0; i < 12; i++) t = (t + all / Math.max(1, xpBoostAvg(Date.now(), Date.now() + t * 1000))) / 2;
+  return t;
+}
 function rNow() {
   const l = lvl(), sk = skill();
   morph($('nowIcon'), skillIcon(sk));
   const a = action(), broke = !S.on && a.inputs && canMake(a) < 1;   // a recipe you can't afford: can't resume, just say why
   $('nowTxt').textContent = broke ? `Out of materials for ${a.name}` : S.on ? `${a.doing || `${sk.verb} ${a.name}`}` : `${sk.name} is paused`;
   $('nowXp').textContent = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP`;
-  $('nowSub').textContent = `${sk.name} · ${l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP to level ${l.L + 1}`}`;
+  const eta = broke ? 0 : nextLvlSecs();
+  $('nowSub').textContent = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP to level ${l.L + 1}${eta ? ` · ~${eta < 60 ? 'under 1m' : dur(eta)}`.replace('~under', 'under') : ''}`;
   $('nowNext').textContent = nextUnlock(sk.id);
   $('nowLv').textContent = l.L;
   /* Pause / resume button: pause bars while working, a play triangle while paused */
