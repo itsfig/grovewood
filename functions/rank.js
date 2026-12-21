@@ -14,7 +14,7 @@ const perId = (k, s) => { const d = new Date(s); return k === 'week' ? 'w' + Mat
 
 /* save: the accepted save. rank: the player's Rankings entry as it is (or null). base: where this week's and month's
    counts started ({ week: { id, x, l, resetAt }, month: ... }, kept by the server). reset: an admin's reset of
-   this week's or month's gains (saves/<player>.rkReset). ap: achievement points the game reported.
+   this week's or month's gains (saves/<player>.rkReset). ap: achievement points (ach.js).
    Returns { fields: what to write to the Rankings entry, base } */
 function rankFields(save, rank, base, reset, now, ap) {
   const { SKILLS } = game(), sk = save.skills || {};

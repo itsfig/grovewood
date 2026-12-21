@@ -39,6 +39,7 @@ const totalXp = s => Object.values(s.skills || {}).reduce((t, k) => t + (num(k?.
 const wealth = s => { const g = game(); return (num(s.coins) ? s.coins : 0) + Object.entries(s.inv || {}).reduce((t, [id, n]) => t + (num(n) && n > 0 ? g.sell(id) * n : 0), 0); };
 /* 0.1.70f: coins and materials tied up in Homestead builds still count, so starting or cancelling one changes nothing,
    and a build that was never paid for can't be cancelled for a refund */
+const itemsValue = cost => { const g = game(); return Object.entries(cost || {}).reduce((t, [id, n]) => t + (num(n) ? g.sell(id) * n : 0), 0); };
 const inBuilds = s => { const g = game(); return Object.values(s.hbuild || {}).reduce((t, j) => t + (num(j?.coins) ? j.coins : 0) + Object.entries(j?.cost || {}).reduce((u, [id, n]) => u + (num(n) ? g.sell(id) * n : 0), 0), 0); };
 const measures = s => ({ xp: totalXp(s), wealth: wealth(s) + inBuilds(s), plat: num(s.plat) ? s.plat : 0 });
 
@@ -95,6 +96,12 @@ function checkSave(prev, next, secs, left, now, x, tune) {
   const bought = Math.max(0, upgrades(next) - upgrades(prev)), coins = Math.max(0, paidInCoins(next) - paidInCoins(prev));
   b.plat += bought - coins / UPGRADES.coins; b.wealth += coins;
   if (bought || coins) detail.upgrades = { bought, coins };
+  /* 0.1.70i: Homestead levels, worked out in home.js */
+  if (x?.home) {
+    if (x.home.why) return { ok: false, why: x.home.why, detail: { ...detail, home: x.home.detail }, left };
+    b.wealth += x.home.value + x.home.rushed;
+    if (x.home.value || x.home.rushed) detail.home = { levels: x.home.detail, value: Math.round(x.home.value), rushed: Math.round(x.home.rushed) };
+  }
   for (const [k, l] of Object.entries(LIM)) {
     const have = Math.min(l.cap, (left && num(left[k]) ? left[k] : l.cap) + l.refill * t / 3600);
     const gain = b[k] - a[k], need = Math.max(0, gain - l.rate * t - (l.bonus || 0));
@@ -108,4 +115,4 @@ function checkSave(prev, next, secs, left, now, x, tune) {
   return { ok: true, why: '', detail, left: out };
 }
 
-module.exports = { checkSave, upgrades, paidInCoins, UPGRADES, measures, wealth, game, limitsFor, LIMITS };
+module.exports = { checkSave, itemsValue, upgrades, paidInCoins, UPGRADES, measures, wealth, game, limitsFor, LIMITS };

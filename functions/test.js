@@ -88,6 +88,32 @@ const { rankFields } = require('./rank');
     const owner = at(rich, s => { for (const k in all) all[k][1](s); s.stats.platCoins = 600000; });
     ok('upgrades: starting over is fine', chk(owner, fresh)); ok('upgrades: owning them already changes nothing', chk(owner, at(owner, s => { s.stats.played += 20; })));
     ok('upgrades: text or negative numbers are turned down', !chk(rich, at(rich, s => { s.qslots = '5'; }), null) && !chk(rich, at(rich, s => { s.bagCap = -1; }), null)); }
+  /* 0.1.70i: Homestead levels */
+  { const { checkHome, buildings } = require('./home'), { itemsValue } = require('./check'), none = { xp: 0, wealth: 0, plat: 0 }, H = 3600e3, now = Date.now(), forge = buildings().find(b => b.id === 'forge'), xp = L => vm.runInContext(`xpTo(${L})`, c);
+    const go = (a, b, mins, l = none) => { const x = lim(a, b); x.home = checkHome(a, b, now - mins * 60e3, now); return checkSave(a, b, mins * 60, l, now, x); };
+    const own = at(fresh, s => { for (const k in s.skills) s.skills[k].xp = xp(60); s.coins = 1e6; s.home = { home: 5, forge: 5 }; for (const b of buildings()) for (const x of b.L) for (const id in x.cost) s.inv[id] = 1e5; });
+    const L6 = forge.L[5], pay = (s, x) => { s.coins -= x.coins; for (const id in x.cost) s.inv[id] -= x.cost[id]; }, job = (start, x = L6, to = 6) => ({ to, start, end: start + x.ms, coins: x.coins, cost: { ...x.cost } });
+    const started = m => at(own, s => { pay(s, L6); s.hbuild = { forge: job(now - m * 60e3) }; }), done = s0 => at(s0, s => { s.hbuild = {}; s.home.forge = 6; });
+    ok('home: starting a build is fine', go(own, started(0), 1).ok);
+    ok('home: finishing it when its time is up is fine', go(started(60), done(started(60)), 1).ok);
+    ok('home: started and finished between two saves is fine', go(own, done(started(60)), 60).ok);
+    ok('home: finishing hours early is turned down', !go(at(started(0), s => { s.hbuild.forge.end = now + 5 * H; }), done(started(0)), 1, null).ok);
+    ok('home: ...unless the rest was paid for', go(at(started(0), s => { s.hbuild.forge.end = now + 5 * H; }), at(done(started(0)), s => { s.coins -= 5000; s.stats.rushed = 5000; }), 1).ok);
+    ok('home: saying it was paid for without paying is turned down', !go(at(started(0), s => { s.hbuild.forge.end = now + 500 * H; }), at(done(started(0)), s => { s.stats.rushed = 5e5; }), 1, null).ok);
+    ok('home: a level from nowhere is turned down', !go(own, at(own, s => { s.home.forge = 29; }), 1, null).ok && !go(own, at(own, s => { s.home.forge = 29; }), 60 * 24 * 30).ok);
+    ok('home: a level with its refund kept is turned down', (() => { const L29 = forge.L[28], o = at(own, s => { s.home.forge = 28; s.skills.smithing.xp = xp(70); }), st = at(o, s => { pay(s, L29); s.hbuild = { forge: job(now - 9 * H, L29, 29) }; });
+      return go(st, at(st, s => { s.hbuild = {}; s.home.forge = 29; }), 1).ok && !go(st, at(o, s => { s.home.forge = 29; }), 1).ok; })());
+    ok('home: a build that\'s too short, too cheap or skips levels is turned down', !go(own, at(started(0), s => { s.hbuild.forge.end = now; }), 1).ok && !go(own, at(own, s => { s.hbuild = { forge: { ...job(now), coins: 0, cost: {} } }; }), 1).ok && !go(own, at(own, s => { s.hbuild = { forge: job(now, forge.L[28], 29) }; }), 1, null).ok);
+    ok('home: moving a build\'s end closer is turned down', !go(started(0), at(started(0), s => { s.hbuild.forge.end -= 15 * 60e3; }), 1, null).ok);
+    ok('home: a level their skill can\'t have yet is turned down', !go(at(own, s => { s.skills.smithing.xp = 0; }), at(done(started(60)), s => { s.skills.smithing.xp = 0; }), 60).ok);
+    const tiers = at(own, s => { s.home = { home: 2, forge: 2 }; delete s.mig.hlv155; }), after = at(own, s => { s.home = { home: 10, forge: 10 }; });
+    ok('home: a save from before levels existed loads fine', go(tiers, after, 60).ok);
+    ok('home: starting over is fine', go(started(0), fresh, 1).ok);
+    const { achPoints } = require('./ach'), all = Object.fromEntries(R.G('ACHIEVEMENTS').map(a => [a.id, 'claimed'])), real = achPoints(null, at(own, s => { s.ach = { log10: 'claimed', log20: 'claimed' }; }));
+    ok('points: earned ones count', real.ap === 25 && !real.unmet.length);
+    const fakeS = at(fresh, s => { s.ach = all; }), f1 = achPoints(fresh, fakeS), f2 = achPoints(fakeS, fakeS, f1.unmet);
+    ok('points: made-up ones don\'t, now or on the next save', f1.unmet.length > 100 && f1.ap === f2.ap && f2.ap < 500);
+    ok('points: ones from an earlier save still count', achPoints(fakeS, fakeS).ap > 4000); }
   /* 0.1.70g: a new account's first save */
   { const { checkFirst } = require('./first'), at0 = Date.UTC(2026, 11, 21), xp = L => vm.runInContext(`xpTo(${L})`, c), H = 3600, blank = JSON.parse(vm.runInContext('JSON.stringify(fresh())', c));
     const first = f => checkFirst(at(blank, f), at0);

@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.70i', notes: ['Settings: Reset progress is no longer shown when you\'re signed in, so nobody can erase their account by accident.', 'More work behind the scenes to keep the Rankings fair.'] },
   { v: '0.1.70h', notes: ['More work behind the scenes to keep things fair.'] },
   { v: '0.1.70g', notes: ['More work behind the scenes to keep the Rankings fair.'] },
   { v: '0.1.70f', notes: ['More work behind the scenes to keep things fair.'] },

@@ -971,7 +971,7 @@ function rSettings() {
     <div class="set col"><span><b>Restore from a code</b><small>This replaces your current progress.</small></span>
     <textarea id="saveIn" rows="3" placeholder="Paste a save code">${restoreText.replace(/</g, '&lt;')}</textarea>
     <span class="row2">${confirmRestore ? '<span class="warn">Replace your current progress?</span><button class="btn ghost" data-backup="cancel">Cancel</button><button class="btn red" data-backup="restore2">Restore</button>' : '<button class="btn ghost" data-backup="restore">Restore</button>'}</span></div>`}
-    <div class="set"><span><b>${confirmReset ? 'Erase everything?' : 'Reset progress'}</b><small>${confirmReset ? 'This cannot be undone.' : 'Start over from level 1 with no coins or items'}</small></span><span style="display:flex;gap:8px">${confirmReset ? '<button class="btn ghost" data-reset="no">Cancel</button><button class="btn red" data-reset="yes">Erase</button>' : '<button class="btn ghost redtxt" data-reset="ask">Reset</button>'}</span></div>`)}
+    ${signed && !CLOUD.admin ? '<div class="set"><span><b>Saved to your account</b><small>Your progress saves by itself and loads on any device you sign in on</small></span></div>' : `<div class="set"><span><b>${confirmReset ? 'Erase everything?' : 'Reset progress'}</b><small>${confirmReset ? 'This cannot be undone.' : 'Start over from level 1 with no coins or items'}</small></span><span style="display:flex;gap:8px">${confirmReset ? '<button class="btn ghost" data-reset="no">Cancel</button><button class="btn red" data-reset="yes">Erase</button>' : '<button class="btn ghost redtxt" data-reset="ask">Reset</button>'}</span></div>`}`)}
   </div>
   <button class="ver" data-notes="1">${GAME_NAME} · ${GAME_VERSION} · What's new</button>`;
 }
@@ -1212,6 +1212,7 @@ function onTap(e) {
   if (d.text) { S.set.text = d.text; applyLook(); rSettings(); save(); return; }
   if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'landSide') applyStack(); if (d.set === 'music') audioOn(); if (d.set === 'loud') audioSessionSet(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
   if (d.reset) {
+    if (typeof CLOUD !== 'undefined' && CLOUD.state === 'in' && !CLOUD.admin) return;   // 0.1.70i: only guests can start over from here, so nobody wipes their account by accident
     if (d.reset === 'ask') confirmReset = true;
     else if (d.reset === 'no') confirmReset = false;
     else { S = fresh(); hits = 0; vs = 'logging'; confirmReset = false; save(); restart(); rAll(); toast('Progress reset'); }

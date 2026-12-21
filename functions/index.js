@@ -16,6 +16,8 @@ const { checkSave } = require('./check');
 const { limitsReader } = require('./limits');
 const { keepGifts, track, startedOver } = require('./once');
 const { checkFirst } = require('./first');
+const { checkHome } = require('./home');
+const { achPoints } = require('./ach');
 const { rankFields, perId } = require('./rank');
 const rules = require('./rules');
 const { replay, differences } = require('./replay');
@@ -61,11 +63,12 @@ async function prizeChecks(uid, prevS, next) {
   return out;
 }
 /* This player's limits from the game's rules; if the rules ever fail, the general limits are used instead */
-function limitsInfo(prevS, next, prizes) {
+function limitsInfo(prevS, next, prizes, prevAt, now) {
   try {
     const a = rules.bestRates(prevS), b = rules.bestRates(next);
     const rw = rules.rewards(prevS, next, (id, place) => prizes[id] === place);
-    return { rates: { xp: Math.max(a.xp, b.xp), value: Math.max(a.value, b.value) }, rw };
+    let home = null; try { home = checkHome(prevS, next, prevAt, now); } catch (e) { logger.error('homestead not checked', { e: String(e && e.stack || e).slice(0, 400) }); }
+    return { rates: { xp: Math.max(a.xp, b.xp), value: Math.max(a.value, b.value) }, rw, home };
   } catch (e) { logger.error('rules failed', { e: String(e && e.stack || e) }); return null; }
 }
 
@@ -112,7 +115,7 @@ exports.saveGame = onCall(async req => {
     let prevS = null; try { prevS = prev?.save ? JSON.parse(prev.save) : null; } catch (e) {}
     prevKept = prevS;
     const prevAt = prev?.updated?.toMillis?.() || 0;
-    const x = prevS && prevAt ? limitsInfo(prevS, next, prizes) : null;
+    const x = prevS && prevAt ? limitsInfo(prevS, next, prizes, prevAt, now) : null;
     const r = checkSave(prevS, next, prevAt ? (now - prevAt) / 1000 : null, au.left, now, x, tune);
     if (!r.ok && !adm.exists) {   // admins test freely
       tx.set(db.doc(`flags/${uid}`), { count: INC(1), last: { why: r.why, detail: r.detail, ver: String(d.ver || '').slice(0, 40), at: TS() }, first: au.flagged ? au.flagged : now }, { merge: true });
@@ -149,13 +152,13 @@ exports.saveGame = onCall(async req => {
       } catch (e) { logger.error('first save not checked', { uid, e: String(e && e.stack || e).slice(0, 400) }); }
     }
     /* the Rankings entry, from this save (only once the player has picked a name for the Rankings) */
-    let rk = au.rk || null;
+    let rk = au.rk || null, ap = null; try { ap = achPoints(prevS, next, au.unmet); } catch (e) { logger.error('achievement points not added up', { uid, e: String(e && e.stack || e).slice(0, 400) }); }
     const rank = rsnap.exists ? rsnap.data() : null;
     if (rank?.name && !held) {
-      const out = rankFields(next, rank, au.rk, prev?.rkReset, now, d.ap);
+      const out = rankFields(next, rank, au.rk, prev?.rkReset, now, ap ? ap.ap : d.ap);
       rk = out.base; tx.set(rref, { ...out.fields, updated: TS() }, { merge: true });
     }
-    tx.set(aref, { left: r.left, at: now, rk, held, ...(once && once.text !== au.once ? { once: once.text } : {}) }, { merge: true });
+    tx.set(aref, { left: r.left, at: now, rk, held, ...(ap && (ap.unmet.length || au.unmet?.length) ? { unmet: ap.unmet } : {}), ...(once && once.text !== au.once ? { once: once.text } : {}) }, { merge: true });
     return { ok: true, now, ranked: held || !!rank?.name, held };
   });
   if (res.ok && d.away) await watchReplay(uid, d.away, prevKept, d.ver);
