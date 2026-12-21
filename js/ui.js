@@ -517,7 +517,7 @@ function actionRow(a, sk, L, active) {
     : soon ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Coming soon">${LOCK}Soon</button>`
     : lock ? `<button class="btn ghost lkbtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}Lv ${a.lvl}</button>`
     : (!a.hp && needTool(sk, a)) || (recipe && can < 1) ? `<span class="missing" role="status">Missing<br>${!a.hp && needTool(sk, a) && !(recipe && can < 1) ? 'tool' : 'items'}</span>`   // not a button: the Get more pills beside what's missing take you there
-    : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
+    : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : vs === 'fishing' ? 'Catch' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = soon ? '<div class="ic qic soonic">?</div>' : recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
   return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
@@ -649,7 +649,7 @@ function usageOf(id) {
   const it = ITEMS[id], out = [];
   if (it.heal) out.push(`Heals ${it.heal} health when consumed. Eaten automatically in fights`);
   if (it.whet) { const M = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' };
-    out.push(`Sharpens ${it.whet.metals.map(m => M[m]).join(' and ')} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}. Tap Sharp in a fight to choose when`); }
+    out.push(`Sharpens ${it.whet.metals.map(m => M[m]).join(' and ')} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}`, 'To choose how dull it can get first, tap the Sharp button at the bottom right of a fight'); }
   out.push(...usesOf(id));
   if (it.slot && SKILL[it.skill]) out.push(isCombat(it.skill) ? `Worn when fighting with ${SKILL[it.skill].name}` : bySpot(it) ? 'Picked up automatically at the fishing spots that need it' : `Worn while training ${SKILL[it.skill].name}`);
   if (it.future) out.push(it.future);
@@ -1051,7 +1051,7 @@ function openSkill(id) {
    (fight the monster that drops it, gather it, or make it), picking the easiest way you've unlocked */
 function sourceOf(id) {
   const style = !SKILL[S.style]?.soon && S.style ? S.style : 'strength', out = [];
-  SKILLS.filter(s => s.actions && !s.soon && !isCombat(s.id)).forEach(s => s.actions.forEach(a => { if (a.drop === id) out.push({ sk: s.id, a, verb: a.inputs ? 'Make' : s.id === 'mining' ? 'Mine' : s.id === 'logging' ? 'Chop' : s.id === 'fishing' ? 'Catch' : 'Get' }); }));
+  SKILLS.filter(s => s.actions && !s.soon && !isCombat(s.id)).forEach(s => s.actions.forEach(a => { if (a.drop === id) out.push({ sk: s.id, a, verb: s.id === 'fishing' ? 'Catch' : a.inputs ? 'Make' : s.id === 'mining' ? 'Mine' : s.id === 'logging' ? 'Chop' : 'Get' }); }));
   MONSTERS.filter(m => !m.dev).forEach(m => { if (m.drop === id || (m.extra || []).some(e => e.id === id && e.p >= .25)) out.push({ sk: style, a: m, verb: 'Fight' }); });
   const ok = out.filter(o => lvl(o.sk).L >= o.a.lvl);
   return (ok.length ? ok : out).sort((p, q) => p.a.lvl - q.a.lvl)[0];
@@ -1366,7 +1366,7 @@ function openFood() {
     <h3 class="fh">Auto-eat</h3><div class="seg segn" style="--n:2"><button data-autoeat="on" aria-selected="${on}">On</button><button data-autoeat="off" aria-selected="${!on}">Off</button></div>
     <h3 class="fh">Eat when health drops below</h3><div class="seg segn" style="--n:5">${[.1, .2, .3, .4, .5].map(v => `<button data-eatat="${v}" aria-selected="${Math.abs(eatAt() - v) < .001}"${on ? '' : ' disabled'}>${v * 100}%</button>`).join('')}</div>
     <h3 class="fh">Food to eat</h3><div class="list">${row('auto', 'Best food first', 'Eats whatever heals the most', `<span class="ic autoic">★</span>`)}
-    ${known.map(id => row(id, ITEMS[id].name, `Heals ${ITEMS[id].heal} · ${fmt(S.inv[id] || 0)} in your bag`, rIcon(id))).join('')}</div>
+    ${known.map(id => row(id, ITEMS[id].name, `Heals ${ITEMS[id].heal} · ${fmt(S.inv[id] || 0)} in your Inventory`, rIcon(id))).join('')}</div>
     ${known.length ? '<p class="note">If the food you pick runs out, you eat the best food you have left.</p>' : '<p class="note">You have no food yet. Cook Raw chicken or Raw beef in Cooking.</p>'}
     ${!allFoods().length && (S.inv.raw_chicken > 0 || S.inv.raw_beef > 0) ? '<button class="btn wide" data-qgo="skill:cooking" data-close-after="1">Go cook your raw meat</button>' : ''}`;
   $('sheet').hidden = false;
@@ -1896,13 +1896,13 @@ function setFill(f) {
   f = Math.round(Math.max(0, Math.min(1, f || 0)) * 400) / 400; if (f === fillAt) return; fillAt = f;
   const el = $('nowFill'); if (el) el.style.transform = `scaleX(${f})`;
 }
-const MQ_SEL = '.ntop b, .now.stat .nw b, .qtl b, .card.brow b, .hnn, details.nv>summary span, details.nvpre>summary span, .seg button, .top .verlink';
+const MQ_SEL = '.ntop b, .now.stat .nw b, .qtl b, .card.brow b, .hnn, details.nv>summary>span, details.nvpre>summary>span, .seg button, .top .verlink';
 const mqRange = document.createRange();
 const mqStill = matchMedia('(prefers-reduced-motion: reduce)');   // players who turned motion down get "…" instead
 function marquee() {
   if (mqStill.matches) return;
   document.querySelectorAll(MQ_SEL).forEach(el => {
-    if (!el.offsetParent) return;   // hidden
+    if (!el.offsetParent || el.classList.contains('mqi')) return;   // hidden, or the sliding box itself (wrapping that again would never end)
     mqRange.selectNodeContents(el);
     const cs = getComputedStyle(el), room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const over = Math.ceil(mqRange.getBoundingClientRect().width - room);
@@ -2023,7 +2023,7 @@ const tqGoal = () => tqRunning() ? tqHead() : null;
 const tqGot = e => (e.done || 0) + (e.base != null && S.tqRun && e === tqHead() ? Math.max(0, (S.stats.targets[e.id] || 0) - e.base) : 0);
 const tqLeft = e => Math.max(0, e.target - tqGot(e));
 const tqDone = e => !!e && (e.mode === 'lvl' ? lvl(e.sk).L >= e.target : tqLeft(e) <= 0);
-const tqVerb = (sk, a) => a.hp ? 'Defeat' : a.inputs ? 'Make' : ({ logging: 'Chop', mining: 'Mine', fishing: 'Catch' })[sk] || 'Do';
+const tqVerb = (sk, a) => a.hp ? 'Defeat' : ({ logging: 'Chop', mining: 'Mine', fishing: 'Catch' })[sk] || (a.inputs ? 'Make' : 'Do');   // fishing first: some fish use bait, which counts as a material
 const tqName = e => { const a = tqAct(e.sk, e.id); return a ? a.name : e.id; };
 const tqGoalTxt = e => { const a = tqAct(e.sk, e.id); if (!a) return ''; return e.mode === 'lvl' ? `Until ${SKILL[e.sk].name} level ${e.target}` : `${tqVerb(e.sk, a)} ${fmt(e.target)}`; };
 const tqProg = e => e.mode === 'lvl' ? `level ${lvl(e.sk).L} of ${e.target}` : `${fmt(Math.min(e.target, tqGot(e)))} of ${fmt(e.target)}`;
@@ -2079,7 +2079,7 @@ const tqNext = quiet => tqFinish(quiet);
 function tqResume() {
   if (!tqHead()) return;
   if (tqStart()) { toast(`Queue running: ${tqGoalTxt(tqHead())} · ${tqName(tqHead())}`); }
-  else { toast(`${tqName(tqHead())} can't start right now, so it was skipped`); tqFinish(); }
+  else { toast(`${tqName(tqHead())} can't start right now, so it was skipped`); if (!tqFinish() && !S.on) assistFallback(false); }
   save(); rTq();
 }
 function tqPause(msg) { tqFlush(); save(); rTq(); if (msg) toast(msg); }
@@ -2091,7 +2091,7 @@ function tqCheck() {
   if (!tqFinish()) {
     const p = S.tqPrev;
     if (tqBack()) toast(`Task queue finished · back to ${tqName({ sk: p.skill, id: p.action })}`);
-    else { S.on = false; restart(); rScene(); rAll(); toast('Task queue finished'); }
+    else if (!assistFallback(false, 'Task queue finished.', true)) { S.on = false; restart(); rScene(); rAll(); toast('Task queue finished'); }
   }
   save(); rAll(); rTq();
 }
@@ -2258,11 +2258,12 @@ function assistAction(sk, pick) {
   if (pick && pick !== 'auto') { const a = SKILL[sk].actions.find(x => x.id === pick); if (a && ok(a)) return a; }
   return SKILL[sk].actions.filter(ok).sort((x, y) => y.lvl - x.lvl)[0] || null;
 }
-function assistFallback(quiet, why) {
+/* fromQueue: the Task queue just finished; if its last task was already what the Assistant would pick, just carry on with it */
+function assistFallback(quiet, why, fromQueue) {
   if (!S.assistOwn || S.assist?.on === false) return false;
   const sk = S.assist?.sk || 'logging'; if (!skillOpen(sk)) return false;
   const a = assistAction(sk, S.assist?.item); if (!a || needTool(sk, a)) return false;
-  if (S.on && S.act.skill === sk && S.act.action === a.id) return false;
+  if (S.on && S.act.skill === sk && S.act.action === a.id) return !!fromQueue;
   if (quiet) { S.act = { skill: sk, action: a.id }; S.last = { ...S.last, [sk]: a.id }; S.on = true; awayNotes.push(`${why ? why + ' ' : ''}The AFK Assistant switched you to ${a.name}.`); }
   else { startAction(sk, a.id); if (!(S.on && S.act.skill === sk)) return false; toast(`${why ? why + ' ' : ''}AFK Assistant: now ${SKILL[sk].verb.toLowerCase()} ${a.name}`); }
   S.stats.assisted = (S.stats.assisted || 0) + 1;
@@ -2278,7 +2279,7 @@ function openAssist() {
   const best = assistAction(sk, 'auto'), pick = as.item || 'auto';
   const row = (id, name, sub, ic, dis) => `<button class="card foodrow${pick === id ? ' cur' : ''}" data-asitem="${id}"${dis || !on ? ' disabled' : ''}>${ic}<div><b>${name}</b><small>${sub}</small></div><span class="tick">${pick === id ? '✓' : ''}</span></button>`;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${ASSIST_IC}</span><div><b>AFK Assistant</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <p class="sdesc">Never sit idle. If you're knocked out in a fight, run out of materials, or run out of bait, the Assistant switches you to Logging or Mining instead. It works while you play and while you're away.</p>
+    <p class="sdesc">Never sit idle. If you're knocked out in a fight, run out of materials or bait, or finish your Task queue, the Assistant switches you to Logging or Mining instead. It works while you play and while you're away.</p>
     ${own ? `<h3 class="fh">Assistant</h3>${segBtns('data-ason', [['on', 'On'], ['off', 'Off']], on ? 'on' : 'off')}
       <h3 class="fh">Fall back to</h3>${segBtns('data-assk', ASSIST_SKILLS.map(s => [s, SKILL[s].name]), sk)}
       <h3 class="fh">Gather</h3><div class="list">${row('auto', `Best ${sk === 'logging' ? 'tree' : 'rock'} I can`, best ? `Right now: ${best.name}` : `Nothing yet: you need a ${sk === 'logging' ? 'axe' : 'pickaxe'}`, '<span class="ic autoic">★</span>')}
@@ -2324,7 +2325,7 @@ function openWhet() {
     <button class="btn gold wide" data-sharpnow="1"${st && d < 100 ? '' : ' disabled'}>${st ? `Sharpen now (uses 1 ${ITEMS[st].name})` : 'No whetstone for this weapon'}</button>
     <h3 class="fh">Sharpen when it drops to</h3>${segBtns('data-sharpat', [[.25, '25%'], [.5, '50%'], [.75, '75%'], [.9, '90%']], sharpAt())}
     <h3 class="fh">Whetstone to use</h3><div class="list">${row('auto', 'Best I have', 'Uses the best whetstone that fits this weapon', '<span class="ic autoic">★</span>')}
-    ${fits.map(w => row(w, ITEMS[w].name, ok.includes(w) ? `${fmt(S.inv[w] || 0)} in your bag` : `Needs Strength level ${ITEMS[w].whet.req}`, rIcon(w))).join('')}</div>
+    ${fits.map(w => row(w, ITEMS[w].name, ok.includes(w) ? `${fmt(S.inv[w] || 0)} in your Inventory` : `Needs Strength level ${ITEMS[w].whet.req}`, rIcon(w))).join('')}</div>
     ${!st ? `<button class="btn ghost wide" data-qgo="shop" data-close-after="1">Buy whetstones in the Shop</button>` : ''}
     <p class="note">${S.restockOwn ? 'Auto-Restock buys more when you run out.' : 'With Auto-Restock (Shop, Upgrades), more are bought for you when you run out.'}</p>`;
   $('sheet').hidden = false;
@@ -2334,9 +2335,9 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if (d.assist) return openAssist();
   if (d.restock) return openRestock();
-  if (d.assistbuy) { if (S.assistOwn || !pay(ASSIST_PLAT, d.assistbuy)) return; S.assistOwn = 1; S.assist = { sk: 'logging', item: 'auto' }; save(); rTop(); if (view === 'shop') rShop(); openAssist(); sfx?.('hammer'); toast('The AFK Assistant is ready'); return; }
+  if (d.assistbuy) { if (S.assistOwn || !pay(ASSIST_PLAT, d.assistbuy)) return; S.assistOwn = 1; S.assist = { sk: 'logging', item: 'auto' }; const went = !S.on && assistFallback(false); save(); rTop(); if (view === 'shop') rShop(); openAssist(); sfx?.('hammer'); if (!went) toast('The AFK Assistant is ready'); return; }   // standing idle when you buy it: it starts right away
   if (d.restockbuy) { if (S.restockOwn || !pay(RESTOCK_PLAT, d.restockbuy)) return; S.restockOwn = 1; S.restock = { on: true, amount: 100, keep: 0 }; save(); rTop(); if (view === 'shop') rShop(); openRestock(); sfx?.('hammer'); toast('Auto-Restock is on'); return; }
-  if (d.ason) { S.assist = { ...S.assist, on: d.ason === 'on' }; save(); return openAssist(); }
+  if (d.ason) { S.assist = { ...S.assist, on: d.ason === 'on' }; if (d.ason === 'on' && !S.on) assistFallback(false); save(); return openAssist(); }
   if (d.assk) { S.assist = { ...S.assist, sk: d.assk, item: 'auto' }; save(); return openAssist(); }
   if (d.asitem) { S.assist = { ...S.assist, item: d.asitem }; save(); return openAssist(); }
   if (d.rson) { S.restock = { ...S.restock, on: d.rson === 'on' }; save(); return openRestock(); }

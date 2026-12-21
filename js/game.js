@@ -332,7 +332,7 @@ function offlineRun() {
     const r = isCombat(S.act.skill) ? offlineFight(left, g, away) : offlineSeg(left, g, away);
     left -= Math.max(1, r.used); died = r.died;
     if (died) { if (typeof assistFallback === 'function' && assistFallback(true, `Knocked out by the ${action().name}.`)) { died = false; continue; } break; }   // the AFK Assistant gathers for the rest of the time
-    if (g && tqDone(g)) { if (!tqFinish(true) && !tqBack(true)) { S.on = false; break; } continue; }
+    if (g && tqDone(g)) { if (!tqFinish(true) && !tqBack(true) && !(typeof assistFallback === 'function' && assistFallback(true, 'Your Task queue finished.', true))) { S.on = false; break; } continue; }
     if (!S.on) {
       if (r.out && restockFor(action(), true)) { S.on = true; continue; }   // Auto-Restock bought more bait
       if (r.out && g && (tqFinish(true) || tqBack(true))) continue;   // out of materials: next in the queue, if any

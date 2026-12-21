@@ -637,11 +637,12 @@ function pushCan() {
   return 'ok';
 }
 const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
-async function pushOn() {
+/* quiet: checking an already signed-up device when the game opens, so nothing is said */
+async function pushOn(quiet) {
   if (!CLOUD.user) { toast('Sign in first to get notifications'); return; }
   if (pushCan() !== 'ok') { rSettings(); return; }
   if (!CLOUD.vapid) await serverHello();
-  if (!CLOUD.vapid) { toast("Notifications aren't ready yet. Try again later"); return; }
+  if (!CLOUD.vapid) { if (!quiet) toast("Notifications aren't ready yet. Try again later"); return; }
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') { toast(perm === 'denied' ? 'Notifications are blocked. Allow them for Grovewood in your device settings' : 'Notifications stay off'); rSettings(); return; }
   try {
@@ -653,8 +654,8 @@ async function pushOn() {
     const id = 'd' + Array.from(sub.endpoint).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
     await fbDb.collection('push').doc(CLOUD.user.uid).set({ subs: { [id]: JSON.parse(JSON.stringify(sub)) }, active: Date.now() }, { merge: true });
     localStorage.setItem('gw_push', id); S.set.pn ||= {}; save();
-    toast('Notifications are on'); rSettings();
-  } catch (e) { toast("Couldn't turn on notifications on this device"); }
+    if (!quiet) toast('Notifications are on'); if (!quiet || view === 'settings') rSettings();
+  } catch (e) { if (!quiet) toast("Couldn't turn on notifications on this device"); }
 }
 /* 0.1.70a: a test notification to your own devices, with a plain answer if it didn't arrive */
 async function pushTest() {
@@ -689,7 +690,7 @@ function pushEst() {
         t += (e.mode === 'lvl' ? goalXp(e) / (xpEach(x, e.sk) * ok) : tqLeft(e) / ok) * per(x, e.sk);
       }
       r.queue = t;
-    } else if (a.inputs && !(S.assistOwn && S.assist?.on)) {
+    } else if (a.inputs && !(S.assistOwn && S.assist?.on !== false)) {
       const n = canMake(a), low = Object.keys(a.inputs).find(id => Math.floor((S.inv[id] || 0) / a.inputs[id]) === n);
       r.out = n * per(a, sk); r.item = ITEMS[low]?.name || '';
     }
@@ -713,7 +714,7 @@ function pushDue() {
   fbDb.collection('push').doc(CLOUD.user.uid).update({ due, next: ts.length ? Math.min(...ts) : null, active: now }).catch(() => {});
 }
 /* Signed in on a device that had notifications on: make sure the account still has this device */
-function pushSync() { if (pushKey() && pushCan() === 'ok' && Notification.permission === 'granted') pushOn().catch(() => {}); }
+function pushSync() { if (pushKey() && pushCan() === 'ok' && Notification.permission === 'granted') pushOn(true).catch(() => {}); }
 function pushHTML() {
   const can = pushCan(), on = !!pushKey() && can === 'ok' && Notification.permission === 'granted';
   if (!CLOUD.user) return `<div class="set col"><span><b>Notifications</b><small>Sign in to get a notification when your adventurer stops, a building finishes and more.</small></span></div>`;
