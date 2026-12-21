@@ -48,7 +48,7 @@ const isCombat = id => SKILL[id].group === 'combat';
 /* Things that unlock in a skill between two levels (from, to] */
 function unlocks(sk, from, to) {
   return [...SKILL[sk].actions.filter(a => !a.soon && !a.dev && a.lvl > from && a.lvl <= to).map(a => [a.lvl, a.name]),   // not "Coming soon" things: they can't be used yet
-    ...Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && !ITEMS[id].soon && !ITEMS[id].drop && ITEMS[id].req > from && ITEMS[id].req <= to).map(id => [ITEMS[id].req, ITEMS[id].name])];
+    ...Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && !ITEMS[id].soon && !ITEMS[id].disabled && !ITEMS[id].drop && ITEMS[id].req > from && ITEMS[id].req <= to).map(id => [ITEMS[id].req, ITEMS[id].name])];
 }
 function nextUnlock(sk) {
   const L = lvl(sk).L, c = unlocks(sk, L, MAX_LVL);
@@ -571,7 +571,7 @@ function actionRow(a, sk, L, active) {
   return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
     <div><b>${a.name}${soon ? '' : INFO}</b><small>${soon ? `<b class="soontag">Coming soon</b> · Level ${a.lvl}` : a.disabled ? 'Disabled for now: only swords can be used in fights' : lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
-    ${soon || a.disabled ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${loot}</div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add ${a.name} to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>`;
+    ${soon || a.disabled ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${!lock && a.drop && ITEMS[a.drop]?.disabled ? '<small class="noeq">Can\'t be equipped yet</small>' : ''}${loot}</div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add ${a.name} to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>`;
 }
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
@@ -605,13 +605,13 @@ function actionsHTML() {
   if (!groups.includes(tab)) tab = (active && action().group) || groups[0];
   const tabs = `<div class="seg segn" role="tablist" style="--n:${groups.length}">${groups.map(g => `<button data-rtab="${g}" aria-selected="${g === tab}">${g}</button>`).join('')}</div>`;
   let list = sk.actions.filter(a => (a.group || '') === tab), pick = '';
-  /* Weapons and Armor: one metal at a time, picked from a dropdown (saved per tab) */
+  /* Weapons and Armor: one metal at a time, picked from a dropdown (saved, and shared by both tabs since 0.1.72c) */
   if (METAL_TABS.includes(tab)) {
-    const metals = METALS.filter(m => list.some(a => metalOf(a) === m));
-    let cur = S.rmetal?.[tab];
-    if (!metals.includes(cur)) { const now = active && action().group === tab ? metalOf(action()) : null; cur = now || [...metals].reverse().find(m => list.some(a => metalOf(a) === m && a.lvl <= L)) || metals[0]; }
+    const both = sk.actions.filter(a => METAL_TABS.includes(a.group)), metals = METALS.filter(m => both.some(a => metalOf(a) === m));
+    let cur = S.rmetal?.all || S.rmetal?.Armor || S.rmetal?.Weapons;   // the last two: saves from when each tab had its own
+    if (!metals.includes(cur)) { const now = active && METAL_TABS.includes(action().group) ? metalOf(action()) : null; cur = now || [...metals].reverse().find(m => both.some(a => metalOf(a) === m && a.lvl <= L)) || metals[0]; }
     list = list.filter(a => metalOf(a) === cur);
-    pick = `<label class="sortby metalpick"><span>Material</span><select id="rMetal" data-tab="${tab}">${metals.map(m => { return `<option value="${m}"${m === cur ? ' selected' : ''}>${ITEMS['bar_' + m].name.replace(' bar', '')}</option>`; }).join('')}</select></label>`;
+    pick = `<label class="sortby metalpick"><span>Material</span><select id="rMetal">${metals.map(m => { return `<option value="${m}"${m === cur ? ' selected' : ''}>${ITEMS['bar_' + m].name.replace(' bar', '')}</option>`; }).join('')}</select></label>`;
   }
   return tabs + pick + `<div class="list">${list.map(a => actionRow(a, sk, L, active)).join('')}</div>`;
 }
@@ -849,7 +849,7 @@ function gearUse(id, it) {
   if (sk.soon) return [`For ${sk.name}, which is coming ${LATER}`];
   if (!isCombat(it.skill)) return bySpot(it) ? catchesOf(id, it) : it.slot === 'mainHand' ? [`Equip it to ${TOOL_DOES[it.skill] || 'train'} (${sk.name})`] : [`Wear ${many ? 'them' : 'it'} while training ${sk.name} to get ${many ? 'their' : 'its'} bonus`];
   if (it.slot !== 'mainHand') return [`${it.slot === 'offHand' ? 'Hold it' : many ? 'Wear them' : 'Wear it'} in fights to take less damage`];
-  if (it.disabled) return ['Can\'t be used in fights yet: only swords work for now'];
+  if (it.disabled) return ['Can be made and sold, but not equipped yet: only swords work in fights for now'];
   const w = weapMetal(id), stones = WHETS.filter(x => ITEMS[x].whet.metals.includes(w)).map(x => ITEMS[x].name);
   return [`Equip it to fight with ${sk.name}`, stones.length ? `Gets dull as you fight. Sharpen it with ${/^[AEIOU]/.test(stones[0]) ? 'an' : 'a'} ${andList(stones, 'or')}` : 'Never gets dull'];
 }
@@ -906,7 +906,7 @@ function goThere(to) {
   else { go('skills'); openSkill(sk); }
   skillTab = 'actions';
   if (a?.group) S.rtab = { ...S.rtab, [vs]: a.group };
-  if (a && typeof metalOf === 'function' && METAL_TABS.includes(a.group)) S.rmetal = { ...S.rmetal, [a.group]: metalOf(a) };
+  if (a && typeof metalOf === 'function' && METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
   rSkill(); scrollToList();
   if (a) setTimeout(() => { const c = document.querySelector(`#p-trees [data-card="${a.id}"]`); if (!c) return; c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }, 350);
 }
@@ -1463,7 +1463,7 @@ $('sheet').addEventListener('input', e => { if (e.target.id === 'qty' || e.targe
 $('main').addEventListener('change', e => {
   if (e.target.id === 'bagSort') { bagSort = e.target.value; rBag(); }
   if (e.target.id === 'rStage') { S.mstage = e.target.value; save(); rSkill(); }
-  if (e.target.id === 'rMetal') { S.rmetal = { ...S.rmetal, [e.target.dataset.tab]: e.target.value }; save(); rSkill(); }
+  if (e.target.id === 'rMetal') { S.rmetal = { all: e.target.value }; save(); rSkill(); }
 });
 $('main').addEventListener('input', e => {
   if (e.target.id === 'sfxVol') { S.set.sfxVol = e.target.value / 100; e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; sfx(skill().fx); save(); return; }
@@ -1661,7 +1661,7 @@ function rSheet() {
       : own && eq && !spare ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${bySpot(it) ? 'Fish somewhere else first' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>`
       : own && eq && spare ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">You're wearing one. The other ${fmt(spare)} can be sold.</p>` : '';
     const upNote = betterGear(id) ? `<p class="note upnote">▲ ${ITEMS[loadout(it.skill)[it.slot]] ? `Better than your ${ITEMS[loadout(it.skill)[it.slot]].name}` : `Nothing is worn here yet. Equip it to get its bonus`}</p>` : '';
-    acts = upNote + (it.disabled ? '<button class="btn ghost" disabled>Disabled for now</button>' : bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? `<button class="btn ghost" disabled>Equipped</button>${removable(it.slot, it.skill) ? `<button class="linkbtn" data-unequip="${it.skill}:${it.slot}">Take it off</button>` : ''}`
+    acts = upNote + (it.disabled ? '<button class="btn ghost" disabled>Can\'t be equipped yet</button>' : bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? `<button class="btn ghost" disabled>Equipped</button>${removable(it.slot, it.skill) ? `<button class="linkbtn" data-unequip="${it.skill}:${it.slot}">Take it off</button>` : ''}`
       : own && meets ? `<button class="btn" data-equip="${id}">Equip</button>`
       : !meets ? `<button class="btn ghost" disabled>Needs Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'

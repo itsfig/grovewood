@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.72c', notes: ['Smithing: you can now make daggers, warhammers, great swords and battle axes in every metal, for XP and to sell. They can\'t be equipped yet: only swords work in fights for now.', 'Smithing: the Material menu is shared by Weapons and Armor, so you only pick it once.'] },
   { v: '0.1.72b', notes: ['Smithing: armor, weapons and tools are quicker to make. 1 bar takes 3.3 seconds, 2 bars 5.5, 3 bars 7.7 and 5 bars 12.1. Bigger pieces still give the most XP.'] },
   { v: '0.1.72a', notes: ['Smithing: anything that uses the same number of bars now takes the same time and gives the same XP. 1 bar takes 4.4 seconds, 2 bars 8.8, and 3 or 5 bars 13.2.', 'Skill lists show how long each action takes.', 'Fixed: the Get tool button on Fishing spots takes you to the right place again.'] },
   { v: '0.1.72', notes: ['Smithing XP now comes mostly from using bars, not making them. Forging armor, weapons and tools gives much more XP than before, and making bars gives less.', 'Gear gives XP for the bars it uses, so platebodies give the most.', 'Platebodies are quicker to make: 13.2 seconds instead of 22. (Bronze stays at 9.9.)', 'Iron bars are quicker to make: 5.5 seconds instead of 9.9.'] },

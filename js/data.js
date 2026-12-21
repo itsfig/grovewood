@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.72b';
+const GAME_VERSION = 'Alpha 0.1.72c';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -310,7 +310,7 @@ FORGE_METALS.forEach(m => {
     ITEMS[id] = { ...(old || {}), name, ...(pc.many ? { pl: name } : {}), type: pc.weapon ? 'weapon' : 'armor', slot: pc.weapon ? 'mainHand' : pc.slot, skill: 'strength',
       ...(pc.weapon ? { spd: pc.spd, wkind: pc.p } : {}), ...(pc.two ? { twoHand: true } : {}),
       noBuy: true,                                                  // 0.1.55q: weapons and armor are forged, never bought
-      ...(pc.weapon && pc.p !== 'sword' ? { disabled: true } : {}), // 0.1.55q: only swords for now
+      ...(pc.weapon && pc.p !== 'sword' ? { disabled: true } : {}), // 0.1.55q: only swords can be equipped for now (0.1.72c: the rest can be made and sold)
       req: m.req, cost: Math.round(m.cost * pc.k / 5) * 5,
       mods: {}, stats: st, desc: pc.desc, look };
     FORGED.push([id, pc, m]);
@@ -354,7 +354,7 @@ const RECIPES = [
   { id: 'f_pick_ember',   group: 'Tools',   name: 'Emberforged pickaxe', lvl: 63, base: .20, max: .50, swings: 8, xp: 400, drop: 'pick_ember', inputs: { bar_ember: 2 }, look: anvil('#ff6a2a') },
 ];
 /* Forging recipes for all the Strength gear above */
-FORGED.forEach(([id, pc, m]) => RECIPES.push({ ...(ITEMS[id].disabled ? { disabled: true } : {}), id: 'f_' + id, group: pc.weapon ? 'Weapons' : 'Armor', name: ITEMS[id].name, lvl: Math.max(1, m.lvl + OFF9(pc.off)), base: m.base, max: m.max,
+FORGED.forEach(([id, pc, m]) => RECIPES.push({ id: 'f_' + id, group: pc.weapon ? 'Weapons' : 'Armor', name: ITEMS[id].name, lvl: Math.max(1, m.lvl + OFF9(pc.off)), base: m.base, max: m.max,
   swings: m.sw + (pc.bars >= 4 ? 1 : 0), xp: Math.round(m.xp * pc.bars), drop: id, inputs: { [`bar_${m.k}`]: pc.bars }, look: anvil({ bronze: '#ff9a4a', iron: '#ff8a3d', steel: '#ffb04a', moon: '#9fd0ff', ember: '#ff6a2a' }[m.k]) }));
 
 /* MONSTERS: shared by all three combat styles.
