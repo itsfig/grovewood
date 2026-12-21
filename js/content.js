@@ -240,6 +240,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.70p', notes: [
+    'Every item\'s Usage and How to acquire have been rewritten to be clearer. They now also show which Homestead buildings use a material, where burnt food and gems come from, and what items with no use yet are planned for.',
+    'Desktop: pointing at a tool shows its real bonus instead of Attack, and the item\'s name no longer pops up twice.'] },
   { v: '0.1.70o', notes: ['Fixed: opening a skill could show an empty scene, with your character or the background missing, until you left and came back. A scene now waits a moment for its pictures and appears whole.', 'Fixed: Fishing showed an old placeholder character before your first catch.'] },
   { v: '0.1.70n', notes: ['Clearer wording for how fishing tools are equipped.'] },
   { v: '0.1.70m', notes: ['Fishing tools now list the fish they catch, and the level each one needs, under Usage.'] },

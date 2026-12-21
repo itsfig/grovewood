@@ -1938,7 +1938,7 @@ body[data-text=larger] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(sa
 .itip{position:fixed;z-index:80;max-width:260px;display:grid;gap:3px;padding:9px 12px;border-radius:12px;background:#1e140b;border:1px solid rgba(232,184,74,.5);color:#f3e2bd;font-size:13px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none}
 .itip[hidden]{display:none}.itip b{font-size:14px}.itip .ttr{font-size:11px;font-weight:700;letter-spacing:.02em}
 .itip small{color:#cdb68f;font-size:12px}.itip .ttf{display:flex;justify-content:space-between;gap:12px;margin-top:2px;padding-top:5px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;font-weight:700;color:var(--gold)}
-.itip .ttf img{width:14px;height:14px;vertical-align:-2px;margin-right:3px}.itip .ttf span{color:#cdb68f;font-weight:500}
+.itip .ttf img{width:14px;height:14px;vertical-align:-2px;margin-right:3px}.itip .ttf span{color:#cdb68f;font-weight:500}.itip .ttf .ttv{color:var(--gold);font-weight:700}
 /* Desktop: nav bar centered on the screen */
 @media (min-width:1024px) and (min-height:600px){.tabs{justify-content:center}}
 /* Desktop: the menu bar sits at the same height on every page, scene or not */

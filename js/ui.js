@@ -676,45 +676,90 @@ const PLAY_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
 const PAUSE_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>';
 const HEART = '<svg class="hrt" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.2 1.6-2 3.2-3.2 5.3-3.2 3.7 0 5.7 3.9 4.3 7.2C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>';
 const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
-/* Where an item comes from, worked out from the game data */
+/* What items are for and where they come from, worked out from the game data (rewritten in 0.1.70p).
+   The item pop-up shows every line under Usage; the desktop hover tip shows the first two. */
+const andList = (xs, w = 'and') => xs.length < 3 ? xs.join(` ${w} `) : `${xs.slice(0, -1).join(', ')} ${w} ${xs[xs.length - 1]}`;
+const LATER = 'in a future update';
+/* What makes use of a material: recipes (grouped by skill), then Homestead buildings */
 function usesOf(id) {
-  const out = [];
-  SKILLS.forEach(sk => (sk.actions || []).forEach(a => { if (a.inputs && a.inputs[id]) out.push(`${a.name} (${sk.name} Lv ${a.lvl}) uses ${a.inputs[id]}`); }));
+  const out = [], all = SKILLS.flatMap(sk => (sk.actions || []).filter(a => a.inputs?.[id] && !a.dev).map(a => ({ sk, a, q: a.inputs[id] })));
+  const live = all.filter(x => !x.a.soon && !x.sk.soon);
+  for (const sk of new Set(live.map(x => x.sk))) {
+    const xs = live.filter(x => x.sk === sk), qs = xs.map(x => x.q), lv = xs.map(x => x.a.lvl);
+    const span = `Lv ${Math.min(...lv)} to ${Math.max(...lv)}`, each = Math.min(...qs) === Math.max(...qs) ? `${qs[0]} each` : `${Math.min(...qs)} to ${Math.max(...qs)} each`, uses = `uses ${each}`;
+    if (sk.id === 'fishing') out.push(`Bait for ${andList(xs.map(x => `${x.a.name} (Lv ${x.a.lvl})`))}`, 'One is used on every cast');
+    else if (sk.id === 'cooking') out.push(`Cook it to make ${andList(xs.map(x => `${x.a.name} (Lv ${x.a.lvl})`))}`);
+    else if (xs.length < 4) out.push(`${sk.name}: makes ${andList(xs.map(x => `${x.a.name} (Lv ${x.a.lvl}, needs ${x.q})`))}`);
+    else if (sk.id === 'smithing' && / bar$/.test(ITEMS[id].name)) out.push(`${sk.name}: makes ${ITEMS[id].name.replace(/ bar$/, '')} ${andList(['Tools', 'Weapons', 'Armor'].filter(g => xs.some(x => x.a.group === g)).map(g => g.toLowerCase()))} (${span}), ${uses}`);
+    else out.push(`${sk.name}: makes ${xs[0].a.name}, ${xs[1].a.name} and ${xs.length - 2} more (${span}), ${uses}`);
+  }
+  if (!live.length && all.length) out.push(`Not used yet. ${cap1(LATER)}, ${all[0].sk.name} will turn it into ${andList(all.map(x => x.a.name))}`);
+  const homes = typeof BUILDINGS === 'undefined' ? [] : BUILDINGS.filter(b => !b.soon && (b.mats || []).some(m => m[id]));
+  if (homes.length) out.push(`Homestead: builds and upgrades the ${andList(homes.map(b => b.name))}`);
   return out;
 }
+const cap1 = t => t[0].toUpperCase() + t.slice(1);
+/* What the materials with no use yet are planned for */
+const PLANNED = id => ({ slime_gel: 'Alchemy will use it for potions', cowhide: 'Crafting will turn it into leather gear', wolf_pelt: 'Crafting will turn it into leather gear',
+  bar_silver: 'Jewelcrafting will set gems in it', bar_gold: 'Jewelcrafting will set gems in it', troll_tusk: 'Jewelcrafting will carve it',
+  bones: 'Faith will let you offer them for blessings', small_bones: 'Faith will let you offer them for blessings' })[id]
+  || (/^fl_arrow_/.test(id) ? 'Dexterity (ranged combat) will use them as ammunition' : /^fl_.*(bow|short)$/.test(id) ? 'Dexterity (ranged combat) will use it as a weapon'
+    : /^gem_cut_/.test(id) ? 'Jewelcrafting will set it in jewelry' : /^gem_/.test(id) ? 'Jewelcrafting will cut and polish it' : '');
 /* A fishing tool: the fish it catches, and the level each needs (0.1.70m) */
 function catchesOf(id, it) {
-  const all = SKILL[it.skill].actions.filter(a => a.tool === id && !a.dev), now = all.filter(a => !a.soon), list = l => l.map(a => `${a.name} (Lv ${a.lvl})`).join(', ').replace(/, ([^,]*)$/, ' and $1');
-  return now.length ? [`Catches ${list(now)}`, 'Equipped automatically when you fish for these'] : [`Will catch ${list(all)} in a future update`];
+  const all = SKILL[it.skill].actions.filter(a => a.tool === id && !a.dev), now = all.filter(a => !a.soon), list = l => andList(l.map(a => `${a.name} (Lv ${a.lvl})`));
+  return now.length ? [`Catches ${list(now)}`, 'Equipped automatically when you fish for these'] : [`Will catch ${list(all)} ${LATER}`];
 }
-/* What an item is used for: healing, recipes that take it, gear it's worn for, or a note that it's for later */
+/* Gear: what wearing or holding it does */
+const TOOL_DOES = { logging: 'chop trees', mining: 'mine rocks', smithing: 'smelt bars and forge gear', fletching: 'make arrows and bows' };
+function gearUse(id, it) {
+  const sk = SKILL[it.skill], many = /(gloves|boots|legs|goggles|overalls)$/.test(it.name);
+  if (sk.soon) return [`For ${sk.name}, which is coming ${LATER}`];
+  if (!isCombat(it.skill)) return bySpot(it) ? catchesOf(id, it) : it.slot === 'mainHand' ? [`Equip it to ${TOOL_DOES[it.skill] || 'train'} (${sk.name})`] : [`Wear ${many ? 'them' : 'it'} while training ${sk.name} to get ${many ? 'their' : 'its'} bonus`];
+  if (it.slot !== 'mainHand') return [`${it.slot === 'offHand' ? 'Hold it' : many ? 'Wear them' : 'Wear it'} in fights to take less damage`];
+  if (it.disabled) return ['Can\'t be used in fights yet: only swords work for now'];
+  const w = weapMetal(id), stones = WHETS.filter(x => ITEMS[x].whet.metals.includes(w)).map(x => ITEMS[x].name);
+  return [`Equip it to fight with ${sk.name}`, stones.length ? `Gets dull as you fight. Sharpen it with ${/^[AEIOU]/.test(stones[0]) ? 'an' : 'a'} ${andList(stones, 'or')}` : 'Never gets dull'];
+}
 function usageOf(id) {
   const it = ITEMS[id], out = [];
-  if (it.heal) out.push(`Heals ${it.heal} health when consumed. Eaten automatically in fights`);
+  if (it.heal) out.push(`Heals ${it.heal} health when eaten`, 'Eaten automatically in fights when your health gets low. Tap Food in a fight to choose which food and when');
   if (it.whet) { const M = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' };
-    out.push(`Sharpens ${it.whet.metals.map(m => M[m]).join(' and ')} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}`, 'To choose how dull it can get first, tap the Sharp button at the bottom right of a fight'); }
+    if (it.whet.metals.join() === 'star') out.push(`For Starmetal weapons, which are coming ${LATER}`);
+    else out.push(`Sharpens ${andList(it.whet.metals.map(m => M[m]))} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}`, 'To choose how dull it can get first, tap the Sharp button at the bottom right of a fight'); }
   out.push(...usesOf(id));
-  if (it.slot && SKILL[it.skill]) out.push(...(isCombat(it.skill) ? [`Worn when fighting with ${SKILL[it.skill].name}`] : bySpot(it) ? catchesOf(id, it) : [`Worn while training ${SKILL[it.skill].name}`]));
-  if (it.future) out.push(it.future);
-  if (!out.length && it.type === 'resource') out.push(it.value <= 1 && /burnt/i.test(id) ? 'Only good for selling' : 'Not used yet. It will be useful in a future update, so you may want to keep some.');
+  if (it.slot && SKILL[it.skill]) out.push(...gearUse(id, it));
+  if (!out.length && it.type === 'resource') out.push(/^burnt_/.test(id) ? 'Only good for selling' : `Not used yet. ${PLANNED(id) ? `${cap1(LATER)}, ${PLANNED(id)}` : `It will be useful ${LATER}, so you may want to keep some`}`);
   return out;
 }
+/* A drop chance: "every time", 50% or 0.01% */
+const oddsTxt = p => p >= 1 ? 'every time' : `${+(p * 100).toFixed(p < .01 ? 4 : 0)}% chance`;
 /* How to get an item: each way as { t: text, go: where "Go there" takes you } */
 function sourcesOf(id) {
-  const out = [], seen = {};
+  const out = [], seen = {}, it = ITEMS[id];
+  const add = (a, t, go) => { const later = a.soon || (a.stage && STAGES.find(s => s.id === a.stage)?.soon); out.push(later ? { t: `${t}, coming ${LATER}` } : { t, go }); };
   SKILLS.forEach(sk => (sk.actions || []).forEach(a => {
-    const ex = (a.extra || []).find(e => e.id === id);
-    if (ex && !seen[a.id + ex.id]) { seen[a.id + ex.id] = 1; out.push({ t: `Combat: ${a.name} (Level ${a.lvl}), ${pct(ex.p)} chance`, go: `act:${sk.id}:${a.id}` }); }
+    if (a.dev || sk.soon) return;
+    const ex = (a.extra || []).find(e => e.id === id), go = `act:${sk.id}:${a.id}`;
+    if (ex && !seen[a.id + ex.id]) { seen[a.id + ex.id] = 1; add(a, `Combat: ${a.name} (Level ${a.lvl}), ${oddsTxt(ex.p)}`, go); }
+    if (a.fail === id) add(a, `${sk.name}: a burnt attempt at ${a.name}`, go);
     if (a.drop !== id || seen[a.id]) return; seen[a.id] = 1;
-    out.push({ t: a.hp ? `Combat: ${a.name} (Level ${a.lvl})` : a.inputs ? `${sk.name}: ${a.name} (Level ${a.lvl}), from ${Object.entries(a.inputs).map(([i, q]) => `${q} ${plural(i, q)}`).join(' + ')}` : `${sk.name}: ${a.name} (Level ${a.lvl})`, go: `act:${sk.id}:${a.id}` });
+    const mats = a.inputs && Object.entries(a.inputs).map(([i, q]) => `${q} ${plural(i, q)}`).join(' + ');
+    add(a, a.hp ? `Combat: ${a.name} (Level ${a.lvl}), every time` : `${sk.name}: ${a.name} (Level ${a.lvl})${mats ? `, ${sk.id === 'fishing' ? 'uses' : 'from'} ${mats}` : ''}`, go);
   }));
-  const it = ITEMS[id];
-  if (it.slot && it.cost > 0 && !it.noBuy && !shopEntry(id)) out.push({ t: `Buy in ${SKILL[it.skill].gear ? SKILL[it.skill].toolLabel : `${SKILL[it.skill].gearName || SKILL[it.skill].name} gear`} for ${fmt(it.cost)} coins`, go: `gear:${it.skill}` });
-  if (it.drop) out.push({ t: `Rare find while training ${SKILL[it.skill].name} (${+(it.drop * 100).toFixed(4)}% each ${({ Trees: 'log', Rocks: 'ore', Recipes: 'item made' })[SKILL[it.skill].actionsLabel] || 'action'})`, go: `skill:${it.skill}` });
-  else if (it.from) out.push({ t: it.from });
-  else if (it.slot && !it.cost) out.push({ t: 'Starter gear you begin with' });
-  const sh = typeof shopEntry === 'function' && shopEntry(id);   // supplies sold in the Shop (not shown while you're already in it)
-  if (sh && !sheetShop) out.push({ t: `Shop: ${fmt(sh.price)} coins ${sh.pack > 1 ? `per pack of ${sh.pack}` : 'each'}`, go: 'shop' });
+  const gem = GEM_LIST.find(g => g.id === id);
+  if (gem) out.push({ t: `Mining: a rare find in any rock${gem.high > gem.low ? ', more often in higher-level ones' : ''}`, go: 'skill:mining' });
+  if (/^gem_cut_/.test(id)) out.push({ t: `Jewelcrafting: cut from an uncut gem, coming ${LATER}` });
+  const later = it.soon || (it.slot && SKILL[it.skill]?.soon), sh = typeof shopEntry === 'function' && shopEntry(id);
+  if (later && it.slot) out.push({ t: `Coming ${LATER}` });
+  else {
+    if (it.slot && it.cost > 0 && !it.noBuy && !sh) out.push({ t: `Buy in ${SKILL[it.skill].gear ? SKILL[it.skill].toolLabel : `${SKILL[it.skill].gearName || SKILL[it.skill].name} gear`} for ${fmt(it.cost)} coins`, go: `gear:${it.skill}` });
+    if (it.drop) out.push({ t: `Rare find while training ${SKILL[it.skill].name} (${+(it.drop * 100).toFixed(4)}% each ${({ Trees: 'log', Rocks: 'ore', Recipes: 'item made' })[SKILL[it.skill].actionsLabel] || 'action'})`, go: `skill:${it.skill}` });
+    else if (it.from) { if (!out.length) out.push({ t: it.from }); }
+    else if (it.slot && !it.cost) out.push({ t: 'Starter gear you begin with' });
+    if (sh && !sheetShop) out.push({ t: `Shop: ${fmt(sh.price)} coins ${sh.pack > 1 ? `per pack of ${sh.pack}` : 'each'}`, go: 'shop' });   // not shown while you're already in the Shop
+  }
+  if (!out.length) out.push({ t: `Coming ${LATER}` });
   if (it.noSell) out.push({ t: "Can't be sold" });
   return out;
 }
@@ -1471,7 +1516,7 @@ function rSheet() {
     const combat = isCombat(it.skill), sl = SLOTS.find(x => x.id === it.slot), ld = loadout(it.skill), eq = ld[it.slot] === id, meets = meetsReq(id);
     kind = `${sk.gearName || sk.name} ${it.slot === 'mainHand' ? (combat ? 'weapon' : 'tool') : sl.name.toLowerCase() + ' gear'}`;
     const m = modsText(it.mods || {});
-    chips = [combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `${it.spd}s per attack`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.def && `Defense +${it.stats.def} (-${+(it.stats.def * .25).toFixed(2)}% damage)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, !own && !(it.drop || it.from) && it.cost ? `Costs ${fmt(it.cost)} coins` : ''].filter(Boolean);
+    chips = [it.twoHand && 'Two-handed', combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `${it.spd}s per attack`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.def && `Defense +${it.stats.def} (-${+(it.stats.def * .25).toFixed(2)}% damage)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, !own && !(it.drop || it.from) && it.cost ? `Costs ${fmt(it.cost)} coins` : ''].filter(Boolean);
     const sv = sellValue(id);
     const spare = own ? spareOf(id) : 0;
     const sellBtn = own && spare && !S.locked[id] && sv ? `<button class="btn" data-sellgear="${id}">Sell 1 · ${COIN}${fmt(sv)}</button>${spare > 1 ? `<button class="btn" data-sellspare="${id}">Sell ${fmt(spare)} ${eq ? 'spare' : ''} · ${COIN}${fmt(sv * spare)}</button>` : ''}` : '';
@@ -1999,11 +2044,12 @@ const hoverOK = matchMedia('(hover: hover) and (pointer: fine)');
 let tipEl = null, tipFor = null, tipT = 0;
 function itemTip(id) {
   const it = ITEMS[id]; if (!it) return '';
-  const r = rar(id), v = sellValue(id), own = S.inv[id] || 0, uses = usesOf(id);
-  const st = it.slot ? [it.twoHand && 'Two-handed', it.stats?.atk && `Attack +${it.stats.atk}`, it.spd && `${it.spd}s per attack`, it.stats?.def && `Defense +${it.stats.def}`, it.req > 1 && `Needs ${SKILL[it.skill]?.name || ''} Lv ${it.req}`].filter(Boolean).join(' · ') : '';
+  const r = rar(id), v = sellValue(id), own = S.inv[id] || 0, combat = it.slot && isCombat(it.skill), m = modsText(it.mods || {});
+  /* gear shows what counts for its own skill: Attack and Defense only matter in fights, a tool's bonus only while training */
+  const st = it.slot ? [it.twoHand && 'Two-handed', combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `${it.spd}s per attack`, combat && it.stats?.def && `Defense +${it.stats.def}`, m !== 'No bonus' && m, it.req > 1 && `Needs ${SKILL[it.skill]?.name || ''} Lv ${it.req}`].filter(Boolean).join(' · ') : '';
   return `<b>${it.name}</b><span class="ttr" style="color:${r.c}">${r.name}</span>
-    ${st ? `<small>${st}</small>` : ''}${uses.length ? `<small>Used for: ${uses.slice(0, 2).map(u => u.split(' (')[0]).join(', ')}${uses.length > 2 ? ` and ${uses.length - 2} more` : ''}</small>` : it.desc && !it.slot ? `<small>${it.desc}</small>` : ''}
-    <span class="ttf">${v ? `${COIN}${fmt(v)} each` : 'Can\'t be sold'}<span>You have ${fmt(own)}</span></span>`;
+    ${st ? `<small>${st}</small>` : ''}${usageOf(id).slice(0, combat ? 0 : 2).map(u => `<small>${u}</small>`).join('')}${combat && (it.disabled || SKILL[it.skill].soon) ? `<small>${usageOf(id)[0]}</small>` : ''}
+    <span class="ttf"><span class="ttv">${v ? `${COIN}${fmt(v)} each` : 'Can\'t be sold'}</span><span>You have ${fmt(own)}</span></span>`;
 }
 document.addEventListener('mouseover', e => {
   if (!hoverOK.matches) return;
@@ -2011,6 +2057,7 @@ document.addEventListener('mouseover', e => {
   if (el === tipFor) return;
   clearTimeout(tipT); tipFor = el; if (tipEl) tipEl.hidden = true;
   if (!id || !ITEMS[id] || el.closest('#sheet .shead')) return;
+  for (const t of [el, ...el.querySelectorAll('[title]')]) if (t.title) { if (!t.getAttribute('aria-label')) t.setAttribute('aria-label', t.title); t.removeAttribute('title'); }   // the browser's own tip would show the name a second time
   tipT = setTimeout(() => {
     if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'itip'; tipEl.setAttribute('role', 'tooltip'); document.body.append(tipEl); }
     tipEl.innerHTML = itemTip(id); tipEl.hidden = false;

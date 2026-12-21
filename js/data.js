@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.70o';
+const GAME_VERSION = 'Alpha 0.1.70p';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -96,8 +96,8 @@ const ITEMS = {
 
   /* Monster drops */
   rat_tail:    { name: 'Rat tail',    type: 'resource', value: 3,  desc: 'A trophy from a giant rat. Worth a few coins.', look: { iconImg: 'art/icons/rat-tail.webp', icon: 'tail' } },
-  bones:       { name: 'Bones', pl: 'Bones', future: 'Faith (coming soon): offer them for blessings', type: 'resource', value: 3, desc: 'Sturdy bones from bigger creatures. Worth a few coins, and useful later.', look: { iconImg: 'art/icons/bones.webp' } },
-  small_bones: { name: 'Small bones', pl: 'Small bones', future: 'Faith (coming soon): offer them for blessings', type: 'resource', value: 1,  desc: 'Left behind by small creatures. Worth a coin each, and useful later.', look: { iconImg: 'art/icons/small-bones.webp' } },
+  bones:       { name: 'Bones', pl: 'Bones', type: 'resource', value: 3, desc: 'Sturdy bones from bigger creatures. Worth a few coins, and useful later.', look: { iconImg: 'art/icons/bones.webp' } },
+  small_bones: { name: 'Small bones', pl: 'Small bones', type: 'resource', value: 1,  desc: 'Left behind by small creatures. Worth a coin each, and useful later.', look: { iconImg: 'art/icons/small-bones.webp' } },
   slime_gel:   { name: 'Slime juice', pl: 'Slime juice', type: 'resource', value: 8,  desc: 'Sticky, glowing slime juice. Alchemy will use it for potions.', look: { icon: 'gel', iconImg: 'art/icons/slime-juice.webp' } },
   raw_chicken:    { name: 'Raw chicken', pl: 'Raw chicken',    type: 'resource', value: 3, desc: 'Cook it to make Cooked chicken.', look: { iconImg: 'art/icons/raw-chicken.webp', icon: 'rawchicken' } },
   raw_beef:       { name: 'Raw beef', pl: 'Raw beef',       type: 'resource', value: 5, desc: 'Cook it to make Cooked beef (Cooking Lv 5).', look: { iconImg: 'art/icons/raw-beef.webp', icon: 'rawbeef' } },
@@ -157,7 +157,7 @@ const ITEMS = {
   ore_copper: { name: 'Copper ore',     type: 'resource', value: 3,  desc: 'Soft reddish ore. Smelt it with tin to make bronze.',           look: { iconImg: 'art/icons/ore-copper.webp', ore: '#c8743e' } },
   ore_tin:    { name: 'Tin ore',        type: 'resource', value: 3,  desc: 'Pale grey ore. Smelt it with copper to make bronze.',           look: { iconImg: 'art/icons/ore-tin.webp', ore: '#c9ced2' } },
   ore_iron:   { name: 'Iron ore',       type: 'resource', value: 8,  desc: 'Dark, heavy ore. Smelts into iron, or steel with coal.',        look: { iconImg: 'art/icons/ore-iron.webp', ore: '#8a5a4a' } },
-  coal:       { name: 'Coal',           type: 'resource', value: 10, desc: 'Burns hot. Needed for steel and the rarer metals.',             look: { iconImg: 'art/icons/ore-coal.webp', ore: '#2a2a2a' } },
+  coal:       { name: 'Coal', pl: 'Coal',           type: 'resource', value: 10, desc: 'Burns hot. Needed for steel and the rarer metals.',             look: { iconImg: 'art/icons/ore-coal.webp', ore: '#2a2a2a' } },
   ore_silver: { name: 'Silver ore',     type: 'resource', value: 18, desc: 'Bright ore. Jewelcrafting will prize its bars.',               look: { iconImg: 'art/icons/ore-silver.webp', ore: '#e8eef2' } },
   ore_moon:   { name: 'Moonsilver ore', type: 'resource', value: 35, desc: 'Glows faintly blue. Smelts into moonsilver with plenty of coal.', look: { iconImg: 'art/icons/ore-moon.webp', ore: '#7fb8f0' } },
   ore_ember:  { name: 'Ember ore',      type: 'resource', value: 70, desc: 'Warm to the touch. The hottest forges can turn it into emberforged metal.', look: { iconImg: 'art/icons/ore-ember.webp', ore: '#f06a2a' } },
@@ -268,7 +268,7 @@ const GEM_LIST = [
 GEM_LIST.forEach(g => {
   const k = g.id.slice(4), lc = g.name.toLowerCase();
   ITEMS[g.id] = { name: `Uncut ${lc}`, pl: g.id === 'gem_ruby' ? 'Uncut rubies' : `Uncut ${lc}s`, type: 'resource', value: g.value, rarity: g.rarity, desc: `A rough ${lc}, a rare find while mining. Jewelcrafting will cut it later; for now it sells for ${g.value} coins.`, look: { gem: g.c, gem2: g.c2, iconImg: `art/icons/item-gem-${k}-uncut.webp` } };
-  ITEMS['gem_cut_' + k] = { name: g.name, ...(g.id === 'gem_ruby' ? { pl: 'Rubies' } : {}), type: 'resource', value: g.value * 2, rarity: g.rarity, future: 'Jewelcrafting (coming soon): cut from an uncut gem', desc: `A cut and polished ${lc}. Jewelcrafting will make these from uncut gems.`, look: { gem: g.c, gem2: g.c2, iconImg: `art/icons/item-gem-${k}.webp` } };
+  ITEMS['gem_cut_' + k] = { name: g.name, ...(g.id === 'gem_ruby' ? { pl: 'Rubies' } : {}), type: 'resource', value: g.value * 2, rarity: g.rarity, desc: `A cut and polished ${lc}. Jewelcrafting will make these from uncut gems.`, look: { gem: g.c, gem2: g.c2, iconImg: `art/icons/item-gem-${k}.webp` } };
 });
 /* ---------- Strength gear forged in Smithing: 5 metals x 11 pieces ----------
    Weapons each play differently (see WEAPONS). Two-handed ones leave no hand for a shield.
