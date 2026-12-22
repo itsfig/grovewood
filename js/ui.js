@@ -1840,9 +1840,10 @@ let sessT = 0;
 const audioSessionSet = type => {
   try {
     if (!('audioSession' in navigator)) return;
-    /* 0.1.89e test, dev account only: leave the type at 'auto'. With only the audio engine playing (no <audio> element), iOS
-       already treats it as ambient sound that follows the silent switch, and the explicit 'ambient' type may be what screeches */
-    const want = type || (S.set.loud ? 'playback' : S.set.dev ? 'auto' : 'ambient');
+    /* 0.1.89g test, dev account only: 'transient-solo', iOS's default app sound mode ("solo ambient"). Like 'ambient' it follows
+       the silent switch, but it's a different mode, and the screech when leaving seems to come from the 'ambient' one.
+       ('auto' had no screech but ignored the silent switch) */
+    const want = type || (S.set.loud ? 'playback' : S.set.dev ? 'transient-solo' : 'ambient');
     if (navigator.audioSession.type === want) return;
     const c = typeof actx !== 'undefined' && actx;
     if (!c || c.state !== 'running' || type) { navigator.audioSession.type = want; return; }   // leaving: no time to pause first
