@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.90b';
+const GAME_VERSION = 'Alpha 0.1.90c';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -711,7 +711,7 @@ const JEWEL_GEMS = {
   diamond:  { lvl: 50, xp: 260, skill: { xp: [.01, .015], speed: [.01, .015] }, combat: { def: [3, 4] } },
 };
 const CRAFT_SKILLS = ['smithing', 'cooking', 'fletching', 'jewel'], GATHER_SKILLS = ['logging', 'mining', 'fishing'];
-const JEWEL_BG = 'art/jewel/bg-jewel.webp', FAITH_BG = 'art/cooking/bg-kitchen.webp';   // Faith: stand-in until the shrine art
+const JEWEL_BG = 'art/jewel/bg-jewel.webp', FAITH_BG = 'art/faith/bg-shrine.webp';   // 0.1.90c: the shrine (Faith)
 const JEWEL_ACTIONS = [];
 GEM_LIST.forEach(g => { const k = g.id.slice(4), G = JEWEL_GEMS[k];
   JEWEL_ACTIONS.push({ id: 'jc_cut_' + k, group: 'Gems', name: 'Cut ' + g.name.toLowerCase(), lvl: G.lvl, base: 1, max: 1, swings: 3, xp: G.xp, drop: 'gem_cut_' + k, inputs: { [g.id]: 1 }, look: { whittle: g.c, bg: JEWEL_BG } }); });
@@ -726,7 +726,7 @@ for (const m of JEWEL_METALS) for (const piece of ['ring', 'amulet']) GEM_LIST.f
 /* Faith: offer a bone, get Faith XP and Favor (an item: qty = Favor per bone) */
 ITEMS.favor = { name: 'Favor', type: 'resource', value: 0, noSell: true, desc: 'Earned by offering bones at the Shrine. Keeps blessings running and pays for inscriptions.', look: { iconImg: 'art/icons/skill-faith.webp' } };
 const FAITH_BONES = [['small_bones', 1, 4, 1], ['bones', 1, 12, 3], ['big_bones', 15, 36, 9], ['bone_shards', 25, 20, 5], ['grave_dust', 30, 50, 12], ['giant_bones', 35, 90, 22], ['ectoplasm', 45, 120, 30]];
-const FAITH_ACTIONS = FAITH_BONES.filter(([id]) => ITEMS[id]).map(([id, lvl, xp, fav]) => ({ id: 'fa_' + id, group: 'Offerings', name: 'Offer ' + (ITEMS[id].pl || ITEMS[id].name + 's').toLowerCase(), lvl, base: 1, max: 1, swings: 2, xp, drop: 'favor', qty: fav, inputs: { [id]: 1 }, look: { whittle: '#efe6d0', bg: FAITH_BG } }));
+const FAITH_ACTIONS = FAITH_BONES.filter(([id]) => ITEMS[id]).map(([id, lvl, xp, fav]) => ({ id: 'fa_' + id, group: 'Offerings', name: 'Offer ' + (ITEMS[id].pl || ITEMS[id].name + 's').toLowerCase(), lvl, base: 1, max: 1, swings: 2, xp, drop: 'favor', qty: fav, inputs: { [id]: 1 }, look: { basin: 'art/faith/basin.webp', bg: FAITH_BG } }));
 /* Blessings: a at the level they unlock, b at Faith 80 (straight line between); cost: Favor per minute while active.
    kind: what it boosts (see faithFx in js/state.js) */
 const BLESSINGS = [
