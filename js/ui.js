@@ -1128,29 +1128,28 @@ function showPop() {
 let questSub = 'story', dqView = null, mapView = null;   // mapView: which story map is shown (null: the one you're on)   // which of the two is open; which day's daily quests are shown (null: today)
 /* The trail: each quest story is a landmark, its quests are stepping stones up to the next one. Starts at the bottom */
 const mapIdx = () => { const c = curMap(); return mapView != null && mapView <= c ? mapView : c; };
-/* 0.1.84: a map with a painting: one marker per story (progress ring, your token on the current one), fog over places not reached yet */
+/* 0.1.84: a map with a painting: one marker per story (progress ring), fog over places not reached yet.
+   0.1.84a: markers and labels are ordinary page text over the picture (same sizes as the rest of the game on any screen),
+   a road line shows the way you came, and "You are here" marks the story you're on */
 function paintedMapHTML(M, mi) {
-  const q = S.qstep || 0, last = mi === QUEST_MAPS.length - 1, nm = (S.name || (typeof CLOUD !== 'undefined' && CLOUD.name) || 'You').trim()[0].toUpperCase();
+  const q = S.qstep || 0, last = mi === QUEST_MAPS.length - 1;
   let nextShown = false;
-  const fog = [], marks = [];
+  const fog = [], marks = [], roads = [];
+  const pct = ([x, y]) => `left:${x / 10}%;top:${y / 10}%`;
   M.L.forEach((L, i) => {
-    const [x, y] = M.pos[L.id], a = M.area[L.id], n = L.quests.length, step = Math.max(0, Math.min(q - L.start, n)), done = step >= n, open = q >= L.start;
+    const a = M.area[L.id], n = L.quests.length, step = Math.max(0, Math.min(q - L.start, n)), done = step >= n, open = q >= L.start;
     if (!open) fog.push(`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" rx="40"/>`);
+    if (open && M.road?.[L.id]) roads.push(M.road[L.id].map(p => p.join(',')).join(' '));
     if (!open && nextShown) return;
     if (!open) nextShown = true;
-    const r = 58, C = 2 * Math.PI * (r + 10), frac = done ? 1 : step / n, label = open ? L.name : 'Next story', sub = done ? '✓ Complete' : open ? `${step} / ${n}` : `After ${M.L[i - 1]?.name || QUEST_LINES[QUEST_LINES.indexOf(L) - 1]?.name}`;
-    const w = Math.max(label.length * 21, sub.length * 18) + 48, ly = y + r + 20;
-    marks.push(`<g class="pmk ${done ? 'done' : open ? 'now' : 'fog'}"${open ? ` data-qline="${L.id}" role="button" tabindex="0" aria-label="${L.name}, ${done ? 'complete' : `${step} of ${n}`}"` : ''}>
-      <circle class="pmbg" cx="${x}" cy="${y}" r="${r}"/>${open ? `<circle class="pmtrack" cx="${x}" cy="${y}" r="${r + 9}"/><circle class="pmring" cx="${x}" cy="${y}" r="${r + 9}" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${x} ${y})"/>` : ''}
-      <text class="pmin" x="${x}" y="${y + 13}" text-anchor="middle">${done ? '✓' : open ? `${step}/${n}` : '?'}</text>
-      <rect class="pmlab" x="${Math.max(6, Math.min(994 - w, x - w / 2))}" y="${ly}" width="${w}" height="90" rx="22"/><text class="pmname" x="${Math.max(6 + w / 2, Math.min(994 - w / 2, x))}" y="${ly + 39}" text-anchor="middle">${label}</text><text class="pmsub" x="${Math.max(6 + w / 2, Math.min(994 - w / 2, x))}" y="${ly + 73}" text-anchor="middle">${sub}</text>
-      ${open && !done ? `<g class="pmhero"><circle cx="${x + 56}" cy="${y - 60}" r="34"/><text x="${x + 56}" y="${y - 47}" text-anchor="middle">${nm}</text></g>` : ''}</g>`);
+    const sub = done ? '✓ Complete' : open ? `${step} / ${n}` : `After ${M.L[i - 1]?.name || ''}`;
+    marks.push(`<button class="pmk ${done ? 'done' : open ? 'now' : 'fog'}" style="${pct(M.pos[L.id])}"${open ? ` data-qline="${L.id}" aria-label="${L.name}, ${done ? 'complete' : `${step} of ${n}`}"` : ' disabled'}>
+      ${open && !done ? '<span class="pmhere">You are here</span>' : ''}<span class="pmc" style="--p:${done ? 1 : step / n}"><span>${done ? '✓' : open ? `${step}/${n}` : '?'}</span></span>
+      <span class="pml"><b>${open ? `${QUEST_LINES.indexOf(L) + 1}. ${L.name}` : 'Next story'}</b><small>${sub}</small></span></button>`);
   });
-  const allOpen = M.L.every(L => q >= L.start);
-  if (allOpen && M.more) { const [x, y] = M.more, t = last ? 'More stories coming soon' : `Next map: ${QUEST_MAPS[mi + 1].name}`, w = t.length * 19 + 44;
-    marks.push(`<g class="pmk more"><rect class="pmlab" x="${x - w / 2}" y="${y - 30}" width="${w}" height="64" rx="20"/><text class="pmname" x="${x}" y="${y + 11}" text-anchor="middle">${t}</text></g>`); }
-  return `<div class="smap pmap"><svg viewBox="0 0 1000 1000" role="img" aria-label="${M.name} map"><defs><filter id="pmfog" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="28"/></filter></defs>
-    <image href="${M.img}" x="0" y="0" width="1000" height="1000"/><g class="pmfogs" filter="url(#pmfog)">${fog.join('')}</g>${marks.join('')}</svg></div>`;
+  if (M.L.every(L => q >= L.start) && M.more) marks.push(`<span class="pmmore" style="${pct(M.more)}">${last ? 'More stories coming soon' : `Next map: ${QUEST_MAPS[mi + 1].name}`}</span>`);
+  return `<div class="smap pmap"><img src="${M.img}" alt="" draggable="false"><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="pmfog" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="28"/></filter></defs>
+    ${roads.map(r => `<polyline class="pmroad0" points="${r}"/><polyline class="pmroad" points="${r}"/>`).join('')}<g class="pmfogs" filter="url(#pmfog)">${fog.join('')}</g></svg>${marks.join('')}</div>`;
 }
 function storyMapHTML() {
   const mi = mapIdx(), M = QUEST_MAPS[mi], last = mi === QUEST_MAPS.length - 1;
@@ -1188,14 +1187,15 @@ function storyMapHTML() {
   return head + `<div class="smap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quest map">${trees}<path class="smpath" d="${path}"/>${out}${hero}</svg></div>`;
 }
 function storyLinesHTML() {
-  return QUEST_MAPS[mapIdx()].L.map(L => {
+  return QUEST_MAPS[mapIdx()].L.slice().reverse().map(L => {   // newest story first (0.1.84a)
+    const no = `<span class="qlno">${QUEST_LINES.indexOf(L) + 1}</span>`;
     const step = Math.max(0, Math.min((S.qstep || 0) - L.start, L.quests.length)), done = step >= L.quests.length;
-    if ((S.qstep || 0) < L.start) return `<details class="fold qwait"><summary><span class="fname">${L.name}</span><span class="achcount">🔒 After ${QUEST_LINES[QUEST_LINES.indexOf(L) - 1].name}</span></summary></details>`;
+    if ((S.qstep || 0) < L.start) return `<details class="fold qwait"><summary>${no}<span class="fname">${L.name}</span><span class="achcount">🔒 After ${QUEST_LINES[QUEST_LINES.indexOf(L) - 1].name}</span></summary></details>`;
     const open = done ? S.qdClosed?.[L.id] === false : !S.qClosed?.[L.id];
     const rows = (L.unlocks && !done ? `<p class="note qunlock">Finish this story to unlock ${L.unlocks}.</p>` : '') + (done ? '' : questCard(L.quests[step], step))
       + L.quests.slice(step + 1).map((q, k) => `<div class="card quest locked"><div class="qnum">Step ${step + k + 2}</div><div><b>${q.name}</b><small>${q.desc}</small></div><span class="gv">${COIN}${fmt(q.reward)}</span></div>`).join('')
       + L.quests.slice(0, step).map((q, k) => `<div class="card quest got"><div class="qnum">Step ${k + 1}</div><div><b>${q.name}</b><small class="qdone">${q.desc}</small></div><span class="pill ok">✓ Done</span></div>`).join('');
-    return `<details class="fold${done ? ' qcomplete' : ''}" data-fold="${done ? 'qd' : 'q'}:${L.id}" data-line="${L.id}"${open ? ' open' : ''}><summary><span class="fname">${L.name}</span>${done ? '<span class="qstory">✓ Quest story complete</span>' : `<span class="achcount">${step} / ${L.quests.length}</span>`}</summary><div class="list">${rows}</div></details>`;
+    return `<details class="fold${done ? ' qcomplete' : ''}" data-fold="${done ? 'qd' : 'q'}:${L.id}" data-line="${L.id}"${open ? ' open' : ''}><summary>${no}<span class="fname">${L.name}</span>${done ? '<span class="qstory">✓ Quest story complete</span>' : `<span class="achcount">${step} / ${L.quests.length}</span>`}</summary><div class="list">${rows}</div></details>`;
   }).join('');
 }
 /* Daily Quests: the week's card on top, then one day's 7 quests (today unless you pick another day) */

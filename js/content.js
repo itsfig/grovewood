@@ -221,7 +221,11 @@ const QUEST_MAPS = [
   { id: 'vale', name: 'Grovewood Vale', img: 'art/quests/map-vale.webp', lines: ['main1', 'main2', 'home1', 'home2'],
     pos: { main1: [215, 790], main2: [240, 300], home1: [770, 420], home2: [760, 800] },
     area: { main1: [0, 520, 520, 480], main2: [0, 0, 570, 540], home1: [560, 0, 440, 600], home2: [500, 600, 500, 400] },
-    more: [760, 95] },
+    more: [700, 70],
+    /* the road between one story and the next (points along the painted paths, out of 1000) */
+    road: { main2: [[215, 790], [300, 700], [345, 600], [330, 495], [280, 420], [240, 300]],
+            home1: [[240, 300], [285, 420], [330, 495], [490, 505], [610, 470], [770, 420]],
+            home2: [[770, 420], [700, 500], [560, 520], [520, 640], [600, 740], [760, 800]] } },
 ];
 QUEST_MAPS.forEach(M => { M.L = M.lines.map(id => QUEST_LINES.find(L => L.id === id)); });
 const mapDone = M => M.L.every(L => (S.qstep || 0) >= L.start + L.quests.length);
@@ -252,6 +256,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.84a', notes: ['The story map draws the road you\'ve traveled from story to story, and "You are here" marks where you are.', 'Map labels now use the same text sizes as the rest of the game on every screen.', 'Quest stories are numbered in order, with the newest at the top of the list.'] },
   { v: '0.1.84', notes: ['Story Quests now have a painted map of Grovewood Vale: the Farm, the forest, the meadow and the hills each hold a story. Finished stories get a check, your marker shows where you are, and places you haven\'t reached yet stay in the fog.'] },
   { v: '0.1.83', notes: ['Player names are now checked: rude names and names that pretend to be staff can\'t be used on the Rankings.', 'Added a Privacy policy, linked from the Account section in Settings.'] },
   { v: '0.1.82b', notes: ['Fixed a "Something went wrong" message some players saw when opening the game after the last update. Your Platinum gift was still added.'] },
