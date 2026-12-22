@@ -118,6 +118,7 @@ const NPCS = {
   marta: { name: 'Marta',       img: 'art/npc/marta.webp' },
   hale: { name: 'Captain Hale', img: 'art/npc/hale.webp' },
   wren: { name: 'Old Wren',     img: 'art/npc/wren.webp' },
+  ilse: { name: 'Sister Ilse',  img: 'art/npc/wren.webp' },   /* 0.1.92: the shrine keeper (Old Wren's picture until Fig paints hers) */
 };
 const own = id => (S.inv[id] || 0) > 0 || (typeof isEquipped === 'function' && isEquipped(id));
 const made = id => st().targets[id] || 0;
@@ -125,6 +126,10 @@ const cooked = () => made('c_chicken') + made('c_beef');
 const cookedFish = () => Object.keys(st().targets).filter(k => /^c_/.test(k) && !['c_chicken', 'c_beef'].includes(k)).reduce((t, k) => t + made(k), 0);
 const piecesHave = list => list.filter(p => own(p + '_bronze') || made('f_' + p + '_bronze') > 0).length;
 const BRONZE_SET = ['helm', 'gloves', 'boots', 'sword', 'shield', 'legs', 'plate'];
+/* 0.1.92: for the Faith and Jewelcrafting stories */
+const gotAll = ids => ids.reduce((t, id) => t + (st().got?.[id] || 0), 0);
+const BONE_IDS = ['small_bones', 'bones', 'big_bones', 'bone_shards', 'grave_dust', 'giant_bones', 'ectoplasm'];
+const wearingJewel = kind => Object.values(S.load || {}).some(l => Object.entries(l || {}).some(([slot, id]) => (!kind || slot === kind) && ITEMS[id]?.jewel));
 const QUESTS = [
   /* Getting Started: every basic action, one skill at a time */
   { id: 'g1', npc: 'bram', say: 'New in Grovewood? Good, I need hands. Take this axe and fell me a few trees. Your arms will do the rest.',
@@ -204,6 +209,38 @@ const QUESTS = [
     name: 'Feathered flights', desc: 'Make 30 Headless arrows', hint: 'In Fletching, make Headless arrows from Arrow shafts and Feathers. Chickens drop Feathers, and the Shop sells them.', go: 'skill:fletching', goal: 30, reward: 200, progress: () => made('fl_headless') * 15 },
   { id: 'hh4', npc: 'hale', say: 'Wolves. A pack of them. Clear them out and the hills are yours.',
     name: 'Howling in the hills', desc: 'Defeat 5 Wolves', hint: 'Wolves are in the Whispering Woods at Strength level 15. Bring plenty of food.', go: 'combat', goal: 5, reward: 600, progress: () => made('wolf') },
+  /* 0.1.92: The Quiet Shrine: Faith opens */
+  { id: 'fs1', npc: 'hale', say: 'Bones keep turning up in the Woods. Old ones, laid out careful. Somebody used to look after them. Bring me some and we\'ll find out who.', unlock: ['faith'],
+    name: 'Old bones', desc: 'Collect 20 bones from fights', hint: 'Monsters drop bones when you defeat them. Chickens and Rats drop Small bones; bigger monsters drop bigger ones.', go: 'combat', goal: 20, reward: 200, progress: () => gotAll(BONE_IDS) },
+  { id: 'fs2', npc: 'ilse', say: 'You carried bones all the way up to a shrine? Then you already know what to do with them. Offer them. The basin is listening.',
+    name: 'An offering', desc: 'Offer 10 bones', hint: 'Open Faith and offer any bones. Each one gives Faith XP and Favor.', go: 'skill:faith', goal: 10, reward: 250, progress: () => st().acts.faith || 0 },
+  { id: 'fs3', npc: 'ilse', say: 'The basin remembers every offering. Keep coming. It grows easier.',
+    name: 'Kept faith', desc: 'Reach Faith level 5', hint: 'Keep offering bones in Faith.', go: 'skill:faith', goal: 5, abs: true, reward: 300, progress: () => lvl('faith').L },
+  { id: 'fs4', npc: 'ilse', say: 'Come once a day, even with empty hands. A prayer costs nothing and it is always heard.',
+    name: 'Daily prayer', desc: 'Pray at the Shrine', hint: 'In Faith, tap Pray. You can pray once a day for some Favor and Faith XP.', go: 'skill:faith', goal: 1, reward: 200, progress: () => st().prayers || 0 },
+  { id: 'fs5', npc: 'ilse', say: 'Favor isn\'t for keeping. Spend it. Ask for a blessing, and the light answers.',
+    name: 'Ask and receive', desc: 'Turn on a blessing', hint: 'In Faith, tap Blessings and bless one. It uses Favor while it runs.', go: 'skill:faith', goal: 1, abs: true, reward: 250, progress: () => (S.bless?.on?.length ? 1 : 0) },
+  { id: 'fs6', npc: 'hale', say: 'A blessed blade, she says. Show me. The wolves are back.',
+    name: 'Blessed blade', desc: 'Defeat 15 Wolves', hint: 'Wolves are in the Whispering Woods. A blessing like Iron Skin helps.', go: 'combat', goal: 15, reward: 600, progress: () => made('wolf') },
+  { id: 'fs7', npc: 'ilse', say: 'Listen. The bells haven\'t rung like that in years. The shrine is awake again, and it knows your name.',
+    name: 'The shrine wakes', desc: 'Reach Faith level 10', hint: 'Keep offering bones in Faith.', go: 'skill:faith', goal: 10, abs: true, reward: 500, progress: () => lvl('faith').L },
+  /* 0.1.92: Stones That Shine: Jewelcrafting opens */
+  { id: 'js1', npc: 'marta', say: 'Those odd stones rattling around in your ore sacks? Don\'t you dare sell them. Find me a few more.', unlock: ['jewel'],
+    name: 'Odd stones', desc: 'Find 3 uncut gems while mining', hint: 'Mining sometimes turns up an uncut gem with the ore. Higher rocks are slower but find them just as often.', go: 'skill:mining', goal: 3, reward: 200, progress: () => gotAll(GEM_LIST.map(g => g.id)) },
+  { id: 'js2', npc: 'marta', say: 'Here, practise on these. Cut it, don\'t crack it. Slow taps.', gift: { gem_opal: 3 }, xp: { jewel: 1000 },
+    name: 'Slow taps', desc: 'Cut 3 Opals', hint: 'Open Jewelcrafting and cut the Uncut opals Marta gave you.', go: 'skill:jewel', goal: 3, reward: 300, progress: () => made('jc_cut_opal') },
+  { id: 'js3', npc: 'marta', say: 'Gems want silver around them. There\'s a silver seam deep in the mine. You\'ll need a strong arm.',
+    name: 'A silver seam', desc: 'Mine 20 Silver ore', hint: 'Silver rocks are in Mining at level 30.', go: 'skill:mining', goal: 20, reward: 300, progress: () => made('silver') },
+  { id: 'js4', npc: 'marta', say: 'Silver pours quicker than bronze and forgives less. Watch the colour, not the clock.',
+    name: 'Pouring silver', desc: 'Make 10 Silver bars', hint: 'In Smithing, open Bars and make Silver bars.', go: 'skill:smithing', goal: 10, reward: 300, progress: () => made('r_silver') },
+  { id: 'js5', npc: 'marta', say: 'Now set the stone. A ring first: small, and every mistake shows.',
+    name: 'Set in silver', desc: 'Make a Silver opal ring', hint: 'In Jewelcrafting, open Jewelry, then Silver, and make a Silver opal ring.', go: 'skill:jewel', goal: 1, reward: 400, progress: () => made('jc_ring_silver_opal') },
+  { id: 'js6', npc: 'marta', say: 'Rings are for wearing, not for counting. Put it on.',
+    name: 'A good fit', desc: 'Wear a ring', hint: 'Open Equipment and put a ring in the Ring slot of any skill.', go: 'bag', goal: 1, abs: true, reward: 200, progress: () => (wearingJewel('ring') ? 1 : 0) },
+  { id: 'js7', npc: 'ilse', say: 'Bring your jewelry to me. Favor fades, but a blessing pressed into silver stays.',
+    name: 'Pressed into silver', desc: 'Inscribe a ring or amulet', hint: 'In Faith, tap Inscribe and pick a ring or amulet you\'re not wearing. It costs Favor.', go: 'skill:faith', goal: 1, reward: 500, progress: () => st().insc || 0 },
+  { id: 'js8', npc: 'marta', say: 'You\'ve outgrown my bench. Keep going and you\'ll be setting diamonds in gold.',
+    name: 'Outgrown the bench', desc: 'Reach Jewelcrafting level 15', hint: 'Cut gems and make jewelry in Jewelcrafting.', go: 'skill:jewel', goal: 15, abs: true, reward: 800, progress: () => lvl('jewel').L },
 ];
 /* Quest lines (stories): each is a run of steps in QUESTS, done one after another */
 const QUEST_LINES = [
@@ -211,6 +248,8 @@ const QUEST_LINES = [
   { id: 'main2', name: 'Arming Up', kind: 'Main quests', pic: 'art/home/b/forge-3.webp', place: 'The Forge', quests: QUESTS.slice(13, 24) },
   { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', pic: 'art/home/b/home-3.webp', place: 'Your Homestead', quests: QUESTS.slice(24, 29), unlocks: 'the Homestead', area: 'center' },
   { id: 'home2', name: 'Into the Hills', kind: 'Main quests', pic: 'art/combat/bg-hills.webp', place: 'The Hills', quests: QUESTS.slice(29, 37), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
+  { id: 'faith1', name: 'The Quiet Shrine', kind: 'Main quests', pic: 'art/faith/bg-shrine.webp', place: 'The Shrine', quests: QUESTS.slice(37, 44), unlocks: 'Faith' },   // 0.1.92
+  { id: 'jewel1', name: 'Stones That Shine', kind: 'Main quests', pic: 'art/jewel/bg-jewel.webp', place: 'The Jeweler\'s Bench', quests: QUESTS.slice(44, 52), unlocks: 'Jewelcrafting' },   // 0.1.92
 ];
 QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_LINES[i - 1].quests.length : 0; });
 const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
@@ -235,9 +274,11 @@ const QUEST_CHAIN = 'Getting Started';   // the first story (the guide for new p
 /* Skills open one at a time as the story goes on: a skill unlocks when the quest that names it is finished.
    Saves from before 0.1.58 (S.skAll) keep every skill. Combat styles share Strength's lock. */
 const SKILL_QUEST = {};
+const QUEST_OPEN = () => JF_LIVE || S.set?.dev ? QUESTS.length : QUEST_LINES.find(L => L.id === 'faith1').start;
 QUESTS.forEach((q, i) => (q.unlock || []).forEach(s => { SKILL_QUEST[s] = i; }));
 function skillOpen(id) {
-  if (S.skAll) return true;
+  if (!JF_LIVE && S.set?.dev && ['faith', 'jewel'].includes(id) && !S.devStoryLock) return true;   // Dev accounts can use them before their stories
+  if (S.skAll && !['faith', 'jewel'].includes(id)) return true;   // 0.1.92: even the oldest saves open Faith and Jewelcrafting through their stories
   const k = SKILL[id]?.group === 'combat' ? 'strength' : id, i = SKILL_QUEST[k];
   return i == null || (S.qstep || 0) > i;
 }
@@ -256,6 +297,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.91c', notes: ['More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91b', notes: ['More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91a', notes: ['More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91', notes: ['Gems are found more often at higher-level rocks: the slower a rock is to mine, the better your chance of a gem, so you find them at about the same pace at every level.'] },

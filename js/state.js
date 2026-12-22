@@ -363,7 +363,9 @@ const bagUsed = () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]
 let afkGrant = false;
 function addItem(id, n, force) {   // force: always fits (rare finds are never lost to a full Bag)
   if (!force && !afkGrant && !(S.inv[id] > 0) && bagUsed() >= bagCap()) { if (typeof bagFull === 'function') bagFull(id); return 0; }   // full: a new kind of item is left behind (Dev Mode too, so it can be tested; the Dev Menu's own Give always fits)
-  S.inv[id] = (S.inv[id] || 0) + n; gotNew(id); return n;
+  S.inv[id] = (S.inv[id] || 0) + n; gotNew(id);
+  if (S.stats) { const g = S.stats.got || (S.stats.got = {}); g[id] = (g[id] || 0) + n; }   // 0.1.92: every item ever gained, for quests (bones, gems)
+  return n;
 }
 function sell(id) { const n = S.inv[id] || 0; S.coins += n * ITEMS[id].value; S.stats.coins += n * ITEMS[id].value; S.stats.sold += n; S.inv[id] = 0; return n; }
 
@@ -616,7 +618,7 @@ function blessTick(sec, quiet) {
 function pray() {
   const today = dayKey(); if (S.bless?.prayed === today) return null;
   const L = lvl('faith').L, fav = 240 + L * 10, xp = 50 + L * 20;
-  S.bless.prayed = today; S.inv.favor = (S.inv.favor || 0) + fav; S.skills.faith.xp += xp;
+  S.bless.prayed = today; S.inv.favor = (S.inv.favor || 0) + fav; S.skills.faith.xp += xp; S.stats.prayers = (S.stats.prayers || 0) + 1;
   return { fav, xp };
 }
 /* Inscribe a blessing into a ring or amulet from your Inventory (not one being worn) */
@@ -625,6 +627,6 @@ function inscribe(id, bid) {
   if (!it?.jewel || it.insc || !b || L < b.lvl || spareOf(id) < 1) return false;
   const m = JEWEL_METALS.find(x => x.k === it.jewel.metal); if ((S.inv.favor || 0) < m.inscCost) return false;
   const nid = `${id}~${bid}~${L}`; inscItem(nid);
-  S.inv.favor -= m.inscCost; S.inv[id] -= 1; S.inv[nid] = (S.inv[nid] || 0) + 1; if (typeof gotNew === 'function') gotNew(nid);
+  S.inv.favor -= m.inscCost; S.inv[id] -= 1; S.inv[nid] = (S.inv[nid] || 0) + 1; if (typeof gotNew === 'function') gotNew(nid); S.stats.insc = (S.stats.insc || 0) + 1;
   return nid;
 }

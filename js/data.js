@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.91b';
+const GAME_VERSION = 'Alpha 0.1.91c';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -73,6 +73,8 @@ const SLOTS = [
 /* Slots each skill shows; a skill can list its own (Logging has a belt instead of a hat) */
 /* SKILLS[].gear: 'none' for skills that make things (Smithing, Cooking, Fletching): their screen has no list tab, just the Equipment button.
    What each skill can wear is its own `slots`, or these three. The Equipment pop-up (js/ui.js) shows them all */
+/* 0.1.92: set true to release Faith, Jewelcrafting and their stories to everyone (until then Dev accounts only) */
+const JF_LIVE = false;
 var JEWEL_DEV = false;   // 0.1.86: Rings and Amulets show for Dev accounts only (set by devJewelFaith)
 const slotsOf = sk => [...(SKILL[sk]?.slots || ['mainHand', 'body', 'head']), ...(JEWEL_DEV ? ['amulet', 'ring'] : [])].map(id => SLOTS.find(s => s.id === id));   // 0.1.86: Ring and Amulet (Dev for now)
 

@@ -1057,7 +1057,7 @@ function checkAch(quiet) {
 }
 let questTab = S.qstep < QUESTS.length || S.qstep == null ? 'quests' : 'ach';
 /* Quest chain: S.qstep is the current quest; it's 'ready' once its goal is met, until claimed */
-const curQuest = () => QUESTS[S.qstep || 0];
+const curQuest = () => (S.qstep || 0) >= QUEST_OPEN() ? undefined : QUESTS[S.qstep || 0];   // 0.1.92: the Faith and Jewelcrafting stories wait for their release
 /* Progress since the quest started (S.qbase holds the count at that moment); abs quests count everything */
 function qProg(q) {
   if (q.abs) return q.progress();
@@ -1104,12 +1104,13 @@ let questWasReady = false, sellSure = null, sellSureAt = 0;   // sellSure: a rar
 /* Finished quests pay out right away and the next one starts; a pop-up says so */
 function checkQuest(quiet) {
   let last = null, n = 0, coins = 0;
-  while (questReady() && n < QUESTS.length) { const q = curQuest(); coins += q.reward; S.coins += q.reward; S.qstep = (S.qstep || 0) + 1; S.jNew = (S.jNew || 0) + 1; last = q; n++; if (curQuest()) qProg(curQuest()); }   // the next quest starts counting now
+  const xpGot = {};
+  while (questReady() && n < QUESTS.length) { const q = curQuest(); coins += q.reward; S.coins += q.reward; for (const [k, v] of Object.entries(q.xp || {})) { S.skills[k] ||= { xp: 0 }; S.skills[k].xp += v; xpGot[k] = (xpGot[k] || 0) + v; }   /* 0.1.92: some quests give skill XP */ S.qstep = (S.qstep || 0) + 1; S.jNew = (S.jNew || 0) + 1; last = q; n++; if (curQuest()) qProg(curQuest()); }   // the next quest starts counting now
   if (!n) return;
   rDots();
   const next = curQuest(), L = lineOf(last), ended = !next || lineOf(next) !== L;
   const opened = S.skAll ? [] : QUESTS.slice(S.qstep - n, S.qstep).flatMap(q => q.unlock || []);
-  let rw = `+${fmt(coins)} coins`; if (ended) { S.plat = (S.plat || 0) + PLAT_STORY; rw += ` · ${PLAT}+${PLAT_STORY} Platinum`; }   // a whole story done: some Platinum too
+  let rw = `+${fmt(coins)} coins`; for (const k in xpGot) rw += ` · +${fmt(xpGot[k])} ${SKILL[k].name} XP`; if (ended) { S.plat = (S.plat || 0) + PLAT_STORY; rw += ` · ${PLAT}+${PLAT_STORY} Platinum`; }   // a whole story done: some Platinum too
   if (!quiet) {
     if (ended && L.area) { const a = AREAS[L.area]; bigPop('Quest story complete', L.area === 'center' ? 'Homestead unlocked!' : `${a.name} unlocked!`, rw, TROPHY, L.area === 'center' ? 'Your land is ready. Tap to start building.' : `New land to build on. Tap to go there.`, 'home'); homeTab(); }
     else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, rw, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way

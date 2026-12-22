@@ -8,7 +8,7 @@ let devHb = 'woodshed', devHl = 10;   // the Homestead tools' building and level
 let devSpeed = 1, devXp = 1, devAt = 0;
 /* The DEV button beside the title: shows when Dev Mode is on, and any boosts */
 function devPill() {
-  if (typeof devJewelFaith === 'function') devJewelFaith(!!S.set.dev);   // 0.1.86: Jewelcrafting and Faith are on for Dev accounts only
+  if (typeof devJewelFaith === 'function') devJewelFaith(JF_LIVE || !!S.set.dev);   // 0.1.86: Jewelcrafting and Faith are on for Dev accounts only
   const on = !!S.set.dev, tags = [devSpeed > 1 && `×${devSpeed}`, devXp > 1 && `×${devXp} XP`, devDmg > 1 && `×${devDmg} damage`, devLuck > 1 && `×${devLuck} luck`, devRegen > 1 && `×${devRegen} regen`, devGod && 'God Mode'].filter(Boolean);
   document.body.toggleAttribute('data-dev', on);
   document.body.toggleAttribute('data-devmode', !!DEVSNAP);
@@ -108,7 +108,7 @@ function rDev() {
       <div class="dvbtns">${[['10 min', 600], ['1 hour', 3600], ['8 hours', 28800]].map(([t, s]) => `<button class="btn ghost" data-dev="reopen:${s}">${t}</button>`).join('')}</div></section>
 
     <section class="dvcard"><h3>Homestead <span class="dim">${homeOn() ? 'unlocked' : 'locked'}</span></h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div>
+      <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="story:faith1">Start Shrine story</button><button class="btn ghost" data-dev="story:jewel1">Start Jewel story</button><button class="btn ghost" data-dev="storylock">Story locks: ${S.devStoryLock ? 'on' : 'off'}</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div>
       <div class="dvrow"><select id="dvHb">${BUILDINGS.filter(b => !b.soon).map(b => `<option value="${b.id}"${devHb === b.id ? ' selected' : ''}>${b.name} (Lv ${levelOf(b.id)}${jobOf(b.id) ? ', building' : ''})</option>`).join('')}</select>
         <input id="dvHl" type="number" min="0" max="${H_MAX}" value="${devHl}" style="width:70px" aria-label="Level"><button class="btn" data-dev="hset">Set level</button></div>
       <div class="dvbtns"><button class="btn ghost" data-dev="hmats:1">Give materials: next level</button><button class="btn ghost" data-dev="hmats:10">Give materials: next 10</button><button class="btn ghost" data-dev="hall">Every building to this level</button></div>
@@ -239,6 +239,8 @@ $('dev').addEventListener('click', e => {
   if (a === 'hbuilders') { S.builders = +v - 1; save(); rDev(); if (view === 'shop') rShop(); toast(`${v} builder${+v > 1 ? 's' : ''}`); return; }
   if (a === 'homereset') { S.home = {}; S.homeSeen = 0; S.hAreas = []; homeArea = 'center'; homeCam = null; const L = HOME_LINE(); if ((S.qstep || 0) > L.start) S.qstep = L.start; S.qbase = {}; homeTab(); toast('Homestead reset'); }
   if (a === 'homequest') { S.qstep = HOME_LINE().start; S.qbase = {}; homeTab(); toast(`Started ${HOME_LINE().name}`); }
+  if (a === 'story') { const L = QUEST_LINES.find(x => x.id === v); S.qstep = L.start; S.qbase = {}; S.qSaid = ''; checkQuest(); npcSay(); toast(`Started ${L.name}`); }   // 0.1.92
+  if (a === 'storylock') { S.devStoryLock = !S.devStoryLock; toast(S.devStoryLock ? 'Faith and Jewelcrafting now wait for their stories' : 'Faith and Jewelcrafting open for testing'); }
   if (a === 'hillsunlock') { const L = QUEST_LINES.find(x => x.id === 'home2'); S.qstep = Math.max(S.qstep || 0, L.start + L.quests.length); S.qbase = {}; homeTab(); toast('Rocky Hills unlocked'); }
   if (a === 'homeunlock') { const L = HOME_LINE(); S.qstep = L.start + L.quests.length; S.qbase = {}; homeTab(); toast('Homestead unlocked'); }
   /* Daily reward: pretend a day has passed (streak kept), or start over */

@@ -57,6 +57,10 @@ const { rankFields } = require('./rank');
   ok('rules: a new player gaining 2M XP in a minute is turned down', !checkSave(fresh, big, 60, null, Date.now(), lim(fresh, big)).ok);
   ok('rules: ...which the general limits would have let through', checkSave(fresh, big, 60, null, Date.now(), null).ok);
   /* 0.1.81: daily quests */
+  /* 0.1.92: the Jewelcrafting story's XP reward */
+  { const Q = R.G('QUESTS'), i = Q.findIndex(q => q.id === 'js2'), a = at(fresh, s => { s.qstep = i; }), b = at(a, s => { s.qstep = i + 1; s.coins = (s.coins || 0) + Q[i].reward; s.skills.jewel = { xp: 1000 }; });
+    const rw = R.rewards(a, b, () => true);
+    ok('quest XP: the Jewelcrafting story pays its 1,000 XP', rw.xp === 1000 && rw.coins === Q[i].reward && !rw.why.length); }
   { const wk = R.G('dqWeek')(new Date()), acts = R.G('SKILL').logging.actions.slice(0, 5).map(x => x.id), rwd = R.G('dqReward');
     const day = (c, n = 200) => acts.map(a => ({ s: 'logging', a, n, p: c ? n : 0, ...(c ? { c: 1 } : {}) }));
     const dq = (c, x = {}) => ({ wk, days: { 0: day(c) }, seen: {}, sw: {}, full: {}, card: {}, ...x });
