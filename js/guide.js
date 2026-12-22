@@ -35,7 +35,9 @@ function gFight(id, say, why) {
     ? { sel: `#p-skills [data-skill=${S.style}]`, say: `Tap ${st.name}`, why: 'Fighting styles are at the top of the Skills screen. Strength fights with a sword and shield.' }
     : gTab('skills', 'Tap Skills', why);
   if (skillTab !== 'actions') return { sel: '#p-trees [data-sub=actions]', say: 'Tap Monsters', why: 'That\'s the list of monsters you can fight.' };
-  if (!document.querySelector(`#p-trees [data-mon=${id}]`)) return { sel: '#rStage', say: `Pick the ${STAGES.find(s => s.id === m.stage).name} stage`, why: `The ${m.name} lives there.` };
+  if (!document.querySelector(`#p-trees [data-mon=${id}]`)) { const pl = STAGES.find(s => s.id === m.stage).name;
+    return document.querySelector(`#sheet [data-place=${m.stage}]`) && !$('sheet').hidden ? { sel: `#sheet [data-place=${m.stage}]`, say: `Tap ${pl}`, why: `The ${m.name} lives there.` }
+      : { sel: '#p-trees [data-places]', say: 'Tap Change place', why: `The ${m.name} lives in ${pl}.` }; }
   if (lvl(S.style).L < m.lvl) return fighting()
     ? { sel: `#p-trees [data-mon=${id}]`, say: `${m.name}s unlock at ${st.name} level ${m.lvl}`, why: `Keep fighting to level up. You're level ${lvl(S.style).L} now.`, soft: true }
     : { sel: '#p-trees [data-act=slime]', say: 'Tap Fight on Slime', why: `${m.name}s unlock at ${st.name} level ${m.lvl}. Slimes are the easiest way to level up until then.` };

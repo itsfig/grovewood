@@ -615,17 +615,36 @@ function actionsHTML() {
   }
   return tabs + pick + `<div class="list">${list.map(a => actionRow(a, sk, L, active)).join('')}</div>`;
 }
-/* Combat: one stage at a time, picked from a dropdown (saved). Opens on the stage you're fighting in. */
+/* Combat: one place at a time (saved). Opens on the place you're fighting in. 0.1.80: a picture card for the place, and Change place opens all of them */
 function stageHTML(sk, L, active) {
   let cur = S.mstage;
   if (!STAGES.some(s => s.id === cur)) cur = (active && action().stage) || STAGES[0].id;
   const st = STAGES.find(s => s.id === cur), list = sk.actions.filter(a => a.stage === cur && (!a.dev || S.set.dev));   // dev-only monsters need the Dev Menu
-  const pick = `<label class="sortby metalpick stagepick"><span>Stage</span><select id="rStage">${STAGES.map(s => `<option value="${s.id}"${s.id === cur ? ' selected' : ''}>${s.name} · Lv ${s.lv}${s.soon ? ' · Soon' : ''}</option>`).join('')}</select></label>`;
+  const pick = `<button class="placecur" data-places="1" aria-label="${st.name}, change place"><span class="plimg"${st.bg ? ` style="background-image:url(${st.bg})"` : ''}></span><span class="plrow"><span><b>${st.name}</b><small>${placeSub(st, L)}</small></span><span class="plchg">Change place <span aria-hidden="true">›</span></span></span></button>`;
   /* Have raw meat but nothing cooked: point to Cooking */
   const raw = ['raw_chicken', 'raw_beef'].filter(r => S.inv[r] > 0), nudge = !allFoods().length && raw.length
     ? `<div class="card nudge"><span class="ic">${itemIcon(raw[0])}</span><div><b>Cook your ${raw.map(r => `${fmt(S.inv[r])} ${plural(r, S.inv[r])}`).join(' and ')}</b><small>Cooked food heals you during fights.</small></div><button class="btn" data-qgo="skill:cooking">Cook</button></div>` : '';
   return nudge + pick + (list.length ? `<div class="list">${list.map(a => actionRow(a, sk, L, active)).join('')}</div>`
     : `<div class="card soonstage"><div><b>${st.name}</b><small>Monsters for levels ${st.lv} are coming soon.</small></div></div>`);
+}
+/* Places to fight (and Dungeons, later): what's there and whether you can fight it yet */
+const placeMons = s => MONSTERS.filter(m => m.stage === s.id && !m.dev);
+const placeNeed = s => s.soon ? 0 : Math.min(...placeMons(s).map(m => m.lvl));
+function placeSub(s, L, two) {
+  const n = placeMons(s).length;
+  const r = `Lv ${s.lv.replace('-', '–')}`, st = s.soon ? 'Coming soon' : L < placeNeed(s) ? `Needs level ${placeNeed(s)}` : `${n} monster${n === 1 ? '' : 's'}`;
+  return two ? `<small>${r}</small><small>${st}</small>` : `${r} · ${st}`;
+}
+function openPlaces() {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+  const sk = SKILL[vs] || SKILL.strength, L = lvl(sk.id).L, cur = STAGES.some(s => s.id === S.mstage) ? S.mstage : STAGES[0].id;
+  const here = S.on && isCombat(S.act.skill) ? action().stage : null;
+  const card = s => { const lock = s.soon || L < placeNeed(s);
+    return `<button class="plcard${s.id === cur ? ' on' : ''}${lock ? ' lock' : ''}" data-place="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}><span class="plimg"${s.bg ? ` style="background-image:url(${s.bg})"` : ''}></span>${s.id === here ? '<span class="pltag">Fighting</span>' : lock && !s.soon ? '<span class="pltag dim">Locked</span>' : ''}<b>${s.name}</b>${placeSub(s, L, 1)}</button>`; };
+  $('sheetBody').innerHTML = `<div class="places"><div class="plhead"><b>Where to fight</b><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="plsec">Areas</p><div class="plgrid">${STAGES.map(card).join('')}</div>
+    <p class="plsec">Dungeons</p><div class="plgrid"><div class="plcard lock dun"><span class="plimg"></span><b>Dungeons</b><small>Coming soon: bosses and rare gear</small></div></div></div>`;
+  $('sheet').hidden = false; $('sheetBody').scrollTop = 0;
 }
 /* The metal a recipe is made from: its first bar ingredient */
 const METALS = ['bronze', 'iron', 'steel', 'mith', 'silver', 'moon', 'ember', 'star'], METAL_TABS = ['Weapons', 'Armor'];
@@ -1410,6 +1429,8 @@ function onTap(e) {
   if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const node = e.target.closest('[data-node]'); if (node && !e.target.closest('[data-item]:not([data-node])')) { openNode(node.dataset.node); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
   if (b.disabled) return; const d = b.dataset;
   if (d.close) { closeSheet(); return; }
+  if (d.places) { openPlaces(); return; }
+  if (d.place) { const s = STAGES.find(x => x.id === d.place); if (s?.soon) { toast(`${s.name} is coming soon`); return; } S.mstage = d.place; save(); closeSheet(); rSkill(); return; }
   if (d.autoeat) { S.set.autoEat = d.autoeat === 'on'; save(); openFood(); rSegs(); return; }
   if (d.eatat) { S.set.eatAt = +d.eatat; save(); openFood(); rSegs(); return; }
   if (d.pickfood) { S.set.food = d.pickfood; save(); openFood(); rSegs(); return; }
@@ -1470,7 +1491,6 @@ $('main').addEventListener('input', e => { if (e.target.id === 'bagSearch') { ba
 $('sheet').addEventListener('input', e => { if (e.target.id === 'qty' || e.target.id === 'qtyR') setQty(+e.target.value, +e.target.value >= (S.inv[sheetId] || 0), e.target.id); });
 $('main').addEventListener('change', e => {
   if (e.target.id === 'bagSort') { bagSort = e.target.value; rBag(); }
-  if (e.target.id === 'rStage') { S.mstage = e.target.value; save(); rSkill(); }
   if (e.target.id === 'rMetal') { S.rmetal = { all: e.target.value }; save(); rSkill(); }
 });
 $('main').addEventListener('input', e => {
