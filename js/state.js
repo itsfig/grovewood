@@ -445,7 +445,7 @@ const hpMax = () => maxHp(S.style);   // your health belongs to the combat style
    A landed hit rounds up or down by chance: 1.6 hits for 2 six times in ten and for 1 the rest */
 const monHit = (a, sk = S.act.skill) => devGod ? 0 : a.hit * (1 - dmgCut(sk));
 const monHitRoll = (a, sk = S.act.skill) => { const x = monHit(a, sk); return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); };
-const REGEN_FIGHT = .0075, REGEN_REST = .05;
+const REGEN_FIGHT = .004, REGEN_REST = .05;   // 0.1.85: healing while fighting was .0075 (monsters also hit about 1.5x harder)
 /* Health lost per second fighting a monster, after healing (0 or less: you can fight it forever) */
 const drainOf = (a, sk = S.act.skill) => monHit(a, sk) / a.spd - maxHp(sk) * REGEN_FIGHT * devRegen;
 /* Average seconds to beat a monster: hits needed, divided by the chance each one lands */

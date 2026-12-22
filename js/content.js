@@ -256,6 +256,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.85', notes: ['Combat balance: you heal about half as fast while fighting (resting after a knockout is unchanged), and monsters hit about 1.5x harder. Monsters near your level now call for food; ones far below you are still safe to fight without it.'] },
   { v: '0.1.84a', notes: ['The story map draws the road you\'ve traveled from story to story, and "You are here" marks where you are.', 'Map labels now use the same text sizes as the rest of the game on every screen.', 'Quest stories are numbered in order, with the newest at the top of the list.'] },
   { v: '0.1.84', notes: ['Story Quests now have a painted map of Grovewood Vale: the Farm, the forest, the meadow and the hills each hold a story. Finished stories get a check, your marker shows where you are, and places you haven\'t reached yet stay in the fog.'] },
   { v: '0.1.83', notes: ['Player names are now checked: rude names and names that pretend to be staff can\'t be used on the Rankings.', 'Added a Privacy policy, linked from the Account section in Settings.'] },
