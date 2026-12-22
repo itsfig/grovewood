@@ -1837,12 +1837,15 @@ const sellLabel = (q, v) => `Sell ${fmt(q)} for ${COIN}${fmt(q * v)}`;
 /* 0.1.89b: the iPhone only takes a new setting when the game's audio starts up, so if it's running, it's paused for a moment,
    given the new setting and started again */
 let sessT = 0;
+function rememberDevAudio() { try { if (S.set.dev) localStorage.setItem('gw_noAS', '1'); else localStorage.removeItem('gw_noAS'); } catch (e) {} }
 const audioSessionSet = type => {
   try {
     if (!('audioSession' in navigator)) return;
-    /* 0.1.89h test, dev account only: leave the type at 'auto', like most web games. With no <audio> player on the page,
-       iOS gives the audio engine its default app sound mode, which follows the silent switch, and choosing a type
-       ourselves seems to be what screeches when leaving */
+    /* 0.1.89l test, dev devices only: never touch the iPhone's sound type at all (unless Play sound in silent mode is on), like
+       DragonScape. Once a page sets it, iOS keeps handling the page's sound through that path, which doesn't shut it off cleanly
+       when you leave. Remembered on the device, so it applies from the moment the game opens, before sign-in */
+    let hands = false; try { hands = localStorage.getItem('gw_noAS') === '1'; } catch (e) {}
+    if (hands && !S.set.loud && !type) return;
     const want = type || (S.set.loud ? 'playback' : S.set.dev ? 'auto' : 'ambient');
     if (navigator.audioSession.type === want) return;
     const c = typeof actx !== 'undefined' && actx;

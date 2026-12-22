@@ -8,7 +8,7 @@ const SID = Math.random().toString(36).slice(2);   // this open copy of the game
 let fbAuth = null, fbDb = null, fbFn = null, cloudTimer = 0, acEmail = '', acPass = '';
 
 /* The Dev Menu is for admin accounts only: off until an admin signs in (so it's never left on for anyone else) */
-function setDev(on) { if (!on && DEVSNAP) devModeOff(true); const was = !!S.set.dev; S.set.dev = !!on; devPill(); try { audioSessionSet(); } catch (e) {} if (was !== S.set.dev) { _saveLocal(); if (stageView()) rSkill(); if (view === 'settings') rSettings(); } }   // always redraws the button, whatever the save said
+function setDev(on) { if (!on && DEVSNAP) devModeOff(true); const was = !!S.set.dev; S.set.dev = !!on; devPill(); try { rememberDevAudio(); audioSessionSet(); } catch (e) {} if (was !== S.set.dev) { _saveLocal(); if (stageView()) rSkill(); if (view === 'settings') rSettings(); } }   // always redraws the button, whatever the save said
 const _saveLocal = () => { if (DEVSNAP) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 S.set.dev = false; devPill();
 /* ---------- starting up ---------- */
@@ -171,7 +171,7 @@ async function cloudPull() {
 }
 function useCloud(cs, d, test) {
   CLOUD.pending = null; if (DEVSNAP && !test) { DEVSNAP = null; devSpeed = devXp = devDmg = devLuck = devRegen = 1; devGod = false; document.body.removeAttribute('data-devmode'); }
-  S = cs; hits = 0; vs = S.act.skill; S.set.dev = test ? true : !!CLOUD.admin; devPill(); try { audioSessionSet(); } catch (e) {}   // a save never turns the Dev Menu on; only an admin account does
+  S = cs; hits = 0; vs = S.act.skill; S.set.dev = test ? true : !!CLOUD.admin; devPill(); try { rememberDevAudio(); audioSessionSet(); } catch (e) {}   // a save never turns the Dev Menu on; only an admin account does
   /* What your character did since that save, on any device. Count it before saving (a save marks "now" as the time you were last here),
      and drop any catch-up this device already showed for its own older copy, which has just been replaced */
   { const g = S.seen ? Date.now() - S.seen : 0, x0 = totalXp(); rep = null; $('modal').hidden = true; rkBase(); offline();   // rkBase first: a new week or month starts from before the time away
