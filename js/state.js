@@ -597,7 +597,7 @@ const DEV_ORE = ['silver', 'gold', 'r_silver', 'r_gold'];   // Silver and Gold, 
 function devJewelFaith(on) {
   if (typeof JEWEL_ACTIONS === 'undefined') return;
   JEWEL_DEV = !!on;
-  Object.assign(SKILL.jewel, { gear: 'none', gearName: 'Jewelcrafting', verb: 'Jewelcrafting', heroBase: SKILL.fletching.heroBase, hold: true, scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', slots: [], groupOrder: ['Gems', 'Silver', 'Gold'] });
+  Object.assign(SKILL.jewel, { gear: 'none', gearName: 'Jewelcrafting', verb: 'Jewelcrafting', heroBase: 'art/hero/jewel-base.webp', hold: true, scene: 'forest', fx: 'stone', actionsLabel: 'Recipes', slots: [], groupOrder: ['Gems', 'Silver', 'Gold'] });
   Object.assign(SKILL.faith, { gear: 'none', gearName: 'Faith', verb: 'Praying', heroBase: SKILL.fletching.heroBase, hold: true, scene: 'forest', fx: 'shave', actionsLabel: 'Offerings', slots: [], groupOrder: ['Offerings'] });
   if (on) { SKILL.jewel.actions = JEWEL_ACTIONS; SKILL.faith.actions = FAITH_ACTIONS; } else { delete SKILL.jewel.actions; delete SKILL.faith.actions; }
   for (const s of [SKILL.mining, SKILL.smithing]) for (const a of s.actions || []) if (DEV_ORE.includes(a.id)) { if (a.devSoon == null) a.devSoon = !!a.soon; a.soon = on ? false : a.devSoon; }

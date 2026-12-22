@@ -223,9 +223,17 @@ const HOLD_AT = [[349, 276], [347, 275], [345, 276], [342, 278], [351, 276]];   
 const HOLD_OFF = [10, -36];   // the log stands up out of the fist, which grips its lower end
 function holdPt() { const r = SKILL.fletching.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + (349 + HOLD_OFF[0]) * k, y: r[1] + (276 + HOLD_OFF[1]) * k }; }   // in scene units
 const holdSrc = id => ITEMS[id]?.look?.iconImg || ITEMS[id]?.look?.img || '';
+/* 0.1.86a: Jewelcrafting: the gem being worked on sits on the bench's pad, under the chisel (it doesn't move with the hand) */
+const JEWEL_GEM_AT = [262, 330];
 function holdItem(i) {
   const g = $('holdItem'); if (!g) return;
   const a = shown(), ins = a?.inputs ? Object.keys(a.inputs) : [];
+  if (vs === 'jewel') {
+    const id = S.on && S.act.skill === vs ? ins.find(x => x.startsWith('gem_')) || null : null;
+    if (g.dataset.id !== (id || '')) { g.dataset.id = id || ''; g.innerHTML = id ? `<svg x="-22" y="-40" width="44" height="44" viewBox="0 0 40 40" overflow="visible">${itemIcon(id).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</svg>` : ''; }
+    if (/<img/.test(g.innerHTML)) { const src = ITEMS[g.dataset.id]?.look?.iconImg; g.innerHTML = src ? `<image href="${src}" x="-22" y="-40" width="44" height="44"/>` : ''; }
+    g.setAttribute('transform', `translate(${JEWEL_GEM_AT[0]} ${JEWEL_GEM_AT[1]})`); return;
+  }
   const id = S.on && S.act.skill === vs ? ins.find(x => x.startsWith('log_')) || ins[0] : null;
   if (g.dataset.id !== (id || '')) {
     g.dataset.id = id || '';

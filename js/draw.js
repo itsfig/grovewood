@@ -432,6 +432,7 @@ function heroSVG(sk) {
     const wear = {}; if (skill.heroPad) for (const s of ['head', 'body', 'legs', 'hands', 'feet']) { const m = ITEMS[ld[s]]?.look?.part; if (m) wear[s] = m; }
     if (skill.heroPad) return dollHero(wear, [skill.heroBase, lay('offHand') || null, lay('mainHand') || null], skill.heroRect);   // the fighter is always put together on a canvas (armor, planted feet)
     const h = skill.heroPad ? padHero([skill.heroBase, lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect, skill.heroPad) : layerHero([skill.heroBase, lay('body'), lay('head'), lay('offHand'), lay('mainHand')].filter(Boolean), skill.heroRect);   // heroRect: where that base's figure sits
+    if (skill.hold && skill.id === 'jewel') return h.replace(/<\/svg>\s*$/, '<g id="holdItem"></g></svg>');   // 0.1.86a: the gem sits on the bench, in front of it
     if (skill.hold) return h.replace('<image class="frames"', '<g id="holdItem"></g><image class="frames"');   // Fletching: what you're working on sits in the empty hand, behind the fist
     return skill.pan ? h.replace(/<\/svg>$/, '<image id="panFood" width="54" height="54" href="" preserveAspectRatio="xMidYMid meet"/></svg>') : h;   // food in the frying pan
   }
