@@ -240,13 +240,14 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.77a', notes: ['Mithril weapons are now sharpened with Slate whetstones instead of Diamond-dust ones.'] },
   { v: '0.1.77', notes: ['NEW: Ebony, a rare black-steel set worn from Strength level 40. It can\'t be forged: it will be found in the Dungeon, coming later.',
     'Diamond-dust whetstones also sharpen Ebony weapons.',
     'New achievement: Ebony warden.'] },
   { v: '0.1.76', notes: ['NEW: Mithril, between Steel and Moonsilver! Mine Mithril rocks at Mining level 30, smelt Mithril bars at Smithing 30, and forge Mithril weapons, shields and armor, worn from Strength level 30.',
     'Mithril axes and pickaxes (+15% success), and Mithril arrows in Fletching.',
     'Moonsilver tools now give +20% success and Emberforged +25%, so every metal is a 5% step up. XP per hour stays the same.',
-    'Diamond-dust whetstones also sharpen Mithril weapons.',
+    'Slate whetstones also sharpen Mithril weapons.',
     'New achievement: Mithril guard.'] },
   { v: '0.1.75', notes: ['NEW: Starmetal, the finest metal yet! Mine Starmetal veins at Mining level 70, smelt Starmetal bars at Smithing 70, and forge a full set of Starmetal weapons, shields and armor, worn from Strength level 70.',
     'The level cap is now 80 for every skill.',

@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.77';
+const GAME_VERSION = 'Alpha 0.1.77a';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -145,8 +145,8 @@ const ITEMS = {
   fish_bait:   { name: 'Fish bait', pl: 'Fish bait', type: 'resource', value: 2,  shop: 4, desc: 'A sack of smelly fish-meal balls that big fish can\'t resist. The Reinforced fishing pole needs one per cast for pike, salmon, bass and rays.', look: { iconImg: 'art/icons/fish-bait.webp', icon: 'fishbait' } },
   /* 0.1.62: whetstones keep a weapon sharp (see WHETSTONES in ui.js). Each one brings a weapon back to 100% */
   whet_coarse:  { name: 'Coarse whetstone', pl: 'Coarse whetstones', rarity: 'common', type: 'resource', value: 50, whet: { metals: ['bronze', 'iron'], req: 1 }, desc: 'A rough sharpening stone for Bronze and Iron weapons. Each one brings a weapon back to full sharpness.', look: { iconImg: 'art/icons/whet-coarse.webp', icon: 'ore' } },
-  whet_slate:   { name: 'Slate whetstone', pl: 'Slate whetstones', rarity: 'uncommon', type: 'resource', value: 125, whet: { metals: ['iron', 'steel'], req: 10 }, desc: 'A fine slate stone for Iron and Steel weapons. Needs Strength level 10.', look: { iconImg: 'art/icons/whet-slate.webp', icon: 'ore' } },
-  whet_diamond: { name: 'Diamond-dust whetstone', pl: 'Diamond-dust whetstones', rarity: 'rare', type: 'resource', value: 250, whet: { metals: ['steel', 'mith', 'ebony', 'moon'], req: 20 }, desc: 'A stone dusted with crushed diamond, for Steel, Mithril, Ebony and Moonsilver weapons. Needs Strength level 20.', look: { iconImg: 'art/icons/whet-diamond-dust.webp', icon: 'ore' } },
+  whet_slate:   { name: 'Slate whetstone', pl: 'Slate whetstones', rarity: 'uncommon', type: 'resource', value: 125, whet: { metals: ['iron', 'steel', 'mith'], req: 10 }, desc: 'A fine slate stone for Iron, Steel and Mithril weapons. Needs Strength level 10.', look: { iconImg: 'art/icons/whet-slate.webp', icon: 'ore' } },
+  whet_diamond: { name: 'Diamond-dust whetstone', pl: 'Diamond-dust whetstones', rarity: 'rare', type: 'resource', value: 250, whet: { metals: ['steel', 'ebony', 'moon'], req: 20 }, desc: 'A stone dusted with crushed diamond, for Steel, Ebony and Moonsilver weapons. Needs Strength level 20.', look: { iconImg: 'art/icons/whet-diamond-dust.webp', icon: 'ore' } },
   whet_ember:   { name: 'Emberforge whetstone', pl: 'Emberforge whetstones', rarity: 'epic', type: 'resource', value: 375, whet: { metals: ['ember'], req: 60 }, desc: 'A stone still warm from the forge, for Emberforged weapons. Needs Strength level 60.', look: { iconImg: 'art/icons/whet-emberforge.webp', icon: 'ore' } },
   whet_star:    { name: 'Starforged whetstone', pl: 'Starforged whetstones', rarity: 'legendary', type: 'resource', value: 625, whet: { metals: ['star'], req: 70 }, desc: 'A stone that glitters like the night sky, for Starmetal weapons.', look: { iconImg: 'art/icons/whet-starforged.webp', icon: 'ore' } },
   feather:     { name: 'Feather',     type: 'resource', value: 2,  desc: 'A soft white feather. Fletching uses these to make arrows.', look: { iconImg: 'art/icons/feather.webp', icon: 'feather' } },
