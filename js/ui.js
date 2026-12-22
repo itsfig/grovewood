@@ -1834,7 +1834,20 @@ const sellLabel = (q, v) => `Sell ${fmt(q)} for ${COIN}${fmt(q * v)}`;
    checks it is really running. If the phone left it stuck, the next tap rebuilds it. */
 /* 0.1.66: on iPhone and iPad the game's sound follows the silent switch, and plays alongside your own music
    or podcast instead of stopping it ("ambient"). The setting "Play sound in silent mode" switches back. */
-const audioSessionSet = type => { try { if ('audioSession' in navigator) navigator.audioSession.type = type || (S.set.loud ? 'playback' : 'ambient'); } catch (e) {} };
+/* 0.1.89b: the iPhone only takes a new setting when the game's audio starts up, so if it's running, it's paused for a moment,
+   given the new setting and started again */
+let sessT = 0;
+const audioSessionSet = type => {
+  try {
+    if (!('audioSession' in navigator)) return;
+    const want = type || (S.set.loud ? 'playback' : 'ambient');
+    if (navigator.audioSession.type === want) return;
+    const c = typeof actx !== 'undefined' && actx;
+    if (!c || c.state !== 'running' || type) { navigator.audioSession.type = want; return; }   // leaving: no time to pause first
+    const tok = ++sessT;
+    c.suspend().then(() => { if (tok !== sessT) return; navigator.audioSession.type = want; if (!document.hidden && c === actx) c.resume().catch(() => {}); }).catch(() => { navigator.audioSession.type = want; });
+  } catch (e) {}
+};
 audioSessionSet();
 /* 0.1.89: the music plays straight from the audio engine: each song is downloaded once, loaded into memory and played
    from there, like most games do. It used to stream through an <audio> element wired into the engine, and iPhones
