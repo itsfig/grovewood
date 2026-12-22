@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.78a';
+const GAME_VERSION = 'Alpha 0.1.79';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -40,7 +40,7 @@ const SONGS = [
   { id: 'hearthstone', name: 'Hearthstone Trail',     src: 'music/hearthstone-trail.mp3' },
 ];
 
-/* Plays instead of the chosen song while training a combat skill */
+/* Combat: each place to fight has its own song (STAGES below). Dragon's Keep plays where a place has none (saved for the Dungeon) */
 const COMBAT_SONG = { id: 'dragon', name: "Dragon's Keep", src: 'music/dragons-keep.mp3' };
 
 /* Equipment slots on the character, in display order.
@@ -427,10 +427,10 @@ const MONSTERS = [
    bg is the painted battlefield for every monster there (a monster's own look.bg wins).
    soon: a placeholder with no monsters yet. */
 const STAGES = [
-  { id: 'farm',    name: 'Farm',             lv: '1-12',  bg: 'art/combat/bg-farm.webp' },
-  { id: 'woods',   name: 'Whispering Woods', lv: '15-19', bg: 'art/combat/bg-farm.webp' },   // its own painted scene is coming
-  { id: 'hills',   name: 'Troll Hills',      lv: '23-30', bg: 'art/combat/bg-farm.webp' },   // its own painted scene is coming
-  { id: 'marsh',   name: 'Haunted Marsh',    lv: '32-50', bg: 'art/combat/bg-marsh.webp' },   // stand-in: the farm at night
+  { id: 'farm',    name: 'Farm',             lv: '1-12',  bg: 'art/combat/bg-farm.webp',  song: { id: 'tinybattle', name: 'Tiny Battle', src: 'music/tiny-battle.mp3' } },
+  { id: 'woods',   name: 'Whispering Woods', lv: '15-19', bg: 'art/combat/bg-woods.webp', song: { id: 'forest', name: 'Forest Realm', src: 'music/forest-realm.mp3' } },
+  { id: 'hills',   name: 'Troll Hills',      lv: '23-30', bg: 'art/combat/bg-hills.webp', song: { id: 'trollhill', name: 'Troll Hillside', src: 'music/troll-hillside.mp3' } },
+  { id: 'marsh',   name: 'Haunted Marsh',    lv: '32-50', bg: 'art/combat/bg-swamp.webp', song: { id: 'bog', name: 'Bog Whispers', src: 'music/bog-whispers.mp3' } },
   { id: 'caverns', name: 'Crystal Caverns',  lv: '50-65', soon: true },
   { id: 'peak',    name: "Dragon's Peak",    lv: '65-80', soon: true },
 ];

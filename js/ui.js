@@ -1190,7 +1190,7 @@ function rSettings() {
   ${grp('Sound', `<button class="set" role="switch" aria-checked="${!!S.set.music}" data-set="music"><span><b>Music</b></span><span class="sw"></span></button>${slider('vol', 'Music volume', S.set.vol ?? .5)}
     <div class="set col"><span><b>Songs</b><small>By Fig. More songs are on the way</small></span>
       <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${SONGS.map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
-      <span class="sglbl">Combat B/G</span><div class="seg songs one" role="radiogroup" aria-label="Combat background song"><button role="radio" aria-checked="true" aria-selected="true" data-csong="${COMBAT_SONG.id}">${COMBAT_SONG.name}</button></div></div>
+      <span class="sglbl">Combat B/G</span><small class="sgstage">Each place to fight has its own song</small>${STAGES.filter(s => s.song).map(s => `<span class="sgrow"><span>${s.name}</span><em>${s.song.name}</em></span>`).join('')}</div>
     ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${'audioSession' in navigator ? sw('loud', 'Play sound in silent mode', 'Off: the game is quiet when your iPhone is on silent, and plays alongside your own music') : ''}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
   ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['normal', 'Small'], ['large', 'Large'], ['larger', 'Larger']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
     ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
@@ -1719,8 +1719,8 @@ function rebuildAudio() {
   old.pause(); old.replaceWith(n); music = n;
   audioCtx();
 }
-/* Combat training has its own track; everything else plays the song picked in Settings */
-const wantedSong = () => isCombat(S.act.skill) ? COMBAT_SONG : SONGS.find(x => x.id === S.set.song) || SONGS[0];
+/* Combat plays the song of the place you're fighting (0.1.79); everything else plays the song picked in Settings */
+const wantedSong = () => isCombat(S.act.skill) ? STAGES.find(s => s.id === action()?.stage)?.song || COMBAT_SONG : SONGS.find(x => x.id === S.set.song) || SONGS[0];
 let songNow = null, mvol = 1, fadeTok = 0;   // mvol: 0..1 fade level on top of the music volume
 function fadeMusic(to, ms) {
   const tok = ++fadeTok, from = mvol, t0 = Date.now();

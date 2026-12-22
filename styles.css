@@ -2276,3 +2276,6 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 /* 0.1.72a: "1,700 XP · 4.4s · never fails": parts wrap whole, and a dot that would start a line is hidden */
 .xpp{display:block;overflow:hidden}.xpp>span{display:flex;flex-wrap:wrap;margin-left:-13px}.xpp>span>span{position:relative;padding-left:13px;white-space:nowrap}.xpp>span>span::before{content:"·";position:absolute;left:4px}
 .noeq{display:block;color:var(--mute);font-style:italic}
+
+.sgstage{display:block;opacity:.85;margin-bottom:2px}
+.sgrow{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid rgba(255,255,255,.06);font-size:.92em}.sgrow span{opacity:.8}.sgrow em{font-style:normal;font-weight:700;color:var(--gold,#e8c36a)}

@@ -240,6 +240,8 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.79', notes: ['New painted battlefields for the Whispering Woods, Troll Hills and Haunted Marsh.',
+    'New music by Fig: every place to fight has its own song. Tiny Battle on the Farm, Forest Realm in the Whispering Woods, Troll Hillside in the Troll Hills and Bog Whispers in the Haunted Marsh.'] },
   { v: '0.1.78a', notes: ['Bears, Ogres, Trolls, Giants and Wraiths stand a little further back, so they don\'t overlap your character.'] },
   { v: '0.1.78', notes: ['NEW: 10 monsters to fight! Wolves (15) and Bears (19) in the Whispering Woods; Ogres (23), Trolls (27) and Giants (30) in the Troll Hills; and in the Haunted Marsh, Skeletons (32), Zombies (37), Vampires (41), Phantoms (45) and Wraiths (50).',
     'Each has its own fighting style: fast Wolves and Skeletons, heavy-hitting Bears, Ogres and Giants, tough Zombies, and Phantoms and Wraiths that are hard to hit.',
