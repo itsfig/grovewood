@@ -547,7 +547,7 @@ function actionRow(a, sk, L, active) {
   const xpT = [`${fmt(a.xp)} XP`, `${+(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`];   // what one go gives and how long it takes, with your speed bonuses
   const parts = (...l) => `<span class="xpp"><span>${l.map(x => `<span>${x}</span>`).join('')}</span></span>`;   // each part stays whole, with dots only between parts on the same line
   const gk = xpGapK(a, vs);   // 0.1.85b: less XP from monsters far below you
-  const info = a.hp ? parts(`${fmt(a.hp)} HP`, gk < 1 ? `${fmt(Math.round(a.xp * gk))} XP <span class="xpcut">−${Math.round((1 - gk) * 100)}%</span>` : `${fmt(a.xp)} XP`, `${pct(hitChance(a, vs))} hit chance`)
+  const info = a.hp ? parts(`${fmt(a.hp)} HP`, gk < 1 ? `${fmt(Math.round(a.xp * gk))} XP <span class="xpcut">−${Math.round((1 - gk) * 100)}%</span>` : `${fmt(a.xp)} XP`)   // hit chance: in the monster's details (0.1.85c)
     : a.qty ? parts(`Makes ${a.qty}`, ...xpT)
     : a.tool ? `${parts(...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)}<span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`
     : a.base != null && a.base >= 1 ? parts(...xpT, 'never fails')
