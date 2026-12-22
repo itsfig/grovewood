@@ -2028,7 +2028,9 @@ function quietNow() {
 /* ...then stop it and put the audio to sleep a moment later, unless the game is back in front by then */
 function pauseSoon() {
   const c = actx; clearTimeout(hideT);
-  hideT = setTimeout(() => { if (!document.hidden && document.hasFocus()) return; stopSong(); try { c && c === actx && c.state === 'running' && c.suspend(); } catch (e) {} }, 90);
+  /* 0.1.90a: only if the game is really still hidden. The iPhone freezes the game before this runs, and on coming back it ran
+     first, before the game knew it was in front again, switching the sound off just as you returned (it then needed a tap) */
+  hideT = setTimeout(() => { if (!document.hidden) return; stopSong(); try { c && c === actx && c.state === 'running' && c.suspend(); } catch (e) {} }, 90);
 }
 function resumeMusic() {
   if (document.hidden) return;
@@ -2037,7 +2039,19 @@ function resumeMusic() {
   /* coming back: the music fades in instead of starting at full volume, which also hides the click some phones make here */
   if (quiet) { quiet = false; try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime, v = (S.set.vol ?? .5) * mvol; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.setTargetAtTime(v, t + .05, .15); } } catch (e) { setVol(true); } }
   if (actx && actx.state !== 'running') actx.resume().catch(() => {});
-  playMusic();
+  playMusic(); wakeAudio();
+}
+/* 0.1.90a: coming back, the iPhone can still be holding the game's sound for a moment ("interrupted"): keep asking for it back
+   every quarter of a second for a few seconds, instead of once */
+let wakeT = 0;
+function wakeAudio() {
+  clearInterval(wakeT); let n = 0;
+  wakeT = setInterval(() => {
+    if (document.hidden || ++n > 16) { clearInterval(wakeT); return; }
+    if (!actx) return;
+    if (actx.state === 'running') { clearInterval(wakeT); playMusic(); return; }
+    actx.resume().then(() => { if (actx && actx.state === 'running') playMusic(); }).catch(() => {});
+  }, 250);
 }
 /* Leaving the game: the music goes quiet, then stops */
 /* 0.1.90: the fix for the screech when leaving on iPhone and iPad. Swiping up to leave starts with a touch on the screen that the
