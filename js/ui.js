@@ -1856,6 +1856,9 @@ audioSessionSet();
    stutter loudly with that setup when you leave the app. Only the song that's playing is kept in memory.
    If a song can't be loaded this way, the old <audio> element plays it instead (its volume then may not change on iPhone). */
 let music = $('music');
+/* 0.1.89f: empty the old <audio> player straight away (it only gets a song if the backup is needed). While it holds one,
+   the iPhone treats the whole game as a music app, which ignores the silent switch */
+try { music.pause(); music.removeAttribute('src'); music.load(); } catch (e) {}
 let hideT = 0, quiet = false;
 let actx = null, gainNode = null, musicReady = false, stuck = false;
 let mBuf = null, mSrc = null, mStart = 0, mOff = 0, mUrl = '', viaEl = false;   // the song in memory, its player, when it started, where it's up to
