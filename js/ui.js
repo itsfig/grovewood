@@ -1908,23 +1908,32 @@ function audioTap() {
 }
 ['click', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, audioTap, true));
 function audioOn() { audioTap(); if (!S.set.music) music.pause(); }
-let hideT = 0;
+let hideT = 0, quiet = false;
+/* Turn the music down to silence in a blink (0.1.88a), so whatever the device does to the audio next can't be heard */
+function quietNow() {
+  quiet = true;
+  try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .04); } } catch (e) {}
+}
+/* ...then pause it and put the audio to sleep a moment later, unless the game is back in front by then */
+function pauseSoon() {
+  const c = actx; clearTimeout(hideT);
+  hideT = setTimeout(() => { if (!document.hidden && document.hasFocus()) return; music.pause(); try { c && c === actx && c.state === 'running' && c.suspend(); } catch (e) {} }, 90);
+}
 function resumeMusic() {
   if (document.hidden) return;
-  setVol(true);
+  clearTimeout(hideT);
+  /* coming back: the music fades in instead of starting at full volume, which also hides the click some phones make here */
+  if (quiet) { quiet = false; try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime, v = (S.set.vol ?? .5) * mvol; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.setTargetAtTime(v, t + .05, .15); } else setVol(true); } catch (e) { setVol(true); } }
   if (actx && actx.state !== 'running') actx.resume().catch(() => {});
   playMusic();
 }
 document.addEventListener('visibilitychange', () => {
-  /* 0.1.88a: going to the background, the music fades out in a blink before it pauses, and the audio is put to sleep a moment
-     after that. Stopping both mid-sound at once could screech on iPhones */
-  if (document.hidden) {
-    try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .06); } } catch (e) {}
-    const c = actx; clearTimeout(hideT);
-    hideT = setTimeout(() => { if (!document.hidden) return; music.pause(); try { c && c === actx && c.state === 'running' && c.suspend(); } catch (e) {} }, 90);
-  }
+  if (document.hidden) { quietNow(); pauseSoon(); }
   else { clearTimeout(hideT); resumeMusic(); }
 });
+/* 0.1.88b: the iPhone only says the app is hidden after the swipe away has finished, and by then it's already freezing the audio,
+   which stutters loudly. Losing focus happens as the swipe starts, so on phones and tablets the music goes quiet right then */
+if (matchMedia('(pointer: coarse)').matches) addEventListener('blur', () => { quietNow(); pauseSoon(); });
 addEventListener('pageshow', resumeMusic);
 addEventListener('focus', resumeMusic);
 
