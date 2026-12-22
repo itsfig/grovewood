@@ -225,9 +225,19 @@ function holdPt() { const r = SKILL.fletching.heroRect || [98, 67, 144.5], k = r
 const holdSrc = id => ITEMS[id]?.look?.iconImg || ITEMS[id]?.look?.img || '';
 /* 0.1.86a: Jewelcrafting: the gem being worked on sits on the bench's pad, under the chisel (it doesn't move with the hand) */
 const JEWEL_GEM_AT = [262, 330];
+/* 0.1.90b: Faith: where the cupped palms are in each 512 x 512 frame (from the art's offering_anchors.json, moved with the frame); the bone's bottom middle sits there. Gone on the release (frames 4 and 5) */
+const FAITH_HOLD_AT = [[273, 232], [276, 177], [334, 191], null, null];
 function holdItem(i) {
   const g = $('holdItem'); if (!g) return;
   const a = shown(), ins = a?.inputs ? Object.keys(a.inputs) : [];
+  if (vs === 'faith') {   // 0.1.90b: the bone being offered rests in the cupped hands, raised up, held out, then let go (gone on frames 4 and 5)
+    const id = S.on && S.act.skill === vs ? ins[0] || null : null, at = FAITH_HOLD_AT[i];
+    if (g.dataset.id !== (id || '')) { g.dataset.id = id || ''; const src = id ? holdSrc(id) : ''; g.innerHTML = src ? `<image href="${src}" x="-26" y="-48" width="52" height="52"/>` : ''; }
+    g.style.display = at ? '' : 'none';
+    if (at) g.setAttribute('transform', `translate(${at[0]} ${at[1]})`);
+    return;
+  }
+  g.style.display = '';
   if (vs === 'jewel') {
     const id = S.on && S.act.skill === vs ? ins.find(x => x.startsWith('gem_')) || null : null;
     if (g.dataset.id !== (id || '')) { g.dataset.id = id || ''; g.innerHTML = id ? `<svg x="-22" y="-40" width="44" height="44" viewBox="0 0 40 40" overflow="visible">${itemIcon(id).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</svg>` : ''; }
