@@ -256,6 +256,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.89', notes: ['Music now plays straight from the game\'s sound engine, the way most games do, which should end the loud stutter on iPhone and iPad when you leave the game.', 'Each song downloads once and is kept for playing offline.'] },
   { v: '0.1.88b', notes: ['On phones and tablets, the music now goes quiet as soon as you start swiping away from the game, which should stop the stutter some players heard, and it fades back in when you return.'] },
   { v: '0.1.88a', notes: ['The Homestead loads much faster: its pictures start loading as soon as the game opens, and updates no longer download them all again.', 'Fixed a loud screech some players heard when leaving the app while music was playing.', 'Fixed a crackly, robotic sound while moving the volume sliders.'] },
   { v: '0.1.88', notes: ['In the Shop, Buy buttons are greyed out when you can\'t afford them yet.'] },

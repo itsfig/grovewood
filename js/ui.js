@@ -1836,26 +1836,66 @@ const sellLabel = (q, v) => `Sell ${fmt(q)} for ${COIN}${fmt(q * v)}`;
    or podcast instead of stopping it ("ambient"). The setting "Play sound in silent mode" switches back. */
 const audioSessionSet = () => { try { if ('audioSession' in navigator) navigator.audioSession.type = S.set.loud ? 'playback' : 'ambient'; } catch (e) {} };
 audioSessionSet();
+/* 0.1.89: the music plays straight from the audio engine: each song is downloaded once, loaded into memory and played
+   from there, like most games do. It used to stream through an <audio> element wired into the engine, and iPhones
+   stutter loudly with that setup when you leave the app. Only the song that's playing is kept in memory.
+   If a song can't be loaded this way, the old <audio> element plays it instead (its volume then may not change on iPhone). */
 let music = $('music');
+let hideT = 0, quiet = false;
 let actx = null, gainNode = null, musicReady = false, stuck = false;
-const canRoute = () => { try { return new URL(music.src, location.href).origin === location.origin && location.origin !== 'null'; } catch (e) { return false; } };
+let mBuf = null, mSrc = null, mStart = 0, mOff = 0, mUrl = '', viaEl = false;   // the song in memory, its player, when it started, where it's up to
+const MUSIC_V = 'm1';   // the songs' own version for the offline cache: change it (or the file name) when a song file changes
+const songLoads = new Map();
 function audioCtx() {
   if (actx) return actx;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-  try {
-    actx = new AC(); gainNode = null;
-    if (canRoute()) { const src = actx.createMediaElementSource(music); gainNode = actx.createGain(); src.connect(gainNode).connect(actx.destination); }
-  } catch (e) { actx = null; }
-  setVol(); return actx;
+  try { actx = new AC(); gainNode = actx.createGain(); gainNode.connect(actx.destination); } catch (e) { actx = null; gainNode = null; }
+  setVol(true); return actx;
 }
-/* Throw away a stuck context; the music element has to be swapped too, as it can only join one context */
+/* Throw away a stuck context and make a new one (the song in memory works in any context, so it carries on where it was) */
 function rebuildAudio() {
+  const pos = songPos(); stopSong();
   try { actx && actx.close(); } catch (e) {}
-  actx = null;
-  const old = music, n = old.cloneNode(), t = old.currentTime;
-  n.addEventListener('loadedmetadata', () => { try { n.currentTime = t; } catch (e) {} }, { once: true });
-  old.pause(); old.replaceWith(n); music = n;
-  audioCtx();
+  actx = null; gainNode = null; mOff = pos;
+  audioCtx(); playMusic();
+}
+/* Download and unpack a song (once; the offline cache keeps the file) */
+function loadSong(src) {
+  if (songLoads.has(src)) return songLoads.get(src);
+  const p = fetch(`${src}?v=${MUSIC_V}`).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => {
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = actx || (OC && new OC(2, 1, 44100));
+    if (!c) throw Error('no audio');
+    return new Promise((ok, no) => { const q = c.decodeAudioData(b, ok, no); if (q && q.catch) q.catch(no); });
+  });
+  songLoads.set(src, p); p.catch(() => songLoads.delete(src));
+  return p;
+}
+const songPos = () => mSrc && actx && mBuf ? (actx.currentTime - mStart) % mBuf.duration : mOff;
+function startSong() {
+  if (!actx || !gainNode || !mBuf || mSrc) return;
+  const s = actx.createBufferSource(), off = (mOff || 0) % mBuf.duration;
+  s.buffer = mBuf; s.loop = true; s.connect(gainNode); s.start(0, off);
+  mStart = actx.currentTime - off; mSrc = s;
+}
+function stopSong() {
+  if (viaEl) music.pause();
+  if (!mSrc) return;
+  mOff = songPos();
+  try { mSrc.stop(); } catch (e) {} try { mSrc.disconnect(); } catch (e) {}
+  mSrc = null;
+}
+const musicOn = () => viaEl ? !music.paused : !!mSrc;
+/* Put a song in place: from memory, or the old <audio> element if it couldn't be loaded */
+async function useSong(src) {
+  try {
+    const b = await loadSong(src); if (src !== songNow) return false;
+    stopSong(); viaEl = false; mBuf = b; mOff = 0; mUrl = src;
+  } catch (e) {
+    if (src !== songNow) return false;
+    stopSong(); viaEl = true; mBuf = null; mUrl = src; music.src = src;
+  }
+  for (const k of songLoads.keys()) if (k !== src) songLoads.delete(k);   // keep only the song that's playing
+  return true;
 }
 /* Combat plays the song of the place you're fighting (0.1.79); everything else plays the song picked in Settings */
 const wantedSong = () => isCombat(S.act.skill) ? STAGES.find(s => s.id === action()?.stage)?.song || COMBAT_SONG : SONGS.find(x => x.id === S.set.song) || SONGS[0];
@@ -1874,11 +1914,11 @@ function fadeMusic(to, ms) {
 /* Switch tracks with a soft fade out and fade in (instantly if nothing is playing) */
 async function setSong() {
   const s = wantedSong(); if (s.src === songNow) return;
-  songNow = s.src;
-  const playing = !music.paused;
+  songNow = s.src; loadSong(s.src).catch(() => {});   // start downloading while the old one fades
+  const playing = musicOn();
   if (playing && !(await fadeMusic(0, 900))) return;
   if (songNow !== s.src) return;
-  music.src = s.src;
+  if (!(await useSong(s.src))) return;
   if (playing) { mvol = 0; setVol(true); playMusic(); fadeMusic(1, 1400); }
   else { fadeTok++; mvol = 1; setVol(true); playMusic(); }
 }
@@ -1887,13 +1927,15 @@ setSong();
    which crackled while you moved the slider */
 function setVol(now) {
   const v = (S.set.vol ?? .5) * mvol;
-  if (!gainNode) { music.volume = v; return; }
+  music.volume = Math.min(1, v);
+  if (!gainNode || quiet) return;
   try { const g = gainNode.gain, t = actx.currentTime; g.cancelScheduledValues(t); if (now) g.setValueAtTime(v, t); else g.setTargetAtTime(v, t, .03); }
   catch (e) { gainNode.gain.value = v; }
 }
 function playMusic() {
-  if (!musicReady || !S.set.music || document.hidden) { music.pause(); return; }
-  const p = music.play(); if (p && p.catch) p.catch(() => {});
+  if (!musicReady || !S.set.music || document.hidden) { stopSong(); return; }
+  if (viaEl) { const p = music.play(); if (p && p.catch) p.catch(() => {}); return; }
+  startSong();
 }
 /* Every tap: make sure audio is alive (this is the only moment phones allow starting it) */
 function audioTap() {
@@ -1907,23 +1949,22 @@ function audioTap() {
   musicReady = true; playMusic(); sfxUnlock();
 }
 ['click', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, audioTap, true));
-function audioOn() { audioTap(); if (!S.set.music) music.pause(); }
-let hideT = 0, quiet = false;
+function audioOn() { audioTap(); if (!S.set.music) stopSong(); }
 /* Turn the music down to silence in a blink (0.1.88a), so whatever the device does to the audio next can't be heard */
 function quietNow() {
   quiet = true;
   try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .04); } } catch (e) {}
 }
-/* ...then pause it and put the audio to sleep a moment later, unless the game is back in front by then */
+/* ...then stop it and put the audio to sleep a moment later, unless the game is back in front by then */
 function pauseSoon() {
   const c = actx; clearTimeout(hideT);
-  hideT = setTimeout(() => { if (!document.hidden && document.hasFocus()) return; music.pause(); try { c && c === actx && c.state === 'running' && c.suspend(); } catch (e) {} }, 90);
+  hideT = setTimeout(() => { if (!document.hidden && document.hasFocus()) return; stopSong(); try { c && c === actx && c.state === 'running' && c.suspend(); } catch (e) {} }, 90);
 }
 function resumeMusic() {
   if (document.hidden) return;
   clearTimeout(hideT);
   /* coming back: the music fades in instead of starting at full volume, which also hides the click some phones make here */
-  if (quiet) { quiet = false; try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime, v = (S.set.vol ?? .5) * mvol; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.setTargetAtTime(v, t + .05, .15); } else setVol(true); } catch (e) { setVol(true); } }
+  if (quiet) { quiet = false; try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime, v = (S.set.vol ?? .5) * mvol; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.setTargetAtTime(v, t + .05, .15); } } catch (e) { setVol(true); } }
   if (actx && actx.state !== 'running') actx.resume().catch(() => {});
   playMusic();
 }
@@ -1931,8 +1972,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { quietNow(); pauseSoon(); }
   else { clearTimeout(hideT); resumeMusic(); }
 });
-/* 0.1.88b: the iPhone only says the app is hidden after the swipe away has finished, and by then it's already freezing the audio,
-   which stutters loudly. Losing focus happens as the swipe starts, so on phones and tablets the music goes quiet right then */
+/* 0.1.88b: the iPhone only says the app is hidden after the swipe away has finished, so on phones and tablets
+   the music also goes quiet as soon as the game loses focus, which happens as the swipe starts */
 if (matchMedia('(pointer: coarse)').matches) addEventListener('blur', () => { quietNow(); pauseSoon(); });
 addEventListener('pageshow', resumeMusic);
 addEventListener('focus', resumeMusic);
