@@ -1871,7 +1871,7 @@ const songLoads = new Map();
    those messages stop and the engine fades the music to silence by itself, so all that can get stuck when the sound is frozen too is
    silence, not a screech */
 let aliveNode = null, aliveAt = 0;
-const aliveOn = () => !!S.set.dev && 'audioSession' in navigator && matchMedia('(pointer: coarse)').matches;
+const aliveOn = () => false;   // 0.1.89k: off again (it didn't stop the screech)
 function keepAlive() {
   requestAnimationFrame(keepAlive);
   if (!aliveNode || !actx || actx.state !== 'running') return;
@@ -1889,7 +1889,10 @@ function audioCtx() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   try {
     actx = new AC(); gainNode = actx.createGain(); if (quiet) gainNode.gain.value = 0;
-    aliveNode = actx.createGain(); gainNode.connect(aliveNode).connect(actx.destination);
+    aliveNode = actx.createGain(); gainNode.connect(aliveNode);
+    /* 0.1.89k test, dev account only: a compressor on the way out, like DragonScape's */
+    if (S.set.dev) { try { const k = actx.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 4; aliveNode.connect(k).connect(actx.destination); } catch (e) { aliveNode.connect(actx.destination); } }
+    else aliveNode.connect(actx.destination);
   } catch (e) { actx = null; gainNode = null; }
   setVol(true); return actx;
 }
@@ -2018,7 +2021,14 @@ function resumeMusic() {
 function leaving() {
   /* 0.1.89i test, dev account only: stop the music and put the audio engine to sleep at once, with no fade first. If the iPhone
      freezes the game during the fade, the engine is frozen still holding music, which comes out as the screech */
-  if (S.set.dev) { clearTimeout(hideT); quiet = true; stopSong(); try { actx && actx.state === 'running' && actx.suspend(); } catch (e) {} return; }
+  /* 0.1.89k test, dev account only, copying DragonScape: fade the music out over a quarter of a second and keep the audio engine
+     running; only stop it about 3 seconds later. Shutting it down at once may be what trips iOS */
+  if (S.set.dev) {
+    if (quiet) return; quiet = true; clearTimeout(hideT);
+    try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .25); } } catch (e) {}
+    hideT = setTimeout(() => { if (!document.hidden && document.hasFocus()) return; stopSong(); try { actx && actx.state === 'running' && actx.suspend(); } catch (e) {} }, 3000);
+    return;
+  }
   quietNow(); pauseSoon();
 }
 document.addEventListener('visibilitychange', () => {

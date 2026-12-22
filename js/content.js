@@ -256,6 +256,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.89k', notes: ['Still testing a fix for the sound when leaving the game on iPhone and iPad.'] },
   { v: '0.1.89j', notes: ['Still testing a fix for the sound when leaving the game on iPhone and iPad.'] },
   { v: '0.1.89i', notes: ['Still testing a fix for the sound when leaving the game on iPhone and iPad.'] },
   { v: '0.1.89h', notes: ['Still testing a fix for the sound when leaving the game on iPhone and iPad.'] },
