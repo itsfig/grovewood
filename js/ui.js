@@ -1027,6 +1027,7 @@ function platInit() {
 function platFound(n) { bigPop('Lucky find!', `${n > 1 ? n + ' ' : ''}Platinum${n > 1 ? ' coins' : ' coin'}`, `+${n} Platinum`, `<span class="si platic">${PLAT}</span>`, 'A rare, shiny find. Platinum will be spent in the Shop, coming soon.'); rTop(); }
 function checkAch(quiet) {
   checkQuest(quiet);
+  if (typeof dqEnsure === 'function') { dqEnsure(); dqTick(quiet); }   // 0.1.81: daily quests
   const got = [];
   ACHIEVEMENTS.forEach(a => { if (S.ach[a.id] === 'done') S.ach[a.id] = 'claimed';   // older saves: unclaimed ones count as earned
     if (!S.ach[a.id] && !a.hidden && a.progress() >= a.goal) { S.ach[a.id] = 'claimed'; S.plat = (S.plat || 0) + platOf(a); (S.achNew ||= {})[a.id] = 1; got.push(a); } });
@@ -1116,28 +1117,93 @@ function showPop() {
   const p = popQ.shift(); if (!p) { popOn = false; return; }
   popOn = true;
   let el = $('bigPop'); if (!el) { el = document.createElement('div'); el.id = 'bigPop'; el.className = 'bigpop'; document.body.append(el);
-    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g === 'achtab' ? (questTab = 'ach', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
+    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g === 'dq' ? (questTab = 'quests', questSub = 'daily', go('quests')) : g === 'achtab' ? (questTab = 'ach', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
   el.dataset.go = p.go || '';
   const ach = p.go?.startsWith('ach:'); if (ach) sfx('achievement');
   el.innerHTML = `<div class="ic">${p.icon}</div><div><small>${p.kind}</small><b>${p.name}</b>${ach && p.next ? `<span class="nx">${p.next}</span>` : ''}<span class="rw">${p.reward}</span>${!ach && p.next ? `<span class="nx">${p.next}</span>` : ''}</div>${p.go ? `<span class="btn popgo">${ach ? 'View' : 'Go'}</span>` : ''}`;
   el.classList.remove('go'); el.getBoundingClientRect(); el.classList.add('go');
   clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('go'); setTimeout(showPop, 300); }, p.next ? 5000 : 3500);
 }
+/* ---------- 0.1.81: Story Quests (a trail map) and Daily Quests, under the Journal's Quests tab ---------- */
+let questSub = 'story', dqView = null;   // which of the two is open; which day's daily quests are shown (null: today)
+/* The trail: each quest story is a landmark, its quests are stepping stones up to the next one. Starts at the bottom */
+function storyMapHTML() {
+  const W = 320, q = S.qstep || 0, shown = QUEST_LINES.filter((L, i) => q >= L.start || (i && q >= QUEST_LINES[i - 1].start));   // the next story shows in fog
+  const nodes = [];
+  if (shown.length === QUEST_LINES.length) shown.push({ id: 'more', soon: true, name: 'More stories', quests: [] });   // the trail goes on: coming soon
+  shown.forEach(L => {
+    const fog = L.soon || q < L.start;
+    nodes.push({ L, land: true, fog });
+    if (!fog) L.quests.forEach((x, k) => nodes.push({ L, k, st: L.start + k < q ? 'done' : L.start + k === q ? 'cur' : 'todo' }));
+  });
+  let y = 50; const pts = [];
+  for (let i = nodes.length - 1; i >= 0; i--) {   // laid out from the top (newest) down
+    const n = nodes[i]; y += n.land ? 58 : 26; n.y = y; if (n.land) y += 34;
+    n.x = W / 2 + Math.sin(n.y / 95) * 92; pts.unshift([n.x, n.y]);
+  }
+  const H = y + 40, path = pts.length > 1 ? 'M' + pts.map(p => p.map(v => v.toFixed(1)).join(' ')).join(' L') : '';
+  const trees = Array.from({ length: Math.round(H / 70) }, (_, i) => { const r = dqRng('tree' + i); const ty = 30 + r() * (H - 60), side = r() < .5 ? 22 + r() * 30 : W - 22 - r() * 30; return `<g class="smtree"><circle cx="${side}" cy="${ty}" r="${7 + r() * 5}"/><circle cx="${side + 9}" cy="${ty + 4}" r="${5 + r() * 4}"/></g>`; }).join('');
+  const cur = nodes.find(n => n.st === 'cur');
+  const out = nodes.map(n => {
+    if (!n.land) return `<circle class="smst ${n.st}" cx="${n.x.toFixed(1)}" cy="${n.y}" r="${n.st === 'cur' ? 8 : 6}"/>`;
+    const L = n.L, step = Math.max(0, Math.min(q - L.start, L.quests.length)), done = step >= L.quests.length, right = n.x < W / 2;
+    const lx = right ? n.x + 36 : n.x - 36, anchor = right ? 'start' : 'end', id = 'smc' + L.id;
+    if (n.fog) return `<g class="smfog"><circle cx="${n.x.toFixed(1)}" cy="${n.y}" r="28"/><text x="${n.x.toFixed(1)}" y="${n.y + 8}" text-anchor="middle" class="smq">?</text><text x="${lx.toFixed(1)}" y="${n.y - 2}" text-anchor="${anchor}" class="smname">${L.soon ? 'More stories' : 'Next story'}</text><text x="${lx.toFixed(1)}" y="${n.y + 15}" text-anchor="${anchor}" class="smsub">${L.soon ? 'Coming soon' : `After ${QUEST_LINES[QUEST_LINES.indexOf(L) - 1].name}`}</text></g>`;
+    return `<g class="smland${done ? ' done' : ' now'}" data-qline="${L.id}" role="button" tabindex="0" aria-label="${L.name}, ${done ? 'complete' : `${step} of ${L.quests.length}`}"><clipPath id="${id}"><circle cx="${n.x.toFixed(1)}" cy="${n.y}" r="26"/></clipPath>
+      <circle class="smring" cx="${n.x.toFixed(1)}" cy="${n.y}" r="30"/><image href="${L.pic || ''}" x="${(n.x - 26).toFixed(1)}" y="${n.y - 26}" width="52" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>
+      <text x="${lx.toFixed(1)}" y="${n.y - 2}" text-anchor="${anchor}" class="smname">${L.name}</text><text x="${lx.toFixed(1)}" y="${n.y + 15}" text-anchor="${anchor}" class="smsub">${done ? '✓ Complete' : `${L.place ? L.place + ' · ' : ''}${step} / ${L.quests.length}`}</text></g>`;
+  }).join('');
+  const hero = cur ? `<g class="smhero"><circle cx="${cur.x.toFixed(1)}" cy="${cur.y - 24}" r="13"/><text x="${cur.x.toFixed(1)}" y="${cur.y - 19}" text-anchor="middle">${(S.name || 'You').trim()[0].toUpperCase()}</text><path d="M${(cur.x - 5).toFixed(1)} ${cur.y - 12} L${cur.x.toFixed(1)} ${cur.y - 6} L${(cur.x + 5).toFixed(1)} ${cur.y - 12}Z"/></g>` : '';
+  return `<div class="smap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quest map">${trees}<path class="smpath" d="${path}"/>${out}${hero}</svg></div>`;
+}
+function storyLinesHTML() {
+  return QUEST_LINES.map(L => {
+    const step = Math.max(0, Math.min((S.qstep || 0) - L.start, L.quests.length)), done = step >= L.quests.length;
+    if ((S.qstep || 0) < L.start) return `<details class="fold qwait"><summary><span class="fname">${L.name}</span><span class="achcount">🔒 After ${QUEST_LINES[QUEST_LINES.indexOf(L) - 1].name}</span></summary></details>`;
+    const open = done ? S.qdClosed?.[L.id] === false : !S.qClosed?.[L.id];
+    const rows = (L.unlocks && !done ? `<p class="note qunlock">Finish this story to unlock ${L.unlocks}.</p>` : '') + (done ? '' : questCard(L.quests[step], step))
+      + L.quests.slice(step + 1).map((q, k) => `<div class="card quest locked"><div class="qnum">Step ${step + k + 2}</div><div><b>${q.name}</b><small>${q.desc}</small></div><span class="gv">${COIN}${fmt(q.reward)}</span></div>`).join('')
+      + L.quests.slice(0, step).map((q, k) => `<div class="card quest got"><div class="qnum">Step ${k + 1}</div><div><b>${q.name}</b><small class="qdone">${q.desc}</small></div><span class="pill ok">✓ Done</span></div>`).join('');
+    return `<details class="fold${done ? ' qcomplete' : ''}" data-fold="${done ? 'qd' : 'q'}:${L.id}" data-line="${L.id}"${open ? ' open' : ''}><summary><span class="fname">${L.name}</span>${done ? '<span class="qstory">✓ Quest story complete</span>' : `<span class="achcount">${step} / ${L.quests.length}</span>`}</summary><div class="list">${rows}</div></details>`;
+  }).join('');
+}
+/* Daily Quests: the week's card on top, then one day's 7 quests (today unless you pick another day) */
+function dailyQuestsHTML() {
+  const D = dqEnsure();
+  if (!D?.days) return `<div class="card"><div><b>Daily quests</b><small>Your device's clock looks wrong, so daily quests are paused. Set it to the right time and come back.</small></div></div>`;
+  const today = dqDay(), fulls = Object.keys(D.full).length, d = dqView != null && dqView <= today ? dqView : today;
+  const end = new Date(); end.setHours(24, 0, 0, 0); end.setDate(end.getDate() + 6 - today);
+  const left = end - new Date(), dl = Math.floor(left / 864e5), hl = Math.floor(left % 864e5 / 36e5);
+  const slots = DQ_DAYS.map((nm, i) => { const l = D.days[i], open = l ? l.filter(q => !q.c).length : 0;
+    return `<button class="dqslot${D.full[i] ? ' full' : ''}${i === today ? ' today' : ''}${i === d ? ' sel' : ''}${i > today ? ' later' : ''}" data-dqday="${i}"${i > today ? ' aria-disabled="true"' : ''} aria-label="${nm}${D.full[i] ? ', all done' : l ? `, ${open} left` : ''}"><small>${nm}</small><span>${D.full[i] ? '✓' : l ? `${l.length - open}/${l.length}` : ''}</span></button>`; }).join('');
+  const marks = DQ_DAYS.map((x, i) => { const t = i + 1, p = DQ_CARD[t]; return `<span class="dqrw${p ? (D.card[t] ? ' got' : '') : ''}">${p ? `${D.card[t] ? '✓ ' : ''}${PLAT}${p}` : ''}</span>`; }).join('');
+  const list = D.days[d] || [], swaps = DQ_SWAPS - (D.sw[d] || 0), done = list.filter(q => q.c).length;
+  const cards = list.map((q, i) => { const a = dqAct(q), r = dqReward(q); if (!a) return '';
+    const icon = a.hp ? `<div class="ic">${miniTarget(a.look)}</div>` : a.drop && ITEMS[a.drop] ? rIcon(a.drop) : `<div class="ic">${skillIcon(SKILL[q.s])}</div>`;
+    return `<div class="card dq${q.c ? ' got' : ''}">${icon}<div><b>${dqText(q)}</b><small class="dqrwd">${COIN}${fmt(r.coins)} · ${fmt(r.xp)} XP</small>${q.c ? '' : `<span class="mini"><i style="width:${q.p / q.n * 100}%"></i></span><small class="prog">${fmt(q.p)} / ${fmt(q.n)}</small>`}</div>
+      <span class="qside">${q.c ? '<span class="pill ok">✓ Done</span>' : `${swaps > 0 ? `<button class="btn ghost dqsw" data-dqswap="${d}:${i}" aria-label="Swap for a different quest" title="Swap for a different quest (${swaps} left for this day)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg></button>` : ''}<button class="btn" data-qgo="${a.hp ? 'combat' : 'skill:' + q.s}" data-qact="${q.a}">Go</button>`}</span></div>`; }).join('');
+  return `<div class="card dqweek"><div class="dqhead"><b>This week</b><small>${fulls} of 7 days done · new week in ${dl ? `${dl}d ` : ''}${hl}h</small></div>
+      <div class="dqslots">${slots}</div><div class="dqrws">${marks}</div>
+      <small class="dqnote">Finish all of a day's quests to fill its day. Missed days stay open until Sunday ends.</small></div>
+    <div class="dqdayhead"><b>${d === today ? 'Today' : DQ_DAYS[d] + (d === today - 1 ? ' (yesterday)' : '')}</b><small>${done} / ${list.length} done · ${D.full[d] ? `✓ ${PLAT}${DQ_DAY_PLAT} earned` : `all ${list.length}: ${PLAT}+${DQ_DAY_PLAT}`}</small></div>
+    <div class="list">${cards || '<p class="note">No quests for this day.</p>'}</div>`;
+}
+/* Daily quests just paid: one pop-up for all of them */
+function dqPaid(paid, plat) {
+  const coins = paid.reduce((t, p) => t + p.r.coins, 0), xp = {};
+  paid.forEach(p => xp[p.q.s] = (xp[p.q.s] || 0) + p.r.xp);
+  const rw = `+${fmt(coins)} coins · ` + Object.entries(xp).map(([k, v]) => `+${fmt(v)} ${SKILL[k].name} XP`).join(' · ') + (plat ? ` · ${PLAT}+${plat} Platinum` : '');
+  bigPop(paid.length > 1 ? `${paid.length} daily quests complete` : 'Daily quest complete', paid.length > 1 ? 'Nice work' : dqText(paid[0].q), rw, TROPHY, plat ? 'A full day of daily quests!' : '', 'dq');
+  rTop(); if (view === 'quests') rQuests();
+}
 function rQuests() {
   const seg = `<div class="seg seg3" role="tablist"><button data-qtab="quests" aria-selected="${questTab === 'quests'}">Quests</button><button data-qtab="events" aria-selected="${questTab === 'events'}"${typeof yuleReady === 'function' && yuleReady() ? ' class="yglow"' : ''}>Events</button><button data-qtab="ach" aria-selected="${questTab === 'ach'}"${Object.keys(S.achNew || {}).length ? ' class="dot"' : ''}>Achievements</button></div>`;
   if (questTab === 'events') { $('p-quests').innerHTML = seg + eventsHTML(); return; }
   if (questTab === 'quests') {
-    const lines = QUEST_LINES.map(L => {
-      const step = Math.max(0, Math.min((S.qstep || 0) - L.start, L.quests.length)), done = step >= L.quests.length;
-      if ((S.qstep || 0) < L.start) return `<details class="fold qwait"><summary><span class="fname">${L.name}</span><span class="achcount">🔒 After ${QUEST_LINES[QUEST_LINES.indexOf(L) - 1].name}</span></summary></details>`;
-      /* A finished story starts folded (with a "complete" badge) until you open it; others start open until you fold them */
-      const open = done ? S.qdClosed?.[L.id] === false : !S.qClosed?.[L.id];
-      const rows = (L.unlocks && !done ? `<p class="note qunlock">Finish this story to unlock ${L.unlocks}.</p>` : '') + (done ? '' : questCard(L.quests[step], step))
-        + L.quests.slice(step + 1).map((q, k) => `<div class="card quest locked"><div class="qnum">Step ${step + k + 2}</div><div><b>${q.name}</b><small>${q.desc}</small></div><span class="gv">${COIN}${fmt(q.reward)}</span></div>`).join('')
-        + L.quests.slice(0, step).map((q, k) => `<div class="card quest got"><div class="qnum">Step ${k + 1}</div><div><b>${q.name}</b><small class="qdone">${q.desc}</small></div><span class="pill ok">✓ Done</span></div>`).join('');
-      return `<details class="fold${done ? ' qcomplete' : ''}" data-fold="${done ? 'qd' : 'q'}:${L.id}"${open ? ' open' : ''}><summary><span class="fname">${L.name}</span>${done ? '<span class="qstory">✓ Quest story complete</span>' : `<span class="achcount">${step} / ${L.quests.length}</span>`}</summary><div class="list">${rows}</div></details>`;
-    }).join('');
-    $('p-quests').innerHTML = seg + `<h2 class="kind">Main quests</h2>` + lines;
+    const sub = `<div class="seg qsub" role="tablist"><button data-qsub="story" aria-selected="${questSub === 'story'}">Story Quests</button><button data-qsub="daily" aria-selected="${questSub === 'daily'}">Daily Quests</button></div>`;
+    if (questSub === 'daily') { $('p-quests').innerHTML = seg + sub + dailyQuestsHTML(); return; }
+    const L = lineOf(curQuest() || QUESTS[QUESTS.length - 1]), cq = curQuest();
+    $('p-quests').innerHTML = seg + sub + (cq ? questCard(cq, (S.qstep || 0) - L.start) : '') + storyMapHTML() + `<h2 class="kind">All quest stories</h2>` + storyLinesHTML();
     return;
   }
   /* Achievements: a tile per category (how many earned, a bar, points); tap one to see its achievements */
@@ -1426,6 +1492,7 @@ function toast(msg) { const t = document.createElement('div'); t.className = 'to
 function onTap(e) {
   if (e.target.id === 'sheet') { closeSheet(); return; }
   if (gearTap(e)) return;
+  const ql = e.target.closest('[data-qline]'); if (ql) { const f = document.querySelector(`details[data-line="${ql.dataset.qline}"]`); if (f) { f.open = true; f.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
   const b = e.target.closest('button');
   if (b?.classList.contains('btile')) { openSheet(b.dataset.item); return; }   // a Bag tile
   if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const node = e.target.closest('[data-node]'); if (node && !e.target.closest('[data-item]:not([data-node])')) { openNode(node.dataset.node); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
@@ -1438,9 +1505,12 @@ function onTap(e) {
   if (d.pickfood) { S.set.food = d.pickfood; save(); openFood(); rSegs(); return; }
 
   if (d.notes) { openNotes(); return; }
+  if (d.qsub) { questSub = d.qsub; dqView = null; rQuests(); return; }
+  if (d.dqday) { if (+d.dqday <= dqDay()) { dqView = +d.dqday; rQuests(); } return; }
+  if (d.dqswap) { const [dd, i] = d.dqswap.split(':').map(Number); if (dqSwap(dd, i)) { save(); rQuests(); toast('Quest swapped'); } else toast('Nothing else to swap in yet'); return; }
   if (d.qtab) { if (d.qtab === 'ach' && questTab === 'ach') achCat = null; questTab = d.qtab; if (d.qtab === 'quests' && S.jNew) { S.jNew = 0; save(); } rQuests(); rDots(); return; }   // tapping Achievements again goes back to the categories
   if (d.achcat !== undefined) { achCat = d.achcat || null; rQuests(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; return; }
-  if (d.qgo) { if (d.closeAfter) closeSheet(); questGo(d.qgo); return; }
+  if (d.qgo) { if (d.closeAfter) closeSheet(); const m = d.qact && MONSTERS.find(x => x.id === d.qact); if (m) S.mstage = m.stage; questGo(d.qgo); return; }
   if (d.qclaim) { const q = curQuest(); if (q && q.progress() >= q.goal) { S.coins += q.reward; S.qstep = (S.qstep || 0) + 1; questWasReady = false; salePopText({ icon: 'trophy', name: q.name }, q.reward); rTop(); checkQuest(true); if (view === 'quests') rQuests(); else rSkills(); save(); } return; }
   if (d.rtab) { S.rtab = { ...S.rtab, [vs]: d.rtab }; save(); rSkill(); return; }
   if (d.rank) { rankBy = d.rank; rRankings(); return; }

@@ -94,7 +94,7 @@ function barXp(prev, next) {
 /* Rewards a save collected since the last accepted one, and what they're worth.
    prizeOk(periodId, place) says whether the player really placed there (checked against the Rankings). */
 function rewards(prev, next, prizeOk) {
-  const r = { coins: 0, plat: 0, why: [] }, c = ctx();
+  const r = { coins: 0, plat: 0, xp: 0, why: [] }, c = ctx();
   const QUESTS = G('QUESTS'), LINES = G('QUEST_LINES'), ACH = G('ACHIEVEMENTS'), platOf = G('platOf'), STORY = G('PLAT_STORY');
   /* quests finished, and whole stories */
   const q0 = Math.max(0, prev.qstep || 0), q1 = Math.min(QUESTS.length, next.qstep || 0);
@@ -111,6 +111,20 @@ function rewards(prev, next, prizeOk) {
     const DAILY = G('DAILY'), g = DAILY[((next.daily.streak || 1) - 1) % 7] || {};
     if (g.plat) r.plat += g.plat;
     if (g.coins) r.coins += withSave(next, () => G('dailyCoins')(g));
+  }
+  /* 0.1.81: daily quests. Each one newly finished is worked out again from what it asked for (the save's numbers for
+     its rewards aren't trusted), and a full day or the weekly card only counts when the save really shows it.
+     Within the same week a slot that was already paid never pays again; a new week starts over. */
+  const P = prev.dq || {}, N = next.dq || {};
+  if (typeof N.wk === 'string' && N.days && typeof N.days === 'object' && !(P.wk && N.wk < P.wk) && N.wk <= G('dqWeek')(new Date(Date.now() + 864e5))) {
+    const same = P.wk === N.wk, dqReward = G('dqReward'), list = d => (Array.isArray(N.days[d]) ? N.days[d].slice(0, 7) : []);
+    const full = d => { const l = list(d); return l.length > 0 && l.every(q => q && q.c); };
+    for (let d = 0; d < 7; d++) {
+      list(d).forEach((q, i) => { if (!q || !q.c || (same && P.days?.[d]?.[i]?.c)) return; const w = dqReward(q); r.coins += w.coins; r.xp += w.xp; });
+      if (N.full?.[d] && !(same && P.full?.[d])) { if (full(d)) r.plat += G('DQ_DAY_PLAT'); else r.why.push('daily day ' + d); }
+    }
+    const fulls = [0, 1, 2, 3, 4, 5, 6].filter(full).length, CARD = G('DQ_CARD');
+    for (const t in CARD) if (N.card?.[t] && !(same && P.card?.[t])) { if (fulls >= +t) r.plat += CARD[t]; else r.why.push('daily card ' + t); }
   }
   /* Homestead: Platinum for big upgrades (a cancelled build's refund needs nothing: see inBuilds in check.js) */
   const B = G('BUILDINGS'), levelCost = G('levelCost');

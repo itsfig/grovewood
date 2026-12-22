@@ -56,6 +56,20 @@ const { rankFields } = require('./rank');
   const big = at(fresh, s => { s.skills.logging.xp += 2e6; });
   ok('rules: a new player gaining 2M XP in a minute is turned down', !checkSave(fresh, big, 60, null, Date.now(), lim(fresh, big)).ok);
   ok('rules: ...which the general limits would have let through', checkSave(fresh, big, 60, null, Date.now(), null).ok);
+  /* 0.1.81: daily quests */
+  { const wk = R.G('dqWeek')(new Date()), acts = R.G('SKILL').logging.actions.slice(0, 5).map(x => x.id), rwd = R.G('dqReward');
+    const day = (c, n = 200) => acts.map(a => ({ s: 'logging', a, n, p: c ? n : 0, ...(c ? { c: 1 } : {}) }));
+    const dq = (c, x = {}) => ({ wk, days: { 0: day(c) }, seen: {}, sw: {}, full: {}, card: {}, ...x });
+    const want = day(1).reduce((t, q) => { const w = rwd(q); return { coins: t.coins + w.coins, xp: t.xp + w.xp }; }, { coins: 0, xp: 0 });
+    const a = at(fresh, s => { s.dq = dq(0); }), b = at(fresh, s => { s.dq = dq(1, { full: { 0: 1 } }); s.coins = (s.coins || 0) + want.coins; s.skills.logging.xp += want.xp; s.plat = (s.plat || 0) + 2; });
+    const rw = R.rewards(a, b, () => true);
+    ok('daily quests: a finished day pays its quests and its Platinum', rw.coins === want.coins && rw.xp === want.xp && rw.plat === 2 && !rw.why.length);
+    ok('daily quests: ...and that save passes', checkSave(a, b, 60, null, Date.now(), lim(a, b)).ok);
+    ok('daily quests: the same quests don\'t pay twice', (() => { const r = R.rewards(b, at(b, s => { s.seen = 1; }), () => true); return r.coins === 0 && r.xp === 0 && r.plat === 0; })());
+    ok('daily quests: a made-up huge goal pays no more than the most a quest can ask', (() => { const r = R.rewards(a, at(a, s => { s.dq.days[0][0] = { s: 'logging', a: acts[0], n: 1e12, p: 1e12, c: 1 }; }), () => true); return r.xp === rwd({ s: 'logging', a: acts[0], n: 1000 }).xp; })());
+    ok('daily quests: a full day or weekly card that isn\'t really earned pays nothing', (() => { const r = R.rewards(a, at(a, s => { s.dq.full = { 0: 1 }; s.dq.card = { 7: 1 }; }), () => true); return r.plat === 0 && r.why.length === 2; })());
+    ok('daily quests: a week that hasn\'t started yet pays nothing', R.rewards(a, at(b, s => { s.dq.wk = '2999-01-05'; }), () => true).coins === 0);
+    ok('daily quests: a save that pockets the quests without the rewards being real is turned down', !checkSave(a, at(b, s => { s.coins += 5e6; }), 60, null, Date.now(), lim(a, b)).ok); }
   /* 0.1.72: Smithing pays for using bars */
   { const xpTo = L => vm.runInContext(`xpTo(${L})`, c), RE = R.G('RECIPES'), of = id => RE.find(x => x.id === id), H = 3600, none = { xp: 0, wealth: 0, plat: 0 };
     const smith = (L, bars) => at(fresh, s => { s.skills.smithing.xp = xpTo(L); s.stats.played = 1e6; s.inv = { ...s.inv, bar_steel: bars, hammer_bronze: 1 }; s.load.smithing.mainHand = 'hammer_bronze'; });

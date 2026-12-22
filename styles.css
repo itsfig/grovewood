@@ -2305,3 +2305,35 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .plmon .lk{position:absolute;right:2px;bottom:2px;width:38%!important;height:38%!important;color:#f3e6cc;filter:drop-shadow(0 1px 1px #000)}
 .plcard b{min-height:2.4em;display:flex!important;align-items:flex-end}
 .plq{display:grid!important;place-items:center;font-size:30px;font-weight:700;color:rgba(243,230,204,.35)}
+/* 0.1.81: Story Quests map and Daily Quests */
+.seg.qsub{margin:-4px 0 14px}
+.smap{margin:12px 0 18px;border-radius:16px;overflow:hidden;background:#e9d6ad;border:1px solid #b99868}
+.smap svg{display:block;width:100%;height:auto}
+.smpath{fill:none;stroke:#b08a55;stroke-width:5;stroke-dasharray:2 9;stroke-linecap:round;stroke-linejoin:round}
+.smtree circle{fill:#86a356;opacity:.75}
+.smst{fill:#cdb488;stroke:#a88754;stroke-width:1.5}.smst.done{fill:#e8b84a;stroke:#9a6b1c}.smst.cur{fill:#f4c95d;stroke:#7a4f12;stroke-width:2.5}
+.smring{fill:#e9d6ad;stroke:#5f7d3a;stroke-width:4}.smland.now .smring{stroke:#d9a23a}
+.smland{cursor:pointer}.smland:focus{outline:none}.smland:focus-visible .smring{stroke:#2f6db0}
+.smname{font-size:13.5px;font-weight:800;fill:#3b2a17;paint-order:stroke;stroke:#e9d6ad;stroke-width:4px}
+.smsub{font-size:11.5px;font-weight:600;fill:#6b5434;paint-order:stroke;stroke:#e9d6ad;stroke-width:4px}
+.smfog circle{fill:#bfb29b;stroke:#a69780;stroke-width:3;stroke-dasharray:5 5}.smq{font-size:24px;font-weight:800;fill:#7d6f5a}
+.smfog .smname,.smfog .smsub{fill:#7d6f5a}
+.smhero circle{fill:#7a4f12;stroke:#f4c95d;stroke-width:2}.smhero text{font-size:13px;font-weight:800;fill:#fbe9c3}.smhero path{fill:#7a4f12}
+.dqweek{display:block;padding:12px 14px}
+.dqhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.dqhead small{opacity:.75}
+.dqslots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.dqslot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 0;border-radius:10px;border:1.5px dashed rgba(232,195,106,.45);background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:48px}
+.dqslot small{font-size:.72em;opacity:.75}.dqslot span{font-size:.85em;font-weight:700}
+.dqslot.full{border:1.5px solid var(--gold,#e8c36a);background:rgba(232,195,106,.2);color:var(--gold,#e8c36a)}
+.dqslot.today{border-style:solid}.dqslot.sel{box-shadow:0 0 0 2px var(--gold,#e8c36a)}
+.dqslot.later{opacity:.4;cursor:default}
+.dqrws{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:.78em;font-weight:700;min-height:1.2em}
+.dqrw{display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap}.dqrw svg,.dqrw img{width:14px;height:14px}.dqrw.got{color:#7fbf5a}
+.dqnote{display:block;margin-top:8px;opacity:.7;font-size:.8em}
+.dqdayhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:16px 2px 8px;flex-wrap:wrap}.dqdayhead small{opacity:.75;display:inline-flex;align-items:center;gap:3px}.dqdayhead small svg,.dqdayhead small img{width:14px;height:14px}
+.card.dq .qside{display:flex;gap:6px;align-items:center}
+.card.dq.got{opacity:.7}
+.dqsw{padding:0 10px}
+.dqsw{width:40px;padding:0!important;display:inline-grid;place-items:center}.dqsw svg{width:18px;height:18px}
+.dqrwd{display:inline-flex!important;align-items:center;gap:3px;white-space:nowrap}
+.smap{max-width:440px;margin-left:auto;margin-right:auto}

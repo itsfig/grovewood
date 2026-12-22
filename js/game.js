@@ -313,6 +313,7 @@ function offline(opts = {}) {
   CLOCK.freeze = to; Math.random = seededDice(seen, to);
   try { offlineCore(); } finally { Math.random = rnd; CLOCK.freeze = frozen; }
   if (start) awayReceipt = { start, to, end: JSON.stringify(S) };
+  if (typeof dqTick === 'function') setTimeout(() => { dqEnsure(); dqTick(); save(); }, 0);   // 0.1.81: daily quests finished while away pay out now (after the receipt)
 }
 function offlineCore() {
   if (typeof finishBuilds === 'function') finishBuilds(false, true);   // Homestead builds that finished while you were away (saved after the catch-up)

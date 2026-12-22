@@ -207,10 +207,10 @@ const QUESTS = [
 ];
 /* Quest lines (stories): each is a run of steps in QUESTS, done one after another */
 const QUEST_LINES = [
-  { id: 'main1', name: 'Getting Started', kind: 'Main quests', quests: QUESTS.slice(0, 13) },
-  { id: 'main2', name: 'Arming Up', kind: 'Main quests', quests: QUESTS.slice(13, 24) },
-  { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', quests: QUESTS.slice(24, 29), unlocks: 'the Homestead', area: 'center' },
-  { id: 'home2', name: 'Into the Hills', kind: 'Main quests', quests: QUESTS.slice(29, 37), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
+  { id: 'main1', name: 'Getting Started', kind: 'Main quests', pic: 'art/combat/bg-farm.webp', place: 'The Farm', quests: QUESTS.slice(0, 13) },
+  { id: 'main2', name: 'Arming Up', kind: 'Main quests', pic: 'art/home/b/forge-3.webp', place: 'The Forge', quests: QUESTS.slice(13, 24) },
+  { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', pic: 'art/home/b/home-3.webp', place: 'Your Homestead', quests: QUESTS.slice(24, 29), unlocks: 'the Homestead', area: 'center' },
+  { id: 'home2', name: 'Into the Hills', kind: 'Main quests', pic: 'art/combat/bg-hills.webp', place: 'The Hills', quests: QUESTS.slice(29, 37), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
 ];
 QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_LINES[i - 1].quests.length : 0; });
 const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.81', notes: ['Quests now have two parts: Story Quests and Daily Quests.', 'Story Quests: your journey is drawn as a trail map. Each quest story is a landmark, and you can see how far along you are.', 'Daily Quests: 7 new quests every day for coins and skill XP. Time away counts. Missed a day? Its quests stay open until the week ends.', 'Finish all of a day\'s quests for Platinum, and fill days on the weekly card for more at 3, 5 and 7 days.'] },
   { v: '0.1.80b', notes: ['Where to fight: levels and monsters line up on every card, monsters you can\'t fight yet show a lock, and the first Dungeon has a name: The Ebony Castle.'] },
   { v: '0.1.80a', notes: ['Where to fight: each area shows its monsters as small pictures, every card is the same height, and the button now says Change area.'] },
   { v: '0.1.80', notes: ['A new way to pick where to fight: your current place shows as a picture card on the Monsters tab, and Change place opens every area (and Dungeons, coming later) at a glance.'] },
