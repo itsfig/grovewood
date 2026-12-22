@@ -635,17 +635,17 @@ function placeSub(s, L, two) {
   const r = `Lv ${s.lv.replace('-', '–')}`, st = s.soon ? 'Coming soon' : L < placeNeed(s) ? `Needs level ${placeNeed(s)}` : `${n} monster${n === 1 ? '' : 's'}`;
   if (!two) return `${r} · ${st}`;
   /* In the pop-up: the monsters who live there, small, instead of a count. Ones you can't fight yet are dimmed */
-  return `<small>${r}</small>` + (s.soon ? '<small>Coming soon</small>' : `<span class="plmons">${placeMons(s).map(m => `<span class="plmon${L < m.lvl ? ' dim' : ''}" title="${m.name} · Lv ${m.lvl}">${miniTarget(m.look)}</span>`).join('')}</span>`);
+  return `<small>${r}</small>` + (s.soon ? '<small>Coming soon</small>' : `<span class="plmons">${placeMons(s).map(m => `<span class="plmon${L < m.lvl ? ' dim' : ''}" title="${m.name} · Lv ${m.lvl}${L < m.lvl ? ' (locked)' : ''}">${miniTarget(m.look)}${L < m.lvl ? LOCK : ''}</span>`).join('')}</span>`);
 }
 function openPlaces() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
   const sk = SKILL[vs] || SKILL.strength, L = lvl(sk.id).L, cur = STAGES.some(s => s.id === S.mstage) ? S.mstage : STAGES[0].id;
   const here = S.on && isCombat(S.act.skill) ? action().stage : null;
   const card = s => { const lock = s.soon || L < placeNeed(s);
-    return `<button class="plcard${s.id === cur ? ' on' : ''}${lock ? ' lock' : ''}" data-place="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}><span class="plimg"${s.bg ? ` style="background-image:url(${s.bg})"` : ''}></span>${s.id === here ? '<span class="pltag">Fighting</span>' : lock && !s.soon ? `<span class="pltag dim">Needs Lv ${placeNeed(s)}</span>` : ''}<b>${s.name}</b>${placeSub(s, L, 1)}</button>`; };
+    return `<button class="plcard${s.id === cur ? ' on' : ''}${lock ? ' lock' : ''}" data-place="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}><span class="plimg${s.bg ? '' : ' plq'}"${s.bg ? ` style="background-image:url(${s.bg})"` : ''}>${s.bg ? '' : '?'}</span>${s.id === here ? '<span class="pltag">Fighting</span>' : lock && !s.soon ? `<span class="pltag dim">Needs Lv ${placeNeed(s)}</span>` : ''}<b>${s.name}</b>${placeSub(s, L, 1)}</button>`; };
   $('sheetBody').innerHTML = `<div class="places"><div class="plhead"><b>Where to fight</b><button class="btn ghost" data-close="1">Close</button></div>
     <p class="plsec">Areas</p><div class="plgrid">${STAGES.map(card).join('')}</div>
-    <p class="plsec">Dungeons</p><div class="plgrid"><div class="plcard lock dun"><span class="plimg"></span><b>Dungeons</b><small>Coming soon: bosses and rare gear</small></div></div></div>`;
+    <p class="plsec">Dungeons</p><div class="plgrid"><div class="plcard lock dun"><span class="plimg plq">?</span><b>The Ebony Castle</b><small>Coming soon • Boss and Ebony gear</small></div></div></div>`;
   $('sheet').hidden = false; $('sheetBody').scrollTop = 0;
 }
 /* The metal a recipe is made from: its first bar ingredient */

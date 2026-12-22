@@ -240,6 +240,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.80b', notes: ['Where to fight: levels and monsters line up on every card, monsters you can\'t fight yet show a lock, and the first Dungeon has a name: The Ebony Castle.'] },
   { v: '0.1.80a', notes: ['Where to fight: each area shows its monsters as small pictures, every card is the same height, and the button now says Change area.'] },
   { v: '0.1.80', notes: ['A new way to pick where to fight: your current place shows as a picture card on the Monsters tab, and Change place opens every area (and Dungeons, coming later) at a glance.'] },
   { v: '0.1.79', notes: ['New painted battlefields for the Whispering Woods, Troll Hills and Haunted Marsh.',
