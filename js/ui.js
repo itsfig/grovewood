@@ -1918,6 +1918,27 @@ function loadSong(src) {
   return p;
 }
 const songPos = () => mSrc && actx && mBuf ? (actx.currentTime - mStart) % mBuf.duration : mOff;
+/* 0.1.89m test, dev account only: a simple placeholder tune made live from notes (like DragonScape's music) instead of the
+   recorded song, to find out whether playing a recorded song is what screeches when you leave. Notes are queued ~2 s ahead */
+const synthTest = () => !!S.set.dev;
+let synthT = 0, synthAt = 0, synthN = 0;
+const SYNTH_NOTES = [0, 4, 7, 12, 7, 4, 2, 5, 9, 14, 9, 5, -3, 0, 4, 9, 4, 0, -1, 2, 7, 11, 7, 2];
+function synthOn() {
+  if (synthT || !actx || !gainNode) return;
+  synthAt = actx.currentTime + .05;
+  const step = () => {
+    if (!actx || !gainNode) return;
+    while (synthAt < actx.currentTime + 2.2) {
+      const o = actx.createOscillator(), e = actx.createGain(), t = synthAt;
+      o.type = 'triangle'; o.frequency.value = 330 * Math.pow(2, SYNTH_NOTES[synthN++ % SYNTH_NOTES.length] / 12);
+      e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.35, t + .02); e.gain.exponentialRampToValueAtTime(.001, t + .3);
+      o.connect(e).connect(gainNode); o.start(t); o.stop(t + .32);
+      synthAt += .25;
+    }
+  };
+  step(); synthT = setInterval(step, 250);
+}
+function synthOff() { clearInterval(synthT); synthT = 0; }
 function startSong() {
   if (!actx || !gainNode || !mBuf || mSrc) return;
   const s = actx.createBufferSource(), off = (mOff || 0) % mBuf.duration;
@@ -1925,13 +1946,14 @@ function startSong() {
   mStart = actx.currentTime - off; mSrc = s;
 }
 function stopSong() {
+  synthOff();
   if (viaEl && music) music.pause();
   if (!mSrc) return;
   mOff = songPos();
   try { mSrc.stop(); } catch (e) {} try { mSrc.disconnect(); } catch (e) {}
   mSrc = null;
 }
-const musicOn = () => viaEl ? !!music && !music.paused : !!mSrc;
+const musicOn = () => viaEl ? !!music && !music.paused : !!mSrc || !!synthT;
 /* Put a song in place: from memory, or the old <audio> element if it couldn't be loaded */
 /* 0.1.89d test, dev account only for now: on iPhone and iPad the music plays through a plain audio player instead of the game's
    audio engine. iOS 26 can hold the engine's last bit of sound when it freezes the game as you leave, which screeches; a plain
@@ -1987,6 +2009,7 @@ function setVol(now) {
 function playMusic() {
   if (!musicReady || !S.set.music || document.hidden) { stopSong(); return; }
   if (viaEl) { const p = musicEl().play(); if (p && p.catch) p.catch(() => {}); return; }
+  if (synthTest()) { if (mSrc) { try { mSrc.stop(); } catch (e) {} mSrc = null; } synthOn(); return; }
   startSong();
 }
 /* Every tap: make sure audio is alive (this is the only moment phones allow starting it) */
