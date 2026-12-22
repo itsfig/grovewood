@@ -469,8 +469,12 @@ function heroSVG(sk) {
 }
 
 /* 0.1.86: a ring or an amulet in its metal with its gem (a glow when inscribed) */
+const JEWEL_SHEET = { src: 'art/icons/jewelry-v1.webp', gems: ['opal', 'sapphire', 'emerald', 'ruby', 'diamond'], rows: ['silver-ring', 'silver-amulet', 'gold-ring', 'gold-amulet'] };
 function jewelIcon(j, insc) {
   const glow = insc ? '<circle cx="20" cy="20" r="18" fill="none" stroke="#f4d77a" stroke-width="1.5" stroke-dasharray="2 3" opacity=".8"/>' : '';
+  /* 0.1.90e: the painted rings and amulets, all 20 on one sheet (one file): a column per gem, a row per metal and piece */
+  const col = JEWEL_SHEET.gems.indexOf(j.gem), row = JEWEL_SHEET.rows.indexOf(`${j.metal}-${j.piece}`);
+  if (col >= 0 && row >= 0) return `<svg viewBox="0 0 40 40"><svg width="40" height="40" viewBox="${col * 192} ${row * 192} 192 192"><image href="${JEWEL_SHEET.src}" width="960" height="768"/></svg>${glow}</svg>`;
   if (j.piece === 'ring') return `<svg viewBox="0 0 40 40">${glow}<ellipse cx="20" cy="24" rx="11" ry="10" fill="none" stroke="${j.c2}" stroke-width="5"/><ellipse cx="20" cy="24" rx="11" ry="10" fill="none" stroke="${j.c}" stroke-width="3"/><path d="M14 11l6-5 6 5-6 6z" fill="${j.g}" stroke="${j.g2}" stroke-width="1.2"/><path d="M17 10l3-2.5 2 2" stroke="#fff" stroke-width="1" fill="none" opacity=".7"/></svg>`;
   return `<svg viewBox="0 0 40 40">${glow}<path d="M8 6q12 22 24 0" fill="none" stroke="${j.c2}" stroke-width="3"/><path d="M8 6q12 22 24 0" fill="none" stroke="${j.c}" stroke-width="1.6" stroke-dasharray="2 1.5"/><circle cx="20" cy="26" r="8" fill="${j.c}" stroke="${j.c2}" stroke-width="2"/><path d="M20 20l5 6-5 6-5-6z" fill="${j.g}" stroke="${j.g2}" stroke-width="1"/></svg>`;
 }

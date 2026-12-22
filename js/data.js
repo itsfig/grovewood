@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.90d';
+const GAME_VERSION = 'Alpha 0.1.90e';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -719,7 +719,7 @@ for (const m of JEWEL_METALS) for (const piece of ['ring', 'amulet']) GEM_LIST.f
   const k = g.id.slice(4), G = JEWEL_GEMS[k], id = `jw_${piece}_${m.k}_${k}`, P = piece === 'ring' ? 'ring' : 'amulet';
   const val = Math.round(((ITEMS[m.bar]?.value || 50) * (piece === 'ring' ? 1 : 2) + (ITEMS['gem_cut_' + k]?.value || 0)) * 1.5);
   ITEMS[id] = { name: `${m.name} ${g.name.toLowerCase()} ${P}`, type: 'armor', slot: piece, jewel: { piece, metal: m.k, gem: k }, rarity: g.rarity, value: val, sell: val, noBuy: true,
-    desc: `A ${m.name.toLowerCase()} ${P} set with ${/^[aeiou]/i.test(g.name) ? 'an' : 'a'} ${g.name.toLowerCase()}. Worn in any skill's ${P === 'ring' ? 'Ring' : 'Amulet'} slot.`, look: { jewel: { piece, c: m.c, c2: m.c2, g: g.c, g2: g.c2 } } };
+    desc: `A ${m.name.toLowerCase()} ${P} set with ${/^[aeiou]/i.test(g.name) ? 'an' : 'a'} ${g.name.toLowerCase()}. Worn in any skill's ${P === 'ring' ? 'Ring' : 'Amulet'} slot.`, look: { jewel: { piece, metal: m.k, gem: k, c: m.c, c2: m.c2, g: g.c, g2: g.c2 } } };
   JEWEL_ACTIONS.push({ id: 'jc_' + id.slice(3), group: m.name, name: ITEMS[id].name, lvl: Math.max(m.lv[piece], G.lvl), base: 1, max: 1, swings: piece === 'ring' ? 4 : 6,
     xp: m.xp[piece] + G.xp, drop: id, inputs: { [m.bar]: piece === 'ring' ? 1 : 2, ['gem_cut_' + k]: 1 }, look: { whittle: g.c, bg: JEWEL_BG } });
 });

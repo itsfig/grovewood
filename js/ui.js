@@ -44,7 +44,7 @@ const pct = v => `${Math.round(v * 100)}%`;
 /* Plural name: an item can set `pl` (or `pl: ''` for words like beef that don't take an s) */
 const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? ITEMS[id].name.replace(/([^aeiou])y$/, '$1ie') + 's';   // platebody -> platebodies
 const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img class="siimg" src="${s.iconImg}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
-const isCombat = id => SKILL[id].group === 'combat';
+const isCombat = id => SKILL[id]?.group === 'combat';   // 0.1.90e: rings and amulets belong to no one skill
 /* Things that unlock in a skill between two levels (from, to] */
 function unlocks(sk, from, to) {
   return [...SKILL[sk].actions.filter(a => !a.soon && !a.dev && a.lvl > from && a.lvl <= to).map(a => [a.lvl, a.name]),   // not "Coming soon" things: they can't be used yet
@@ -699,7 +699,7 @@ function eqBetter(sk, slot) {
   return best && best !== cur && (!cur || eqScore(best) > eqScore(cur)) ? best : null;
 }
 const eqUps = sk => slotsOf(sk).map(s => eqBetter(sk, s.id)).filter(Boolean);
-const bagUp = id => betterGear(id) || (!!ITEMS[id].slot && isCombat(ITEMS[id].skill) && !SKILL[ITEMS[id].skill].soon && eqBetter(ITEMS[id].skill, ITEMS[id].slot) === id);   // the Inventory's Upgrade tag
+const bagUp = id => betterGear(id) || (!!ITEMS[id].slot && isCombat(ITEMS[id].skill) && !SKILL[ITEMS[id].skill]?.soon && eqBetter(ITEMS[id].skill, ITEMS[id].slot) === id);   // the Inventory's Upgrade tag
 
 function openEquip(sk, slot = null) {
   if (!eqSkills().some(s => s.id === sk)) sk = eqSkills()[0].id;
