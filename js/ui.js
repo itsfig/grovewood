@@ -1854,7 +1854,7 @@ audioSessionSet();
    stutter loudly with that setup when you leave the app. Only the song that's playing is kept in memory.
    If a song can't be loaded this way, the old <audio> element plays it instead (its volume then may not change on iPhone). */
 let music = $('music');
-let hideT = 0, quiet = false, leftLoud = false;   // leftLoud: the sound setting was switched on the way out (0.1.89c)
+let hideT = 0, quiet = false;
 let actx = null, gainNode = null, musicReady = false, stuck = false;
 let mBuf = null, mSrc = null, mStart = 0, mOff = 0, mUrl = '', viaEl = false;   // the song in memory, its player, when it started, where it's up to
 const MUSIC_V = 'm1';   // the songs' own version for the offline cache: change it (or the file name) when a song file changes
@@ -1899,7 +1899,12 @@ function stopSong() {
 }
 const musicOn = () => viaEl ? !music.paused : !!mSrc;
 /* Put a song in place: from memory, or the old <audio> element if it couldn't be loaded */
+/* 0.1.89d test, dev account only for now: on iPhone and iPad the music plays through a plain audio player instead of the game's
+   audio engine. iOS 26 can hold the engine's last bit of sound when it freezes the game as you leave, which screeches; a plain
+   player is paused by iOS itself. Sound effects stay in the engine (they're too short to be playing at that moment) */
+const plainMusic = () => !!S.set.dev && 'audioSession' in navigator && matchMedia('(pointer: coarse)').matches;
 async function useSong(src) {
+  if (plainMusic()) { stopSong(); viaEl = true; mBuf = null; mUrl = src; music.src = src; for (const k of songLoads.keys()) songLoads.delete(k); return true; }
   try {
     const b = await loadSong(src); if (src !== songNow) return false;
     stopSong(); viaEl = false; mBuf = b; mOff = 0; mUrl = src;
@@ -1927,7 +1932,7 @@ function fadeMusic(to, ms) {
 /* Switch tracks with a soft fade out and fade in (instantly if nothing is playing) */
 async function setSong() {
   const s = wantedSong(); if (s.src === songNow) return;
-  songNow = s.src; loadSong(s.src).catch(() => {});   // start downloading while the old one fades
+  songNow = s.src; if (!plainMusic()) loadSong(s.src).catch(() => {});   // start downloading while the old one fades
   const playing = musicOn();
   if (playing && !(await fadeMusic(0, 900))) return;
   if (songNow !== s.src) return;
@@ -1971,24 +1976,18 @@ function quietNow() {
 /* ...then stop it and put the audio to sleep a moment later, unless the game is back in front by then */
 function pauseSoon() {
   const c = actx; clearTimeout(hideT);
-  hideT = setTimeout(() => { if (!document.hidden && document.hasFocus()) { audioSessionSet(); return; } stopSong(); try { c && c === actx && c.state === 'running' && c.suspend(); } catch (e) {} hideT = setTimeout(audioSessionSet, 400); }, 90);
+  hideT = setTimeout(() => { if (!document.hidden && document.hasFocus()) return; stopSong(); try { c && c === actx && c.state === 'running' && c.suspend(); } catch (e) {} }, 90);
 }
 function resumeMusic() {
   if (document.hidden) return;
   clearTimeout(hideT); audioSessionSet();
-  /* 0.1.89c: the iPhone holds on to the setting it was switched to on the way out, even once it's switched back, until the audio
-     starts from scratch. So the game's audio is rebuilt (the song carries on from the same spot) and follows the silent switch again */
-  if (leftLoud && actx) { leftLoud = false; rebuildAudio(); }
   /* coming back: the music fades in instead of starting at full volume, which also hides the click some phones make here */
   if (quiet) { quiet = false; try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime, v = (S.set.vol ?? .5) * mvol; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.setTargetAtTime(v, t + .05, .15); } } catch (e) { setVol(true); } }
   if (actx && actx.state !== 'running') actx.resume().catch(() => {});
   playMusic();
 }
-/* 0.1.89a: with the silent-switch sound setting ("ambient"), the iPhone cuts the game's sound off by itself when you leave,
-   and that stutters loudly. So when leaving with music playing, the game switches to the normal setting first and stops the
-   music itself; once it's stopped, the silent-switch setting goes back on */
+/* Leaving the game: the music goes quiet, then stops */
 function leaving() {
-  if (!S.set.loud && musicOn()) { audioSessionSet('playback'); leftLoud = true; }
   quietNow(); pauseSoon();
 }
 document.addEventListener('visibilitychange', () => {
