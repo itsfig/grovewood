@@ -2377,3 +2377,4 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .fpbtns{display:flex;gap:6px}.fpnote{display:block;margin-top:6px;opacity:.7}
 .fbrow{grid-template-columns:minmax(0,1fr) auto!important}.fbrow.cur{border-color:var(--gold,#e8c36a)}.fbrow.locked{opacity:.55}.fbv{color:var(--gold,#e8c36a)}
 .fbless{margin-bottom:12px}
+.stile .sbtn.broke{background:#3d3328;color:#9c8b70;border:1px solid #574735;box-shadow:none}
