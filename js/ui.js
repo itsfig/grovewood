@@ -620,7 +620,7 @@ function stageHTML(sk, L, active) {
   let cur = S.mstage;
   if (!STAGES.some(s => s.id === cur)) cur = (active && action().stage) || STAGES[0].id;
   const st = STAGES.find(s => s.id === cur), list = sk.actions.filter(a => a.stage === cur && (!a.dev || S.set.dev));   // dev-only monsters need the Dev Menu
-  const pick = `<button class="placecur" data-places="1" aria-label="${st.name}, change place"><span class="plimg"${st.bg ? ` style="background-image:url(${st.bg})"` : ''}></span><span class="plrow"><span><b>${st.name}</b><small>${placeSub(st, L)}</small></span><span class="plchg">Change place <span aria-hidden="true">›</span></span></span></button>`;
+  const pick = `<button class="placecur" data-places="1" aria-label="${st.name}, change area"><span class="plimg"${st.bg ? ` style="background-image:url(${st.bg})"` : ''}></span><span class="plrow"><span><b>${st.name}</b><small>${placeSub(st, L)}</small></span><span class="plchg">Change area <span aria-hidden="true">›</span></span></span></button>`;
   /* Have raw meat but nothing cooked: point to Cooking */
   const raw = ['raw_chicken', 'raw_beef'].filter(r => S.inv[r] > 0), nudge = !allFoods().length && raw.length
     ? `<div class="card nudge"><span class="ic">${itemIcon(raw[0])}</span><div><b>Cook your ${raw.map(r => `${fmt(S.inv[r])} ${plural(r, S.inv[r])}`).join(' and ')}</b><small>Cooked food heals you during fights.</small></div><button class="btn" data-qgo="skill:cooking">Cook</button></div>` : '';
@@ -633,14 +633,16 @@ const placeNeed = s => s.soon ? 0 : Math.min(...placeMons(s).map(m => m.lvl));
 function placeSub(s, L, two) {
   const n = placeMons(s).length;
   const r = `Lv ${s.lv.replace('-', '–')}`, st = s.soon ? 'Coming soon' : L < placeNeed(s) ? `Needs level ${placeNeed(s)}` : `${n} monster${n === 1 ? '' : 's'}`;
-  return two ? `<small>${r}</small><small>${st}</small>` : `${r} · ${st}`;
+  if (!two) return `${r} · ${st}`;
+  /* In the pop-up: the monsters who live there, small, instead of a count. Ones you can't fight yet are dimmed */
+  return `<small>${r}</small>` + (s.soon ? '<small>Coming soon</small>' : `<span class="plmons">${placeMons(s).map(m => `<span class="plmon${L < m.lvl ? ' dim' : ''}" title="${m.name} · Lv ${m.lvl}">${miniTarget(m.look)}</span>`).join('')}</span>`);
 }
 function openPlaces() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
   const sk = SKILL[vs] || SKILL.strength, L = lvl(sk.id).L, cur = STAGES.some(s => s.id === S.mstage) ? S.mstage : STAGES[0].id;
   const here = S.on && isCombat(S.act.skill) ? action().stage : null;
   const card = s => { const lock = s.soon || L < placeNeed(s);
-    return `<button class="plcard${s.id === cur ? ' on' : ''}${lock ? ' lock' : ''}" data-place="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}><span class="plimg"${s.bg ? ` style="background-image:url(${s.bg})"` : ''}></span>${s.id === here ? '<span class="pltag">Fighting</span>' : lock && !s.soon ? '<span class="pltag dim">Locked</span>' : ''}<b>${s.name}</b>${placeSub(s, L, 1)}</button>`; };
+    return `<button class="plcard${s.id === cur ? ' on' : ''}${lock ? ' lock' : ''}" data-place="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}><span class="plimg"${s.bg ? ` style="background-image:url(${s.bg})"` : ''}></span>${s.id === here ? '<span class="pltag">Fighting</span>' : lock && !s.soon ? `<span class="pltag dim">Needs Lv ${placeNeed(s)}</span>` : ''}<b>${s.name}</b>${placeSub(s, L, 1)}</button>`; };
   $('sheetBody').innerHTML = `<div class="places"><div class="plhead"><b>Where to fight</b><button class="btn ghost" data-close="1">Close</button></div>
     <p class="plsec">Areas</p><div class="plgrid">${STAGES.map(card).join('')}</div>
     <p class="plsec">Dungeons</p><div class="plgrid"><div class="plcard lock dun"><span class="plimg"></span><b>Dungeons</b><small>Coming soon: bosses and rare gear</small></div></div></div>`;

@@ -2289,7 +2289,7 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .places .plhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.places .plhead b{font-size:1.15em}
 .plsec{margin:14px 0 8px;font-size:.78em;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
 .plgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.plcard{position:relative;display:block;padding:0 0 10px;border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;background:rgba(0,0,0,.22);color:inherit;text-align:left;font:inherit;cursor:pointer}
+.plcard{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;height:100%;padding:0 0 10px;border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;background:rgba(0,0,0,.22);color:inherit;text-align:left;font:inherit;cursor:pointer}
 .plcard .plimg{display:block;height:62px;margin-bottom:7px;background:#2e3a44 center 38%/cover no-repeat}
 .plcard b{display:block;padding:0 10px;line-height:1.2}.plcard small{display:block;padding:2px 10px 0;opacity:.75;font-size:.82em}
 .plcard.on{border:2px solid var(--gold,#e8c36a)}
@@ -2299,3 +2299,6 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .pltag{position:absolute;top:6px;right:6px;font-size:.72em;font-weight:700;padding:2px 7px;border-radius:7px;background:var(--gold,#e8c36a);color:#3a2a10}
 .pltag.dim{background:rgba(0,0,0,.6);color:#f3e6cc}
 @media (min-width:600px){.plgrid{grid-template-columns:repeat(3,1fr)}}
+.plmons{display:grid;grid-template-columns:repeat(5,minmax(0,34px));gap:4px;padding:6px 10px 0}
+.plmon{width:100%;aspect-ratio:1;border-radius:7px;background:light-dark(#efe2c6,#24382e);display:grid;place-items:center;overflow:hidden}.plmon svg{width:92%;height:92%}
+.plmon.dim,.plcard.lock .plmon{filter:grayscale(1);opacity:.45}
