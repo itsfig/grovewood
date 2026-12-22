@@ -2335,5 +2335,17 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .card.dq.got{opacity:.7}
 .dqsw{padding:0 10px}
 .dqsw{width:40px;padding:0!important;display:inline-grid;place-items:center}.dqsw svg{width:18px;height:18px}
-.dqrwd{display:inline-flex!important;align-items:center;gap:3px;white-space:nowrap}
+.dqrwd{display:block!important;line-height:1.45}.dqrwd svg,.dqrwd img{width:14px;height:14px;vertical-align:-2px;margin:0 2px;display:inline-block}
 .smap{max-width:440px;margin-left:auto;margin-right:auto}
+/* 0.1.82: compact quest card, map header */
+.card.quest.qc{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.quest.qc .qsay{margin:0}.quest.qc .npcf{width:40px;height:40px}.quest.qc .qsay p{padding:6px 10px;font-size:13.5px}
+.quest.qc .qbody b{display:block;margin:1px 0}.quest.qc .qhint{display:inline;margin:0;color:var(--mute)}
+.qprog{display:flex;align-items:center;gap:8px;margin:6px 0 2px}.qprog .mini{flex:1;margin:0}.qprog .prog{flex:none;margin:0}
+.qrw{display:inline-flex!important;align-items:center;gap:3px;margin-top:3px;font-weight:600;color:var(--ink)}
+.quest.qc .qside{align-self:center}
+.smhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px auto 8px;max-width:440px}
+.smhead>div{text-align:center;flex:1}.smhead b{display:block;font-size:1.05em}.smhead small{opacity:.75}
+.smnav{width:40px;padding:0!important;font-size:22px;line-height:1}.smnav[disabled]{opacity:.3}
+.smap{margin-top:0}
+.nw{white-space:nowrap}

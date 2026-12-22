@@ -214,6 +214,14 @@ const QUEST_LINES = [
 ];
 QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_LINES[i - 1].quests.length : 0; });
 const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
+/* 0.1.82: the story map comes in parts, a few quest stories each. Finish every story on one and the next map opens */
+const QUEST_MAPS = [
+  { id: 'vale', name: 'Grovewood Vale', lines: ['main1', 'main2'] },
+  { id: 'lands', name: 'The Homestead Lands', lines: ['home1', 'home2'] },
+];
+QUEST_MAPS.forEach(M => { M.L = M.lines.map(id => QUEST_LINES.find(L => L.id === id)); });
+const mapDone = M => M.L.every(L => (S.qstep || 0) >= L.start + L.quests.length);
+const curMap = () => { const i = QUEST_MAPS.findIndex(M => !mapDone(M)); return i < 0 ? QUEST_MAPS.length - 1 : i; };
 const lineDone = id => { const L = QUEST_LINES.find(x => x.id === id); return (S.qstep || 0) >= L.start + L.quests.length; };
 const QUEST_CHAIN = 'Getting Started';   // the first story (the guide for new players)
 /* Skills open one at a time as the story goes on: a skill unlocks when the quest that names it is finished.
@@ -240,6 +248,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.81a', notes: ['The story map now comes in parts: Grovewood Vale, then The Homestead Lands. Finish every story on a map to open the next. Use the arrows to look back.', 'The current quest card is more compact and lists its rewards.', 'Daily quests show which skill their XP goes to.'] },
   { v: '0.1.81', notes: ['Quests now have two parts: Story Quests and Daily Quests.', 'Story Quests: your journey is drawn as a trail map. Each quest story is a landmark, and you can see how far along you are.', 'Daily Quests: 7 new quests every day for coins and skill XP. Time away counts. Missed a day? Its quests stay open until the week ends.', 'Finish all of a day\'s quests for Platinum, and fill days on the weekly card for more at 3, 5 and 7 days.'] },
   { v: '0.1.80b', notes: ['Where to fight: levels and monsters line up on every card, monsters you can\'t fight yet show a lock, and the first Dungeon has a name: The Ebony Castle.'] },
   { v: '0.1.80a', notes: ['Where to fight: each area shows its monsters as small pictures, every card is the same height, and the button now says Change area.'] },
