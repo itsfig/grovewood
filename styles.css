@@ -2350,3 +2350,18 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .smap{margin-top:0}
 .nw{white-space:nowrap}
 .privlink{margin:10px 2px 0;font-size:.85em;opacity:.8}.privlink a{color:inherit}
+/* 0.1.84: painted story map */
+.pmap{background:#3a5a2a;border:2px solid #b99868;max-width:560px}
+.pmfogs rect{fill:#1d1814;opacity:.72}
+.pmk .pmbg{fill:#2a2018;stroke:#f3e6cc;stroke-width:5}
+.pmk .pmtrack{fill:none;stroke:rgba(0,0,0,.45);stroke-width:10}
+.pmk .pmring{fill:none;stroke:#e8b84a;stroke-width:10;stroke-linecap:round}
+.pmk.done .pmring{stroke:#6fbf4a}.pmk.done .pmbg{fill:#2f5a22}
+.pmk.fog .pmbg{fill:#4a4238;stroke:#a69780;stroke-dasharray:10 8}
+.pmin{font-size:40px;font-weight:800;fill:#fbe9c3}.pmk.now .pmin{font-size:33px}
+.pmlab{fill:rgba(32,24,17,.88);stroke:rgba(232,195,106,.55);stroke-width:2}
+.pmname{font-size:36px;font-weight:800;fill:#fbe9c3}.pmsub{font-size:29px;font-weight:700;fill:#e8c36a}
+.pmk.done .pmsub{fill:#8fd06a}.pmk.fog .pmname,.pmk.fog .pmsub{fill:#c9b48a}
+.pmk.more .pmname{font-size:31px;fill:#e8c36a}
+.pmk[data-qline]{cursor:pointer}.pmk[data-qline]:focus{outline:none}.pmk[data-qline]:focus-visible .pmbg{stroke:#6fb0ff}
+.pmhero circle{fill:#7a4f12;stroke:#f4c95d;stroke-width:5}.pmhero text{font-size:38px;font-weight:800;fill:#fbe9c3}

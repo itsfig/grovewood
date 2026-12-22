@@ -216,8 +216,12 @@ QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_L
 const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
 /* 0.1.82: the story map comes in parts, a few quest stories each. Finish every story on one and the next map opens */
 const QUEST_MAPS = [
-  { id: 'vale', name: 'Grovewood Vale', lines: ['main1', 'main2'] },
-  { id: 'lands', name: 'The Homestead Lands', lines: ['home1', 'home2'] },
+  /* 0.1.84: a painted map. pos: where each story's marker sits (out of 1000 across and down), area: the part of the
+     picture it covers (fogged until you reach it), more: where "More stories coming soon" sits */
+  { id: 'vale', name: 'Grovewood Vale', img: 'art/quests/map-vale.webp', lines: ['main1', 'main2', 'home1', 'home2'],
+    pos: { main1: [215, 790], main2: [240, 300], home1: [770, 420], home2: [760, 800] },
+    area: { main1: [0, 520, 520, 480], main2: [0, 0, 570, 540], home1: [560, 0, 440, 600], home2: [500, 600, 500, 400] },
+    more: [760, 95] },
 ];
 QUEST_MAPS.forEach(M => { M.L = M.lines.map(id => QUEST_LINES.find(L => L.id === id)); });
 const mapDone = M => M.L.every(L => (S.qstep || 0) >= L.start + L.quests.length);
@@ -248,6 +252,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.84', notes: ['Story Quests now have a painted map of Grovewood Vale: the Farm, the forest, the meadow and the hills each hold a story. Finished stories get a check, your marker shows where you are, and places you haven\'t reached yet stay in the fog.'] },
   { v: '0.1.83', notes: ['Player names are now checked: rude names and names that pretend to be staff can\'t be used on the Rankings.', 'Added a Privacy policy, linked from the Account section in Settings.'] },
   { v: '0.1.82b', notes: ['Fixed a "Something went wrong" message some players saw when opening the game after the last update. Your Platinum gift was still added.'] },
   { v: '0.1.82a', notes: ['Thank you, Alpha testers: everyone who was already playing gets 2,000 Platinum, once.', 'Lucky Platinum finds while gathering and fighting are now a little rarer.'] },

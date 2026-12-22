@@ -1128,6 +1128,30 @@ function showPop() {
 let questSub = 'story', dqView = null, mapView = null;   // mapView: which story map is shown (null: the one you're on)   // which of the two is open; which day's daily quests are shown (null: today)
 /* The trail: each quest story is a landmark, its quests are stepping stones up to the next one. Starts at the bottom */
 const mapIdx = () => { const c = curMap(); return mapView != null && mapView <= c ? mapView : c; };
+/* 0.1.84: a map with a painting: one marker per story (progress ring, your token on the current one), fog over places not reached yet */
+function paintedMapHTML(M, mi) {
+  const q = S.qstep || 0, last = mi === QUEST_MAPS.length - 1, nm = (S.name || (typeof CLOUD !== 'undefined' && CLOUD.name) || 'You').trim()[0].toUpperCase();
+  let nextShown = false;
+  const fog = [], marks = [];
+  M.L.forEach((L, i) => {
+    const [x, y] = M.pos[L.id], a = M.area[L.id], n = L.quests.length, step = Math.max(0, Math.min(q - L.start, n)), done = step >= n, open = q >= L.start;
+    if (!open) fog.push(`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" rx="40"/>`);
+    if (!open && nextShown) return;
+    if (!open) nextShown = true;
+    const r = 58, C = 2 * Math.PI * (r + 10), frac = done ? 1 : step / n, label = open ? L.name : 'Next story', sub = done ? '✓ Complete' : open ? `${step} / ${n}` : `After ${M.L[i - 1]?.name || QUEST_LINES[QUEST_LINES.indexOf(L) - 1]?.name}`;
+    const w = Math.max(label.length * 21, sub.length * 18) + 48, ly = y + r + 20;
+    marks.push(`<g class="pmk ${done ? 'done' : open ? 'now' : 'fog'}"${open ? ` data-qline="${L.id}" role="button" tabindex="0" aria-label="${L.name}, ${done ? 'complete' : `${step} of ${n}`}"` : ''}>
+      <circle class="pmbg" cx="${x}" cy="${y}" r="${r}"/>${open ? `<circle class="pmtrack" cx="${x}" cy="${y}" r="${r + 9}"/><circle class="pmring" cx="${x}" cy="${y}" r="${r + 9}" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${x} ${y})"/>` : ''}
+      <text class="pmin" x="${x}" y="${y + 13}" text-anchor="middle">${done ? '✓' : open ? `${step}/${n}` : '?'}</text>
+      <rect class="pmlab" x="${Math.max(6, Math.min(994 - w, x - w / 2))}" y="${ly}" width="${w}" height="90" rx="22"/><text class="pmname" x="${Math.max(6 + w / 2, Math.min(994 - w / 2, x))}" y="${ly + 39}" text-anchor="middle">${label}</text><text class="pmsub" x="${Math.max(6 + w / 2, Math.min(994 - w / 2, x))}" y="${ly + 73}" text-anchor="middle">${sub}</text>
+      ${open && !done ? `<g class="pmhero"><circle cx="${x + 56}" cy="${y - 60}" r="34"/><text x="${x + 56}" y="${y - 47}" text-anchor="middle">${nm}</text></g>` : ''}</g>`);
+  });
+  const allOpen = M.L.every(L => q >= L.start);
+  if (allOpen && M.more) { const [x, y] = M.more, t = last ? 'More stories coming soon' : `Next map: ${QUEST_MAPS[mi + 1].name}`, w = t.length * 19 + 44;
+    marks.push(`<g class="pmk more"><rect class="pmlab" x="${x - w / 2}" y="${y - 30}" width="${w}" height="64" rx="20"/><text class="pmname" x="${x}" y="${y + 11}" text-anchor="middle">${t}</text></g>`); }
+  return `<div class="smap pmap"><svg viewBox="0 0 1000 1000" role="img" aria-label="${M.name} map"><defs><filter id="pmfog" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="28"/></filter></defs>
+    <image href="${M.img}" x="0" y="0" width="1000" height="1000"/><g class="pmfogs" filter="url(#pmfog)">${fog.join('')}</g>${marks.join('')}</svg></div>`;
+}
 function storyMapHTML() {
   const mi = mapIdx(), M = QUEST_MAPS[mi], last = mi === QUEST_MAPS.length - 1;
   const W = 320, q = S.qstep || 0, shown = M.L.filter((L, i) => q >= L.start || (i && q >= M.L[i - 1].start));   // the next story shows in fog
@@ -1158,7 +1182,9 @@ function storyMapHTML() {
   }).join('');
   const hero = cur ? `<g class="smhero"><circle cx="${cur.x.toFixed(1)}" cy="${cur.y - 24}" r="13"/><text x="${cur.x.toFixed(1)}" y="${cur.y - 19}" text-anchor="middle">${(S.name || 'You').trim()[0].toUpperCase()}</text><path d="M${(cur.x - 5).toFixed(1)} ${cur.y - 12} L${cur.x.toFixed(1)} ${cur.y - 6} L${(cur.x + 5).toFixed(1)} ${cur.y - 12}Z"/></g>` : '';
   const c = curMap(), done = M.L.filter(L => q >= L.start + L.quests.length).length;
-  const head = `<div class="smhead"><button class="btn ghost smnav" data-qmap="${mi - 1}"${mi ? '' : ' disabled'} aria-label="Previous map">‹</button><div><b>${M.name}</b><small>Map ${mi + 1} of ${QUEST_MAPS.length} · ${done} of ${M.L.length} stories done</small></div><button class="btn ghost smnav" data-qmap="${mi + 1}"${mi < c ? '' : ' disabled'} aria-label="Next map">›</button></div>`;
+  const one = QUEST_MAPS.length < 2;   // a single map: no arrows, no "Map 1 of 1"
+  const head = `<div class="smhead">${one ? '' : `<button class="btn ghost smnav" data-qmap="${mi - 1}"${mi ? '' : ' disabled'} aria-label="Previous map">‹</button>`}<div><b>${M.name}</b><small>${one ? '' : `Map ${mi + 1} of ${QUEST_MAPS.length} · `}${done} of ${M.L.length} stories done</small></div>${one ? '' : `<button class="btn ghost smnav" data-qmap="${mi + 1}"${mi < c ? '' : ' disabled'} aria-label="Next map">›</button>`}</div>`;
+  if (M.img) return head + paintedMapHTML(M, mi);
   return head + `<div class="smap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quest map">${trees}<path class="smpath" d="${path}"/>${out}${hero}</svg></div>`;
 }
 function storyLinesHTML() {
