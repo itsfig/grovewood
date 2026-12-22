@@ -447,7 +447,10 @@ const monHit = (a, sk = S.act.skill) => devGod ? 0 : a.hit * (1 - dmgCut(sk));
 const monHitRoll = (a, sk = S.act.skill) => { const x = monHit(a, sk); return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); };
 const REGEN_FIGHT = .004, REGEN_REST = .05;   // 0.1.85: healing while fighting was .0075 (monsters also hit about 1.5x harder)
 /* Health lost per second fighting a monster, after healing (0 or less: you can fight it forever) */
-const drainOf = (a, sk = S.act.skill) => monHit(a, sk) / a.spd - maxHp(sk) * REGEN_FIGHT * devRegen;
+/* 0.1.85a: you heal faster against monsters below your level: +10% for each level you're above it, up to 4x.
+   Monsters near your level call for food; ones well below you (about 12-15 levels with armor for your level) don't */
+const regenK = (a, sk = S.act.skill) => 1 + Math.min(3, Math.max(0, lvl(sk).L - (a?.lvl || 1)) / 10);
+const drainOf = (a, sk = S.act.skill) => monHit(a, sk) / a.spd - maxHp(sk) * REGEN_FIGHT * regenK(a, sk) * devRegen;
 /* Average seconds to beat a monster: hits needed, divided by the chance each one lands */
 const RESPAWN = 1;   // seconds before a beaten monster comes back
 const killTime = (a, sk = S.act.skill) => Math.max(1, a.hp / avgDmg(sk) + .5) / hitChance(a, sk) * weaponSpd(sk) + RESPAWN;   // hits needed on average (+0.5 for overkill on the last one)
