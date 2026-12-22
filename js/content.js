@@ -248,6 +248,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.82b', notes: ['Fixed a "Something went wrong" message some players saw when opening the game after the last update. Your Platinum gift was still added.'] },
   { v: '0.1.82a', notes: ['Thank you, Alpha testers: everyone who was already playing gets 2,000 Platinum, once.', 'Lucky Platinum finds while gathering and fighting are now a little rarer.'] },
   { v: '0.1.82', notes: ['New Shop prices. Inventory space now costs more each time you buy it: 50, 250, 500, 750, 1,000 Platinum and on up by 250 (or the same in thousands of coins).', 'Task queue slots: 100, 250, 500, 1,000 and 2,000 Platinum (Platinum only).', 'Extra builder, Auto-Restock and Auto-Equip: 1,000 Platinum or 1M coins. AFK Assistant: 2,000 Platinum (Platinum only).', 'Upgrades you already own stay yours.'] },
   { v: '0.1.81a', notes: ['The story map now comes in parts: Grovewood Vale, then The Homestead Lands. Finish every story on a map to open the next. Use the arrows to look back.', 'The current quest card is more compact and lists its rewards.', 'Daily quests show which skill their XP goes to.'] },

@@ -2603,7 +2603,7 @@ function gift182() {
   };
   if (!gift182.shown) { gift182.shown = 1; setTimeout(show, 2500); }
 }
-gift182();
+setTimeout(gift182, 0);   // after every script has loaded (it refreshes the top bar, which needs game.js)
 setTimeout(() => npcSay(), 2500);   // 0.1.58: whoever gives the current quest says their line (once per quest)
 
 /* ---------- 0.1.62 upgrades: AFK Assistant and Auto-Restock, and the whetstone menu ---------- */
