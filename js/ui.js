@@ -367,7 +367,7 @@ function rQTrack() {
 const slimNow = matchMedia('(max-width: 559px)');   // regular phones: the closed bar's XP and time go under the bar
 function nextLvlSecs() {
   const l = lvl(), a = action(), sk = S.act.skill; if (!S.on || l.max || !a) return 0;
-  const per = a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk), base = a.xp * (1 + (mods(sk).xp || 0)) * (a.hp ? 1 : successFor(a, sk)) / per;
+  const per = a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk), base = a.xp * xpGapK(a, sk) * (1 + (mods(sk).xp || 0)) * (a.hp ? 1 : successFor(a, sk)) / per;
   if (!(base > 0) || !isFinite(base)) return 0;
   let t = (l.next - l.into) / base; const all = t;
   if (typeof xpBoostAvg === 'function') for (let i = 0; i < 12; i++) t = (t + all / Math.max(1, xpBoostAvg(Date.now(), Date.now() + t * 1000))) / 2;
@@ -546,7 +546,8 @@ function actionRow(a, sk, L, active) {
   const dr = a.hp && drainOf(a, vs);
   const xpT = [`${fmt(a.xp)} XP`, `${+(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`];   // what one go gives and how long it takes, with your speed bonuses
   const parts = (...l) => `<span class="xpp"><span>${l.map(x => `<span>${x}</span>`).join('')}</span></span>`;   // each part stays whole, with dots only between parts on the same line
-  const info = a.hp ? parts(`${fmt(a.hp)} HP`, `${fmt(a.xp)} XP`, `${pct(hitChance(a, vs))} hit chance`)
+  const gk = xpGapK(a, vs);   // 0.1.85b: less XP from monsters far below you
+  const info = a.hp ? parts(`${fmt(a.hp)} HP`, gk < 1 ? `${fmt(Math.round(a.xp * gk))} XP <span class="xpcut">−${Math.round((1 - gk) * 100)}%</span>` : `${fmt(a.xp)} XP`, `${pct(hitChance(a, vs))} hit chance`)
     : a.qty ? parts(`Makes ${a.qty}`, ...xpT)
     : a.tool ? `${parts(...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)}<span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`
     : a.base != null && a.base >= 1 ? parts(...xpT, 'never fails')
@@ -558,7 +559,7 @@ function actionRow(a, sk, L, active) {
   const loot = a.hp ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
     return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
   const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span> · ` : '';
-  const rate = `${safe}${fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))} XP/hr${recipe ? `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span><span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
+  const rate = `${safe}${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))} XP/hr${recipe ? `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span><span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
   /* Play to start, pause while it's the one you're doing (tap to pause) */
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : a.disabled ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Disabled for now">${LOCK}Disabled</button>`
@@ -1674,7 +1675,7 @@ function openMon(id) {
   const chance = p => p >= 1 ? 'Always' : p >= .01 ? pct(p) : `${+(p * 100).toFixed(4)}%`;
   const row = e => { const n = got[e.id] || 0, rare = e.p < .01, seen = n > 0 || S.everHad[e.id];
     return `<div class="card drow${rare ? ' rare' : ''}"${seen ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name}s`}${e.amt ? ` · 1-${e.amt.length} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
-  const cells = [['Kills per hour', fmt(Math.round(3600 / killTime(a, sk) * devK()))], ['Health', a.hp], ['XP per kill', a.xp], ['Kills', fmt(kills)],
+  const cells = [['Kills per hour', fmt(Math.round(3600 / killTime(a, sk) * devK()))], ['Health', a.hp], ['XP per kill', xpGapK(a, sk) < 1 ? `${fmt(Math.round(a.xp * xpGapK(a, sk)))} (−${Math.round((1 - xpGapK(a, sk)) * 100)}%, far below your level)` : a.xp], ['Kills', fmt(kills)],
     ['Your hit chance', pct(hitChance(a, sk))], ['Its Evasion', a.evade], ['Hits you for', `${+monHit(a, sk).toFixed(1)} <small>every ${a.spd}s</small>`], ['Fighting it', dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`]];
   const thumb = `<div class="ic monic">${miniTarget(a.look)}</div>`;
   $('sheetBody').innerHTML = `<div class="shead">${thumb}<div><b>${a.name}</b><small>${st ? st.name + ' · ' : ''}Level ${a.lvl} monster</small></div><button class="btn ghost" data-close="1">Close</button></div>

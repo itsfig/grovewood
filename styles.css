@@ -2370,3 +2370,4 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .pmhere::after{content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#e8b84a}
 .pmmore{position:absolute;transform:translate(-50%,-50%);padding:4px 10px;border-radius:9px;background:rgba(32,24,17,.88);border:1px solid rgba(232,195,106,.5);color:#e8c36a;font-size:12px;font-weight:700;white-space:nowrap}
 .qlno{display:inline-grid;place-items:center;min-width:24px;height:24px;margin-right:8px;border-radius:50%;background:rgba(232,195,106,.18);color:var(--gold,#e8c36a);font-size:13px;font-weight:800;flex:none}
+.xpcut{color:#e0815a;font-weight:700;font-size:.92em}

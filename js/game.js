@@ -348,7 +348,7 @@ function offlineRun() {
 }
 /* xp still needed for a level goal, and about how much one success gives */
 const goalXp = g => Math.max(0, xpTo(g.target) - (S.skills[g.sk]?.xp || 0));
-const xpEach = (a, sk) => Math.max(1, a.xp * (1 + (mods(sk).xp || 0)));
+const xpEach = (a, sk) => Math.max(1, a.xp * xpGapK(a, sk) * (1 + (mods(sk).xp || 0)));
 function offlineSeg(left, g, away) {
   const a = action(), swing = swingsFor(a) * swingT(), p = successFor(a);
   let tries = Math.floor(left / swing); if (a.inputs) tries = Math.min(tries, canMake(a));

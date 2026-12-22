@@ -450,6 +450,9 @@ const REGEN_FIGHT = .004, REGEN_REST = .05;   // 0.1.85: healing while fighting 
 /* 0.1.85a: you heal faster against monsters below your level: +10% for each level you're above it, up to 4x.
    Monsters near your level call for food; ones well below you (about 12-15 levels with armor for your level) don't */
 const regenK = (a, sk = S.act.skill) => 1 + Math.min(3, Math.max(0, lvl(sk).L - (a?.lvl || 1)) / 10);
+/* 0.1.85b: less XP from monsters well below your level: full XP up to 10 levels below, then 5% less for each level more,
+   down to half at 20 or more below. Monsters you can idle safely give less; fighting ones nearer your level (with food) pays */
+const xpGapK = (a, sk = S.act.skill) => !a?.hp ? 1 : Math.max(.5, Math.min(1, 1 - (lvl(sk).L - (a.lvl || 1) - 10) * .05));
 const drainOf = (a, sk = S.act.skill) => monHit(a, sk) / a.spd - maxHp(sk) * REGEN_FIGHT * regenK(a, sk) * devRegen;
 /* Average seconds to beat a monster: hits needed, divided by the chance each one lands */
 const RESPAWN = 1;   // seconds before a beaten monster comes back
@@ -522,7 +525,7 @@ function grant(a, times) {
   let n = times;
   for (let i = 0; i < times; i++) if (Math.random() < m.dbl) n++;
   n *= a.qty || 1;   // batch recipes (15 arrows a go)
-  const x = Math.round(times * a.xp * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1) * perfMult);   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
+  const x = Math.round(times * a.xp * xpGapK(a, sk) * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1) * perfMult);   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
   n = addItem(a.drop, n);   // 0 if the Bag was full
   const extra = (a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck)); if (k && e.amt) k = dropAmt(e.amt, k); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
   /* Mining: a small chance of a gem with every ore */
