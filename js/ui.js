@@ -1610,8 +1610,9 @@ $('main').addEventListener('change', e => {
   if (e.target.id === 'bagSort') { bagSort = e.target.value; rBag(); }
   if (e.target.id === 'rMetal') { S.rmetal = { all: e.target.value }; save(); rSkill(); }
 });
+let sfxTry = 0;
 $('main').addEventListener('input', e => {
-  if (e.target.id === 'sfxVol') { S.set.sfxVol = e.target.value / 100; e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; sfx(skill().fx); save(); return; }
+  if (e.target.id === 'sfxVol') { S.set.sfxVol = e.target.value / 100; e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; if (Date.now() - sfxTry > 350) { sfxTry = Date.now(); sfx(skill().fx); } save(); return; }   // 0.1.88a: one sample sound at a time, not one per tiny move
   if (e.target.id === 'vol') { S.set.vol = e.target.value / 100; setVol(); e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; save(); } });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden && !e.target.closest?.('input,textarea,select')) closeSheet(); });   // any pop-up, not only items
 
@@ -1878,11 +1879,18 @@ async function setSong() {
   if (playing && !(await fadeMusic(0, 900))) return;
   if (songNow !== s.src) return;
   music.src = s.src;
-  if (playing) { mvol = 0; setVol(); playMusic(); fadeMusic(1, 1400); }
-  else { fadeTok++; mvol = 1; setVol(); playMusic(); }
+  if (playing) { mvol = 0; setVol(true); playMusic(); fadeMusic(1, 1400); }
+  else { fadeTok++; mvol = 1; setVol(true); playMusic(); }
 }
 setSong();
-function setVol() { const v = (S.set.vol ?? .5) * mvol; if (gainNode) gainNode.gain.value = v; else music.volume = v; }
+/* 0.1.88a: the music volume glides to its new level over a few hundredths of a second instead of jumping,
+   which crackled while you moved the slider */
+function setVol(now) {
+  const v = (S.set.vol ?? .5) * mvol;
+  if (!gainNode) { music.volume = v; return; }
+  try { const g = gainNode.gain, t = actx.currentTime; g.cancelScheduledValues(t); if (now) g.setValueAtTime(v, t); else g.setTargetAtTime(v, t, .03); }
+  catch (e) { gainNode.gain.value = v; }
+}
 function playMusic() {
   if (!musicReady || !S.set.music || document.hidden) { music.pause(); return; }
   const p = music.play(); if (p && p.catch) p.catch(() => {});
@@ -1900,14 +1908,22 @@ function audioTap() {
 }
 ['click', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, audioTap, true));
 function audioOn() { audioTap(); if (!S.set.music) music.pause(); }
+let hideT = 0;
 function resumeMusic() {
   if (document.hidden) return;
+  setVol(true);
   if (actx && actx.state !== 'running') actx.resume().catch(() => {});
   playMusic();
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { music.pause(); try { actx && actx.state === 'running' && actx.suspend(); } catch (e) {} }
-  else resumeMusic();
+  /* 0.1.88a: going to the background, the music fades out in a blink before it pauses, and the audio is put to sleep a moment
+     after that. Stopping both mid-sound at once could screech on iPhones */
+  if (document.hidden) {
+    try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .06); } } catch (e) {}
+    const c = actx; clearTimeout(hideT);
+    hideT = setTimeout(() => { if (!document.hidden) return; music.pause(); try { c && c === actx && c.state === 'running' && c.suspend(); } catch (e) {} }, 90);
+  }
+  else { clearTimeout(hideT); resumeMusic(); }
 });
 addEventListener('pageshow', resumeMusic);
 addEventListener('focus', resumeMusic);

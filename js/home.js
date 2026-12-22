@@ -3,7 +3,9 @@
    Every level adds a little to its bonus. Levels 10 and 20 rebuild it into its next look (Log cabin, Cottage...)
    and give Platinum. Skill buildings give more XP to their skill; the Home lets your character keep working longer while you're away.
    S.home holds each building's level (0 = empty plot). It opens when you finish the quest story "A Place to Call Home". */
-const HOME_V = GAME_VERSION.split(' ').pop();   // added to the map pictures' addresses so an update never shows old cached ones
+/* 0.1.88a: the map pictures' own version. It used to be the game version, so every update downloaded all of them again.
+   Change this only when homestead art changes (or give the new art a new file name) */
+const HOME_V = 'h1';
 const H_MAX = 29, H_SOON = 30;   // the top level you can reach now, and the one coming later
 const H_BIG = { 10: 20, 20: 40 };   // levels that rebuild into the next look, and the Platinum each gives
 /* stages: the looks (level 1, 10 and 20). mats: what each third of the levels is built from, with each material's share of the work */
@@ -348,6 +350,16 @@ let homeOpen = '', homeSel;
 
 /* ---------- the panel ---------- */
 let homeLift = [];   // areas whose fog is lifting right now (just opened)
+/* 0.1.88a: start loading and decoding the homestead's pictures in the background soon after the game opens,
+   so they're ready by the time you open the Homestead instead of popping in one by one */
+const homeWarmed = [];
+function homeWarm() {
+  if (homeWarmed.length) return;
+  let svg = ''; try { svg = homeScene(); } catch (e) { return; }
+  const urls = [...new Set([...svg.matchAll(/href="([^"]+\.webp[^"]*)"/g)].map(m => m[1]))];
+  urls.forEach(u => { const im = new Image(); im.decoding = 'async'; im.src = u; homeWarmed.push(im); if (im.decode) im.decode().catch(() => {}); });
+}
+setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 1)))(homeWarm), 1500);
 function rHome() {
   const el = $('p-home'); if (!el) return;
   if (!homeOn()) {   // locked: the whole land under fog, with what to do on top
