@@ -1840,10 +1840,10 @@ let sessT = 0;
 const audioSessionSet = type => {
   try {
     if (!('audioSession' in navigator)) return;
-    /* 0.1.89g test, dev account only: 'transient-solo', iOS's default app sound mode ("solo ambient"). Like 'ambient' it follows
-       the silent switch, but it's a different mode, and the screech when leaving seems to come from the 'ambient' one.
-       ('auto' had no screech but ignored the silent switch) */
-    const want = type || (S.set.loud ? 'playback' : S.set.dev ? 'transient-solo' : 'ambient');
+    /* 0.1.89h test, dev account only: leave the type at 'auto', like most web games. With no <audio> player on the page,
+       iOS gives the audio engine its default app sound mode, which follows the silent switch, and choosing a type
+       ourselves seems to be what screeches when leaving */
+    const want = type || (S.set.loud ? 'playback' : S.set.dev ? 'auto' : 'ambient');
     if (navigator.audioSession.type === want) return;
     const c = typeof actx !== 'undefined' && actx;
     if (!c || c.state !== 'running' || type) { navigator.audioSession.type = want; return; }   // leaving: no time to pause first
@@ -1856,10 +1856,11 @@ audioSessionSet();
    from there, like most games do. It used to stream through an <audio> element wired into the engine, and iPhones
    stutter loudly with that setup when you leave the app. Only the song that's playing is kept in memory.
    If a song can't be loaded this way, the old <audio> element plays it instead (its volume then may not change on iPhone). */
-let music = $('music');
-/* 0.1.89f: empty the old <audio> player straight away (it only gets a song if the backup is needed). While it holds one,
-   the iPhone treats the whole game as a music app, which ignores the silent switch */
-try { music.pause(); music.removeAttribute('src'); music.load(); } catch (e) {}
+/* 0.1.89h: the old <audio> player is taken off the page straight away, and one is only made if a song can't be played from
+   memory. While a player is on the page, the iPhone treats the whole game as a music app, which ignores the silent switch */
+try { const el = $('music'); el.pause(); el.removeAttribute('src'); el.load(); el.remove(); } catch (e) {}
+let music = null;
+const musicEl = () => music || (music = Object.assign(document.createElement('audio'), { loop: true, preload: 'auto' }));
 let hideT = 0, quiet = false;
 let actx = null, gainNode = null, musicReady = false, stuck = false;
 let mBuf = null, mSrc = null, mStart = 0, mOff = 0, mUrl = '', viaEl = false;   // the song in memory, its player, when it started, where it's up to
@@ -1897,26 +1898,26 @@ function startSong() {
   mStart = actx.currentTime - off; mSrc = s;
 }
 function stopSong() {
-  if (viaEl) music.pause();
+  if (viaEl && music) music.pause();
   if (!mSrc) return;
   mOff = songPos();
   try { mSrc.stop(); } catch (e) {} try { mSrc.disconnect(); } catch (e) {}
   mSrc = null;
 }
-const musicOn = () => viaEl ? !music.paused : !!mSrc;
+const musicOn = () => viaEl ? !!music && !music.paused : !!mSrc;
 /* Put a song in place: from memory, or the old <audio> element if it couldn't be loaded */
 /* 0.1.89d test, dev account only for now: on iPhone and iPad the music plays through a plain audio player instead of the game's
    audio engine. iOS 26 can hold the engine's last bit of sound when it freezes the game as you leave, which screeches; a plain
    player is paused by iOS itself. Sound effects stay in the engine (they're too short to be playing at that moment) */
 const plainMusic = () => false;   // 0.1.89e: off again (the plain player stopped the screech, but ignores the silent switch and the volume slider)
 async function useSong(src) {
-  if (plainMusic()) { stopSong(); viaEl = true; mBuf = null; mUrl = src; music.src = src; for (const k of songLoads.keys()) songLoads.delete(k); return true; }
+  if (plainMusic()) { stopSong(); viaEl = true; mBuf = null; mUrl = src; musicEl().src = src; for (const k of songLoads.keys()) songLoads.delete(k); return true; }
   try {
     const b = await loadSong(src); if (src !== songNow) return false;
     stopSong(); viaEl = false; mBuf = b; mOff = 0; mUrl = src;
   } catch (e) {
     if (src !== songNow) return false;
-    stopSong(); viaEl = true; mBuf = null; mUrl = src; music.src = src;
+    stopSong(); viaEl = true; mBuf = null; mUrl = src; musicEl().src = src;
   }
   for (const k of songLoads.keys()) if (k !== src) songLoads.delete(k);   // keep only the song that's playing
   return true;
@@ -1951,14 +1952,14 @@ setSong();
    which crackled while you moved the slider */
 function setVol(now) {
   const v = (S.set.vol ?? .5) * mvol;
-  music.volume = Math.min(1, v);
+  if (music) music.volume = Math.min(1, v);
   if (!gainNode || quiet) return;
   try { const g = gainNode.gain, t = actx.currentTime; g.cancelScheduledValues(t); if (now) g.setValueAtTime(v, t); else g.setTargetAtTime(v, t, .03); }
   catch (e) { gainNode.gain.value = v; }
 }
 function playMusic() {
   if (!musicReady || !S.set.music || document.hidden) { stopSong(); return; }
-  if (viaEl) { const p = music.play(); if (p && p.catch) p.catch(() => {}); return; }
+  if (viaEl) { const p = musicEl().play(); if (p && p.catch) p.catch(() => {}); return; }
   startSong();
 }
 /* Every tap: make sure audio is alive (this is the only moment phones allow starting it) */
