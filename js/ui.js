@@ -1995,6 +1995,9 @@ function resumeMusic() {
 }
 /* Leaving the game: the music goes quiet, then stops */
 function leaving() {
+  /* 0.1.89i test, dev account only: stop the music and put the audio engine to sleep at once, with no fade first. If the iPhone
+     freezes the game during the fade, the engine is frozen still holding music, which comes out as the screech */
+  if (S.set.dev) { clearTimeout(hideT); quiet = true; stopSong(); try { actx && actx.state === 'running' && actx.suspend(); } catch (e) {} return; }
   quietNow(); pauseSoon();
 }
 document.addEventListener('visibilitychange', () => {
