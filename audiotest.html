@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Grovewood audio test</title>
+<style>
+  body { margin: 0; min-height: 100vh; background: #1b120b; color: #f3e6cf; font: 17px/1.45 -apple-system, system-ui, sans-serif;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; box-sizing: border-box; text-align: center; }
+  h1 { font-size: 20px; margin: 0; }
+  p { margin: 0; max-width: 30em; color: #c9b597; font-size: 15px; }
+  button, a { font: inherit; font-weight: 600; padding: 12px 22px; border-radius: 12px; border: 0; background: #e2b04a; color: #2a1a0c; text-decoration: none; min-width: 12em; }
+  a { background: #3d3328; color: #e8d8bd; }
+  #st { font-variant-numeric: tabular-nums; color: #9fd28a; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<h1>Audio test (dev)</h1>
+<p>Only the music runs on this page: no game, no drawing, no account. Tap Start, then swipe away from the app with the music playing, about 10 times.</p>
+<button id="go">Start music</button>
+<div id="st">Not started</div>
+<a href="./">Back to the game</a>
+<script>
+/* A bare copy of the game's music player (dev test, 0.1.90): the audio engine with a song played from memory, a volume
+   node, a compressor and an always-on silent source. When the page is hidden the music fades out over a quarter of a second
+   and the engine stops 3 seconds later, as in the game. The iPhone's sound type is never touched. Nothing else runs here */
+const st = document.getElementById('st');
+let ctx = null, vol = null, src = null, buf = null, hideT = 0;
+const say = t => { st.textContent = t; };
+async function start() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC(); vol = ctx.createGain(); vol.gain.value = .5;
+    const k = ctx.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 4;
+    vol.connect(k).connect(ctx.destination);
+    try { const z = ctx.createConstantSource(); z.offset.value = 1e-7; z.connect(ctx.destination); z.start(); } catch (e) {}
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  if (!buf) {
+    say('Loading the song…');
+    const b = await (await fetch('music/whimsical-realm.mp3?v=m1')).arrayBuffer();
+    buf = await new Promise((ok, no) => ctx.decodeAudioData(b, ok, no));
+  }
+  if (!src) { src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(vol); src.start(); }
+  vol.gain.cancelScheduledValues(ctx.currentTime); vol.gain.setValueAtTime(.5, ctx.currentTime);
+  say('Playing — now swipe away');
+}
+document.getElementById('go').addEventListener('click', () => start().catch(e => say('Could not play: ' + e.message)));
+document.addEventListener('visibilitychange', () => {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  if (document.hidden) {
+    vol.gain.cancelScheduledValues(t); vol.gain.setValueAtTime(vol.gain.value, t); vol.gain.linearRampToValueAtTime(0, t + .25);
+    clearTimeout(hideT);
+    hideT = setTimeout(() => { if (!document.hidden) return; try { src && src.stop(); } catch (e) {} src = null; ctx.suspend().catch(() => {}); }, 3000);
+  } else {
+    clearTimeout(hideT);
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (src) { vol.gain.cancelScheduledValues(t); vol.gain.setValueAtTime(0, t); vol.gain.linearRampToValueAtTime(.5, t + .3); say('Playing — now swipe away'); }
+    else say('Tap Start music again');
+  }
+});
+</script>
+</body>
+</html>
