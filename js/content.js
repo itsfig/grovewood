@@ -240,6 +240,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.78', notes: ['NEW: 10 monsters to fight! Wolves (15) and Bears (19) in the Whispering Woods; Ogres (23), Trolls (27) and Giants (30) in the Troll Hills; and in the Haunted Marsh, Skeletons (32), Zombies (37), Vampires (41), Phantoms (45) and Wraiths (50).',
+    'Each has its own fighting style: fast Wolves and Skeletons, heavy-hitting Bears, Ogres and Giants, tough Zombies, and Phantoms and Wraiths that are hard to hit.',
+    'New drops: wolf and bear meat to cook, Big and Giant bones, Grave dust and Ectoplasm for Faith later, fangs and claws for Jewelcrafting, uncut gems, and very rare pets and trophies.',
+    'Giant rats are now level 6, Cows level 9 and Goblins level 12.'] },
   { v: '0.1.77a', notes: ['Mithril weapons are now sharpened with Slate whetstones instead of Diamond-dust ones.'] },
   { v: '0.1.77', notes: ['NEW: Ebony, a rare black-steel set worn from Strength level 40. It can\'t be forged: it will be found in the Dungeon, coming later.',
     'Diamond-dust whetstones also sharpen Ebony weapons.',

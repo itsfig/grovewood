@@ -40,7 +40,7 @@ function attack(a, w) {
     if (w) {
       /* the loot drops from the beaten monster, and its numbers rise from it */
       const mt = monTop(a), ty = parseFloat(mt.y), hy = ty + 20 / 2.4, body = { x: mt.x - 6, y: ((hy + 204 / 2.4) / 2) + '%', fall: Math.max(4, 204 / 2.4 - (hy + 204 / 2.4) / 2 - 6) };
-      dropItem(a.drop, body); if (!a.look.death) killFx();
+      dropItem(a.drop, body); if (!a.look.death && !a.look.sheet) killFx();
       float(`+${r.n} ${plural(a.drop, r.n)}`, '', (ty - 8) + '%', 150, px(mt.x));
       r.extra.forEach((e, i) => { setTimeout(() => dropItem(e.id, { ...body, x: body.x + 10 * (i + 1) }), 150); float(`+${e.n} ${plural(e.id, e.n)}`, '', (ty - 8 - 9 * (i + 1)) + '%', 250, px(mt.x)); });
       float(`+${r.x} XP`, 'xp', ty + '%', 350, px(mt.x));
@@ -247,7 +247,7 @@ function monFrame(now) {
   else if (fighting && mAnim) { const k = Math.floor((now - mAnim) / MF()); if (k > 4) mAnim = 0; else i = Math.max(0, k); }
   const key = sheet + i + gone;
   if (box.dataset.k === key) return; box.dataset.k = key;
-  box.querySelectorAll('image').forEach(im => { im.style.display = im.dataset.s === sheet ? '' : 'none'; im.setAttribute('x', -512 * i); });
+  box.querySelectorAll('image').forEach(im => { const both = im.dataset.s === 'both'; im.style.display = both || im.dataset.s === sheet ? '' : 'none'; im.setAttribute('x', -512 * i); if (both) im.setAttribute('y', sheet === 'death' ? -512 : 0); });
   box.classList.toggle('gone', gone);
 }
 

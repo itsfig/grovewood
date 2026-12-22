@@ -161,7 +161,7 @@ function preloadArt(sk) {
   const stage = typeof shown === 'function' && vs === sk ? shown().stage : null;
   const L = lvl(sk).L, acts = (s.group === 'combat' ? s.actions.filter(a => a.stage === (stage || action().stage)) : s.actions).filter(a => a.lvl <= L || a.id === S.act.action);   // only what you can use now: locked ones load when you get there
   const urls = [s.heroBase];
-  acts.forEach(a => urls.push(a.look?.img, a.look?.bg, a.look?.attack, a.look?.death));
+  acts.forEach(a => urls.push(a.look?.img, a.look?.bg, a.look?.sheet, a.look?.attack, a.look?.death));
   Object.values(loadout(sk)).forEach(id => { const k = ITEMS[id]?.look; if (k) urls.push(k.layer, k.sprite, k.full); });
   /* The pictures for where you are now are fetched ahead and kept, so switching to them is quick. Only this place's are kept,
      so phones don't run short of memory. (0.1.70o: no longer unpacked ahead with decode(): iPhones could then skip drawing
@@ -187,9 +187,10 @@ const MONSTER_ART = {
 };
 /* Height of each monster's head, for its health bar */
 const MONSTER_TOP = { rat: 166, slime: 150, goblin: 126, wolf: 146, troll: 86 };
-/* Painted monster: its attack and death sheets stacked, one shown at a time (see monFrame in game.js) */
+/* Painted monster: its attack and death sheets stacked, one shown at a time (see monFrame in game.js).
+   0.1.78: `sheet` is both in one picture, attack on the top row and death below (half the files) */
 const monImg = (k, id) => { const [x, y, s] = k.box; return `<ellipse cx="${x + s * .52}" cy="205" rx="${s * .36}" ry="5" fill="#000" opacity=".18"/><svg class="mon" data-id="${id}" x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 512 512" overflow="hidden"${k.tint ? ` style="filter:${k.tint}"` : ''}>
-  <image data-s="attack" href="${k.attack}" width="2560" height="512" preserveAspectRatio="none"/><image data-s="death" href="${k.death}" width="2560" height="512" preserveAspectRatio="none" style="display:none"/></svg>`; };
+  ${k.sheet ? `<image data-s="both" href="${k.sheet}" width="2560" height="1024" preserveAspectRatio="none"/>` : `<image data-s="attack" href="${k.attack}" width="2560" height="512" preserveAspectRatio="none"/><image data-s="death" href="${k.death}" width="2560" height="512" preserveAspectRatio="none" style="display:none"/>`}</svg>`; };
 /* Whatever an action targets: a tree or a monster */
 /* Mining rock: a boulder with veins of ore in its colour */
 function rockSVG(k) {
@@ -227,8 +228,8 @@ const benchSVG = k => `<ellipse cx="214" cy="206" rx="30" ry="4" fill="#000" opa
   <ellipse cx="214" cy="172" rx="20" ry="5" fill="#c79a62"/><ellipse cx="214" cy="172" rx="12" ry="3" fill="none" stroke="#9a7044" stroke-width="1.2"/><ellipse cx="214" cy="172" rx="5" ry="1.4" fill="none" stroke="#9a7044"/>
   <rect x="196" y="163" width="40" height="5" rx="2.5" fill="${k.bench}" stroke="#3a2416" stroke-width="1" transform="rotate(-6 216 165)"/>
   <g fill="#e8c89a"><path d="M240 204q4-3 8 0q-4 2-8 0z"/><path d="M186 205q3-3 7 0q-3 2-7 0z"/></g>`;
-const targetSVG = (k, id) => k.whittle ? '' : k.spot ? spotSVG(k) : k.bench ? benchSVG(k) : k.attack ? monImg(k, id) : k.fire ? fireSVG(k) : k.monster ? MONSTER_ART[k.monster] : k.rock ? rockSVG(k) : k.anvil ? anvilSVG(k) : treeSVG(k);
-const miniTarget = k => k.attack ? `<svg viewBox="60 200 400 290"${k.tint ? ` style="filter:${k.tint}"` : ''}><svg width="512" height="512" viewBox="0 0 512 512" overflow="hidden"><image href="${k.attack}" width="2560" height="512" preserveAspectRatio="none"/></svg></svg>` : k.img && !k.monster && !k.anvil ? miniTree(k) : k.anvil && k.img ? `<svg viewBox="0 0 100 100"><image href="${k.img}" x="2" y="29" width="96" height="42" preserveAspectRatio="xMidYMid meet"/><rect x="10" y="26" width="26" height="5" rx="2" fill="${k.glow}" style="filter:drop-shadow(0 0 3px ${k.glow})"/></svg>` : k.monster ? `<svg viewBox="214 96 100 112">${MONSTER_ART[k.monster]}</svg>`
+const targetSVG = (k, id) => k.whittle ? '' : k.spot ? spotSVG(k) : k.bench ? benchSVG(k) : k.sheet || k.attack ? monImg(k, id) : k.fire ? fireSVG(k) : k.monster ? MONSTER_ART[k.monster] : k.rock ? rockSVG(k) : k.anvil ? anvilSVG(k) : treeSVG(k);
+const miniTarget = k => k.sheet || k.attack ? `<svg viewBox="60 200 400 290"${k.tint ? ` style="filter:${k.tint}"` : ''}><svg width="512" height="512" viewBox="0 0 512 512" overflow="hidden"><image href="${k.sheet || k.attack}" width="2560" height="${k.sheet ? 1024 : 512}" preserveAspectRatio="none"/></svg></svg>` : k.img && !k.monster && !k.anvil ? miniTree(k) : k.anvil && k.img ? `<svg viewBox="0 0 100 100"><image href="${k.img}" x="2" y="29" width="96" height="42" preserveAspectRatio="xMidYMid meet"/><rect x="10" y="26" width="26" height="5" rx="2" fill="${k.glow}" style="filter:drop-shadow(0 0 3px ${k.glow})"/></svg>` : k.monster ? `<svg viewBox="214 96 100 112">${MONSTER_ART[k.monster]}</svg>`
   : k.spot ? `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#4f97c4"/><ellipse cx="50" cy="66" rx="30" ry="8" fill="none" stroke="#e8f6ff" stroke-width="2" opacity=".6"/><image href="${k.icon}" x="10" y="14" width="80" height="70"/></svg>`
   : k.rock || k.anvil ? `<svg viewBox="${k.anvil ? '176 96 140 112' : '196 96 120 112'}">${targetSVG(k)}</svg>` : miniTree(k);
 
