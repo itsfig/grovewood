@@ -256,6 +256,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.89e', notes: ['Testing a fix for the sound when leaving the game on iPhone and iPad.'] },
   { v: '0.1.89d', notes: ['Fixed music waiting for a tap after you come back to the game.', 'Still working on the sound when leaving the game on iPhone and iPad.'] },
   { v: '0.1.89c', notes: ['Fixed music ignoring the silent switch after leaving the game and coming back.'] },
   { v: '0.1.89b', notes: ['Turning Play sound in silent mode on or off now works straight away, and the game follows your silent switch again after you come back to it.'] },

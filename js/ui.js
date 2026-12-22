@@ -1840,7 +1840,9 @@ let sessT = 0;
 const audioSessionSet = type => {
   try {
     if (!('audioSession' in navigator)) return;
-    const want = type || (S.set.loud ? 'playback' : 'ambient');
+    /* 0.1.89e test, dev account only: leave the type at 'auto'. With only the audio engine playing (no <audio> element), iOS
+       already treats it as ambient sound that follows the silent switch, and the explicit 'ambient' type may be what screeches */
+    const want = type || (S.set.loud ? 'playback' : S.set.dev ? 'auto' : 'ambient');
     if (navigator.audioSession.type === want) return;
     const c = typeof actx !== 'undefined' && actx;
     if (!c || c.state !== 'running' || type) { navigator.audioSession.type = want; return; }   // leaving: no time to pause first
@@ -1902,7 +1904,7 @@ const musicOn = () => viaEl ? !music.paused : !!mSrc;
 /* 0.1.89d test, dev account only for now: on iPhone and iPad the music plays through a plain audio player instead of the game's
    audio engine. iOS 26 can hold the engine's last bit of sound when it freezes the game as you leave, which screeches; a plain
    player is paused by iOS itself. Sound effects stay in the engine (they're too short to be playing at that moment) */
-const plainMusic = () => !!S.set.dev && 'audioSession' in navigator && matchMedia('(pointer: coarse)').matches;
+const plainMusic = () => false;   // 0.1.89e: off again (the plain player stopped the screech, but ignores the silent switch and the volume slider)
 async function useSong(src) {
   if (plainMusic()) { stopSong(); viaEl = true; mBuf = null; mUrl = src; music.src = src; for (const k of songLoads.keys()) songLoads.delete(k); return true; }
   try {
