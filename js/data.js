@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.91a';
+const GAME_VERSION = 'Alpha 0.1.91b';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -701,32 +701,41 @@ function rollGem(rock) { const w = gemOdds(rock), tot = w.reduce((t, [, x]) => t
 SLOTS.push({ id: 'amulet', name: 'Amulet' }, { id: 'ring', name: 'Ring' });
 const JEWEL_SLOTS = ['amulet', 'ring'];
 const JEWEL_METALS = [
-  { k: 'silver', name: 'Silver', bar: 'bar_silver', mult: 1, lv: { ring: 5, amulet: 12 }, xp: { ring: 1000, amulet: 1800 }, c: '#dfe4ea', c2: '#8f98a3', insc: .3, inscCost: 2000 },
-  { k: 'gold', name: 'Gold', bar: 'bar_gold', mult: 1.6, lv: { ring: 30, amulet: 38 }, xp: { ring: 2400, amulet: 4200 }, c: '#f2c23a', c2: '#a8741c', insc: .4, inscCost: 5000 },
+  { k: 'silver', name: 'Silver', bar: 'bar_silver', mult: 1, c: '#dfe4ea', c2: '#8f98a3', insc: .3, inscCost: 2000 },
+  { k: 'gold', name: 'Gold', bar: 'bar_gold', mult: 1.6, c: '#f2c23a', c2: '#a8741c', insc: .4, inscCost: 5000 },
 ];
 /* [ring, amulet] values for Silver (Gold is mult x). skill: in a skilling slot; combat: in a fighting slot.
    Emerald in a skilling slot: double drops for gathering skills, keep materials for crafting ones */
-/* 0.1.90f: Jewelcrafting XP is 20x what it was: it can only run on the gems Mining finds */
+/* 0.1.90f: Jewelcrafting XP is 20x what it was: it can only run on the gems Mining finds.
+   0.1.91b (Fig): lvl and xp here are for cutting the gem; about a quarter of the XP comes from cutting and the rest from
+   setting it in a ring or amulet (JEWEL_LV, JEWEL_XP below) */
 const JEWEL_GEMS = {
-  opal:     { lvl: 1,  xp: 600,  skill: { xp: [.02, .03] },                      combat: { xp: [.02, .03] } },
-  sapphire: { lvl: 10, xp: 1200,  skill: { speed: [.03, .04] },                   combat: { acc: [3, 4] } },
-  emerald:  { lvl: 20, xp: 2000, skill: { dbl: [.02, .03] },                     combat: { luck: [.05, .08] } },
-  ruby:     { lvl: 35, xp: 3200, skill: { acc: [.02, .03] },                     combat: { atk: [3, 4] } },
-  diamond:  { lvl: 50, xp: 5200, skill: { xp: [.01, .015], speed: [.01, .015] }, combat: { def: [3, 4] } },
+  opal:     { lvl: 1, xp: 400,  skill: { xp: [.02, .03] },                      combat: { xp: [.02, .03] } },
+  sapphire: { lvl: 10, xp: 800,  skill: { speed: [.03, .04] },                   combat: { acc: [3, 4] } },
+  emerald:  { lvl: 15, xp: 1300, skill: { dbl: [.02, .03] },                     combat: { luck: [.05, .08] } },
+  ruby:     { lvl: 20, xp: 2000, skill: { acc: [.02, .03] },                     combat: { atk: [3, 4] } },
+  diamond:  { lvl: 25, xp: 3000, skill: { xp: [.01, .015], speed: [.01, .015] }, combat: { def: [3, 4] } },
 };
 const CRAFT_SKILLS = ['smithing', 'cooking', 'fletching', 'jewel'], GATHER_SKILLS = ['logging', 'mining', 'fishing'];
 const JEWEL_BG = 'art/jewel/bg-jewel.webp', FAITH_BG = 'art/faith/bg-shrine.webp';   // 0.1.90c: the shrine (Faith)
+/* 0.1.91b (Fig): the level for each piece: silver opal 5, then every 5 levels a gem; gold 25 levels later. Ring and amulet the same */
+const JEWEL_LV = { silver: { opal: 5, sapphire: 10, emerald: 15, ruby: 20, diamond: 25 }, gold: { opal: 30, sapphire: 35, emerald: 40, ruby: 45, diamond: 50 } };
+/* XP for setting a cut gem: a ring 3x the cut, an amulet (2 bars, longer to make) 1.5x a ring, gold about 1.6x silver */
+const JEWEL_XP = {
+  silver: { ring: { opal: 1200, sapphire: 2400, emerald: 3900, ruby: 6000, diamond: 9000 }, amulet: { opal: 1800, sapphire: 3600, emerald: 5850, ruby: 9000, diamond: 13500 } },
+  gold:   { ring: { opal: 1900, sapphire: 3800, emerald: 6200, ruby: 9600, diamond: 14400 }, amulet: { opal: 2900, sapphire: 5800, emerald: 9400, ruby: 14400, diamond: 21600 } },
+};
 const JEWEL_ACTIONS = [];
 GEM_LIST.forEach(g => { const k = g.id.slice(4), G = JEWEL_GEMS[k];
   JEWEL_ACTIONS.push({ id: 'jc_cut_' + k, group: 'Gems', name: 'Cut ' + g.name.toLowerCase(), lvl: G.lvl, base: 1, max: 1, swings: 3, xp: G.xp, drop: 'gem_cut_' + k, inputs: { [g.id]: 1 }, look: { whittle: g.c, bg: JEWEL_BG } }); });
-for (const m of JEWEL_METALS) for (const piece of ['ring', 'amulet']) GEM_LIST.forEach(g => {
+for (const m of JEWEL_METALS) GEM_LIST.forEach(g => { for (const piece of ['ring', 'amulet']) {   /* 0.1.91b: each gem's ring, then its amulet */
   const k = g.id.slice(4), G = JEWEL_GEMS[k], id = `jw_${piece}_${m.k}_${k}`, P = piece === 'ring' ? 'ring' : 'amulet';
   const val = Math.round(((ITEMS[m.bar]?.value || 50) * (piece === 'ring' ? 1 : 2) + (ITEMS['gem_cut_' + k]?.value || 0)) * 1.5);
   ITEMS[id] = { name: `${m.name} ${g.name.toLowerCase()} ${P}`, type: 'armor', slot: piece, jewel: { piece, metal: m.k, gem: k }, rarity: g.rarity, value: val, sell: val, noBuy: true,
     desc: `A ${m.name.toLowerCase()} ${P} set with ${/^[aeiou]/i.test(g.name) ? 'an' : 'a'} ${g.name.toLowerCase()}. Worn in any skill's ${P === 'ring' ? 'Ring' : 'Amulet'} slot.`, look: { jewel: { piece, metal: m.k, gem: k, c: m.c, c2: m.c2, g: g.c, g2: g.c2 } } };
-  JEWEL_ACTIONS.push({ id: 'jc_' + id.slice(3), group: m.name, name: ITEMS[id].name, lvl: Math.max(m.lv[piece], G.lvl), base: 1, max: 1, swings: piece === 'ring' ? 4 : 6,
-    xp: m.xp[piece] + G.xp, drop: id, inputs: { [m.bar]: piece === 'ring' ? 1 : 2, ['gem_cut_' + k]: 1 }, look: { whittle: g.c, bg: JEWEL_BG } });
-});
+  JEWEL_ACTIONS.push({ id: 'jc_' + id.slice(3), group: m.name, name: ITEMS[id].name, lvl: JEWEL_LV[m.k][k], base: 1, max: 1, swings: piece === 'ring' ? 4 : 6,
+    xp: JEWEL_XP[m.k][piece][k], drop: id, inputs: { [m.bar]: piece === 'ring' ? 1 : 2, ['gem_cut_' + k]: 1 }, look: { whittle: g.c, bg: JEWEL_BG } });
+} });
 /* Faith: offer a bone, get Faith XP and Favor (an item: qty = Favor per bone) */
 ITEMS.favor = { name: 'Favor', type: 'resource', value: 0, noSell: true, desc: 'Earned by offering bones at the Shrine. Keeps blessings running and pays for inscriptions.', look: { iconImg: 'art/icons/skill-faith.webp' } };
 const FAITH_BONES = [['small_bones', 1, 4, 1], ['bones', 1, 12, 3], ['big_bones', 15, 36, 9], ['bone_shards', 25, 20, 5], ['grave_dust', 30, 50, 12], ['giant_bones', 35, 90, 22], ['ectoplasm', 45, 120, 30]];

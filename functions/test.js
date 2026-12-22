@@ -89,7 +89,7 @@ const { rankFields } = require('./rank');
     const cut = JA.find(a => a.id === 'jc_cut_diamond'), amu = JA.find(a => a.id === 'jc_amulet_gold_diamond');
     const jw = (L, n) => at(fresh, s => { s.skills.jewel = { xp: xpTo(L) }; s.stats.played = 1e6; s.inv = { ...s.inv, gem_diamond: n, bar_gold: n * 2 }; });
     const chk = (a, b, secs) => checkSave(a, b, secs, none, Date.now(), { ...lim(a, b), barXp: R.barXp(a, b) + R.matXp(a, b), matValue: R.matValue(a, b) });
-    ok('jewelcrafting: XP is 20x (0.1.90f)', cut.xp === 5200 && amu.xp === 9400);
+    ok('jewelcrafting: XP and levels from Fig\'s table (0.1.91b)', cut.xp === 3000 && cut.lvl === 25 && amu.xp === 21600 && amu.lvl === 50);
     ok('jewelcrafting: high levels don\'t raise the steady limit', R.bestRates(jw(70, 0)).xp === R.bestRates(fresh).xp);
     const a = jw(70, 100), b = at(a, s => { s.inv.gem_diamond = 0; s.inv.bar_gold = 0; s.inv.jw_amulet_gold_diamond = 100; s.skills.jewel.xp += 100 * (cut.xp + amu.xp) * 2; });
     ok('jewelcrafting: cutting and setting 100 saved-up diamonds with 2x XP passes', chk(a, b, 100 * (cut.swings + amu.swings) * 1.1).ok);
