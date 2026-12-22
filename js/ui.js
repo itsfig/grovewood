@@ -1522,11 +1522,22 @@ function float(txt, cls, y, delay, x = px(144)) { if (!S.set.float) return; setT
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('toasts').append(t); setTimeout(() => t.remove(), 2600); }
 
 /* ---------- taps ---------- */
+/* 0.1.87: the button a press started on. If the screen updates while the mouse button is held (a catch, a timer),
+   some browsers send the click to whatever is behind it (a recipe's card opens its info). Then the press counts for that button */
+let downBtn = null;
+addEventListener('pointerdown', e => { const b = e.target.closest?.('button'); downBtn = b ? { el: b, attr: b.getAttributeNames().find(n => n.startsWith('data-')), at: Date.now() } : null; }, true);
+function pressedBtn(e) {
+  const b = e.target.closest('button'), p = downBtn; downBtn = null;
+  if (b || !p || !p.attr || Date.now() - p.at > 1500) return b;
+  if (p.el.isConnected && !p.el.contains(e.target)) return b;   // the press really moved off the button: a normal miss
+  const same = p.el.isConnected ? p.el : document.querySelector(`button[${p.attr}="${CSS.escape(p.el.getAttribute(p.attr) || '')}"]`);
+  return same || b;
+}
 function onTap(e) {
   if (e.target.id === 'sheet') { closeSheet(); return; }
   if (gearTap(e)) return;
   const ql = e.target.closest('[data-qline]'); if (ql) { const f = document.querySelector(`details[data-line="${ql.dataset.qline}"]`); if (f) { f.open = true; f.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
-  const b = e.target.closest('button');
+  const b = pressedBtn(e);
   if (b?.classList.contains('btile')) { openSheet(b.dataset.item); return; }   // a Bag tile
   if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const node = e.target.closest('[data-node]'); if (node && !e.target.closest('[data-item]:not([data-node])')) { openNode(node.dataset.node); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
   if (b.disabled) return; const d = b.dataset;
