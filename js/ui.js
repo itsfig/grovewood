@@ -1854,7 +1854,7 @@ audioSessionSet();
    stutter loudly with that setup when you leave the app. Only the song that's playing is kept in memory.
    If a song can't be loaded this way, the old <audio> element plays it instead (its volume then may not change on iPhone). */
 let music = $('music');
-let hideT = 0, quiet = false;
+let hideT = 0, quiet = false, leftLoud = false;   // leftLoud: the sound setting was switched on the way out (0.1.89c)
 let actx = null, gainNode = null, musicReady = false, stuck = false;
 let mBuf = null, mSrc = null, mStart = 0, mOff = 0, mUrl = '', viaEl = false;   // the song in memory, its player, when it started, where it's up to
 const MUSIC_V = 'm1';   // the songs' own version for the offline cache: change it (or the file name) when a song file changes
@@ -1862,7 +1862,7 @@ const songLoads = new Map();
 function audioCtx() {
   if (actx) return actx;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-  try { actx = new AC(); gainNode = actx.createGain(); gainNode.connect(actx.destination); } catch (e) { actx = null; gainNode = null; }
+  try { actx = new AC(); gainNode = actx.createGain(); if (quiet) gainNode.gain.value = 0; gainNode.connect(actx.destination); } catch (e) { actx = null; gainNode = null; }
   setVol(true); return actx;
 }
 /* Throw away a stuck context and make a new one (the song in memory works in any context, so it carries on where it was) */
@@ -1870,7 +1870,7 @@ function rebuildAudio() {
   const pos = songPos(); stopSong();
   try { actx && actx.close(); } catch (e) {}
   actx = null; gainNode = null; mOff = pos;
-  audioCtx(); playMusic();
+  audioCtx(); if (actx && !document.hidden) actx.resume().catch(() => {}); playMusic();
 }
 /* Download and unpack a song (once; the offline cache keeps the file) */
 function loadSong(src) {
@@ -1976,6 +1976,9 @@ function pauseSoon() {
 function resumeMusic() {
   if (document.hidden) return;
   clearTimeout(hideT); audioSessionSet();
+  /* 0.1.89c: the iPhone holds on to the setting it was switched to on the way out, even once it's switched back, until the audio
+     starts from scratch. So the game's audio is rebuilt (the song carries on from the same spot) and follows the silent switch again */
+  if (leftLoud && actx) { leftLoud = false; rebuildAudio(); }
   /* coming back: the music fades in instead of starting at full volume, which also hides the click some phones make here */
   if (quiet) { quiet = false; try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime, v = (S.set.vol ?? .5) * mvol; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.setTargetAtTime(v, t + .05, .15); } } catch (e) { setVol(true); } }
   if (actx && actx.state !== 'running') actx.resume().catch(() => {});
@@ -1985,7 +1988,7 @@ function resumeMusic() {
    and that stutters loudly. So when leaving with music playing, the game switches to the normal setting first and stops the
    music itself; once it's stopped, the silent-switch setting goes back on */
 function leaving() {
-  if (!S.set.loud && musicOn()) audioSessionSet('playback');
+  if (!S.set.loud && musicOn()) { audioSessionSet('playback'); leftLoud = true; }
   quietNow(); pauseSoon();
 }
 document.addEventListener('visibilitychange', () => {
