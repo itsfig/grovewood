@@ -143,6 +143,8 @@ function rewards(prev, next, prizeOk) {
   if (next.mig?.gift157 && !prev.mig?.gift157) r.plat += 100;
   /* 0.1.70e's sorry gift */
   if (next.mig?.gift170 && !prev.mig?.gift170) r.plat += 50;
+  /* 0.1.82a's thank-you for Alpha testers (Shop prices went up) */
+  if (next.mig?.gift182 && !prev.mig?.gift182) r.plat += 2000;
   return r;
 }
 

@@ -11,14 +11,14 @@
    and a very small chance with every successful action (chopping, mining, smithing, cooking, beating a monster) */
 /* BAG SPACE: how many different items the Bag holds (stacks of the same item take one space). Can be upgraded later */
 const BAG_CAP = 50;
-const PLAT_P = 1 / 2500;          // chance per successful action
+const PLAT_P = 1 / 5000;   // 0.1.82a: was 1 / 2500          // chance per successful action
 const PLAT_STORY = 10;            // for finishing a quest story
 const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement: 5 pts = 1, 100 pts = 20
 /* THE GAME'S NAME: change it here and the game uses it everywhere it's shown (title bar, top of the screen, messages).
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.82';
+const GAME_VERSION = 'Alpha 0.1.82a';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).

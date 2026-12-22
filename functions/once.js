@@ -4,7 +4,7 @@
    - Everything else (achievements, quests, building levels, prizes, daily rewards): the server keeps its own list of
      what each player has been paid for (audit/<player>.once, as text) and notes repeats on the player's flag. Watch only:
      starting over or going back to a backup really does take marks away, so nobody is set back for it. */
-const GIFTS = ['gift157', 'gift170'];
+const GIFTS = ['gift157', 'gift170', 'gift182'];
 
 /* Returns the names of the gift marks that had to be put back (next is changed) */
 function keepGifts(prev, next) {

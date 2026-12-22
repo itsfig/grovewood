@@ -2585,6 +2585,25 @@ function gift170() {
   if (!gift170.shown) { gift170.shown = 1; setTimeout(show, 2500); }
 }
 gift170();
+/* 0.1.82a: a thank-you for Alpha testers when the Shop prices went up. Once per save (new saves start marked);
+   the server knows its worth (functions/rules.js) */
+function gift182() {
+  if (S.mig?.gift182) return;
+  const playing = (S.stats?.played || 0) > 0 || (S.skills?.logging?.xp || 0) > 0;
+  S.mig = { ...S.mig, gift182: 1 };
+  if (!playing) return;
+  S.plat = (S.plat || 0) + 2000; save(); rTop();
+  const show = () => {
+    if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup, #daily:not([hidden])')) return setTimeout(show, 1500);
+    sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+    $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/platinum.webp" alt=""></span><div><b>Thank you, Alpha tester!</b><small>A gift for you</small></div><button class="btn ghost" data-close="1">Close</button></div>
+      <p class="sdesc" style="font-size:17px">${PLAT}<b>2,000 Platinum</b> has been added to your account. Shop prices just changed, and this is our way of saying thanks for helping test Grovewood. Upgrades you already own stay yours.</p>
+      <button class="btn gold sellq" data-close="1">Thanks!</button>`;
+    $('sheet').hidden = false;
+  };
+  if (!gift182.shown) { gift182.shown = 1; setTimeout(show, 2500); }
+}
+gift182();
 setTimeout(() => npcSay(), 2500);   // 0.1.58: whoever gives the current quest says their line (once per quest)
 
 /* ---------- 0.1.62 upgrades: AFK Assistant and Auto-Restock, and the whetstone menu ---------- */
