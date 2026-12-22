@@ -125,6 +125,7 @@ function impact() {
     }
     perfMult = pm; let r; try { r = grant(a, 1); } finally { perfMult = 1; }
     if (r.none) { outOf(a); return; }
+    if (w && SKILL[S.act.skill]?.doneSfx) sfx(SKILL[S.act.skill].doneSfx);   /* 0.1.91a: a sound when it's done (Faith: a chime as the offering is taken; Jewelcrafting: a sparkle as the piece is finished) */
     if (a.inputs && a.look?.pan) { panOut = a.drop; panUntil = performance.now() + 700; }   // the cooked food shows in the pan
     if (w) {
       const pan = a.look?.pan;   // pan cooking: no item dropping out (the pan shows it), and the numbers rise from the pan

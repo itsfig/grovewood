@@ -1324,7 +1324,7 @@ function rSettings() {
     <div class="set col"><span><b>Songs</b><small>By Fig. More songs are on the way</small></span>
       <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${SONGS.map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
       <span class="sglbl">Combat B/G</span><small class="sgstage">Each place to fight has its own song</small>${STAGES.filter(s => s.song).map(s => `<span class="sgrow"><span>${s.name}</span><em>${s.song.name}</em></span>`).join('')}</div>
-    ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${'audioSession' in navigator ? sw('loud', 'Play sound in silent mode', 'Off: the game is quiet when your iPhone is on silent, and plays alongside your own music') : ''}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}${S.set.dev ? '<a class="set" href="audiotest.html"><span><b>Audio test page</b><small>Dev only: just the music, nothing else running</small></span><span class="chev">›</span></a>' : ''}`)}
+    ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${'audioSession' in navigator ? sw('loud', 'Play sound in silent mode', 'Off: the game is quiet when your iPhone is on silent, and plays alongside your own music') : ''}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
   ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['normal', 'Small'], ['large', 'Large'], ['larger', 'Larger']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
     ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
   ${grp('Notifications', typeof pushHTML === 'function' ? pushHTML() : '')}
@@ -1475,8 +1475,8 @@ function bits(color, n, dxMin, dxMax, at = { x: 228, y: '51%' }) { if (S.set.low
 /* ---------- sound effects ----------
    Short clips played through Web Audio so they land right on the hit.
    Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
-const SFX = { achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
-const SFX_GAIN = { levelup: .33, shave: .6, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
+const SFX = { offer: 'sfx/offer.mp3', jewelry: 'sfx/jewel.mp3', achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
+const SFX_GAIN = { offer: .5, jewelry: .55, levelup: .33, shave: .6, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
 const sbuf = {}; let sfxLoading = false;
 /* Load the effect clips once (decoded clips work in any audio context, so a rebuilt one keeps them) */
 function sfxUnlock() {
@@ -1486,7 +1486,7 @@ function sfxUnlock() {
   if (sfxLoading) return; sfxLoading = true;
   for (const k in SFX) fetch(SFX[k]).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(buf => sbuf[k] = buf).catch(() => {});
 }
-const JINGLES = new Set(['achievement', 'levelup', 'rare']);   // the little tunes for big moments
+const JINGLES = new Set(['achievement', 'levelup', 'rare', 'offer', 'jewelry']);   // the little tunes for big moments
 function sfx(kind) {
   if (!S.set.sfx || !actx || !sbuf[kind] || actx.state !== 'running') return;
   const src = actx.createBufferSource(), g = actx.createGain();

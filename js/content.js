@@ -256,6 +256,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.91a', notes: ['More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91', notes: ['Gems are found more often at higher-level rocks: the slower a rock is to mine, the better your chance of a gem, so you find them at about the same pace at every level.'] },
   { v: '0.1.90e', notes: ['More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.90d', notes: ['More behind-the-scenes work on upcoming skills.'] },
