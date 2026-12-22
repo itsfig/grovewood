@@ -349,7 +349,7 @@ const DMG_FLOOR = .25, DMG_MAX = 1.6;
    Full damage down to 50%, then it falls in a line to 25% damage at 0%. Whetstones bring it back to 100%. */
 const WEAR_PER_SEC = 50 / 3600;
 const WHETS = ['whet_coarse', 'whet_slate', 'whet_diamond', 'whet_ember', 'whet_star'];
-const weapMetal = id => (/_(bronze|iron|steel|moon|ember|star)$/.exec(id || '') || [])[1];
+const weapMetal = id => (/_(bronze|iron|steel|mith|moon|ember|star)$/.exec(id || '') || [])[1];
 const wornWeapon = (sk = 'strength') => { const id = S.load?.[sk]?.mainHand; return id && ITEMS[id] && ITEMS[id].type !== 'tool' && weapMetal(id) && SKILL[sk]?.group === 'combat' ? id : null; };
 const dura = id => S.dura?.[id] ?? 100;
 const duraK = d => d >= 50 ? 1 : .25 + .75 * Math.max(0, d) / 50;
