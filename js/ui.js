@@ -48,7 +48,7 @@ const isCombat = id => SKILL[id].group === 'combat';
 /* Things that unlock in a skill between two levels (from, to] */
 function unlocks(sk, from, to) {
   return [...SKILL[sk].actions.filter(a => !a.soon && !a.dev && a.lvl > from && a.lvl <= to).map(a => [a.lvl, a.name]),   // not "Coming soon" things: they can't be used yet
-    ...Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && !ITEMS[id].soon && !ITEMS[id].disabled && !ITEMS[id].drop && ITEMS[id].req > from && ITEMS[id].req <= to).map(id => [ITEMS[id].req, ITEMS[id].name])];
+    ...Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && !ITEMS[id].soon && !ITEMS[id].disabled && !ITEMS[id].drop && !ITEMS[id].from && ITEMS[id].req > from && ITEMS[id].req <= to).map(id => [ITEMS[id].req, ITEMS[id].name])];
 }
 function nextUnlock(sk) {
   const L = lvl(sk).L, c = unlocks(sk, L, MAX_LVL);
@@ -865,7 +865,7 @@ function gearUse(id, it) {
 function usageOf(id) {
   const it = ITEMS[id], out = [];
   if (it.heal) out.push(`Heals ${it.heal} health when eaten`, 'Eaten automatically in fights when your health gets low. Tap Food in a fight to choose which food and when');
-  if (it.whet) { const M = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', mith: 'Mithril', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' };
+  if (it.whet) { const M = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', mith: 'Mithril', ebony: 'Ebony', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' };
     out.push(`Sharpens ${andList(it.whet.metals.map(m => M[m]))} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}`, 'To choose how dull it can get first, tap the Sharp button at the bottom right of a fight'); }
   out.push(...usesOf(id));
   if (it.slot && SKILL[it.skill]) out.push(...gearUse(id, it));

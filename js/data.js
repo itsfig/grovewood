@@ -18,7 +18,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.76';
+const GAME_VERSION = 'Alpha 0.1.77';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -146,7 +146,7 @@ const ITEMS = {
   /* 0.1.62: whetstones keep a weapon sharp (see WHETSTONES in ui.js). Each one brings a weapon back to 100% */
   whet_coarse:  { name: 'Coarse whetstone', pl: 'Coarse whetstones', rarity: 'common', type: 'resource', value: 50, whet: { metals: ['bronze', 'iron'], req: 1 }, desc: 'A rough sharpening stone for Bronze and Iron weapons. Each one brings a weapon back to full sharpness.', look: { iconImg: 'art/icons/whet-coarse.webp', icon: 'ore' } },
   whet_slate:   { name: 'Slate whetstone', pl: 'Slate whetstones', rarity: 'uncommon', type: 'resource', value: 125, whet: { metals: ['iron', 'steel'], req: 10 }, desc: 'A fine slate stone for Iron and Steel weapons. Needs Strength level 10.', look: { iconImg: 'art/icons/whet-slate.webp', icon: 'ore' } },
-  whet_diamond: { name: 'Diamond-dust whetstone', pl: 'Diamond-dust whetstones', rarity: 'rare', type: 'resource', value: 250, whet: { metals: ['steel', 'mith', 'moon'], req: 20 }, desc: 'A stone dusted with crushed diamond, for Steel, Mithril and Moonsilver weapons. Needs Strength level 20.', look: { iconImg: 'art/icons/whet-diamond-dust.webp', icon: 'ore' } },
+  whet_diamond: { name: 'Diamond-dust whetstone', pl: 'Diamond-dust whetstones', rarity: 'rare', type: 'resource', value: 250, whet: { metals: ['steel', 'mith', 'ebony', 'moon'], req: 20 }, desc: 'A stone dusted with crushed diamond, for Steel, Mithril, Ebony and Moonsilver weapons. Needs Strength level 20.', look: { iconImg: 'art/icons/whet-diamond-dust.webp', icon: 'ore' } },
   whet_ember:   { name: 'Emberforge whetstone', pl: 'Emberforge whetstones', rarity: 'epic', type: 'resource', value: 375, whet: { metals: ['ember'], req: 60 }, desc: 'A stone still warm from the forge, for Emberforged weapons. Needs Strength level 60.', look: { iconImg: 'art/icons/whet-emberforge.webp', icon: 'ore' } },
   whet_star:    { name: 'Starforged whetstone', pl: 'Starforged whetstones', rarity: 'legendary', type: 'resource', value: 625, whet: { metals: ['star'], req: 70 }, desc: 'A stone that glitters like the night sky, for Starmetal weapons.', look: { iconImg: 'art/icons/whet-starforged.webp', icon: 'ore' } },
   feather:     { name: 'Feather',     type: 'resource', value: 2,  desc: 'A soft white feather. Fletching uses these to make arrows.', look: { iconImg: 'art/icons/feather.webp', icon: 'feather' } },
@@ -282,6 +282,7 @@ const FORGE_METALS = [
   { k: 'iron',   name: 'Iron',        req: 10, cost: 400,   atk: 9,  def: 4,  col: '#a7b0b8', dk: '#5f6870', lvl: 10, base: .50, max: .80, sw: 5, xp: 27.5 },
   { k: 'steel',  name: 'Steel',       req: 20, cost: 1500,  atk: 14, def: 6,  col: '#e4ebf0', dk: '#8a96a0', lvl: 20, base: .45, max: .75, sw: 6, xp: 37 },
   { k: 'mith',   name: 'Mithril',     req: 30, cost: 4000,  atk: 17, def: 8,  col: '#8fb4e6', dk: '#2f4f80', lvl: 30, base: .40, max: .70, sw: 6, xp: 50 },   // 0.1.76
+  { k: 'ebony',  name: 'Ebony',       req: 40, cost: 7000,  atk: 21, def: 10, col: '#5a5d66', dk: '#1d1e22', lvl: 40, drop: 'Found in the Dungeon. Dungeons are coming later' },   // 0.1.77: never forged
   { k: 'moon',   name: 'Moonsilver',  req: 50, cost: 10000, atk: 25, def: 12, col: '#9fc8f5', dk: '#4a76b0', lvl: 50, base: .30, max: .60, sw: 7, xp: 73, glow: '#8cc4ff' },
   { k: 'ember',  name: 'Emberforged', req: 60, cost: 25000, atk: 32, def: 16, col: '#f07a3a', dk: '#9a3412', lvl: 60, base: .20, max: .50, sw: 8, xp: 140, glow: '#ff8a3d' },
   { k: 'star',   name: 'Starmetal',   req: 70, cost: 60000, atk: 40, def: 20, col: '#b6a6ff', dk: '#4b3a9a', lvl: 70, base: .20, max: .50, sw: 8, xp: 270, glow: '#a48cff' },   // 0.1.75
@@ -319,8 +320,8 @@ FORGE_METALS.forEach(m => {
       ...(pc.weapon ? { spd: pc.spd, wkind: pc.p } : {}), ...(pc.two ? { twoHand: true } : {}),
       noBuy: true,                                                  // 0.1.55q: weapons and armor are forged, never bought
       req: m.req, cost: Math.round(m.cost * pc.k / 5) * 5,
-      mods: {}, stats: st, desc: pc.desc, look };
-    FORGED.push([id, pc, m]);
+      mods: {}, stats: st, desc: pc.desc, look, ...(m.drop ? { from: m.drop, rarity: 'epic' } : {}) };
+    if (!m.drop) FORGED.push([id, pc, m]);
   });
 });
 

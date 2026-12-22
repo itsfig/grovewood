@@ -93,7 +93,7 @@ feat('wealth', 'p_100', null, 'Platinum hoard', 'Have 100 Platinum', 100, 25, ()
 const C1 = { img: 'art/icons/helmet.webp' };
 feat('collection', 'gear5', null, 'Kitted out', 'Own 15 pieces of gear', 15, 10, gearOwned, C1);
 feat('collection', 'legend', null, 'Legendary', 'Own a Legendary item', 1, 25, () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]?.rarity === 'legendary').length, C1);
-[['bronze', 10, 'Bronze age'], ['iron', 15, 'Iron-clad'], ['steel', 25, 'Steel-clad'], ['mith', 35, 'Mithril guard'], ['moon', 50, 'Moonlit'], ['ember', 100, 'Ember knight'], ['star', 150, 'Star knight']].forEach(([k, p, name]) => feat('collection', 'set_' + k, null, name, `Wear a full ${({ bronze: 'Bronze', iron: 'Iron', steel: 'Steel', mith: 'Mithril', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' })[k]} set`, 7, p, () => setWorn(k), { img: `art/icons/armor-${k}-plate.webp` }));
+[['bronze', 10, 'Bronze age'], ['iron', 15, 'Iron-clad'], ['steel', 25, 'Steel-clad'], ['mith', 35, 'Mithril guard'], ['ebony', 75, 'Ebony warden'], ['moon', 50, 'Moonlit'], ['ember', 100, 'Ember knight'], ['star', 150, 'Star knight']].forEach(([k, p, name]) => feat('collection', 'set_' + k, null, name, `Wear a full ${({ bronze: 'Bronze', iron: 'Iron', steel: 'Steel', mith: 'Mithril', ebony: 'Ebony', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' })[k]} set`, 7, p, () => setWorn(k), { img: `art/icons/armor-${k}-plate.webp` }));
 feat('collection', 'rare_all', null, 'The full collection', 'Own all 9 rare skill items', 9, 100, () => RARE_GEAR.filter(had).length, C1);
 /* General */
 const T = { img: 'art/icons/trophy.webp' };
@@ -240,6 +240,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.77', notes: ['NEW: Ebony, a rare black-steel set worn from Strength level 40. It can\'t be forged: it will be found in the Dungeon, coming later.',
+    'Diamond-dust whetstones also sharpen Ebony weapons.',
+    'New achievement: Ebony warden.'] },
   { v: '0.1.76', notes: ['NEW: Mithril, between Steel and Moonsilver! Mine Mithril rocks at Mining level 30, smelt Mithril bars at Smithing 30, and forge Mithril weapons, shields and armor, worn from Strength level 30.',
     'Mithril axes and pickaxes (+15% success), and Mithril arrows in Fletching.',
     'Moonsilver tools now give +20% success and Emberforged +25%, so every metal is a 5% step up. XP per hour stays the same.',
