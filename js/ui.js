@@ -1479,7 +1479,7 @@ function sfx(kind) {
   const src = actx.createBufferSource(), g = actx.createGain();
   src.buffer = sbuf[kind]; src.playbackRate.value = JINGLES.has(kind) ? 1 : .95 + Math.random() * .1;   // slight variation so repeats don't sound robotic (tunes play as written)
   g.gain.value = (S.set.sfxVol ?? .7) * (SFX_GAIN[kind] ?? 1);
-  src.connect(g).connect(actx.destination); src.start();
+  src.connect(g).connect(master || actx.destination); src.start();
 }
 /* Bits that fly off with each swing: wood chips, stone chips or forge sparks */
 function chips(kind) {
@@ -1837,16 +1837,11 @@ const sellLabel = (q, v) => `Sell ${fmt(q)} for ${COIN}${fmt(q * v)}`;
 /* 0.1.89b: the iPhone only takes a new setting when the game's audio starts up, so if it's running, it's paused for a moment,
    given the new setting and started again */
 let sessT = 0;
-function rememberDevAudio() { try { if (S.set.dev) localStorage.setItem('gw_noAS', '1'); else localStorage.removeItem('gw_noAS'); } catch (e) {} }
+function rememberDevAudio() { try { localStorage.removeItem('gw_noAS'); } catch (e) {} }   // 0.1.90: the dev-only sound type test is over
 const audioSessionSet = type => {
   try {
     if (!('audioSession' in navigator)) return;
-    /* 0.1.89l test, dev devices only: never touch the iPhone's sound type at all (unless Play sound in silent mode is on), like
-       DragonScape. Once a page sets it, iOS keeps handling the page's sound through that path, which doesn't shut it off cleanly
-       when you leave. Remembered on the device, so it applies from the moment the game opens, before sign-in */
-    let hands = false; try { hands = localStorage.getItem('gw_noAS') === '1'; } catch (e) {}
-    if (hands && !S.set.loud && !type) return;
-    const want = type || (S.set.loud ? 'playback' : S.set.dev ? 'auto' : 'ambient');
+    const want = type || (S.set.loud ? 'playback' : 'ambient');
     if (navigator.audioSession.type === want) return;
     const c = typeof actx !== 'undefined' && actx;
     if (!c || c.state !== 'running' || type) { navigator.audioSession.type = want; return; }   // leaving: no time to pause first
@@ -1873,7 +1868,7 @@ const songLoads = new Map();
    audio engine to carry on for the next ~0.4 s. If the iPhone freezes the game before saying it's leaving (it does about half the time),
    those messages stop and the engine fades the music to silence by itself, so all that can get stuck when the sound is frozen too is
    silence, not a screech */
-let aliveNode = null, aliveAt = 0;
+let aliveNode = null, aliveAt = 0, master = null;
 const aliveOn = () => false;   // 0.1.89k: off again (it didn't stop the screech)
 function keepAlive() {
   requestAnimationFrame(keepAlive);
@@ -1892,14 +1887,10 @@ function audioCtx() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   try {
     actx = new AC(); gainNode = actx.createGain(); if (quiet) gainNode.gain.value = 0;
-    aliveNode = actx.createGain(); gainNode.connect(aliveNode);
-    /* 0.1.89k test, dev account only: a compressor on the way out, like DragonScape's */
-    if (S.set.dev) { try { const k = actx.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 4; aliveNode.connect(k).connect(actx.destination); } catch (e) { aliveNode.connect(actx.destination); } }
-    else aliveNode.connect(actx.destination);
-    /* 0.1.89n test, dev account only: a source that plays an inaudible 0.0000001 forever, straight into the speaker. Safari can
-       keep repeating the last bit of sound once nothing is playing into the speaker (WebKit bug 275656); this keeps something
-       always playing, so there's never a stale bit to repeat */
-    if (S.set.dev && actx.createConstantSource) { try { const z = actx.createConstantSource(); z.offset.value = 1e-7; z.connect(actx.destination); z.start(); } catch (e) {} }
+    aliveNode = actx.createGain();
+    /* 0.1.90: one main volume for all the game's sound (music and effects), so it can all go silent at once */
+    master = actx.createGain(); master.connect(actx.destination);
+    gainNode.connect(aliveNode).connect(master);
   } catch (e) { actx = null; gainNode = null; }
   setVol(true); return actx;
 }
@@ -2041,6 +2032,7 @@ function pauseSoon() {
 }
 function resumeMusic() {
   if (document.hidden) return;
+  unduck();
   clearTimeout(hideT); audioSessionSet();
   /* coming back: the music fades in instead of starting at full volume, which also hides the click some phones make here */
   if (quiet) { quiet = false; try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime, v = (S.set.vol ?? .5) * mvol; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.setTargetAtTime(v, t + .05, .15); } } catch (e) { setVol(true); } }
@@ -2048,17 +2040,25 @@ function resumeMusic() {
   playMusic();
 }
 /* Leaving the game: the music goes quiet, then stops */
+/* 0.1.90: the fix for the screech when leaving on iPhone and iPad. Swiping up to leave starts with a touch on the screen that the
+   iPhone then takes over, so the game is told "touch cancelled" right away. Only about a second later is it told it's hidden, and
+   then it's frozen almost at once, mid-sound, and that last bit of sound repeats: the screech. So at "touch cancelled" all the
+   game's sound fades to silence in a blink; if the game isn't actually leaving (a swipe you didn't finish, a long press), the sound
+   fades back in after a moment. Frozen in silence, there's nothing to repeat */
+let duckT = 0, ducked = false;
+function duck() {
+  if (!master || !actx) return;
+  try { const g = master.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .06); } catch (e) {}
+  ducked = true; clearTimeout(duckT);
+  duckT = setTimeout(() => { if (!document.hidden) unduck(); }, 1500);
+}
+function unduck() {
+  clearTimeout(duckT); if (!ducked) return; ducked = false;
+  if (!master || !actx) return;
+  try { const g = master.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(1, t + .3); } catch (e) {}
+}
+document.addEventListener('touchcancel', duck, { capture: true, passive: true });
 function leaving() {
-  /* 0.1.89i test, dev account only: stop the music and put the audio engine to sleep at once, with no fade first. If the iPhone
-     freezes the game during the fade, the engine is frozen still holding music, which comes out as the screech */
-  /* 0.1.89k test, dev account only, copying DragonScape: fade the music out over a quarter of a second and keep the audio engine
-     running; only stop it about 3 seconds later. Shutting it down at once may be what trips iOS */
-  if (S.set.dev) {
-    if (quiet) return; quiet = true; clearTimeout(hideT);
-    try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .25); } } catch (e) {}
-    hideT = setTimeout(() => { if (!document.hidden && document.hasFocus()) return; stopSong(); try { actx && actx.state === 'running' && actx.suspend(); } catch (e) {} }, 3000);
-    return;
-  }
   quietNow(); pauseSoon();
 }
 document.addEventListener('visibilitychange', () => {

@@ -256,6 +256,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.90', notes: ['Fixed the loud screech on iPhone and iPad when swiping away from the game with music playing: the game\'s sound now goes quiet the moment you start the swipe.', 'Music is played from memory by the game\'s sound engine, and each song is kept for offline play after its first download.', 'The volume sliders no longer crackle, and the silent switch keeps working after you leave and come back.'] },
   { v: '0.1.89q', notes: ['Still testing a fix for the sound when leaving the game on iPhone and iPad.'] },
   { v: '0.1.89p', notes: ['Still testing a fix for the sound when leaving the game on iPhone and iPad.'] },
   { v: '0.1.89o', notes: ['Still testing a fix for the sound when leaving the game on iPhone and iPad.'] },
