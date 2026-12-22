@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.85c';
+const GAME_VERSION = 'Alpha 0.1.86';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -73,7 +73,8 @@ const SLOTS = [
 /* Slots each skill shows; a skill can list its own (Logging has a belt instead of a hat) */
 /* SKILLS[].gear: 'none' for skills that make things (Smithing, Cooking, Fletching): their screen has no list tab, just the Equipment button.
    What each skill can wear is its own `slots`, or these three. The Equipment pop-up (js/ui.js) shows them all */
-const slotsOf = sk => (SKILL[sk]?.slots || ['mainHand', 'body', 'head']).map(id => SLOTS.find(s => s.id === id));
+var JEWEL_DEV = false;   // 0.1.86: Rings and Amulets show for Dev accounts only (set by devJewelFaith)
+const slotsOf = sk => [...(SKILL[sk]?.slots || ['mainHand', 'body', 'head']), ...(JEWEL_DEV ? ['amulet', 'ring'] : [])].map(id => SLOTS.find(s => s.id === id));   // 0.1.86: Ring and Amulet (Dev for now)
 
 /* ITEMS: one format for everything.
    type   resource | tool | weapon | armor  (later: food, potion)
@@ -685,3 +686,74 @@ MONSTERS.forEach(m => { m.xp = Math.max(1, Math.round(m.xp * MON_XP_K)); });
 const GEM_P = 1 / 150;
 const gemOdds = rock => { const f = Math.min(1, Math.max(0, (rock.lvl - 1) / 59)); return GEM_LIST.map(g => [g.id, g.low + (g.high - g.low) * f]); };
 function rollGem(rock) { const w = gemOdds(rock), tot = w.reduce((t, [, x]) => t + x, 0); let r = Math.random() * tot; for (const [id, x] of w) { if ((r -= x) < 0) return id; } return w[0][0]; }
+
+/* =========================================================
+   JEWELCRAFTING AND FAITH (0.1.86, Dev accounts only for now: see devJewelFaith in js/state.js)
+   The plan: "Faith and Jewelcrafting plan" doc. Every skill gets a Ring and an Amulet slot.
+   Jewelcrafting cuts gems from Mining and sets them in Silver or Gold; the gem decides what a piece does
+   (a different bonus in skills and in fights), the metal how strong it is. Faith offers bones for XP and Favor
+   (an item, like coins you keep in the Inventory); Favor runs blessings, or pays once to inscribe one into
+   a ring or amulet: always on, weaker (30% of the blessing in Silver, 40% in Gold), fixed at the Faith level it was made at.
+   ========================================================= */
+SLOTS.push({ id: 'amulet', name: 'Amulet' }, { id: 'ring', name: 'Ring' });
+const JEWEL_SLOTS = ['amulet', 'ring'];
+const JEWEL_METALS = [
+  { k: 'silver', name: 'Silver', bar: 'bar_silver', mult: 1, lv: { ring: 5, amulet: 12 }, xp: { ring: 50, amulet: 90 }, c: '#dfe4ea', c2: '#8f98a3', insc: .3, inscCost: 2000 },
+  { k: 'gold', name: 'Gold', bar: 'bar_gold', mult: 1.6, lv: { ring: 30, amulet: 38 }, xp: { ring: 120, amulet: 210 }, c: '#f2c23a', c2: '#a8741c', insc: .4, inscCost: 5000 },
+];
+/* [ring, amulet] values for Silver (Gold is mult x). skill: in a skilling slot; combat: in a fighting slot.
+   Emerald in a skilling slot: double drops for gathering skills, keep materials for crafting ones */
+const JEWEL_GEMS = {
+  opal:     { lvl: 1,  xp: 30,  skill: { xp: [.02, .03] },                      combat: { xp: [.02, .03] } },
+  sapphire: { lvl: 10, xp: 60,  skill: { speed: [.03, .04] },                   combat: { acc: [3, 4] } },
+  emerald:  { lvl: 20, xp: 100, skill: { dbl: [.02, .03] },                     combat: { luck: [.05, .08] } },
+  ruby:     { lvl: 35, xp: 160, skill: { acc: [.02, .03] },                     combat: { atk: [3, 4] } },
+  diamond:  { lvl: 50, xp: 260, skill: { xp: [.01, .015], speed: [.01, .015] }, combat: { def: [3, 4] } },
+};
+const CRAFT_SKILLS = ['smithing', 'cooking', 'fletching', 'jewel'], GATHER_SKILLS = ['logging', 'mining', 'fishing'];
+const JEWEL_BG = 'art/cooking/bg-kitchen.webp';   // stand-in until the jeweler's bench art
+const JEWEL_ACTIONS = [];
+GEM_LIST.forEach(g => { const k = g.id.slice(4), G = JEWEL_GEMS[k];
+  JEWEL_ACTIONS.push({ id: 'jc_cut_' + k, group: 'Gems', name: 'Cut ' + g.name.toLowerCase(), lvl: G.lvl, base: 1, max: 1, swings: 3, xp: G.xp, drop: 'gem_cut_' + k, inputs: { [g.id]: 1 }, look: { whittle: g.c, bg: JEWEL_BG } }); });
+for (const m of JEWEL_METALS) for (const piece of ['ring', 'amulet']) GEM_LIST.forEach(g => {
+  const k = g.id.slice(4), G = JEWEL_GEMS[k], id = `jw_${piece}_${m.k}_${k}`, P = piece === 'ring' ? 'ring' : 'amulet';
+  const val = Math.round(((ITEMS[m.bar]?.value || 50) * (piece === 'ring' ? 1 : 2) + (ITEMS['gem_cut_' + k]?.value || 0)) * 1.5);
+  ITEMS[id] = { name: `${m.name} ${g.name.toLowerCase()} ${P}`, type: 'armor', slot: piece, jewel: { piece, metal: m.k, gem: k }, rarity: g.rarity, value: val, sell: val, noBuy: true,
+    desc: `A ${m.name.toLowerCase()} ${P} set with ${/^[aeiou]/i.test(g.name) ? 'an' : 'a'} ${g.name.toLowerCase()}. Worn in any skill's ${P === 'ring' ? 'Ring' : 'Amulet'} slot.`, look: { jewel: { piece, c: m.c, c2: m.c2, g: g.c, g2: g.c2 } } };
+  JEWEL_ACTIONS.push({ id: 'jc_' + id.slice(3), group: m.name, name: ITEMS[id].name, lvl: Math.max(m.lv[piece], G.lvl), base: 1, max: 1, swings: piece === 'ring' ? 4 : 6,
+    xp: m.xp[piece] + G.xp, drop: id, inputs: { [m.bar]: piece === 'ring' ? 1 : 2, ['gem_cut_' + k]: 1 }, look: { whittle: g.c, bg: JEWEL_BG } });
+});
+/* Faith: offer a bone, get Faith XP and Favor (an item: qty = Favor per bone) */
+ITEMS.favor = { name: 'Favor', type: 'resource', value: 0, noSell: true, desc: 'Earned by offering bones at the Shrine. Keeps blessings running and pays for inscriptions.', look: { iconImg: 'art/icons/skill-faith.webp' } };
+const FAITH_BONES = [['small_bones', 1, 4, 1], ['bones', 1, 12, 3], ['big_bones', 15, 36, 9], ['bone_shards', 25, 20, 5], ['grave_dust', 30, 50, 12], ['giant_bones', 35, 90, 22], ['ectoplasm', 45, 120, 30]];
+const FAITH_ACTIONS = FAITH_BONES.filter(([id]) => ITEMS[id]).map(([id, lvl, xp, fav]) => ({ id: 'fa_' + id, group: 'Offerings', name: 'Offer ' + (ITEMS[id].pl || ITEMS[id].name + 's').toLowerCase(), lvl, base: 1, max: 1, swings: 2, xp, drop: 'favor', qty: fav, inputs: { [id]: 1 }, look: { whittle: '#efe6d0', bg: JEWEL_BG } }));
+/* Blessings: a at the level they unlock, b at Faith 80 (straight line between); cost: Favor per minute while active.
+   kind: what it boosts (see faithFx in js/state.js) */
+const BLESSINGS = [
+  { id: 'scholar', name: "Scholar's Light", lvl: 1, a: .03, b: .08, cost: 3, kind: 'xp', d: 'More XP in every skill' },
+  { id: 'woodsman', name: "Woodsman's Blessing", lvl: 5, a: .08, b: .20, cost: 2, kind: 'speed:logging', d: 'Faster Logging' },
+  { id: 'miner', name: "Miner's Fortune", lvl: 10, a: .25, b: .75, cost: 2, kind: 'gem', d: 'More gems while Mining' },
+  { id: 'angler', name: "Angler's Patience", lvl: 15, a: .08, b: .20, cost: 2, kind: 'speed:fishing', d: 'Faster Fishing' },
+  { id: 'ironskin', name: 'Iron Skin', lvl: 20, a: .03, b: .08, cost: 5, kind: 'cut', d: 'Less damage taken in fights' },
+  { id: 'steady', name: 'Steady Hands', lvl: 25, a: .05, b: .12, cost: 3, kind: 'save', d: 'Smithing, Fletching, Cooking and Jewelcrafting keep materials more often' },
+  { id: 'fury', name: 'Battle Fury', lvl: 30, a: .04, b: .10, cost: 5, kind: 'dmg', d: 'More damage in fights' },
+  { id: 'wind', name: 'Second Wind', lvl: 35, a: .20, b: .40, cost: 5, kind: 'regen', d: 'Faster healing while fighting' },
+  { id: 'hearth', name: "Hearth's Grace", lvl: 45, a: .05, b: .12, cost: 3, kind: 'acc:cooking', d: 'Better Cooking success' },
+  { id: 'keen', name: 'Keen Eye', lvl: 50, a: .05, b: .12, cost: 5, kind: 'accP', d: 'Better hit chance in fights' },
+  { id: 'harvest', name: 'Bountiful Harvest', lvl: 55, a: .03, b: .08, cost: 4, kind: 'dbl', d: 'Double drops while gathering' },
+  { id: 'fortune', name: "Fortune's Favor", lvl: 60, a: .10, b: .25, cost: 6, kind: 'luck', d: 'Better rare drop chance' },
+];
+const BLESS = Object.fromEntries(BLESSINGS.map(b => [b.id, b]));
+const blessVal = (b, L) => b.a + (b.b - b.a) * Math.max(0, Math.min(1, (L - b.lvl) / Math.max(1, 80 - b.lvl)));
+const blessSlots = L => 1 + (L >= 40) + (L >= 70);
+/* Inscribed pieces: their own item id, base~blessing~faithLevel, made on demand from the base piece */
+function inscItem(id) {
+  if (ITEMS[id] || typeof id !== 'string' || !id.includes('~')) return ITEMS[id];
+  const [base, bid, Ls] = id.split('~'), it = ITEMS[base], b = BLESS[bid], L = +Ls;
+  if (!it?.jewel || !b || !(L >= 1)) return undefined;
+  const m = JEWEL_METALS.find(x => x.k === it.jewel.metal);
+  ITEMS[id] = { ...it, name: `${it.name} of ${b.name.replace(/'s /, "'s ")}`, insc: { b: bid, L, v: blessVal(b, L) * m.insc }, sell: it.sell, value: it.value,
+    desc: `${it.desc} Inscribed with ${b.name} at Faith ${L}: ${b.d.toLowerCase()}, always on.` };
+  return ITEMS[id];
+}
+function regInsc(s) { for (const id of [...Object.keys(s?.inv || {}), ...Object.values(s?.load || {}).flatMap(l => Object.values(l || {}))]) if (typeof id === 'string' && id.includes('~')) inscItem(id); }

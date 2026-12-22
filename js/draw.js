@@ -302,6 +302,7 @@ function itemIcon(id) {
   if (k.iconImg) return `<img class="iimg" src="${k.iconImg}" alt="" draggable="false" loading="lazy" decoding="async">`;   // hand-painted icon
   if (k.gicon) return gearIcon(k);   // forged gear without its painted icon yet
   if (k.gem) return gemIcon(k);
+  if (k.jewel) return jewelIcon(k.jewel, it.insc);   // 0.1.86: drawn ring or amulet until painted ones
   if (k.icon && ICONS.res[k.icon] && it.type !== 'resource') return `<svg viewBox="0 0 40 40">${ICONS.res[k.icon]}</svg>`;   // drawn icon for gear
   if (it.type === 'resource') return k.ore ? ICONS.ore(k) : k.bar ? ICONS.bar(k) : k.icon ? `<svg viewBox="0 0 40 40">${ICONS.res[k.icon]}</svg>` : ICONS.log(k);
   if (it.slot === 'mainHand') return (ICONS[k.tool] || ICONS.axe)(k);
@@ -461,4 +462,11 @@ function heroSVG(sk) {
   ${(TOOLS[tool.tool] || TOOLS.axe)(tool)}
   <circle cx="178" cy="122" r="6" fill="#f0bf93"/>
   </g>`;
+}
+
+/* 0.1.86: a ring or an amulet in its metal with its gem (a glow when inscribed) */
+function jewelIcon(j, insc) {
+  const glow = insc ? '<circle cx="20" cy="20" r="18" fill="none" stroke="#f4d77a" stroke-width="1.5" stroke-dasharray="2 3" opacity=".8"/>' : '';
+  if (j.piece === 'ring') return `<svg viewBox="0 0 40 40">${glow}<ellipse cx="20" cy="24" rx="11" ry="10" fill="none" stroke="${j.c2}" stroke-width="5"/><ellipse cx="20" cy="24" rx="11" ry="10" fill="none" stroke="${j.c}" stroke-width="3"/><path d="M14 11l6-5 6 5-6 6z" fill="${j.g}" stroke="${j.g2}" stroke-width="1.2"/><path d="M17 10l3-2.5 2 2" stroke="#fff" stroke-width="1" fill="none" opacity=".7"/></svg>`;
+  return `<svg viewBox="0 0 40 40">${glow}<path d="M8 6q12 22 24 0" fill="none" stroke="${j.c2}" stroke-width="3"/><path d="M8 6q12 22 24 0" fill="none" stroke="${j.c}" stroke-width="1.6" stroke-dasharray="2 1.5"/><circle cx="20" cy="26" r="8" fill="${j.c}" stroke="${j.c2}" stroke-width="2"/><path d="M20 20l5 6-5 6-5-6z" fill="${j.g}" stroke="${j.g2}" stroke-width="1"/></svg>`;
 }

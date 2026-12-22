@@ -29,7 +29,7 @@ function ctx() {
   for (const f of FILES) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), c, { filename: f });
   /* helpers the rules use that live in the game's screen code (js/ui.js): the same one-liners */
   vm.runInContext(`var isCombat = id => SKILL[id].group === 'combat', fmt = n => String(n), plural = s => s + 's';`, c);
-  vm.runInContext(`var __use = s => { S = s; FORGE_SELL = null; };`, c);
+  vm.runInContext(`var __use = s => { S = s; FORGE_SELL = null; if (typeof regInsc === 'function') regInsc(s); };`, c);
   return (CTX = c);
 }
 /* Run fn inside the game with this save loaded (a copy, so nothing the rules do can change it) */

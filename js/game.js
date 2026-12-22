@@ -288,6 +288,7 @@ function frame(now) {
   }
   perfFrame(now);
   heal(Math.min(gap, 1));
+  if (typeof blessTick === 'function') blessTick(Math.min(gap, 1));   // 0.1.86: blessings use Favor (real time)
   heroFrame(now);
   monFrame(now);
   if (S.set.low) setTimeout(() => requestAnimationFrame(frame), 250); else requestAnimationFrame(frame);
@@ -326,6 +327,8 @@ function offlineRun() {
   awayRaw = (Date.now() - S.seen) / 1000;
   const away = Math.min(Date.now() - S.seen, (typeof awayHours === 'function' ? awayHours() : 8) * 3600e3) / 1000;   // the Home raises the cap
   if (away < 15) return;
+  /* 0.1.86: blessings run while away if there's Favor for all of it; if not, they end now and the Favor stays */
+  if (typeof blessCost === 'function' && blessCost() > 0) { const c = blessCost() * away; if ((S.inv.favor || 0) >= c) S.inv.favor -= c; else S.bless.on = []; }
   /* 0.1.57: the away time is worked through task by task. A task with a goal (from the Task queue) stops when it's met
      and the next queued one starts; crafting that runs out of materials moves on too */
   let left = away, n = 0, died = false;

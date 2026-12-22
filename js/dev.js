@@ -8,6 +8,7 @@ let devHb = 'woodshed', devHl = 10;   // the Homestead tools' building and level
 let devSpeed = 1, devXp = 1, devAt = 0;
 /* The DEV button beside the title: shows when Dev Mode is on, and any boosts */
 function devPill() {
+  if (typeof devJewelFaith === 'function') devJewelFaith(!!S.set.dev);   // 0.1.86: Jewelcrafting and Faith are on for Dev accounts only
   const on = !!S.set.dev, tags = [devSpeed > 1 && `×${devSpeed}`, devXp > 1 && `×${devXp} XP`, devDmg > 1 && `×${devDmg} damage`, devLuck > 1 && `×${devLuck} luck`, devRegen > 1 && `×${devRegen} regen`, devGod && 'God Mode'].filter(Boolean);
   document.body.toggleAttribute('data-dev', on);
   document.body.toggleAttribute('data-devmode', !!DEVSNAP);

@@ -256,6 +256,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.86', notes: ['Behind the scenes: groundwork for two new skills, coming in a future story.'] },
   { v: '0.1.85c', notes: ['Monster cards are tidier: hit chance now only shows in a monster\'s details.'] },
   { v: '0.1.85b', notes: ['Monsters far below your level now give less XP: full XP up to 10 levels below you, then 5% less for each level more, down to half. Safe to idle is easy; fighting tougher monsters with food pays more. Monster cards show the cut.'] },
   { v: '0.1.85a', notes: ['You now heal faster against monsters below your level: 10% more for every level you\'re above them, up to 4x. With armor for your level, monsters about 12-15 levels below you are safe to fight without food again.'] },

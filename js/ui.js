@@ -532,7 +532,7 @@ function rSkills() {
 function rSkill() {
   const sk = SKILL[vs], up = eqUps(vs).length, cls = !up && canUpgrade(vs) ? ' dot' : '';
   const eq = `<button class="eqbtn${cls}" data-eqopen="${vs}" aria-haspopup="dialog">${EQ_IC}<span>Equipment</span>${up ? EQ_UP : ''}</button>`;
-  morph($('p-trees'), (sk.gear === 'none' ? `<div class="eqsolo">${eq}</div>` : `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div>`) + actionsHTML());
+  morph($('p-trees'), (sk.gear === 'none' ? `<div class="eqsolo">${eq}</div>` : `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div>`) + (sk.id === 'faith' ? faithPanelHTML() : '') + actionsHTML());
 }
 /* A recipe's ingredients: icon, amount needed, and how many you have */
 const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => { const short = (S.inv[id] || 0) < q;
@@ -660,15 +660,15 @@ const EQ_UP = '<em class="equp" role="img" aria-label="You own something better 
 const LOCK_IC = '<svg class="eqic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>';
 let eqSk = 'strength', eqSlot = null, eqNew = [];   // which skill it shows, which slot's list is open, and the slots that just changed
 const eqSkills = () => SKILLS.filter(s => s.actions && !s.soon && (skillOpen(s.id) || Object.keys(S.inv).some(id => S.inv[id] > 0 && ITEMS[id]?.slot && ITEMS[id].skill === s.id))).sort((a, b) => isCombat(b.id) - isCombat(a.id));   // combat first; also skills not open yet that you already have gear for
-const EQ_SIDES = [['head', 'body', 'legs', 'waist'], ['mainHand', 'offHand', 'hands']];   // left and right of the character; boots go under them
+const EQ_SIDES = [['head', 'body', 'legs', 'waist', 'amulet'], ['mainHand', 'offHand', 'hands', 'ring']];   // 0.1.86: Amulet and Ring at the bottom   // left and right of the character; boots go under them
 const EQ_TOOL = { logging: 'Axe', mining: 'Pickaxe', smithing: 'Hammer', fletching: 'Knife', fishing: 'Tool' };
-const EQ_TITLE = { body: 'Body', head: 'Head', offHand: 'Shield', waist: 'Belt', legs: 'Legs', hands: 'Hands', feet: 'Feet' };
+const EQ_TITLE = { body: 'Body', head: 'Head', offHand: 'Shield', waist: 'Belt', legs: 'Legs', hands: 'Hands', feet: 'Feet', ring: 'Ring', amulet: 'Amulet' };
 const eqName = (sk, slot) => slot === 'mainHand' ? (isCombat(sk) ? 'Weapon' : EQ_TOOL[sk] || 'Tool') : EQ_TITLE[slot];
 const eqLabel = s => isCombat(s.id) ? s.gearName || s.name : s.name;
-const eqAll = (sk, slot) => Object.keys(ITEMS).filter(id => { const it = ITEMS[id]; return it.skill === sk && it.slot === slot && !it.soon && !it.disabled; });
+const eqAll = (sk, slot) => Object.keys(ITEMS).filter(id => { const it = ITEMS[id]; return (it.jewel ? JEWEL_SLOTS.includes(slot) : it.skill === sk) && it.slot === slot && !it.soon && !it.disabled; });
 const eqGet = id => { const it = ITEMS[id]; return it.cost > 0 || !!it.drop || !!it.from; };   // can be bought, made or found (old starter pieces can't)
 /* How good a piece is for its slot: armor by its defense, everything else by its tier */
-const eqScore = id => { const it = ITEMS[id]; return isCombat(it.skill) && it.slot === 'mainHand' ? metalRank(id) * 1000 + (it.stats?.atk || 0) : (isCombat(it.skill) ? (it.stats?.def || 0) * 1e7 : 0) + gearScore(it); };
+const eqScore = id => { const it = ITEMS[id]; if (it.jewel) return (JEWEL_METALS.findIndex(m => m.k === it.jewel.metal) + 1) * 100 + Object.keys(JEWEL_GEMS).indexOf(it.jewel.gem) * 10 + (it.insc ? 5 : 0); return isCombat(it.skill) && it.slot === 'mainHand' ? metalRank(id) * 1000 + (it.stats?.atk || 0) : (isCombat(it.skill) ? (it.stats?.def || 0) * 1e7 : 0) + gearScore(it); };
 /* Fight weapons (0.1.73): a better metal is an upgrade; another kind in the same metal is a choice. (Training gear: 0) */
 const metalRank = id => FORGE_METALS.findIndex(m => m.k === weapMetal(id)) + 1;
 const byBest = (a, b) => eqScore(b) - eqScore(a);
@@ -730,6 +730,7 @@ function eqMainHTML(sk) {
 }
 /* What a piece gives, and how it compares with what's on now */
 function eqGives(id, cur) {
+  if (ITEMS[id]?.jewel) return jewelText(id, eqSk);   // 0.1.86
   const it = ITEMS[id], key = isCombat(it.skill) ? (it.slot === 'mainHand' ? 'atk' : 'def') : null, m = modsText(it.mods || {});
   const t = [key && it.stats?.[key] && `${key === 'atk' ? 'Attack' : 'Defense'} +${it.stats[key]}`, key === 'atk' && it.spd && `Attack speed ${it.spd}s`, m !== 'No bonus' && m].filter(Boolean).join(' · ') || 'No bonus';
   if (!cur || cur === id || (key === 'atk' && ITEMS[cur].spd !== it.spd)) return t;   // weapons with different speeds can't be compared by Attack alone
@@ -799,7 +800,7 @@ function gearTap(e) {
   if (d.eqopen) { openEquip(d.eqopen); return true; }
   if (d.eqslot) { eqSlot = d.eqslot; eqNew = []; rEquip(); $('sheetBody').scrollTop = 0; return true; }
   if (d.eqback) { eqSlot = null; eqNew = []; rEquip(); return true; }
-  if (d.eqput) { if (equip(d.eqput)) { eqSlot = null; eqNew = [ITEMS[d.eqput].slot]; eqChanged(eqSk); } rEquip(); return true; }
+  if (d.eqput) { if (equip(d.eqput, eqSk)) { eqSlot = null; eqNew = [ITEMS[d.eqput].slot]; eqChanged(eqSk); } rEquip(); return true; }
   if (d.eqoff) { if (unequip(eqSk, d.eqoff)) { eqSlot = null; eqNew = []; eqChanged(eqSk); } rEquip(); return true; }
   if (d.eqauto) { S.autoGear = !autoGearOn(); save(); autoGear(); rEquip(); return true; }
   if (d.eqshop) { closeSheet(); go('shop'); document.querySelector('.stile[data-autogear]')?.scrollIntoView({ block: 'center' }); openAutoGear(); return true; }
@@ -2763,4 +2764,50 @@ document.addEventListener('click', e => {
   if (d.whetpick) { S.set.whet = d.whetpick; save(); rWhet(); return openWhet(); }
   if (d.sharpat) { S.set.sharpAt = +d.sharpat; save(); return openWhet(); }
   if (d.sharpnow) { const id = wornWeapon('strength'); if (id && sharpen(id)) { sfx?.('hammer'); toast(`${ITEMS[id].name} sharpened to 100%`); save(); rWhet(); rSegs(); checkQuest(); } return openWhet(); }
+});
+
+/* =========================================================
+   0.1.86: Jewelcrafting and Faith screens (Dev accounts only for now)
+   ========================================================= */
+const bonusWord = { xp: 'XP', speed: 'speed', dbl: 'double drops', save: 'keep materials', acc: 'success', atk: 'Attack', def: 'Defense', luck: 'rare drops' };
+function jewelText(id, sk) {
+  const it = ITEMS[id], jb = jewelBonus(it, sk), combat = isCombat(sk);
+  const t = Object.entries(jb).map(([k, v]) => (k === 'atk' || k === 'def' || (k === 'acc' && combat)) ? `${k === 'acc' ? 'Accuracy' : bonusWord[k]} +${v}` : `+${pct(v)} ${bonusWord[k]}`);
+  if (it.insc) { const b = BLESS[it.insc.b]; t.push(`${b.name} ${blessTxt(b, it.insc.v)} (Faith ${it.insc.L})`); }
+  return t.join(' · ');
+}
+const blessTxt = (b, v) => `+${+(v * 100).toFixed(1)}%`;
+const blessLeft = () => { const c = blessCost(); return c ? (S.inv.favor || 0) / c : Infinity; };
+function faithPanelHTML() {
+  const L = lvl('faith').L, on = S.bless?.on || [], slots = blessSlots(L), fav = Math.floor(S.inv.favor || 0), cost = blessCost() * 60, prayed = S.bless?.prayed === dayKey();
+  const rows = BLESSINGS.map(b => { const lock = L < b.lvl, act = on.includes(b.id), v = blessVal(b, L);
+    return `<div class="card fbrow${act ? ' cur' : ''}${lock ? ' locked' : ''}"><div><b>${b.name}</b><small>${b.d} · ${lock ? `Faith ${b.lvl}` : `<b class="fbv">${blessTxt(b, v)}</b> now`} · ${b.cost} Favor/min</small></div>
+      ${lock ? `<span class="pill">Lv ${b.lvl}</span>` : `<button class="btn ${act ? 'ghost' : 'gold'}" data-bless="${b.id}"${!act && on.length >= slots ? ' disabled' : ''}>${act ? 'Stop' : 'Bless'}</button>`}</div>`; }).join('');
+  return `<div class="card fpanel"><div class="fphead"><div><b>Favor ${fmt(fav)}</b><small>${cost ? `Using ${fmt(cost)}/min · lasts ~${dur(blessLeft())}` : 'No blessings running'}</small></div>
+      <div class="fpbtns"><button class="btn ${prayed ? 'ghost' : 'gold'}" data-pray="1"${prayed ? ' disabled' : ''}>${prayed ? 'Prayed today' : 'Pray'}</button><button class="btn ghost" data-inscribe="1">Inscribe</button></div></div>
+    <small class="fpnote">Blessings: ${on.length} of ${slots} slot${slots > 1 ? 's' : ''} in use${slots < 3 ? ` · another at Faith ${slots === 1 ? 40 : 70}` : ''}</small></div>
+    <details class="fold fbless"${on.length ? '' : ' open'}><summary><span class="fname">Blessings</span><span class="achcount">${on.length} / ${slots}</span></summary><div class="list">${rows}</div></details>`;
+}
+let inscPick = null;
+function openInscribe(pick) {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false; inscPick = pick || null;
+  const L = lvl('faith').L, fav = Math.floor(S.inv.favor || 0);
+  const pieces = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]?.jewel && !ITEMS[id].insc && spareOf(id) > 0);
+  let body;
+  if (!inscPick) body = pieces.length ? `<p class="sdesc">Pick a ring or amulet from your Inventory (not one you're wearing). Its blessing is always on, at ${JEWEL_METALS.map(m => `${Math.round(m.insc * 100)}% in ${m.name}`).join(' and ')} of the full blessing, fixed at your Faith level now.</p><div class="list">${pieces.map(id => `<button class="card foodrow" data-inscpick="${id}">${rIcon(id)}<div><b>${ITEMS[id].name}</b><small>${fmt(spareOf(id))} spare · ${fmt(JEWEL_METALS.find(m => m.k === ITEMS[id].jewel.metal).inscCost)} Favor</small></div></button>`).join('')}</div>`
+    : '<p class="sdesc">You have no rings or amulets to inscribe. Make some with Jewelcrafting first.</p>';
+  else { const it = ITEMS[inscPick], m = JEWEL_METALS.find(x => x.k === it.jewel.metal), can = fav >= m.inscCost;
+    body = `<div class="card">${rIcon(inscPick)}<div><b>${it.name}</b><small>Costs ${fmt(m.inscCost)} Favor (you have ${fmt(fav)})</small></div></div><div class="list">${BLESSINGS.filter(b => L >= b.lvl).map(b => `<div class="card fbrow"><div><b>${b.name}</b><small>${b.d} · <b class="fbv">${blessTxt(b, blessVal(b, L) * m.insc)}</b> always on</small></div><button class="btn gold" data-inscdo="${inscPick}|${b.id}"${can ? '' : ' disabled'}>Inscribe</button></div>`).join('')}</div>`; }
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${skillIcon(SKILL.faith)}</span><div><b>Inscribe</b><small>Faith ${L} · ${fmt(fav)} Favor</small></div>${inscPick ? '<button class="btn ghost" data-inscback="1">Back</button>' : '<button class="btn ghost" data-close="1">Close</button>'}</div>${body}`;
+  $('sheet').hidden = false;
+}
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-pray],[data-bless],[data-inscribe],[data-inscpick],[data-inscdo],[data-inscback]')?.dataset; if (!d) return;
+  if (d.pray) { const r = pray(); if (r) { toast(`You prayed: +${fmt(r.fav)} Favor, +${fmt(r.xp)} Faith XP`); save(); rSkill(); rTop(); } return; }
+  if (d.bless) { const on = S.bless.on, i = on.indexOf(d.bless); if (i >= 0) on.splice(i, 1); else if (on.length < blessSlots(lvl('faith').L)) { if (!(S.inv.favor > 0)) { toast('You need Favor first: offer bones'); return; } on.push(d.bless); }
+    save(); rSkill(); if (S.on) restart(); return; }
+  if (d.inscribe) { openInscribe(); return; }
+  if (d.inscback) { openInscribe(); return; }
+  if (d.inscpick) { openInscribe(d.inscpick); return; }
+  if (d.inscdo) { const [id, bid] = d.inscdo.split('|'), nid = inscribe(id, bid); if (nid) { save(); toast(`Inscribed: ${ITEMS[nid].name}`); sfx?.('hammer'); openInscribe(); rSkill(); } return; }
 });

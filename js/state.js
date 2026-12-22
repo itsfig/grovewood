@@ -46,6 +46,7 @@ function fresh() {
 
 /* Turn a save from the first prototype into the new format */
 function migrate(d) {
+  if (typeof regInsc === 'function') regInsc(d);   // 0.1.86: inscribed rings and amulets
   if (!d) return null;
   const n = fresh();
   n.coins = d.coins || 0;
@@ -138,7 +139,7 @@ function mergeSave(d) {
   /* Drop items that no longer exist (old logging outfits and hats) and put the starter gear back where they were worn */
   ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => Object.keys(n[k]).forEach(id => { if (!ITEMS[id]) delete n[k][id]; }));
   for (const sk in n.load) {
-    const ld = n.load[sk] = { ...f.load[sk], ...n.load[sk] }, ok = new Set(slotsOf(sk).map(s => s.id));
+    const ld = n.load[sk] = { ...f.load[sk], ...n.load[sk] }, ok = new Set([...slotsOf(sk).map(s => s.id), 'ring', 'amulet']);
     for (const sl in ld) if (!ok.has(sl)) delete ld[sl];
     for (const sl in ld) if (ld[sl] && !ITEMS[ld[sl]]) { ld[sl] = f.load[sk][sl] || null; if (ld[sl]) n.inv[ld[sl]] = Math.max(1, n.inv[ld[sl]] || 0); }
   }
@@ -244,25 +245,67 @@ const action = () => skill().actions.find(a => a.id === S.act.action) || skill()
 /* ---------- character and equipment ---------- */
 const loadout = (sk = S.act.skill) => S.load[sk] || (S.load[sk] = {});
 const equippedItems = sk => Object.values(loadout(sk)).filter(id => id && ITEMS[id]).map(id => ITEMS[id]);
-const isEquipped = id => Object.values(loadout(ITEMS[id].skill)).includes(id);
+const isEquipped = id => ITEMS[id]?.jewel ? jewelWorn(id) > 0 : Object.values(loadout(ITEMS[id].skill)).includes(id);
 
 /* Skilling bonuses from everything worn for a skill */
 function mods(sk = S.act.skill) {
   const m = { speed: 0, xp: 0, dbl: 0, acc: 0, save: 0 };
-  equippedItems(sk).forEach(it => { for (const k in it.mods || {}) m[k] = (m[k] || 0) + it.mods[k]; });
+  equippedItems(sk).forEach(it => { if (!it.jewel) for (const k in it.mods || {}) m[k] = (m[k] || 0) + it.mods[k]; });
   if (typeof homeXp === 'function') m.xp += homeXp(sk);   // homestead building for this skill
+  /* 0.1.86: rings, amulets and blessings, capped at +30% speed and +15% XP together (see the Faith and Jewelcrafting plan) */
+  const f = faithFx(sk);
+  m.speed += Math.min(.30, f.speed); m.xp += Math.min(.15, f.xp); m.dbl += f.dbl; m.acc += f.acc; m.save += f.save;
   return m;
+}
+/* 0.1.86: what a ring or amulet gives in this skill (a fighting skill gets the gem's combat bonus) */
+function jewelBonus(it, sk) {
+  const j = it.jewel, G = JEWEL_GEMS[j.gem], M = JEWEL_METALS.find(x => x.k === j.metal), i = j.piece === 'ring' ? 0 : 1, out = {};
+  const src = isCombat(sk) ? G.combat : G.skill;
+  for (const k in src) { let key = k; if (k === 'dbl' && CRAFT_SKILLS.includes(sk)) key = 'save'; const v = src[k][i] * M.mult; out[key] = (out[key] || 0) + (key === 'atk' || key === 'def' || key === 'acc' && isCombat(sk) ? Math.round(v) : v); }
+  return out;
+}
+/* Everything rings, amulets and blessings add for a skill: { speed, xp, dbl, acc, save } for skills,
+   { cut, dmg, regen, accP } for fights, { gem, luck } for finds. A blessing that's both active and inscribed counts once (the stronger) */
+function faithFx(sk = S.act.skill) {
+  const f = { speed: 0, xp: 0, dbl: 0, acc: 0, save: 0, cut: 0, dmg: 0, regen: 0, accP: 0, gem: 0, luck: 0, atk: 0, def: 0, cacc: 0 };
+  if (typeof BLESS === 'undefined') return f;
+  const combat = isCombat(sk), best = {};
+  for (const it of equippedItems(sk)) {
+    if (!it.jewel) continue;
+    const jb = jewelBonus(it, sk);
+    for (const k in jb) { if (combat && k === 'acc') f.cacc += jb[k]; else if (k === 'atk' || k === 'def') f[k] += jb[k]; else if (k === 'luck') f.luck += jb[k]; else f[k] = (f[k] || 0) + jb[k]; }
+    if (it.insc) best[it.insc.b] = Math.max(best[it.insc.b] || 0, it.insc.v);
+  }
+  const FL = lvl('faith').L;
+  for (const id of S.bless?.on || []) if (BLESS[id] && FL >= BLESS[id].lvl) best[id] = Math.max(best[id] || 0, blessVal(BLESS[id], FL));
+  for (const id in best) {
+    const v = best[id], [kind, only] = BLESS[id].kind.split(':');
+    if (only && only !== sk) continue;
+    if (kind === 'xp') f.xp += v;
+    else if (kind === 'speed' && !combat) f.speed += v;
+    else if (kind === 'save' && CRAFT_SKILLS.includes(sk)) f.save += v;
+    else if (kind === 'dbl' && GATHER_SKILLS.includes(sk)) f.dbl += v;
+    else if (kind === 'acc' && !combat) f.acc += v;
+    else if (kind === 'gem' && sk === 'mining') f.gem += v;
+    else if (kind === 'luck') f.luck += v;
+    else if (combat && (kind === 'cut' || kind === 'dmg' || kind === 'regen' || kind === 'accP')) f[kind] += v;
+  }
+  return f;
 }
 /* Combat stats from a gear set (ready for combat later) */
 function stats(sk = S.act.skill) {
   const t = { atk: 0, def: 0, acc: 0 };
   equippedItems(sk).forEach(it => { for (const k in it.stats || {}) t[k] = (t[k] || 0) + it.stats[k]; });
+  if (isCombat(sk)) { const f = faithFx(sk); t.atk += f.atk; t.def += f.def; t.acc += f.cacc; }   // 0.1.86: rings and amulets in a fighting slot
   return t;
 }
 
-const meetsReq = id => lvl(ITEMS[id].skill).L >= ITEMS[id].req;
-function equip(id) {
-  if (!(S.inv[id] > 0) || !meetsReq(id) || ITEMS[id]?.disabled) return false; const it = ITEMS[id], ld = loadout(it.skill);
+const meetsReq = id => !!ITEMS[id]?.jewel || lvl(ITEMS[id].skill).L >= ITEMS[id].req;   // jewelry: anyone can wear it
+/* 0.1.86: a ring or amulet goes on in any skill (sk), as many skills at once as you have copies */
+const jewelWorn = id => Object.values(S.load || {}).reduce((t, l) => t + Object.values(l || {}).filter(x => x === id).length, 0);
+function equip(id, sk) {
+  if (!(S.inv[id] > 0) || !meetsReq(id) || ITEMS[id]?.disabled) return false; const it = ITEMS[id], ld = loadout(it.jewel ? sk || S.act.skill : it.skill);
+  if (it.jewel) { if (ld[it.slot] === id) return true; if (jewelWorn(id) >= S.inv[id]) { if (typeof toast === 'function') toast(`All your ${it.name}s are worn in other skills`); return false; } ld[it.slot] = id; return true; }
   /* Two-handed weapons need both hands: a shield comes off when one goes on, and can't go on while one is held */
   if (it.slot === 'offHand' && ITEMS[ld.mainHand]?.twoHand) { if (typeof toast === 'function') toast(`Your ${ITEMS[ld.mainHand].name} needs both hands. Equip a one-handed weapon to use a shield`); return false; }
   if (it.twoHand && ld.offHand) { ld.offHand = null; if (typeof toast === 'function') toast('Shield taken off: two-handed weapons need both hands'); }
@@ -278,7 +321,7 @@ let FORGE_SELL = null;
 const forgedSell = id => { if (!FORGE_SELL) { FORGE_SELL = {}; for (const a of SKILL.smithing.actions) if (a.drop && a.inputs && ITEMS[a.drop] && ITEMS[a.drop].type !== 'resource') FORGE_SELL[a.drop] = Math.round(Object.entries(a.inputs).reduce((t, [i, q]) => t + q * (ITEMS[i]?.value || 0), 0) * 1.6); } return FORGE_SELL[id]; };
 const sellValue = id => ITEMS[id].noSell ? 0 : ITEMS[id].sell ? ITEMS[id].sell : ITEMS[id].type === 'resource' ? ITEMS[id].value : forgedSell(id) ?? Math.floor((ITEMS[id].cost || 0) / 2);
 /* 0.1.63: spare copies can be sold even while one is worn (the one you wear stays) */
-const spareOf = id => Math.max(0, (S.inv[id] || 0) - (isEquipped(id) ? 1 : 0));
+const spareOf = id => Math.max(0, (S.inv[id] || 0) - (ITEMS[id]?.jewel ? jewelWorn(id) : isEquipped(id) ? 1 : 0));
 function sellGear(id) {
   if (!(spareOf(id) > 0) || !sellValue(id) || S.locked[id]) return false;
   const v = sellValue(id); S.inv[id] -= 1; S.coins += v; S.stats.coins += v; S.stats.sold += 1; if (ITEMS[id].sell) S.stats.rareSold = (S.stats.rareSold || 0) + 1; return true;
@@ -419,7 +462,7 @@ function restockFor(a, quiet) {
   const need = Object.keys(a.inputs || {}).filter(id => BAITS.includes(id) && (S.inv[id] || 0) < a.inputs[id]);
   return need.length && need.every(id => autoBuy(id, quiet) > 0);
 }
-const maxHit = (sk = S.act.skill) => Math.max(1, Math.round((1 + attackOf(sk) * .5) * DMG_MAX * devDmg * wearK(sk)));
+const maxHit = (sk = S.act.skill) => Math.max(1, Math.round((1 + attackOf(sk) * .5) * DMG_MAX * devDmg * wearK(sk) * (1 + faithFx(sk).dmg)));   // 0.1.86: Battle Fury
 const minHit = (sk = S.act.skill) => Math.max(1, Math.round(maxHit(sk) * DMG_FLOOR));
 const luckN = () => 1 + 3 * (lvl('spirit').L - 1) / 89;
 const avgHit = (sk = S.act.skill) => { const lo = minHit(sk), hi = maxHit(sk), n = luckN(); return lo + (hi - lo) * n / (n + 1); };
@@ -430,7 +473,7 @@ const critChance = (sk = S.act.skill) => Math.min(1, .05 + .0025 * (lvl('dexteri
 const critMult = (sk = S.act.skill) => 1.5 + .01 * (lvl('spirit').L - 1) + (stats(sk).critDmg || 0);
 const avgDmg = (sk = S.act.skill) => avgHit(sk) * (1 + critChance(sk) * (critMult(sk) - 1));   // average per landed hit, crits included
 const dmg = avgDmg;   // older callers: the average hit
-const accuracyOf = (sk = S.act.skill) => 5 + 2.5 * (lvl('dexterity').L - 1) + (lvl(sk).L - 1) + stats(sk).acc;
+const accuracyOf = (sk = S.act.skill) => (5 + 2.5 * (lvl('dexterity').L - 1) + (lvl(sk).L - 1) + stats(sk).acc) * (1 + faithFx(sk).accP);   // 0.1.86: Keen Eye
 const hitChance = (a, sk = S.act.skill) => { const ac = accuracyOf(sk); return Math.min(.95, Math.max(.05, ac / (ac + (a.evade || 0) / 2))); };
 const defenseOf = (sk = S.act.skill) => lvlBonus(sk) + stats(sk).def;
 /* Damage taken off (0.1.55r): gear Defense with diminishing returns, G / (G + 100), so a full set of
@@ -438,7 +481,7 @@ const defenseOf = (sk = S.act.skill) => lvlBonus(sk) + stats(sk).def;
    (up to ~22% at level 90). Never more than 75% in all */
 const GEAR_DEF_K = 100;
 const gearCut = (sk = S.act.skill) => { const g = Math.max(0, stats(sk).def); return g / (g + GEAR_DEF_K); };
-const dmgCut = (sk = S.act.skill) => Math.min(.75, gearCut(sk) + lvlBonus(sk) * .0025);
+const dmgCut = (sk = S.act.skill) => Math.min(.75, gearCut(sk) + lvlBonus(sk) * .0025 + faithFx(sk).cut);   // 0.1.86: Iron Skin
 const maxHp = (sk = S.act.skill) => 100 + 10 * (lvl(sk).L - 1);
 const hpMax = () => maxHp(S.style);   // your health belongs to the combat style you picked
 /* Damage a monster's attack does to you, on average (0.1.55q: not rounded, so every point of Defense counts).
@@ -449,7 +492,7 @@ const REGEN_FIGHT = .004, REGEN_REST = .05;   // 0.1.85: healing while fighting 
 /* Health lost per second fighting a monster, after healing (0 or less: you can fight it forever) */
 /* 0.1.85a: you heal faster against monsters below your level: +10% for each level you're above it, up to 4x.
    Monsters near your level call for food; ones well below you (about 12-15 levels with armor for your level) don't */
-const regenK = (a, sk = S.act.skill) => 1 + Math.min(3, Math.max(0, lvl(sk).L - (a?.lvl || 1)) / 10);
+const regenK = (a, sk = S.act.skill) => (1 + Math.min(3, Math.max(0, lvl(sk).L - (a?.lvl || 1)) / 10)) * (1 + faithFx(sk).regen);   // 0.1.86: Second Wind
 /* 0.1.85b: less XP from monsters well below your level: full XP up to 10 levels below, then 5% less for each level more,
    down to half at 20 or more below. Monsters you can idle safely give less; fighting ones nearer your level (with food) pays */
 const xpGapK = (a, sk = S.act.skill) => !a?.hp ? 1 : Math.max(.5, Math.min(1, 1 - (lvl(sk).L - (a.lvl || 1) - 10) * .05));
@@ -526,16 +569,16 @@ function grant(a, times) {
   for (let i = 0; i < times; i++) if (Math.random() < m.dbl) n++;
   n *= a.qty || 1;   // batch recipes (15 arrows a go)
   const x = Math.round(times * a.xp * xpGapK(a, sk) * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1) * perfMult);   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
-  n = addItem(a.drop, n);   // 0 if the Bag was full
-  const extra = (a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck)); if (k && e.amt) k = dropAmt(e.amt, k); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
+  n = addItem(a.drop, n, a.drop === 'favor');   // 0 if the Bag was full (Favor always fits)
+  const extra = (a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? 1 + faithFx(sk).luck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
   /* Mining: a small chance of a gem with every ore */
   if (sk === 'mining' && typeof GEM_P === 'number') {
-    const k = rolls(n, Math.min(1, GEM_P * devLuck)), got = {};
+    const k = rolls(n, Math.min(1, GEM_P * devLuck * (1 + faithFx(sk).gem))), got = {};   // 0.1.86: Miner's Fortune
     for (let i = 0; i < k; i++) { const g = rollGem(a); got[g] = (got[g] || 0) + 1; }
     for (const g in got) { const c = addItem(g, got[g]); if (c) { extra.push({ id: g, n: c }); if (GEM_LIST.find(x => x.id === g).big && !afkGrant && typeof rareFound === 'function') rareFound(g); } }
   }
   /* rare gear drops, rolled once per action */
-  rareDrops(sk).forEach(id => { for (let i = 0; i < times; i++) if (Math.random() < ITEMS[id].drop * devLuck) { addItem(id, 1, true); if (typeof rareFound === 'function') rareFound(id); } });
+  rareDrops(sk).forEach(id => { for (let i = 0; i < times; i++) if (Math.random() < ITEMS[id].drop * devLuck * (1 + faithFx(sk).luck)) { addItem(id, 1, true); if (typeof rareFound === 'function') rareFound(id); } });
   S.skills[sk].xp += x;
   S.stats.acts[sk] = (S.stats.acts[sk] || 0) + times;
   S.stats.targets[a.id] = (S.stats.targets[a.id] || 0) + times;
@@ -547,4 +590,41 @@ function grant(a, times) {
   if (plat) { if (S.plat == null && typeof platInit === 'function') platInit(); S.plat = (S.plat || 0) + plat; S.stats.plat = (S.stats.plat || 0) + plat; }
   const L1 = lvl(sk).L;
   return { n, x, up: L1 > L0 ? L1 : 0, from: L0, extra, plat };
+}
+
+/* ---------- 0.1.86: Jewelcrafting and Faith, for Dev accounts only (others still see them as Coming soon) ---------- */
+const DEV_ORE = ['silver', 'gold', 'r_silver', 'r_gold'];   // Silver and Gold, still Coming soon for everyone else
+function devJewelFaith(on) {
+  if (typeof JEWEL_ACTIONS === 'undefined') return;
+  JEWEL_DEV = !!on;
+  Object.assign(SKILL.jewel, { gear: 'none', gearName: 'Jewelcrafting', verb: 'Jewelcrafting', heroBase: SKILL.fletching.heroBase, hold: true, scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', slots: [], groupOrder: ['Gems', 'Silver', 'Gold'] });
+  Object.assign(SKILL.faith, { gear: 'none', gearName: 'Faith', verb: 'Praying', heroBase: SKILL.fletching.heroBase, hold: true, scene: 'forest', fx: 'shave', actionsLabel: 'Offerings', slots: [], groupOrder: ['Offerings'] });
+  if (on) { SKILL.jewel.actions = JEWEL_ACTIONS; SKILL.faith.actions = FAITH_ACTIONS; } else { delete SKILL.jewel.actions; delete SKILL.faith.actions; }
+  for (const s of [SKILL.mining, SKILL.smithing]) for (const a of s.actions || []) if (DEV_ORE.includes(a.id)) { if (a.devSoon == null) a.devSoon = !!a.soon; a.soon = on ? false : a.devSoon; }
+  S.skills.jewel ||= { xp: 0 }; S.skills.faith ||= { xp: 0 }; S.bless ||= { on: [] };
+  if (!on && ['jewel', 'faith'].includes(S.act?.skill)) { S.on = false; S.act = { skill: 'logging', action: 'normal' }; }
+}
+/* Favor used by active blessings (per second), and paying it; out of Favor: they all switch off */
+const blessCost = () => (S.bless?.on || []).reduce((t, id) => t + (BLESS[id]?.cost || 0), 0) / 60;
+function blessTick(sec, quiet) {
+  const c = blessCost() * sec; if (!c) return;
+  if ((S.inv.favor || 0) >= c) { S.inv.favor -= c; return; }
+  S.inv.favor = 0; S.bless.on = [];
+  if (!quiet && typeof toast === 'function') toast('Out of Favor: your blessings have ended. Offer bones at the Shrine for more');
+}
+/* Once a day: a short prayer for some Favor and a little Faith XP */
+function pray() {
+  const today = dayKey(); if (S.bless?.prayed === today) return null;
+  const L = lvl('faith').L, fav = 240 + L * 10, xp = 50 + L * 20;
+  S.bless.prayed = today; S.inv.favor = (S.inv.favor || 0) + fav; S.skills.faith.xp += xp;
+  return { fav, xp };
+}
+/* Inscribe a blessing into a ring or amulet from your Inventory (not one being worn) */
+function inscribe(id, bid) {
+  const it = ITEMS[id], b = BLESS[bid], L = lvl('faith').L;
+  if (!it?.jewel || it.insc || !b || L < b.lvl || spareOf(id) < 1) return false;
+  const m = JEWEL_METALS.find(x => x.k === it.jewel.metal); if ((S.inv.favor || 0) < m.inscCost) return false;
+  const nid = `${id}~${bid}~${L}`; inscItem(nid);
+  S.inv.favor -= m.inscCost; S.inv[id] -= 1; S.inv[nid] = (S.inv[nid] || 0) + 1; if (typeof gotNew === 'function') gotNew(nid);
+  return nid;
 }
