@@ -1866,10 +1866,31 @@ let actx = null, gainNode = null, musicReady = false, stuck = false;
 let mBuf = null, mSrc = null, mStart = 0, mOff = 0, mUrl = '', viaEl = false;   // the song in memory, its player, when it started, where it's up to
 const MUSIC_V = 'm1';   // the songs' own version for the offline cache: change it (or the file name) when a song file changes
 const songLoads = new Map();
+/* 0.1.89j test, dev account only on iPhone and iPad: a dead man's switch for the music. While the game runs, it keeps telling the
+   audio engine to carry on for the next ~0.4 s. If the iPhone freezes the game before saying it's leaving (it does about half the time),
+   those messages stop and the engine fades the music to silence by itself, so all that can get stuck when the sound is frozen too is
+   silence, not a screech */
+let aliveNode = null, aliveAt = 0;
+const aliveOn = () => !!S.set.dev && 'audioSession' in navigator && matchMedia('(pointer: coarse)').matches;
+function keepAlive() {
+  requestAnimationFrame(keepAlive);
+  if (!aliveNode || !actx || actx.state !== 'running') return;
+  const now = performance.now(); if (now - aliveAt < 80) return; aliveAt = now;
+  const g = aliveNode.gain, t = actx.currentTime;
+  try {
+    g.cancelScheduledValues(t);
+    if (!aliveOn()) { g.setValueAtTime(1, t); return; }
+    g.setTargetAtTime(1, t, .02); g.setValueAtTime(1, t + .3); g.linearRampToValueAtTime(0, t + .42);
+  } catch (e) {}
+}
+requestAnimationFrame(keepAlive);
 function audioCtx() {
   if (actx) return actx;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-  try { actx = new AC(); gainNode = actx.createGain(); if (quiet) gainNode.gain.value = 0; gainNode.connect(actx.destination); } catch (e) { actx = null; gainNode = null; }
+  try {
+    actx = new AC(); gainNode = actx.createGain(); if (quiet) gainNode.gain.value = 0;
+    aliveNode = actx.createGain(); gainNode.connect(aliveNode).connect(actx.destination);
+  } catch (e) { actx = null; gainNode = null; }
   setVol(true); return actx;
 }
 /* Throw away a stuck context and make a new one (the song in memory works in any context, so it carries on where it was) */
@@ -2007,6 +2028,7 @@ document.addEventListener('visibilitychange', () => {
 /* 0.1.88b: the iPhone only says the app is hidden after the swipe away has finished, so on phones and tablets
    the music also goes quiet as soon as the game loses focus, which happens as the swipe starts */
 if (matchMedia('(pointer: coarse)').matches) addEventListener('blur', leaving);
+addEventListener('pagehide', leaving);   // 0.1.89j: one more signal that the game is closing
 addEventListener('pageshow', resumeMusic);
 addEventListener('focus', resumeMusic);
 
