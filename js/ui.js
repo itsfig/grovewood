@@ -1896,6 +1896,10 @@ function audioCtx() {
     /* 0.1.89k test, dev account only: a compressor on the way out, like DragonScape's */
     if (S.set.dev) { try { const k = actx.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 4; aliveNode.connect(k).connect(actx.destination); } catch (e) { aliveNode.connect(actx.destination); } }
     else aliveNode.connect(actx.destination);
+    /* 0.1.89n test, dev account only: a source that plays an inaudible 0.0000001 forever, straight into the speaker. Safari can
+       keep repeating the last bit of sound once nothing is playing into the speaker (WebKit bug 275656); this keeps something
+       always playing, so there's never a stale bit to repeat */
+    if (S.set.dev && actx.createConstantSource) { try { const z = actx.createConstantSource(); z.offset.value = 1e-7; z.connect(actx.destination); z.start(); } catch (e) {} }
   } catch (e) { actx = null; gainNode = null; }
   setVol(true); return actx;
 }
@@ -1920,7 +1924,7 @@ function loadSong(src) {
 const songPos = () => mSrc && actx && mBuf ? (actx.currentTime - mStart) % mBuf.duration : mOff;
 /* 0.1.89m test, dev account only: a simple placeholder tune made live from notes (like DragonScape's music) instead of the
    recorded song, to find out whether playing a recorded song is what screeches when you leave. Notes are queued ~2 s ahead */
-const synthTest = () => !!S.set.dev;
+const synthTest = () => false;   // 0.1.89n: off again (the placeholder tune screeched too, so it isn't the songs)
 let synthT = 0, synthAt = 0, synthN = 0;
 const SYNTH_NOTES = [0, 4, 7, 12, 7, 4, 2, 5, 9, 14, 9, 5, -3, 0, 4, 9, 4, 0, -1, 2, 7, 11, 7, 2];
 function synthOn() {
