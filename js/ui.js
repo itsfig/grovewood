@@ -1957,13 +1957,16 @@ function rShop(listOnly) {
   $('p-shop').innerHTML = `<div class="shopsign"><img src="art/shop-sign.webp" alt="Shop" draggable="false"></div>
     <input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
     <h3 class="shoph">Upgrades</h3>
-    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${SLOT_UP.plat} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(SLOT_UP.plat)}</small><em class="orc">or ${COIN}${fmt(SLOT_UP.plat * PLAT_COINS)}</em><span class="btn gold sbtn">Buy</span></button>${typeof builders === 'function' ? `<button class="stile ptile" data-hire="1" aria-label="Hire a builder for ${BUILDER_PLAT} Platinum"><span class="sic"><img class="iimg" src="art/icons/builder.webp" alt="" draggable="false"><span class="bdg tl">${builders()}/${BUILDERS_MAX}</span></span><b>Hire a builder</b><small>${builders() >= BUILDERS_MAX ? 'Hired' : `${PLAT}${fmt(BUILDER_PLAT)}</small><em class="orc">or ${COIN}${fmt(BUILDER_PLAT * PLAT_COINS)}</em>`}${builders() >= BUILDERS_MAX ? '</small>' : ''}${builders() >= BUILDERS_MAX ? '<span class="btn ghost sbtn">Hired</span>' : '<span class="btn gold sbtn">Hire</span>'}</button>` : ''}${typeof tqCap === 'function' ? `<button class="stile ptile" data-tqshop="1" aria-label="Task queue: ${tqCap()} of ${TQ_MAX} slots"><span class="sic"><img class="iimg" src="art/icons/task-queue.webp" alt="" draggable="false"><span class="bdg tl">${tqCap()}/${TQ_MAX}</span>${tqCap() < TQ_MAX ? '<span class="bdg br">+1</span>' : ''}</span><b>Task queue</b><small>${tqCap() >= TQ_MAX ? 'Fully upgraded' : `${PLAT}${fmt(TQ_PLAT)}</small><em class="orc">or ${COIN}${fmt(TQ_PLAT * PLAT_COINS)}</em>`}${tqCap() >= TQ_MAX ? '</small>' : ''}${tqCap() >= TQ_MAX ? '<span class="btn ghost sbtn">Maxed</span>' : `<span class="btn gold sbtn">${tqCap() ? 'Upgrade' : 'Buy'}</span>`}</button>` : ''}${typeof newUpTiles === 'function' ? newUpTiles() : ''}</div>
+    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${slotPrice()} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(slotPrice())}</small><em class="orc">or ${COIN}${fmt(slotPrice() * PLAT_COINS)}</em><span class="btn gold sbtn">Buy</span></button>${typeof builders === 'function' ? `<button class="stile ptile" data-hire="1" aria-label="Hire a builder for ${BUILDER_PLAT} Platinum"><span class="sic"><img class="iimg" src="art/icons/builder.webp" alt="" draggable="false"><span class="bdg tl">${builders()}/${BUILDERS_MAX}</span></span><b>Hire a builder</b><small>${builders() >= BUILDERS_MAX ? 'Hired' : `${PLAT}${fmt(BUILDER_PLAT)}</small><em class="orc">or ${COIN}${fmt(BUILDER_PLAT * PLAT_COINS)}</em>`}${builders() >= BUILDERS_MAX ? '</small>' : ''}${builders() >= BUILDERS_MAX ? '<span class="btn ghost sbtn">Hired</span>' : '<span class="btn gold sbtn">Hire</span>'}</button>` : ''}${typeof tqCap === 'function' ? `<button class="stile ptile" data-tqshop="1" aria-label="Task queue: ${tqCap()} of ${TQ_MAX} slots"><span class="sic"><img class="iimg" src="art/icons/task-queue.webp" alt="" draggable="false"><span class="bdg tl">${tqCap()}/${TQ_MAX}</span>${tqCap() < TQ_MAX ? '<span class="bdg br">+1</span>' : ''}</span><b>Task queue</b><small>${tqCap() >= TQ_MAX ? 'Fully upgraded' : `${PLAT}${fmt(tqPrice())}</small><em class="orc">Platinum only</em>`}${tqCap() >= TQ_MAX ? '</small>' : ''}${tqCap() >= TQ_MAX ? '<span class="btn ghost sbtn">Maxed</span>' : `<span class="btn gold sbtn">${tqCap() ? 'Upgrade' : 'Buy'}</span>`}</button>` : ''}${typeof newUpTiles === 'function' ? newUpTiles() : ''}</div>
     <div id="shopList">${shopListHTML(list, tile)}</div>
 `;
   requestAnimationFrame(matchTiles);
 }
 /* Platinum upgrade: more Inventory space, +25 for 50 Platinum, as many times as you like */
-const SLOT_UP = { plat: 50, add: 25 };
+/* 0.1.82: upgrades cost more each time: Inventory space 50, 250, 500, 750, 1,000 Platinum and on up by 250 (or 1,000 coins per Platinum) */
+const SLOT_UP = { add: 25 };
+const slotsBought = () => Math.max(0, Math.round((bagCap() - BAG_CAP) / SLOT_UP.add));
+const slotPrice = (n = slotsBought()) => n < 1 ? 50 : 250 * n;
 const bagUsedN = () => bagUsed();
 const BAG_IMG = '<img class="bagic bagimg" src="art/icons/item-backpack.webp" alt="" draggable="false">';   // painted backpack (0.1.55p)
 const BAG_IC = '<svg class="bagic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 7V6a4 4 0 0 1 8 0v1h3l1 14H4L5 7zm2 0h4V6a2 2 0 0 0-4 0z"/></svg>';
@@ -1975,20 +1978,20 @@ const PLAT_COINS = 1000;
 const canPay = (plat, how) => how === 'coins' ? S.coins >= plat * PLAT_COINS : (S.plat || 0) >= plat;
 function pay(plat, how) { if (!canPay(plat, how)) return false; if (how === 'coins') { S.coins -= plat * PLAT_COINS; S.stats.platCoins = (S.stats.platCoins || 0) + plat * PLAT_COINS; } else S.plat -= plat; return true; }
 /* Two buttons: Platinum, and coins underneath */
-const payBtns = (attr, plat, verb = 'Buy') => `<div class="paybtns">
+const payBtns = (attr, plat, verb = 'Buy', coinsOk = true) => `<div class="paybtns">
   <button class="btn gold sellq" ${attr}="plat"${canPay(plat, 'plat') ? '' : ' disabled'}>${canPay(plat, 'plat') ? `${verb} for ${PLAT}${fmt(plat)}` : `Need ${PLAT}${fmt(plat)} Platinum (you have ${fmt(S.plat || 0)})`}</button>
-  <button class="btn ghost sellq paycoins" ${attr}="coins"${canPay(plat, 'coins') ? '' : ' disabled'}>${canPay(plat, 'coins') ? `or ${verb.toLowerCase()} for ${COIN}${fmt(plat * PLAT_COINS)}` : `or ${COIN}${fmt(plat * PLAT_COINS)} coins (you have ${fmt(S.coins)})`}</button></div>`;
+  ${coinsOk ? `<button class="btn ghost sellq paycoins" ${attr}="coins"${canPay(plat, 'coins') ? '' : ' disabled'}>${canPay(plat, 'coins') ? `or ${verb.toLowerCase()} for ${COIN}${fmt(plat * PLAT_COINS)}` : `or ${COIN}${fmt(plat * PLAT_COINS)} coins (you have ${fmt(S.coins)})`}</button>` : '<p class="note platonly">Platinum only</p>'}</div>`;
 function openSlots() { sheetShop = false; sheetId = null; monId = null; nodeId = null; rSlots(); $('sheet').hidden = false; }
 function rSlots(done) {
   const cap = bagCap();
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${BAG_IMG}</span><div><b>Inventory space</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <p class="sdesc">Each different item takes one space in your Inventory. Buy more room so new finds are never left behind. You can buy this as many times as you like.</p>
+    <p class="sdesc">Each different item takes one space in your Inventory. Buy more room so new finds are never left behind. You can buy this as many times as you like; each time costs a little more than the last.</p>
     <div class="slotnow"><span><small>Now</small><b>${fmt(cap)}</b></span><i>→</i><span class="up"><small>After</small><b>${fmt(cap + SLOT_UP.add)}</b></span></div>
     ${done ? `<p class="slotdone">✓ Inventory space is now ${fmt(cap)}</p>` : ''}
-    ${payBtns('data-slotbuy', SLOT_UP.plat, `Buy +${SLOT_UP.add} spaces`)}`;
+    ${payBtns('data-slotbuy', slotPrice(), `Buy +${SLOT_UP.add} spaces`)}`;
 }
 function buySlots(how) {
-  if (!pay(SLOT_UP.plat, how)) return;
+  if (!pay(slotPrice(), how)) return;
   S.bagCap = bagCap() + SLOT_UP.add; S.stats.slotsBought = (S.stats.slotsBought || 0) + 1;
   save(); rTop?.(); if (view === 'shop') rShop(); if (view === 'bag') rBag?.(); rSlots(true); sfx?.('hammer');
 }
@@ -2348,7 +2351,8 @@ document.addEventListener('click', e => {
    or a level to reach. S.tq is the queue; its first task is the current one. S.tqRun: the queue is running that task now.
    Pausing (or starting something else yourself) keeps the task and its progress at the front, ready to resume.
    Each task keeps its progress (done) while it's not running. Slots: how many can wait behind the current one (up to 5) */
-const TQ_PLAT = 100, TQ_MAX = 5;
+const TQ_PRICES = [100, 250, 500, 1000, 2000], TQ_MAX = 5;   // 0.1.82: each slot costs more, Platinum only
+const tqPrice = () => TQ_PRICES[Math.min(TQ_MAX - 1, tqCap())];
 const tqCap = () => Math.min(TQ_MAX, S.qslots || 0);
 const tqList = () => (S.tq ||= []);
 const tqAct = (sk, id) => SKILL[sk]?.actions?.find(a => a.id === id);
@@ -2512,9 +2516,9 @@ function openTqShop() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
   const cap = tqCap(), done = cap >= TQ_MAX;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <p class="sdesc">Line up tasks one after another: an amount to gather, make or defeat, or a level to reach. When one is done, the next one starts, even while you're away. Each upgrade adds one more slot, up to ${TQ_MAX}.</p>
+    <p class="sdesc">Line up tasks one after another: an amount to gather, make or defeat, or a level to reach. When one is done, the next one starts, even while you're away. Each upgrade adds one more slot, up to ${TQ_MAX}, and costs more than the last.</p>
     <div class="slotnow"><span><small>Slots now</small><b>${cap}</b></span><i>→</i><span class="up"><small>After</small><b>${Math.min(TQ_MAX, cap + 1)}</b></span></div>
-    ${done ? '<p class="slotdone">✓ Your Task queue is fully upgraded</p>' : payBtns('data-tqbuy', TQ_PLAT, cap ? 'Upgrade' : 'Buy')}`;
+    ${done ? '<p class="slotdone">✓ Your Task queue is fully upgraded</p>' : payBtns('data-tqbuy', tqPrice(), cap ? 'Upgrade' : 'Buy', false)}`;
   $('sheet').hidden = false;
 }
 document.addEventListener('click', e => {
@@ -2525,7 +2529,7 @@ document.addEventListener('click', e => {
   if (d.tqq) { const i = $('tqN'); if (!i) return; const v = (Math.floor(+i.value) || 0) + +d.tqq; i.value = tqMode === 'lvl' ? Math.min(MAX_LVL, v) : Math.min(99999, v); return; }   // the quick buttons add to the number
   if (d.tqput) { const [sk, id] = d.tqput.split(':'); tqPut(sk, id, !!d.tqtop); return; }
   if (d.tqshop) { closeSheet(); go('shop'); openTqShop(); return; }
-  if (d.tqbuy) { if (tqCap() >= TQ_MAX || !pay(TQ_PLAT, d.tqbuy)) return; S.qslots = tqCap() + 1; save(); rTop(); if (view === 'shop') rShop(); rTq(); openTqShop(); sfx?.('hammer'); toast(`Task queue: ${tqCap()} slot${tqCap() > 1 ? 's' : ''}`); return; }
+  if (d.tqbuy) { if (tqCap() >= TQ_MAX || d.tqbuy !== 'plat' || !pay(tqPrice(), 'plat')) return; S.qslots = tqCap() + 1; save(); rTop(); if (view === 'shop') rShop(); rTq(); openTqShop(); sfx?.('hammer'); toast(`Task queue: ${tqCap()} slot${tqCap() > 1 ? 's' : ''}`); return; }
   if (d.tqopen) { openTq(); return; }
   const L = tqList(), run = tqRunning();
   if (d.tqgo) tqResume();
@@ -2584,7 +2588,8 @@ gift170();
 setTimeout(() => npcSay(), 2500);   // 0.1.58: whoever gives the current quest says their line (once per quest)
 
 /* ---------- 0.1.62 upgrades: AFK Assistant and Auto-Restock, and the whetstone menu ---------- */
-const ASSIST_PLAT = 250, RESTOCK_PLAT = 100, AUTOGEAR_PLAT = 100, ASSIST_SKILLS = ['logging', 'mining'];
+const ASSIST_PLAT = 2000, RESTOCK_PLAT = 1000, AUTOGEAR_PLAT = 1000,   // 0.1.82 (the Assistant: Platinum only)
+  ASSIST_SKILLS = ['logging', 'mining'];
 const ASSIST_IC = '<img class="bagic bagimg" src="art/icons/upgrade-assistant.webp" alt="" draggable="false">';
 const RESTOCK_IC = '<img class="bagic bagimg" src="art/icons/upgrade-restock.webp" alt="" draggable="false">';
 /* the tree or rock the Assistant picks: the one chosen if you can do it, else the best you can */
@@ -2610,8 +2615,8 @@ function assistFallback(quiet, why, fromQueue) {
    a pause you chose, so the Assistant steps in. Pausing anything that could carry on is left alone */
 const assistStuck = () => !S.on && !!action()?.inputs && canMake(action()) < 1;
 setInterval(() => { try { if (booted && !document.hidden && !tabAsleep && !resuming && S.assistOwn && assistStuck() && $('modal').hidden && !document.querySelector('.updwall:not([hidden]), .banned')) { const why = `Nothing left to make ${action().name}.`; if (assistFallback(false, why)) { const o = $('outPop'); if (o) o.hidden = true; save(); } } } catch (e) {} }, 3000);
-const upTile = (attr, ic, name, own, plat, extra = '') => `<button class="stile ptile" ${attr}="1"><span class="sic">${ic}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${name}</b>${own ? `<small>${extra || 'Tap to change settings'}</small>` : `<small>${PLAT}${fmt(plat)}</small><em class="orc">or ${COIN}${fmt(plat * PLAT_COINS)}</em>`}<span class="btn ${own ? 'ghost' : 'gold'} sbtn">${own ? 'Settings' : 'Buy'}</span></button>`;
-const newUpTiles = () => upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
+const upTile = (attr, ic, name, own, plat, extra = '', platOnly = false) => `<button class="stile ptile" ${attr}="1"><span class="sic">${ic}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${name}</b>${own ? `<small>${extra || 'Tap to change settings'}</small>` : `<small>${PLAT}${fmt(plat)}</small><em class="orc">${platOnly ? 'Platinum only' : `or ${COIN}${fmt(plat * PLAT_COINS)}`}</em>`}<span class="btn ${own ? 'ghost' : 'gold'} sbtn">${own ? 'Settings' : 'Buy'}</span></button>`;
+const newUpTiles = () => upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT, '', true) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
 const segBtns = (attr, opts, cur) => `<div class="seg segn" style="--n:${opts.length}">${opts.map(([v, t]) => `<button ${attr}="${v}" aria-selected="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
 function openAssist() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
@@ -2626,7 +2631,7 @@ function openAssist() {
       <h3 class="fh">Gather</h3><div class="list">${row('auto', `Best ${sk === 'logging' ? 'tree' : 'rock'} I can`, best ? `Right now: ${best.name}` : `Nothing yet: you need a ${sk === 'logging' ? 'axe' : 'pickaxe'}`, '<span class="ic autoic">★</span>')}
       ${acts.map(a => row(a.id, a.name, a.lvl > lvl(sk).L ? `Needs ${SKILL[sk].name} level ${a.lvl}` : `${SKILL[sk].name} level ${a.lvl}`, rIcon(a.drop), a.lvl > lvl(sk).L)).join('')}</div>
       <p class="note">The Task queue always goes first, then whatever you were doing before it. The Assistant only steps in when neither can carry on.</p>`
-    : payBtns('data-assistbuy', ASSIST_PLAT)}`;
+    : payBtns('data-assistbuy', ASSIST_PLAT, 'Buy', false)}`;
   $('sheet').hidden = false;
 }
 /* Auto-Equip (0.1.71a): while it's on, the best gear you own always goes on by itself, for every skill.
@@ -2701,7 +2706,7 @@ document.addEventListener('click', e => {
   if (d.autogear) return openAutoGear();
   if (d.autogearbuy) { if (S.autoGearOwn || !pay(AUTOGEAR_PLAT, d.autogearbuy)) return; S.autoGearOwn = 1; S.autoGear = true; save(); rTop(); if (view === 'shop') rShop(); openAutoGear(); sfx?.('hammer'); toast('Auto-Equip is on'); autoGear(); return; }
   if (d.agon) { S.autoGear = d.agon === 'on'; save(); autoGear(); return openAutoGear(); }
-  if (d.assistbuy) { if (S.assistOwn || !pay(ASSIST_PLAT, d.assistbuy)) return; S.assistOwn = 1; S.assist = { sk: 'logging', item: 'auto' }; const went = !S.on && assistFallback(false); save(); rTop(); if (view === 'shop') rShop(); openAssist(); sfx?.('hammer'); if (!went) toast('The AFK Assistant is ready'); return; }   // standing idle when you buy it: it starts right away
+  if (d.assistbuy) { if (S.assistOwn || d.assistbuy !== 'plat' || !pay(ASSIST_PLAT, 'plat')) return; S.assistOwn = 1; S.assist = { sk: 'logging', item: 'auto' }; const went = !S.on && assistFallback(false); save(); rTop(); if (view === 'shop') rShop(); openAssist(); sfx?.('hammer'); if (!went) toast('The AFK Assistant is ready'); return; }   // standing idle when you buy it: it starts right away
   if (d.restockbuy) { if (S.restockOwn || !pay(RESTOCK_PLAT, d.restockbuy)) return; S.restockOwn = 1; S.restock = { on: true, amount: 100, keep: 0 }; save(); rTop(); if (view === 'shop') rShop(); openRestock(); sfx?.('hammer'); toast('Auto-Restock is on'); return; }
   if (d.ason) { S.assist = { ...S.assist, on: d.ason === 'on' }; if (d.ason === 'on' && !S.on) assistFallback(false); save(); return openAssist(); }
   if (d.assk) { S.assist = { ...S.assist, sk: d.assk, item: 'auto' }; save(); return openAssist(); }

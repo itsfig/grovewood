@@ -45,10 +45,15 @@ const measures = s => ({ xp: totalXp(s), wealth: wealth(s) + inBuilds(s), plat: 
 
 /* 0.1.70h: what the Shop's Platinum upgrades in a save cost, in Platinum (test.js checks these prices against the game's).
    They can be paid for in coins instead, 1,000 for each Platinum; the save keeps count of those (stats.platCoins) */
-const UPGRADES = { bagFrom: 50, bagAdd: 25, bag: 50, builder: 100, builders: 1, queue: 100, queues: 5, assist: 250, restock: 100, autogear: 100, coins: 1000 };
+/* 0.1.82: Inventory space and Task queue slots cost more each time (see the game's slotPrice and TQ_PRICES).
+   What a save's upgrades are worth in Platinum; only the change from one save to the next is ever counted,
+   so upgrades bought at older prices are never charged again */
+const UPGRADES = { bagFrom: 50, bagAdd: 25, bag: n => n < 1 ? 50 : 250 * n, builder: 1000, builders: 1, queue: [100, 250, 500, 1000, 2000], queues: 5, assist: 2000, restock: 1000, autogear: 1000, coins: 1000 };
 const upgrades = s => { const U = UPGRADES, n = v => (num(v) ? Math.max(0, v) : 0);
-  return Math.max(0, (n(s.bagCap) || U.bagFrom) - U.bagFrom) / U.bagAdd * U.bag + Math.min(U.builders, n(s.builders)) * U.builder + Math.min(U.queues, n(s.qslots)) * U.queue
-    + (s.assistOwn ? U.assist : 0) + (s.restockOwn ? U.restock : 0) + (s.autoGearOwn ? U.autogear : 0); };
+  const bags = Math.min(1e4, Math.floor(Math.max(0, (n(s.bagCap) || U.bagFrom) - U.bagFrom) / U.bagAdd)), qs = Math.min(U.queues, Math.floor(n(s.qslots)));
+  let t = 0; for (let i = 0; i < bags; i++) t += U.bag(i);
+  for (let i = 0; i < qs; i++) t += U.queue[i];
+  return t + Math.min(U.builders, n(s.builders)) * U.builder + (s.assistOwn ? U.assist : 0) + (s.restockOwn ? U.restock : 0) + (s.autoGearOwn ? U.autogear : 0); };
 const paidInCoins = s => (num(s.stats?.platCoins) ? Math.max(0, s.stats.platCoins) : 0);
 
 /* Something no real save can hold */

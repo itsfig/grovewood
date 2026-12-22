@@ -52,7 +52,7 @@ function buildMins(L, b) {
   return Math.round(a * (z / a) ** Math.min(1, Math.max(0, k)));
 }
 /* Builders: one to start, a second can be hired in the Shop. Each works on one building at a time */
-const BUILDER_PLAT = 100, BUILDERS_MAX = 2;
+const BUILDER_PLAT = 1000, BUILDERS_MAX = 2;   // 0.1.82: 1,000 Platinum or 1M coins
 const builders = () => Math.min(BUILDERS_MAX, 1 + (S.builders || 0));
 const hJobs = () => (S.hbuild ||= {});
 const jobOf = id => hJobs()[id] || null;
