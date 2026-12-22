@@ -265,10 +265,20 @@ const QUEST_MAPS = [
     road: { main2: [[215, 790], [300, 700], [345, 600], [330, 495], [280, 420], [240, 300]],
             home1: [[240, 300], [285, 420], [330, 495], [490, 505], [610, 470], [770, 420]],
             home2: [[770, 420], [700, 500], [560, 520], [520, 640], [600, 740], [760, 800]] } },
+  /* 0.1.92: the second map (4:3 picture; positions are still out of 1000 across and 1000 down). The market town is
+     for Pickpocketing and the castle for later stories */
+  { id: 'highlands', name: 'The Highlands', img: 'art/quests/map-highlands.webp', ratio: '1448/1086', lines: ['faith1', 'jewel1'],
+    pos: { faith1: [338, 735], jewel1: [420, 372] },
+    area: { faith1: [120, 560, 470, 440], jewel1: [260, 120, 430, 330] },
+    more: [800, 290],
+    road: { faith1: [[300, 1000], [280, 860], [330, 800], [385, 760], [338, 735]],
+            jewel1: [[338, 735], [430, 690], [470, 610], [520, 560], [540, 480], [480, 440], [420, 372]] } },
 ];
 QUEST_MAPS.forEach(M => { M.L = M.lines.map(id => QUEST_LINES.find(L => L.id === id)); });
 const mapDone = M => M.L.every(L => (S.qstep || 0) >= L.start + L.quests.length);
-const curMap = () => { const i = QUEST_MAPS.findIndex(M => !mapDone(M)); return i < 0 ? QUEST_MAPS.length - 1 : i; };
+/* 0.1.92: maps whose stories haven't been released yet stay hidden */
+const mapCount = () => Math.max(1, QUEST_MAPS.filter(M => M.L[0].start < QUEST_OPEN()).length);
+const curMap = () => { const i = QUEST_MAPS.findIndex(M => !mapDone(M)); return i < 0 || i >= mapCount() ? mapCount() - 1 : i; };
 const lineDone = id => { const L = QUEST_LINES.find(x => x.id === id); return (S.qstep || 0) >= L.start + L.quests.length; };
 const QUEST_CHAIN = 'Getting Started';   // the first story (the guide for new players)
 /* Skills open one at a time as the story goes on: a skill unlocks when the quest that names it is finished.
@@ -297,6 +307,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.91d', notes: ['More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91c', notes: ['More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91b', notes: ['More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91a', notes: ['More behind-the-scenes work on upcoming skills.'] },

@@ -1148,7 +1148,7 @@ const mapIdx = () => { const c = curMap(); return mapView != null && mapView <= 
    0.1.84a: markers and labels are ordinary page text over the picture (same sizes as the rest of the game on any screen),
    a road line shows the way you came, and "You are here" marks the story you're on */
 function paintedMapHTML(M, mi) {
-  const q = S.qstep || 0, last = mi === QUEST_MAPS.length - 1;
+  const q = S.qstep || 0, last = mi === mapCount() - 1;
   let nextShown = false;
   const fog = [], marks = [], roads = [];
   const pct = ([x, y]) => `left:${x / 10}%;top:${y / 10}%`;
@@ -1164,11 +1164,11 @@ function paintedMapHTML(M, mi) {
       <span class="pml"><b>${open ? `${QUEST_LINES.indexOf(L) + 1}. ${L.name}` : 'Next story'}</b><small>${sub}</small></span></button>`);
   });
   if (M.L.every(L => q >= L.start) && M.more) marks.push(`<span class="pmmore" style="${pct(M.more)}">${last ? 'More stories coming soon' : `Next map: ${QUEST_MAPS[mi + 1].name}`}</span>`);
-  return `<div class="smap pmap"><img src="${M.img}" alt="" draggable="false"><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="pmfog" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="28"/></filter></defs>
+  return `<div class="smap pmap"${M.ratio ? ` style="aspect-ratio:${M.ratio}"` : ''}><img src="${M.img}" alt="" draggable="false"><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="pmfog" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="28"/></filter></defs>
     ${roads.map(r => `<polyline class="pmroad0" points="${r}"/><polyline class="pmroad" points="${r}"/>`).join('')}<g class="pmfogs" filter="url(#pmfog)">${fog.join('')}</g></svg>${marks.join('')}</div>`;
 }
 function storyMapHTML() {
-  const mi = mapIdx(), M = QUEST_MAPS[mi], last = mi === QUEST_MAPS.length - 1;
+  const mi = mapIdx(), M = QUEST_MAPS[mi], last = mi === mapCount() - 1;
   const W = 320, q = S.qstep || 0, shown = M.L.filter((L, i) => q >= L.start || (i && q >= M.L[i - 1].start));   // the next story shows in fog
   const nodes = [];
   if (shown.length === M.L.length) shown.push(last ? { id: 'more', soon: true, name: 'More stories', sub: 'Coming soon', quests: [] }
@@ -1197,8 +1197,8 @@ function storyMapHTML() {
   }).join('');
   const hero = cur ? `<g class="smhero"><circle cx="${cur.x.toFixed(1)}" cy="${cur.y - 24}" r="13"/><text x="${cur.x.toFixed(1)}" y="${cur.y - 19}" text-anchor="middle">${(S.name || 'You').trim()[0].toUpperCase()}</text><path d="M${(cur.x - 5).toFixed(1)} ${cur.y - 12} L${cur.x.toFixed(1)} ${cur.y - 6} L${(cur.x + 5).toFixed(1)} ${cur.y - 12}Z"/></g>` : '';
   const c = curMap(), done = M.L.filter(L => q >= L.start + L.quests.length).length;
-  const one = QUEST_MAPS.length < 2;   // a single map: no arrows, no "Map 1 of 1"
-  const head = `<div class="smhead">${one ? '' : `<button class="btn ghost smnav" data-qmap="${mi - 1}"${mi ? '' : ' disabled'} aria-label="Previous map">‹</button>`}<div><b>${M.name}</b><small>${one ? '' : `Map ${mi + 1} of ${QUEST_MAPS.length} · `}${done} of ${M.L.length} stories done</small></div>${one ? '' : `<button class="btn ghost smnav" data-qmap="${mi + 1}"${mi < c ? '' : ' disabled'} aria-label="Next map">›</button>`}</div>`;
+  const one = mapCount() < 2;   // a single map: no arrows, no "Map 1 of 1"
+  const head = `<div class="smhead">${one ? '' : `<button class="btn ghost smnav" data-qmap="${mi - 1}"${mi ? '' : ' disabled'} aria-label="Previous map">‹</button>`}<div><b>${M.name}</b><small>${one ? '' : `Map ${mi + 1} of ${mapCount()} · `}${done} of ${M.L.length} stories done</small></div>${one ? '' : `<button class="btn ghost smnav" data-qmap="${mi + 1}"${mi < c ? '' : ' disabled'} aria-label="Next map">›</button>`}</div>`;
   if (M.img) return head + paintedMapHTML(M, mi);
   return head + `<div class="smap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quest map">${trees}<path class="smpath" d="${path}"/>${out}${hero}</svg></div>`;
 }
