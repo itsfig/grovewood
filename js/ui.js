@@ -1834,7 +1834,7 @@ const sellLabel = (q, v) => `Sell ${fmt(q)} for ${COIN}${fmt(q * v)}`;
    checks it is really running. If the phone left it stuck, the next tap rebuilds it. */
 /* 0.1.66: on iPhone and iPad the game's sound follows the silent switch, and plays alongside your own music
    or podcast instead of stopping it ("ambient"). The setting "Play sound in silent mode" switches back. */
-const audioSessionSet = () => { try { if ('audioSession' in navigator) navigator.audioSession.type = S.set.loud ? 'playback' : 'ambient'; } catch (e) {} };
+const audioSessionSet = type => { try { if ('audioSession' in navigator) navigator.audioSession.type = type || (S.set.loud ? 'playback' : 'ambient'); } catch (e) {} };
 audioSessionSet();
 /* 0.1.89: the music plays straight from the audio engine: each song is downloaded once, loaded into memory and played
    from there, like most games do. It used to stream through an <audio> element wired into the engine, and iPhones
@@ -1958,23 +1958,30 @@ function quietNow() {
 /* ...then stop it and put the audio to sleep a moment later, unless the game is back in front by then */
 function pauseSoon() {
   const c = actx; clearTimeout(hideT);
-  hideT = setTimeout(() => { if (!document.hidden && document.hasFocus()) return; stopSong(); try { c && c === actx && c.state === 'running' && c.suspend(); } catch (e) {} }, 90);
+  hideT = setTimeout(() => { if (!document.hidden && document.hasFocus()) { audioSessionSet(); return; } stopSong(); try { c && c === actx && c.state === 'running' && c.suspend(); } catch (e) {} hideT = setTimeout(audioSessionSet, 400); }, 90);
 }
 function resumeMusic() {
   if (document.hidden) return;
-  clearTimeout(hideT);
+  clearTimeout(hideT); audioSessionSet();
   /* coming back: the music fades in instead of starting at full volume, which also hides the click some phones make here */
   if (quiet) { quiet = false; try { if (gainNode && actx) { const g = gainNode.gain, t = actx.currentTime, v = (S.set.vol ?? .5) * mvol; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.setTargetAtTime(v, t + .05, .15); } } catch (e) { setVol(true); } }
   if (actx && actx.state !== 'running') actx.resume().catch(() => {});
   playMusic();
 }
+/* 0.1.89a: with the silent-switch sound setting ("ambient"), the iPhone cuts the game's sound off by itself when you leave,
+   and that stutters loudly. So when leaving with music playing, the game switches to the normal setting first and stops the
+   music itself; once it's stopped, the silent-switch setting goes back on */
+function leaving() {
+  if (!S.set.loud && musicOn()) audioSessionSet('playback');
+  quietNow(); pauseSoon();
+}
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { quietNow(); pauseSoon(); }
+  if (document.hidden) leaving();
   else { clearTimeout(hideT); resumeMusic(); }
 });
 /* 0.1.88b: the iPhone only says the app is hidden after the swipe away has finished, so on phones and tablets
    the music also goes quiet as soon as the game loses focus, which happens as the swipe starts */
-if (matchMedia('(pointer: coarse)').matches) addEventListener('blur', () => { quietNow(); pauseSoon(); });
+if (matchMedia('(pointer: coarse)').matches) addEventListener('blur', leaving);
 addEventListener('pageshow', resumeMusic);
 addEventListener('focus', resumeMusic);
 
