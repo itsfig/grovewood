@@ -2349,3 +2349,4 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .smnav{width:40px;padding:0!important;font-size:22px;line-height:1}.smnav[disabled]{opacity:.3}
 .smap{margin-top:0}
 .nw{white-space:nowrap}
+.privlink{margin:10px 2px 0;font-size:.85em;opacity:.8}.privlink a{color:inherit}

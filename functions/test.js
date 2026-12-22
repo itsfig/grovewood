@@ -95,6 +95,9 @@ const { rankFields } = require('./rank');
     ok('rules: the 2,000 Platinum Alpha gift is accepted', checkSave(old, got, 20, { xp: 0, wealth: 0, plat: 0 }, Date.now(), lim(old, got)).ok);
     ok('rules: ...but not more, and not twice', !checkSave(old, at(old, s => { s.mig.gift182 = 1; s.plat += 3000; }), 20, null, Date.now(), lim(old, at(old, s => { s.mig.gift182 = 1; s.plat += 3000; }))).ok && !checkSave(got, at(got, s => { s.plat += 2000; }), 20, null, Date.now(), lim(got, at(got, s => { s.plat += 2000; }))).ok);
     ok('rules: new players start without it', fresh.mig.gift182 === 1); }
+  { const bad = R.G('nameBad');
+    ok('names: rude names and pretend staff are blocked', ['F_u_c_k', 'fuuuck', 'Sh1t Lord', 'B1tch', 'Admin', 'The Mod', 'Big Ass'].every(bad));
+    ok('names: ordinary names are fine', !['Fig', 'Glass Cannon', 'Cassidy', 'Grape Juice', 'Peacock', 'Essex', 'Assassin', 'Analyst', 'Devon', 'Spicy Taco'].some(bad)); }
   /* 0.1.70f: refunds and one-time rewards */
   { const { keepGifts, track } = require('./once'), none = { xp: 0, wealth: 0, plat: 0 }, big = 5e6, chk = (a, b, l = none) => checkSave(a, b, 20, l, Date.now(), lim(a, b)).ok;
     const rich = at(fresh, s => { s.coins = big; s.inv.log_normal = 1e6; s.home = { ...s.home, forge: 3 }; }), job = { to: 4, end: Date.now() + 1e7, coins: big, cost: { log_normal: 1e6 } };

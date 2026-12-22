@@ -12,13 +12,28 @@
 /* BAG SPACE: how many different items the Bag holds (stacks of the same item take one space). Can be upgraded later */
 const BAG_CAP = 50;
 const PLAT_P = 1 / 5000;   // 0.1.82a: was 1 / 2500          // chance per successful action
+
+/* 0.1.83: names on the Rankings. Blocked words are stored scrambled (ROT13) so this file isn't a list of slurs.
+   ROOTS are blocked anywhere in a name (spacing, symbols and number-for-letter swaps like 4 for a are seen through);
+   WORDS only on their own, so ordinary names that happen to contain them (Glass, Cassidy, Grape) stay fine.
+   Also blocks names that pretend to be staff. Used by the game when you pick a name and by the server (functions/index.js) */
+const NAME_BLOCK = (() => { const r = s => s.replace(/[a-z]/g, c => String.fromCharCode((c.charCodeAt(0) - 97 + 13) % 26 + 97)).split(' ');
+  return { roots: r('shpx shx spx fuvg phag avtt avttn avtn avte sntt snttbg ergneq cbea cravf intvan chffl juber fyhg ovgpu onfgneq qvyqb wvmm gjng jnax xvxr puvax jrgonpx genaal zbyrfg crqbcuvyr cnrqb uvgyre anmv xxx encvfg nffubyr obbo ubeal ahqr pbpxfhpx oybjwbo unaqwbo znfgheo betnfz rerpgvba grfgvpyr frzra'), words: r('nff qvpx pbpx phz encr nany frk frkl gvg gvgf crqb fcvp snt sntf ubr ubrf uber avt xlf nqzva nqzvavfgengbe zbqrengbe zbq zbqf fgnss bssvpvny qrirybcre qri qrif tebirjbbq flfgrz fhccbeg tz') }; })();
+function nameBad(n) {
+  const leet = { 0: 'o', 1: 'i', 2: 'z', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g', '@': 'a', '$': 's', '!': 'i', '|': 'i' };
+  const low = String(n || '').toLowerCase().replace(/[0-9@$!|]/g, c => leet[c]);
+  const joined = low.replace(/[^a-z]/g, ''), squeezed = joined.replace(/(.)\1+/g, '$1');
+  if (NAME_BLOCK.roots.some(w => joined.includes(w) || squeezed.includes(w))) return true;
+  const toks = low.split(/[^a-z]+/).filter(Boolean);
+  return [...toks, joined, squeezed].some(t => NAME_BLOCK.words.includes(t) || NAME_BLOCK.words.includes(t.replace(/(.)\1+/g, '$1')));
+}
 const PLAT_STORY = 10;            // for finishing a quest story
 const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement: 5 pts = 1, 100 pts = 20
 /* THE GAME'S NAME: change it here and the game uses it everywhere it's shown (title bar, top of the screen, messages).
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.82b';
+const GAME_VERSION = 'Alpha 0.1.83';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).

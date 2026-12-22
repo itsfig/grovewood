@@ -198,7 +198,9 @@ function cloudAsk() {
 }
 
 /* ---------- the Account section in Settings ---------- */
-function accountHTML() {
+/* 0.1.83: the Privacy policy, linked under the Account section */
+const accountHTML = () => accountBody() + '<p class="privlink"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>';
+function accountBody() {
   const head = '<h2>Account</h2>';
   if (CLOUD.state === 'loading') return head + '<div class="set col"><span><b>Connecting…</b></span></div>';
   if (CLOUD.state === 'off' || CLOUD.state === 'blocked') return head + `<div class="set col"><span><b>Accounts aren't available here</b><small>${CLOUD.state === 'blocked' ? 'This preview can\'t connect to accounts. ' : ''}Your progress saves in this browser only. Use the save code under Save data in Settings to move it.${SITE_URL ? ` To save to an account, play on the ${GAME_NAME} site.` : ''}</small></span>${SITE_URL ? `<a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the Grovewood site</a>` : ''}</div>`;
@@ -328,7 +330,7 @@ function acctPromptHTML() {
 async function loadProfile() {
   try {
     try { if ((await fbDb.collection('bans').doc(CLOUD.user.uid).get()).exists) { bannedScreen(); return; } } catch (e) {}
-    try { takeRkReset((await fbDb.collection('saves').doc(CLOUD.user.uid).get()).data()); } catch (e) {}
+    let fix = 0; try { const sv = (await fbDb.collection('saves').doc(CLOUD.user.uid).get()).data(); takeRkReset(sv); fix = sv?.nameFix || 0; } catch (e) {}
     const r = await fbDb.collection('ranks').doc(CLOUD.user.uid).get();
     CLOUD.name = r.exists ? r.data().name || null : null;
     /* Accounts marked admin in Firebase (admins/<their id>) get the Founder title on any device */
@@ -336,7 +338,9 @@ async function loadProfile() {
     setDev(CLOUD.admin);
     if (CLOUD.admin && !S.mig?.founder) { S.title = 'founder'; S.mig = { ...S.mig, founder: 1 }; save(); }   // switched on once; change it freely after
     cloudUI();
-    if (!CLOUD.name && !CLOUD.pending) openName(true);
+    /* 0.1.83: the server renamed this player because their name wasn't allowed: ask for a new one (once per rename) */
+    if (fix && CLOUD.name && S.mig?.nameFix !== fix) { S.mig = { ...S.mig, nameFix: fix }; save(); nameErr = `Your name was changed to ${CLOUD.name} because the old one wasn't allowed. Please pick a new name.`; openName(true); }
+    else if (!CLOUD.name && !CLOUD.pending) openName(true);
     else pushRank().catch(() => {});
   } catch (e) { cloudErr(e); }
 }
@@ -346,6 +350,7 @@ function nameProblem(n) {
   if (n.length < 3) return 'Use at least 3 characters.';
   if (n.length > 16) return 'Use 16 characters or fewer.';
   if (!/^[A-Za-z0-9 _-]+$/.test(n)) return 'Use only letters, numbers, spaces, - and _.';
+  if (typeof nameBad === 'function' && nameBad(n)) return "That name isn't allowed. Please pick another.";   // 0.1.83
   return '';
 }
 function openName(first) {

@@ -154,6 +154,19 @@ exports.saveGame = onCall(async req => {
     /* the Rankings entry, from this save (only once the player has picked a name for the Rankings) */
     let rk = au.rk || null, ap = null; try { ap = achPoints(prevS, next, au.unmet); } catch (e) { logger.error('achievement points not added up', { uid, e: String(e && e.stack || e).slice(0, 400) }); }
     const rank = rsnap.exists ? rsnap.data() : null;
+    /* 0.1.83: a Rankings name that isn't allowed (it got past the game's own check) is replaced, and the player is asked for a new one */
+    try {
+      if (rank?.name && rules.G('nameBad')(rank.name)) {
+        const old = String(rank.name).slice(0, 40), nn = 'Adventurer' + String(parseInt(uid.slice(-6), 36) % 100000).padStart(5, '0');
+        rank.name = nn;
+        tx.set(rref, { name: nn }, { merge: true });
+        tx.delete(db.doc(`names/${old.toLowerCase()}`));
+        tx.set(db.doc(`names/${nn.toLowerCase()}`), { uid });
+        tx.set(ref, { nameFix: now }, { merge: true });
+        tx.set(db.doc(`flags/${uid}`), { badName: { was: old, at: TS() } }, { merge: true });
+        logger.warn('rankings name replaced', { uid, was: old, now: nn });
+      }
+    } catch (e) { logger.error('name not checked', { uid, e: String(e && e.stack || e).slice(0, 300) }); }
     if (rank?.name && !held) {
       const out = rankFields(next, rank, au.rk, prev?.rkReset, now, ap ? ap.ap : d.ap, prevS, (x?.rates.xp || 0) * 2 * 11 * 3600);   // one time away: 11 hours at most, with 2x XP
       rk = out.base; tx.set(rref, { ...out.fields, updated: TS() }, { merge: true });
