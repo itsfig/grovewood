@@ -599,6 +599,7 @@ function actionsHTML() {
   const sk = SKILL[vs], L = lvl(vs).L, active = S.act.skill === vs;
   /* Skills with grouped recipes (Smithing) get a tab per group */
   if (isCombat(vs)) return stageHTML(sk, L, active);
+  if (vs === 'jewel') return jewelHTML(sk, L, active);
   const groups = (sk.groupOrder || [...new Set(sk.actions.map(a => a.group || ''))]).filter(g => sk.actions.some(a => (a.group || '') === g));
   if (groups.length < 2) return `<div class="list">${sk.actions.map(a => actionRow(a, sk, L, active)).join('')}</div>`;
   /* each skill remembers its own tab (saved); otherwise open on the tab of what you're making */
@@ -615,6 +616,18 @@ function actionsHTML() {
     pick = `<label class="sortby metalpick"><span>Material</span><select id="rMetal">${metals.map(m => { return `<option value="${m}"${m === cur ? ' selected' : ''}>${ITEMS['bar_' + m].name.replace(' bar', '')}</option>`; }).join('')}</select></label>`;
   }
   return tabs + pick + `<div class="list">${list.map(a => actionRow(a, sk, L, active)).join('')}</div>`;
+}
+/* 0.1.90d: Jewelcrafting: Gems | Jewelry, and under Jewelry a metal: Silver | Gold | Starmetal (Starmetal locked for now). Both saved */
+const JEWEL_TABS = ['Gems', 'Jewelry'], JEWEL_SOON = ['Starmetal'];
+function jewelHTML(sk, L, active) {
+  const metals = JEWEL_METALS.map(m => m.name).filter(n => sk.actions.some(a => a.group === n));
+  let tab = S.rtab?.jewel, metal = S.rtab?.jewelMetal;
+  if (!JEWEL_TABS.includes(tab)) tab = active && action().group !== 'Gems' && S.act.skill === 'jewel' ? 'Jewelry' : 'Gems';
+  if (!metals.includes(metal)) metal = (active && S.act.skill === 'jewel' && metals.includes(action().group) && action().group) || metals[0];
+  const top = `<div class="seg segn" role="tablist" style="--n:2">${JEWEL_TABS.map(g => `<button data-rtab="${g}" aria-selected="${g === tab}">${g}</button>`).join('')}</div>`;
+  const sub = tab === 'Jewelry' ? `<div class="seg segn jmetals" role="tablist" aria-label="Metal" style="--n:${metals.length + JEWEL_SOON.length}">${metals.map(n => `<button data-jmetal="${n}" aria-selected="${n === metal}">${n}</button>`).join('')}${JEWEL_SOON.map(n => `<button class="jsoon" disabled title="Coming soon">${LOCK}${n}</button>`).join('')}</div>` : '';
+  const list = sk.actions.filter(a => tab === 'Gems' ? a.group === 'Gems' : a.group === metal);
+  return top + sub + `<div class="list">${list.map(a => actionRow(a, sk, L, active)).join('')}</div>`;
 }
 /* Combat: one place at a time (saved). Opens on the place you're fighting in. 0.1.80: a picture card for the place, and Change place opens all of them */
 function stageHTML(sk, L, active) {
@@ -1508,7 +1521,7 @@ $('tree').addEventListener('animationend', e => { if (e.target.id === 'tree') e.
 function killFx() { const g = $('tree'); g.classList.remove('kill'); g.getBoundingClientRect(); g.classList.add('kill'); }
 /* where a caught fish stops (scene x, height as % of the scene) before it fades; the catch and XP numbers rise from there */
 const FISH_END = { x: 236, y: '13%' };
-function dropItem(id, from) {
+function dropItem(id, from, cls = '') {
   if ($('scene').classList.contains('fish')) {   // a catch rides the lure up out of the water and flies off over your shoulder
     const d = document.createElement('div'); d.className = 'drop fly'; d.innerHTML = itemIcon(id);
     const sc = $('scene'); d.style.left = px(258); d.style.top = py('40%');
@@ -1517,7 +1530,7 @@ function dropItem(id, from) {
   }
   /* from: where it comes off (scene x, height as % of the scene) and how far it falls; a log or ore drops from the tree or rock by default */
   const o = from || { x: 212, y: '50%', fall: 28 };
-  const d = document.createElement('div'); d.className = 'drop'; d.innerHTML = itemIcon(id); d.style.left = px(o.x); d.style.top = py(o.y); d.style.setProperty('--fall', ($('scene').clientHeight * o.fall / 100 * 240 / VB.h) + 'px'); fx().append(d); setTimeout(() => d.remove(), 950); }
+  const d = document.createElement('div'); d.className = 'drop' + (cls ? ' ' + cls : ''); d.innerHTML = itemIcon(id); d.style.left = px(o.x); d.style.top = py(o.y); d.style.setProperty('--fall', ($('scene').clientHeight * o.fall / 100 * 240 / VB.h) + 'px'); fx().append(d); setTimeout(() => d.remove(), 950); }
 function float(txt, cls, y, delay, x = px(144)) { if (!S.set.float) return; setTimeout(() => { const f = document.createElement('div'); f.className = 'float ' + cls; f.textContent = txt; f.style.setProperty('--x', x); f.style.setProperty('--y', py(y)); fx().append(f); setTimeout(() => f.remove(), 1300); }, delay); }
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('toasts').append(t); setTimeout(() => t.remove(), 2600); }
 
@@ -1558,6 +1571,7 @@ function onTap(e) {
   if (d.qgo) { if (d.closeAfter) closeSheet(); const m = d.qact && MONSTERS.find(x => x.id === d.qact); if (m) S.mstage = m.stage; questGo(d.qgo); return; }
   if (d.qclaim) { const q = curQuest(); if (q && q.progress() >= q.goal) { S.coins += q.reward; S.qstep = (S.qstep || 0) + 1; questWasReady = false; salePopText({ icon: 'trophy', name: q.name }, q.reward); rTop(); checkQuest(true); if (view === 'quests') rQuests(); else rSkills(); save(); } return; }
   if (d.rtab) { S.rtab = { ...S.rtab, [vs]: d.rtab }; save(); rSkill(); return; }
+  if (d.jmetal) { S.rtab = { ...S.rtab, jewelMetal: d.jmetal }; save(); rSkill(); return; }
   if (d.rank) { rankBy = d.rank; rRankings(); return; }
   if (d.tip) { S.tipDone = true; rSkills(); save(); return; }
   if (d.sellgear) { const v = sellValue(d.sellgear);
@@ -2967,13 +2981,20 @@ const blessTxt = (b, v) => `+${+(v * 100).toFixed(1)}%`;
 const blessLeft = () => { const c = blessCost(); return c ? (S.inv.favor || 0) / c : Infinity; };
 function faithPanelHTML() {
   const L = lvl('faith').L, on = S.bless?.on || [], slots = blessSlots(L), fav = Math.floor(S.inv.favor || 0), cost = blessCost() * 60, prayed = S.bless?.prayed === dayKey();
+  /* 0.1.90d: Pray, Inscribe and Blessings side by side; Blessings opens its list in a pop-up */
+  return `<div class="card fpanel"><div class="fphead"><div><b>Favor ${fmt(fav)}</b><small>${cost ? `Using ${fmt(cost)}/min · lasts ~${dur(blessLeft())}` : 'No blessings running'}</small></div>
+      <div class="fpbtns three"><button class="btn ${prayed ? 'ghost' : 'gold'}" data-pray="1"${prayed ? ' disabled' : ''}>${prayed ? 'Prayed today' : 'Pray'}</button><button class="btn ghost" data-inscribe="1">Inscribe</button><button class="btn ghost" data-blessings="1">Blessings <span class="fbn">${on.length}/${slots}</span></button></div></div>
+    <small class="fpnote">Blessings: ${on.length} of ${slots} slot${slots > 1 ? 's' : ''} in use${slots < 3 ? ` · another at Faith ${slots === 1 ? 40 : 70}` : ''}</small></div>`;
+}
+let blessOpen = false;
+function openBlessings() {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false; blessOpen = true;
+  const L = lvl('faith').L, on = S.bless?.on || [], slots = blessSlots(L), fav = Math.floor(S.inv.favor || 0);
   const rows = BLESSINGS.map(b => { const lock = L < b.lvl, act = on.includes(b.id), v = blessVal(b, L);
     return `<div class="card fbrow${act ? ' cur' : ''}${lock ? ' locked' : ''}"><div><b>${b.name}</b><small>${b.d} · ${lock ? `Faith ${b.lvl}` : `<b class="fbv">${blessTxt(b, v)}</b> now`} · ${b.cost} Favor/min</small></div>
       ${lock ? `<span class="pill">Lv ${b.lvl}</span>` : `<button class="btn ${act ? 'ghost' : 'gold'}" data-bless="${b.id}"${!act && on.length >= slots ? ' disabled' : ''}>${act ? 'Stop' : 'Bless'}</button>`}</div>`; }).join('');
-  return `<div class="card fpanel"><div class="fphead"><div><b>Favor ${fmt(fav)}</b><small>${cost ? `Using ${fmt(cost)}/min · lasts ~${dur(blessLeft())}` : 'No blessings running'}</small></div>
-      <div class="fpbtns"><button class="btn ${prayed ? 'ghost' : 'gold'}" data-pray="1"${prayed ? ' disabled' : ''}>${prayed ? 'Prayed today' : 'Pray'}</button><button class="btn ghost" data-inscribe="1">Inscribe</button></div></div>
-    <small class="fpnote">Blessings: ${on.length} of ${slots} slot${slots > 1 ? 's' : ''} in use${slots < 3 ? ` · another at Faith ${slots === 1 ? 40 : 70}` : ''}</small></div>
-    <details class="fold fbless"${on.length ? '' : ' open'}><summary><span class="fname">Blessings</span><span class="achcount">${on.length} / ${slots}</span></summary><div class="list">${rows}</div></details>`;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${skillIcon(SKILL.faith)}</span><div><b>Blessings</b><small>${on.length} of ${slots} in use · ${fmt(fav)} Favor</small></div><button class="btn ghost" data-close="1">Close</button></div><div class="list">${rows}</div>`;
+  $('sheet').hidden = false;
 }
 let inscPick = null;
 function openInscribe(pick) {
@@ -2989,11 +3010,12 @@ function openInscribe(pick) {
   $('sheet').hidden = false;
 }
 document.addEventListener('click', e => {
-  const d = e.target.closest('[data-pray],[data-bless],[data-inscribe],[data-inscpick],[data-inscdo],[data-inscback]')?.dataset; if (!d) return;
+  const d = e.target.closest('[data-pray],[data-bless],[data-blessings],[data-inscribe],[data-inscpick],[data-inscdo],[data-inscback]')?.dataset; if (!d) return;
   if (d.pray) { const r = pray(); if (r) { toast(`You prayed: +${fmt(r.fav)} Favor, +${fmt(r.xp)} Faith XP`); save(); rSkill(); rTop(); } return; }
   if (d.bless) { const on = S.bless.on, i = on.indexOf(d.bless); if (i >= 0) on.splice(i, 1); else if (on.length < blessSlots(lvl('faith').L)) { if (!(S.inv.favor > 0)) { toast('You need Favor first: offer bones'); return; } on.push(d.bless); }
-    save(); rSkill(); if (S.on) restart(); return; }
-  if (d.inscribe) { openInscribe(); return; }
+    save(); rSkill(); if (S.on) restart(); if (blessOpen && !$('sheet').hidden) openBlessings(); return; }
+  if (d.blessings) { openBlessings(); return; }
+  if (d.inscribe) { blessOpen = false; openInscribe(); return; }
   if (d.inscback) { openInscribe(); return; }
   if (d.inscpick) { openInscribe(d.inscpick); return; }
   if (d.inscdo) { const [id, bid] = d.inscdo.split('|'), nid = inscribe(id, bid); if (nid) { save(); toast(`Inscribed: ${ITEMS[nid].name}`); sfx?.('hammer'); openInscribe(); rSkill(); } return; }

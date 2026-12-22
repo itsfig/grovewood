@@ -31,6 +31,7 @@ body:not([data-stage]) .stage{display:none}
 .float.xp{color:#ffd76a}
 @keyframes rise{to{transform:translate(-50%,-46px);opacity:0}}
 .drop{position:absolute;width:9%;animation:drop .9s cubic-bezier(.4,0,.8,1) forwards}
+.drop.small{width:5%}   /* 0.1.90d: Jewelcrafting: a ring or cut gem, popping out of the gem on the bench */
 .drop svg{display:block;width:100%}
 @keyframes drop{60%{transform:translateY(var(--fall)) rotate(80deg);opacity:1}100%{transform:translateY(var(--fall)) rotate(90deg);opacity:0}}
 .status{max-width:640px;margin:14px auto 0;color:#f4ead6}
@@ -2378,3 +2379,10 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .fbrow{grid-template-columns:minmax(0,1fr) auto!important}.fbrow.cur{border-color:var(--gold,#e8c36a)}.fbrow.locked{opacity:.55}.fbv{color:var(--gold,#e8c36a)}
 .fbless{margin-bottom:12px}
 .stile .sbtn.broke{background:#3d3328;color:#9c8b70;border:1px solid #574735;box-shadow:none}
+/* 0.1.90d: Jewelcrafting's metal row under Jewelry; Starmetal locked */
+.seg.jmetals{margin-top:-4px}
+.seg.jmetals .jsoon{opacity:.55;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.seg.jmetals .jsoon .lk{width:13px;height:13px;flex:none}
+/* 0.1.90d: Faith: Pray | Inscribe | Blessings */
+.fpbtns.three .btn{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px;white-space:nowrap}
+.fpbtns .fbn{font-size:.8em;opacity:.75;margin-left:3px}

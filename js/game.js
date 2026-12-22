@@ -130,7 +130,12 @@ function impact() {
       const pan = a.look?.pan;   // pan cooking: no item dropping out (the pan shows it), and the numbers rise from the pan
       const anv = a.look?.anvil;   // smithing: what you made appears on the anvil instead of dropping
       const hold = SKILL[S.act.skill]?.hold && holdPt();   // fletching: what you made falls out of the log in your hand
-      if (anv) anvilItem('made', a.drop); else if (hold) dropItem(a.drop, { x: hold.x, y: hold.y / 2.4 + '%', fall: (204 - hold.y) / 2.4 - 6 }); else if (!pan) dropItem(a.drop);
+      /* 0.1.90d: Faith drops nothing (Favor isn't a thing you pick up), and the numbers rise from the basin; Jewelcrafting: what you
+         made pops out of the gem on the bench, smaller, and falls to the floor */
+      const sk = S.act.skill, spot = sk === 'faith' ? { x: BASIN.x + BASIN.w / 2, y: 128 } : sk === 'jewel' ? jewelSpot() : null;
+      if (sk === 'faith') {}
+      else if (sk === 'jewel') dropItem(a.drop, { x: spot.x - 9, y: (spot.y - 8) / 2.4 + '%', fall: (206 - spot.y) / 2.4 - 3 }, 'small');
+      else if (anv) anvilItem('made', a.drop); else if (hold) dropItem(a.drop, { x: hold.x, y: hold.y / 2.4 + '%', fall: (204 - hold.y) / 2.4 - 6 }); else if (!pan) dropItem(a.drop);
       if (fight) killFx();
       const fishy = !pan && $('scene').classList.contains('fish');   // fishing: the numbers come off the fish once it's up in the air
       if (fishy) { float(`+${r.n} ${plural(a.drop, r.n)}`, '', FISH_END.y, 560, px(FISH_END.x)); float(`+${r.x} XP`, 'xp', (parseFloat(FISH_END.y) + 9) + '%', 760, px(FISH_END.x)); }
@@ -139,6 +144,7 @@ function impact() {
       float(`+${r.n} ${plural(a.drop, r.n)}`, '', '50%', 0, px(206));
       float(`+${r.x} XP`, 'xp', '58%', 250, px(206));
       }
+      else if (spot) { const y = (spot.y - 14) / 2.4; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 300, px(spot.x)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 460, px(spot.x)); }   // over the basin, or over the gem
       else if (hold) { const y = 204 / 2.4 - 8; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 480, px(hold.x)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 640, px(hold.x)); }   // rising from where it landed
       else { const l = LAND(); float(`+${r.n} ${plural(a.drop, r.n)}`, '', l.y, 480, px(l.x)); float(`+${r.x} XP`, 'xp', (parseFloat(l.y) + 9) + '%', 640, px(l.x)); }   // rising from the log or ore where it lands
       (r.extra || []).filter(e => e.id.startsWith('gem_')).forEach((e, i) => { const l = LAND(); setTimeout(() => dropItem(e.id), 200); float(`+${e.n} ${plural(e.id, e.n)}!`, 'gemf', (parseFloat(l.y) - 9 - 9 * i) + '%', 800, px(l.x)); });   // a gem pops out too
@@ -224,7 +230,8 @@ const HOLD_OFF = [10, -36];   // the log stands up out of the fist, which grips 
 function holdPt() { const r = SKILL.fletching.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + (349 + HOLD_OFF[0]) * k, y: r[1] + (276 + HOLD_OFF[1]) * k }; }   // in scene units
 const holdSrc = id => ITEMS[id]?.look?.iconImg || ITEMS[id]?.look?.img || '';
 /* 0.1.86a: Jewelcrafting: the gem being worked on sits on the bench's pad, under the chisel (it doesn't move with the hand) */
-const JEWEL_GEM_AT = [262, 330];
+const JEWEL_GEM_AT = [274, 318];   /* 0.1.90d: on the pad, right under the chisel tip (the bench moved right) */
+const jewelSpot = () => { const r = SKILL.jewel.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + JEWEL_GEM_AT[0] * k, y: r[1] + (JEWEL_GEM_AT[1] - 20) * k }; };   // 0.1.90d: the gem on the bench, in scene units
 /* 0.1.90b: Faith: where the cupped palms are in each 512 x 512 frame (from the art's offering_anchors.json, moved with the frame); the bone's bottom middle sits there. Gone on the release (frames 4 and 5) */
 const FAITH_HOLD_AT = [[273, 232], [276, 177], [334, 191], null, null];
 function holdItem(i) {
@@ -232,7 +239,7 @@ function holdItem(i) {
   const a = shown(), ins = a?.inputs ? Object.keys(a.inputs) : [];
   if (vs === 'faith') {   // 0.1.90b: the bone being offered rests in the cupped hands, raised up, held out, then let go (gone on frames 4 and 5)
     const id = S.on && S.act.skill === vs ? ins[0] || null : null, at = FAITH_HOLD_AT[i];
-    if (g.dataset.id !== (id || '')) { g.dataset.id = id || ''; const src = id ? holdSrc(id) : ''; g.innerHTML = src ? `<image href="${src}" x="-26" y="-48" width="52" height="52"/>` : ''; }
+    if (g.dataset.id !== (id || '')) { g.dataset.id = id || ''; const src = id ? holdSrc(id) : ''; g.innerHTML = src ? /* 0.1.90d: lower, resting in the palms */ `<image href="${src}" x="-24" y="-30" width="48" height="48"/>` : ''; }
     g.style.display = at ? '' : 'none';
     if (at) g.setAttribute('transform', `translate(${at[0]} ${at[1]})`);
     return;
