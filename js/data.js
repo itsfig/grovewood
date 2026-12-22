@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.90e';
+const GAME_VERSION = 'Alpha 0.1.91';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -684,6 +684,9 @@ MONSTERS.forEach(m => { m.xp = Math.max(1, Math.round(m.xp * MON_XP_K)); });
 /* Gems: every ore mined has a small chance of a gem. Higher rocks lean toward the rarer gems
    (the odds slide from the Copper column at Lv 1 to the Ember column at Lv 60) */
 const GEM_P = 1 / 150;
+/* 0.1.90f: the chance of a gem grows with how long the rock takes to mine (3 swings: 1 in 150), so you find gems at about
+   the same pace at every rock instead of fewer as you level up */
+const gemP = a => GEM_P * Math.max(3, a?.swings || 3) / 3;
 const gemOdds = rock => { const f = Math.min(1, Math.max(0, (rock.lvl - 1) / 59)); return GEM_LIST.map(g => [g.id, g.low + (g.high - g.low) * f]); };
 function rollGem(rock) { const w = gemOdds(rock), tot = w.reduce((t, [, x]) => t + x, 0); let r = Math.random() * tot; for (const [id, x] of w) { if ((r -= x) < 0) return id; } return w[0][0]; }
 
@@ -698,17 +701,18 @@ function rollGem(rock) { const w = gemOdds(rock), tot = w.reduce((t, [, x]) => t
 SLOTS.push({ id: 'amulet', name: 'Amulet' }, { id: 'ring', name: 'Ring' });
 const JEWEL_SLOTS = ['amulet', 'ring'];
 const JEWEL_METALS = [
-  { k: 'silver', name: 'Silver', bar: 'bar_silver', mult: 1, lv: { ring: 5, amulet: 12 }, xp: { ring: 50, amulet: 90 }, c: '#dfe4ea', c2: '#8f98a3', insc: .3, inscCost: 2000 },
-  { k: 'gold', name: 'Gold', bar: 'bar_gold', mult: 1.6, lv: { ring: 30, amulet: 38 }, xp: { ring: 120, amulet: 210 }, c: '#f2c23a', c2: '#a8741c', insc: .4, inscCost: 5000 },
+  { k: 'silver', name: 'Silver', bar: 'bar_silver', mult: 1, lv: { ring: 5, amulet: 12 }, xp: { ring: 1000, amulet: 1800 }, c: '#dfe4ea', c2: '#8f98a3', insc: .3, inscCost: 2000 },
+  { k: 'gold', name: 'Gold', bar: 'bar_gold', mult: 1.6, lv: { ring: 30, amulet: 38 }, xp: { ring: 2400, amulet: 4200 }, c: '#f2c23a', c2: '#a8741c', insc: .4, inscCost: 5000 },
 ];
 /* [ring, amulet] values for Silver (Gold is mult x). skill: in a skilling slot; combat: in a fighting slot.
    Emerald in a skilling slot: double drops for gathering skills, keep materials for crafting ones */
+/* 0.1.90f: Jewelcrafting XP is 20x what it was: it can only run on the gems Mining finds */
 const JEWEL_GEMS = {
-  opal:     { lvl: 1,  xp: 30,  skill: { xp: [.02, .03] },                      combat: { xp: [.02, .03] } },
-  sapphire: { lvl: 10, xp: 60,  skill: { speed: [.03, .04] },                   combat: { acc: [3, 4] } },
-  emerald:  { lvl: 20, xp: 100, skill: { dbl: [.02, .03] },                     combat: { luck: [.05, .08] } },
-  ruby:     { lvl: 35, xp: 160, skill: { acc: [.02, .03] },                     combat: { atk: [3, 4] } },
-  diamond:  { lvl: 50, xp: 260, skill: { xp: [.01, .015], speed: [.01, .015] }, combat: { def: [3, 4] } },
+  opal:     { lvl: 1,  xp: 600,  skill: { xp: [.02, .03] },                      combat: { xp: [.02, .03] } },
+  sapphire: { lvl: 10, xp: 1200,  skill: { speed: [.03, .04] },                   combat: { acc: [3, 4] } },
+  emerald:  { lvl: 20, xp: 2000, skill: { dbl: [.02, .03] },                     combat: { luck: [.05, .08] } },
+  ruby:     { lvl: 35, xp: 3200, skill: { acc: [.02, .03] },                     combat: { atk: [3, 4] } },
+  diamond:  { lvl: 50, xp: 5200, skill: { xp: [.01, .015], speed: [.01, .015] }, combat: { def: [3, 4] } },
 };
 const CRAFT_SKILLS = ['smithing', 'cooking', 'fletching', 'jewel'], GATHER_SKILLS = ['logging', 'mining', 'fishing'];
 const JEWEL_BG = 'art/jewel/bg-jewel.webp', FAITH_BG = 'art/faith/bg-shrine.webp';   // 0.1.90c: the shrine (Faith)

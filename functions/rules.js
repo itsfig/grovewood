@@ -28,7 +28,7 @@ function ctx() {
   const dir = [__dirname + '/game', path.join(__dirname, '..', 'js')].find(d => fs.existsSync(path.join(d, 'state.js')));
   for (const f of FILES) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), c, { filename: f });
   /* helpers the rules use that live in the game's screen code (js/ui.js): the same one-liners */
-  vm.runInContext(`var isCombat = id => SKILL[id].group === 'combat', fmt = n => String(n), plural = s => s + 's';`, c);
+  vm.runInContext(`var isCombat = id => SKILL[id]?.group === 'combat', fmt = n => String(n), plural = s => s + 's';`, c);
   vm.runInContext(`var __use = s => { S = s; FORGE_SELL = null; if (typeof regInsc === 'function') regInsc(s); };`, c);
   return (CTX = c);
 }
@@ -50,6 +50,9 @@ function bestRates(save) {
       __best = { xp: 0, value: 0 };
       for (const s of SKILLS) {
         if (!s.actions || s.soon) continue;
+        /* 0.1.90f: Jewelcrafting and Faith only run on what Mining and fights bring in (gems, bones), so they can't be done
+           nonstop: they don't set the steady rate. What the gems and bones used up could give is counted by matXp */
+        if (s.id === 'jewel' || s.id === 'faith') continue;
         const L = lvl(s.id).L, m = mods(s.id);
         for (const a of s.actions) {
           if (a.soon || a.dev || a.disabled || (a.lvl || 1) > L) continue;
@@ -85,6 +88,31 @@ function barXp(prev, next) {
         const used = Math.max(0, (__had[b.drop] || 0) - (S.inv?.[b.drop] || 0)); if (!used) continue;
         const best = Math.max(0, ...RECIPES.filter(a => a.inputs?.[b.drop] && !a.soon && (a.lvl || 1) <= L).map(a => a.xp / a.inputs[b.drop]));
         t += used * best * (1 + (m.xp || 0)) / (1 - Math.min(.5, m.save || 0));
+      }
+      return t;
+    })()`, c);
+  });
+}
+
+/* 0.1.90f: XP that gems (Jewelcrafting) and bones (Faith) used up since the last accepted save could have given:
+   each uncut gem cut, then every cut gem set in the best piece the player can make; each bone offered */
+function matXp(prev, next) {
+  return withSave(next, () => {
+    const c = ctx(); c.__had = JSON.parse(JSON.stringify(prev?.inv || {}));
+    return vm.runInContext(`(() => {
+      let t = 0; const has = id => S.inv?.[id] || 0, had = id => __had[id] || 0;
+      if (typeof JEWEL_ACTIONS !== 'undefined') {
+        const L = lvl('jewel').L, m = mods('jewel'), k = (1 + (m.xp || 0)) / (1 - Math.min(.5, m.save || 0));
+        for (const g of GEM_LIST) {
+          const cut = 'gem_cut_' + g.id.slice(4), cutA = JEWEL_ACTIONS.find(a => a.drop === cut);
+          const best = Math.max(0, ...JEWEL_ACTIONS.filter(a => a.inputs?.[cut] && (a.lvl || 1) <= L).map(a => a.xp));
+          const uncut = Math.max(0, had(g.id) - has(g.id)), cutUsed = Math.max(0, had(cut) + uncut - has(cut));
+          t += (uncut * (cutA ? cutA.xp : 0) + cutUsed * best) * k;
+        }
+      }
+      if (typeof FAITH_ACTIONS !== 'undefined') {
+        const F = lvl('faith').L, k = 1 + (mods('faith').xp || 0);
+        for (const a of FAITH_ACTIONS) if ((a.lvl || 1) <= F) for (const [i, q] of Object.entries(a.inputs || {})) t += Math.max(0, had(i) - has(i)) / q * a.xp * k;
       }
       return t;
     })()`, c);
@@ -148,4 +176,23 @@ function rewards(prev, next, prizeOk) {
   return r;
 }
 
-module.exports = { ctx, withSave, bestRates, barXp, rewards, G };
+/* 0.1.90f: value added by Jewelcrafting since the last accepted save: cut gems and jewelry are worth more than what goes
+   into them, and like the XP, it can come all at once from gems saved up earlier */
+function matValue(prev, next) {
+  return withSave(next, () => {
+    const c = ctx(); c.__had = JSON.parse(JSON.stringify(prev?.inv || {}));
+    return vm.runInContext(`(() => {
+      if (typeof JEWEL_ACTIONS === 'undefined') return 0;
+      let t = 0;
+      for (const a of JEWEL_ACTIONS) {
+        /* cut gems often get set straight away, so count cutting by the uncut gems used up; jewelry by what's new */
+        const up = a.group === 'Gems' ? Object.keys(a.inputs || {})[0] : null;
+        const made = up ? Math.max(0, (__had[up] || 0) - (S.inv?.[up] || 0)) : Math.max(0, (S.inv?.[a.drop] || 0) - (__had[a.drop] || 0)); if (!made) continue;
+        const inp = Object.entries(a.inputs || {}).reduce((s, [i, q]) => s + q * (ITEMS[i]?.value || 0), 0);
+        t += made * Math.max(0, sellValue(a.drop) - inp);
+      }
+      return t;
+    })()`, c);
+  });
+}
+module.exports = { ctx, withSave, bestRates, barXp, matXp, matValue, rewards, G };

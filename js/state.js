@@ -573,7 +573,7 @@ function grant(a, times) {
   const extra = (a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? 1 + faithFx(sk).luck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
   /* Mining: a small chance of a gem with every ore */
   if (sk === 'mining' && typeof GEM_P === 'number') {
-    const k = rolls(n, Math.min(1, GEM_P * devLuck * (1 + faithFx(sk).gem))), got = {};   // 0.1.86: Miner's Fortune
+    const k = rolls(n, Math.min(1, gemP(a) * devLuck * (1 + faithFx(sk).gem))), got = {};   // 0.1.86: Miner's Fortune
     for (let i = 0; i < k; i++) { const g = rollGem(a); got[g] = (got[g] || 0) + 1; }
     for (const g in got) { const c = addItem(g, got[g]); if (c) { extra.push({ id: g, n: c }); if (GEM_LIST.find(x => x.id === g).big && !afkGrant && typeof rareFound === 'function') rareFound(g); } }
   }

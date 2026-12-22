@@ -84,6 +84,18 @@ const { rankFields } = require('./rank');
     ok('smithing: bars made in the same hour count too', (() => { const x = smith(70, 0), n = R.bestRates(x).xp * H; return chk(x, at(x, s => { s.skills.smithing.xp += n * 2; }), H).ok; })());
     ok('smithing: quick platebodies don\'t loosen the limit', R.bestRates(smith(69, 0)).xp * H < 1.4e6);
     ok('smithing: Starmetal (0.1.75) raises it no more than a new tier should', R.bestRates(smith(70, 0)).xp < 1.35 * R.bestRates(smith(69, 0)).xp); }
+  /* 0.1.90f: Jewelcrafting runs on gems: its levels don't raise the steady limit, and saved-up gems give room when they're used */
+  { const xpTo = L => vm.runInContext(`xpTo(${L})`, c), none = { xp: 0, wealth: 0, plat: 0 }, JA = R.G('JEWEL_ACTIONS');
+    const cut = JA.find(a => a.id === 'jc_cut_diamond'), amu = JA.find(a => a.id === 'jc_amulet_gold_diamond');
+    const jw = (L, n) => at(fresh, s => { s.skills.jewel = { xp: xpTo(L) }; s.stats.played = 1e6; s.inv = { ...s.inv, gem_diamond: n, bar_gold: n * 2 }; });
+    const chk = (a, b, secs) => checkSave(a, b, secs, none, Date.now(), { ...lim(a, b), barXp: R.barXp(a, b) + R.matXp(a, b), matValue: R.matValue(a, b) });
+    ok('jewelcrafting: XP is 20x (0.1.90f)', cut.xp === 5200 && amu.xp === 9400);
+    ok('jewelcrafting: high levels don\'t raise the steady limit', R.bestRates(jw(70, 0)).xp === R.bestRates(fresh).xp);
+    const a = jw(70, 100), b = at(a, s => { s.inv.gem_diamond = 0; s.inv.bar_gold = 0; s.inv.jw_amulet_gold_diamond = 100; s.skills.jewel.xp += 100 * (cut.xp + amu.xp) * 2; });
+    ok('jewelcrafting: cutting and setting 100 saved-up diamonds with 2x XP passes', chk(a, b, 100 * (cut.swings + amu.swings) * 1.1).ok);
+    ok('jewelcrafting: gems that weren\'t used give no room', !chk(a, at(b, s => { s.inv.gem_diamond = 100; s.inv.jw_amulet_gold_diamond = 0; }), 600).ok);
+    ok('jewelcrafting: jewelry that wasn\'t really made adds no value room', R.matValue(a, at(a, s => { s.inv.jw_amulet_gold_diamond = 0; })) === 0);
+    ok('mining: gems come about as often per hour at every rock (0.1.90f)', (() => { const M = R.G('SKILL').mining.actions.filter(x => !x.soon), gp = R.G('gemP'); const ph = M.map(x => gp(x) / x.swings); return Math.max(...ph) / Math.min(...ph) < 1.01; })()); }
   const quests = at(fresh, s => { s.qstep = 13; s.coins = (s.coins || 0) + R.G('QUESTS').slice(0, 13).reduce((t, q) => t + (q.reward || 0), 0); s.plat = (s.plat || 0) + 10; });
   ok('rules: finishing Getting Started pays its coins and Platinum', checkSave(fresh, quests, 30, null, Date.now(), lim(fresh, quests)).ok);
   const plat = at(fresh, s => { s.plat = (s.plat || 0) + 100; });

@@ -68,7 +68,7 @@ function limitsInfo(prevS, next, prizes, prevAt, now) {
     const a = rules.bestRates(prevS), b = rules.bestRates(next);
     const rw = rules.rewards(prevS, next, (id, place) => prizes[id] === place);
     let home = null; try { home = checkHome(prevS, next, prevAt, now); } catch (e) { logger.error('homestead not checked', { e: String(e && e.stack || e).slice(0, 400) }); }
-    return { rates: { xp: Math.max(a.xp, b.xp), value: Math.max(a.value, b.value) }, rw, home, barXp: rules.barXp(prevS, next) };
+    return { rates: { xp: Math.max(a.xp, b.xp), value: Math.max(a.value, b.value) }, rw, home, barXp: rules.barXp(prevS, next) + rules.matXp(prevS, next), matValue: rules.matValue(prevS, next) };   // 0.1.90f: plus gems and bones used up
   } catch (e) { logger.error('rules failed', { e: String(e && e.stack || e) }); return null; }
 }
 

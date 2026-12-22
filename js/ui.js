@@ -1720,7 +1720,7 @@ function openNode(id) {
   const L = lvl(sk).L, lock = L < a.lvl, t = swingsFor(a, sk) * swingFor(sk), p = successFor(a, sk), m = mods(sk);
   const per = 3600 * p / (swingsFor(a, sk) * swingFor(sk));
   const chance = q => q >= 1 ? 'Always' : q >= .01 ? pct(q) : `${+(q * 100).toFixed(4)}%`;
-  const gems = sk === 'mining' && typeof GEM_P === 'number' ? (() => { const w = gemOdds(a), tot = w.reduce((t, [, x]) => t + x, 0); return w.map(([id, x]) => ({ id, p: GEM_P * x / tot, note: 'Gem', gem: true })); })() : [];
+  const gems = sk === 'mining' && typeof GEM_P === 'number' ? (() => { const w = gemOdds(a), tot = w.reduce((t, [, x]) => t + x, 0); return w.map(([id, x]) => ({ id, p: gemP(a) * x / tot, note: 'Gem', gem: true })); })() : [];
   const drops = [{ id: a.drop, p: 1, note: 'Each success' }, ...(a.extra || []).map(e => ({ id: e.id, p: e.p })), ...gems, ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))];
   const row = e => { const rare = e.p < .01 && !e.gem, seen = S.everHad[e.id];   // gems always show (they're a known part of mining)
     return `<div class="card drow${rare ? ' rare' : ''}"${seen || !rare ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare find' : ITEMS[e.id].name}</b><small>${e.note || (rare ? (seen ? 'Rare find' : 'Not found yet') : 'Extra drop')}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
