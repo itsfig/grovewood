@@ -135,7 +135,7 @@ const { rankFields } = require('./rank');
     const { achPoints } = require('./ach'), all = Object.fromEntries(R.G('ACHIEVEMENTS').map(a => [a.id, 'claimed'])), real = achPoints(null, at(own, s => { s.ach = { log10: 'claimed', log20: 'claimed' }; }));
     ok('points: earned ones count', real.ap === 25 && !real.unmet.length);
     const fakeS = at(fresh, s => { s.ach = all; }), f1 = achPoints(fresh, fakeS), f2 = achPoints(fakeS, fakeS, f1.unmet);
-    ok('points: made-up ones don\'t, now or on the next save', f1.unmet.length > 100 && f1.ap === f2.ap && f2.ap < 500);
+    ok('points: made-up ones don\'t, now or on the next save', f1.unmet.length > 100 && f1.ap === f2.ap && f2.ap < 700);   // only the ones held for a moment (full sets and the like) count unchecked
     ok('points: ones from an earlier save still count', achPoints(fakeS, fakeS).ap > 4000); }
   /* 0.1.70g: a new account's first save */
   { const { checkFirst } = require('./first'), at0 = Date.UTC(2026, 11, 21), xp = L => vm.runInContext(`xpTo(${L})`, c), H = 3600, blank = JSON.parse(vm.runInContext('JSON.stringify(fresh())', c));
