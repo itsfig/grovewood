@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.99c';
+const GAME_VERSION = 'Alpha 0.1.99d';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -379,7 +379,7 @@ const ROCKS = [
   { id: 'coal',   name: 'Coal seam',       lvl: 20, base: .45, max: .75, swings: 4, xp: 30,  drop: 'coal',       look: { img: 'art/mining/rock-coal.webp', bg: 'art/mining/bg-mine.webp', rock: '#1f1f1f' } },
   { id: 'mith',   name: 'Mithril rock',    lvl: 30, base: .40, max: .70, swings: 5, xp: 45,  drop: 'ore_mith',   look: { img: 'art/mining/rock-mith.webp', bg: 'art/mining/bg-mine.webp', rock: '#7fa9e0' } },
   { id: 'silver', soon: true, name: 'Silver rock',     lvl: 30, base: .40, max: .70, swings: 5, xp: 45,  drop: 'ore_silver', look: { img: 'art/mining/rock-silver.webp', bg: 'art/mining/bg-mine.webp', rock: '#e8eef2' } },
-  { id: 'gold', soon: true, name: 'Gold rock', lvl: 40, base: .20, max: .50, swings: 8, xp: 60, drop: 'ore_gold',  look: { img: 'art/mining/rock-ember.webp', bg: 'art/mining/bg-mine.webp', rock: '#f06a2a', glow: true } },
+  { id: 'gold', soon: true, name: 'Gold rock', lvl: 40, base: .20, max: .50, swings: 8, xp: 60, drop: 'ore_gold',  look: { img: 'art/mining/rock-gold.webp', bg: 'art/mining/bg-mine.webp', rock: '#f2c23a', glow: true } },
   { id: 'moon',   name: 'Moonsilver vein', lvl: 50, base: .30, max: .60, swings: 6, xp: 80,  drop: 'ore_moon',   look: { img: 'art/mining/rock-moon.webp', bg: 'art/mining/bg-mine.webp', rock: '#7fb8f0', glow: true } },
   { id: 'ember',  name: 'Ember vein',      lvl: 60, base: .20, max: .50, swings: 8, xp: 150, drop: 'ore_ember',  look: { img: 'art/mining/rock-ember.webp', bg: 'art/mining/bg-mine.webp', rock: '#f06a2a', glow: true } },
   { id: 'star',   name: 'Starmetal vein',  lvl: 70, base: .20, max: .50, swings: 8, xp: 220, drop: 'ore_star',   look: { img: 'art/mining/rock-star.webp', bg: 'art/mining/bg-mine.webp', rock: '#9b8cff', glow: true } },

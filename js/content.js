@@ -312,6 +312,8 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99d', at: '2026-12-23', notes: [
+    'Fixed: the Gold rock in Mining looked like an Ember vein. It now has its own look, with gold running through it.'] },
   { v: '0.1.99c', at: '2026-12-23', notes: [
     'Smithing has a new look: the redrawn character, new hammers, and a new Leather apron and Forge goggles with new icons.',
     'NEW: Forge gloves! A rare find while Smithing (0.01% per item made) that gives +10% success chance. They have their own spot in your Equipment.',
