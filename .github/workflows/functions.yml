@@ -1,6 +1,8 @@
 # Sends Grovewood's server code (functions/) to Firebase whenever it changes on main.
 # Needs one secret in the repository's Settings > Secrets and variables > Actions:
 #   FIREBASE_SERVICE_ACCOUNT  the whole key file (JSON) of a Google Cloud service account that may deploy functions.
+# And two for the Join our Discord button (see functions/discord.js). Without them the button stays hidden:
+#   DISCORD_CLIENT_SECRET, DISCORD_BOT_TOKEN
 name: Deploy server
 
 on:
@@ -29,8 +31,12 @@ jobs:
       - name: Deploy
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DCS: ${{ secrets.DISCORD_CLIENT_SECRET }}
+          DBT: ${{ secrets.DISCORD_BOT_TOKEN }}
         run: |
           if [ -z "$SA" ]; then echo "::error::Add the FIREBASE_SERVICE_ACCOUNT secret first (see README)"; exit 1; fi
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          DCS=$(printf '%s' "$DCS" | tr -d '[:space:]'); DBT=$(printf '%s' "$DBT" | tr -d '[:space:]')
+          if [ -n "$DCS" ] && [ -n "$DBT" ]; then printf 'DISCORD_CLIENT_SECRET="%s"\nDISCORD_BOT_TOKEN="%s"\n' "$DCS" "$DBT" > functions/.env; else echo '::notice::No Discord secrets yet, so the Join our Discord button stays hidden.'; fi
           npx --yes firebase-tools@latest deploy --only functions --project grovewood-71e04 --non-interactive --force

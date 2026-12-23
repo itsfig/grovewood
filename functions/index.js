@@ -21,6 +21,7 @@ const { achPoints } = require('./ach');
 const { rankFields, perId } = require('./rank');
 const rules = require('./rules');
 const { makeInbox, keepMarks, giftSum } = require('./inbox');
+const { makeDiscord } = require('./discord');
 const { replay, differences } = require('./replay');
 
 /* 0.1.69: the server works out each time away again and compares (see replay.js). For now it only watches:
@@ -196,6 +197,10 @@ exports.saveGame = onCall(async req => {
 
 /* The Inbox: a player's messages, gifts and answers, and the developer's side of it (0.1.97) */
 exports.inbox = onCall(req => INBOX.handle(req));
+
+/* Joining the Discord from the Shop (0.1.101e, see discord.js) */
+const DISCORD = makeDiscord({ db, HttpsError, logger });
+exports.discord = onCall(req => DISCORD.handle(req));
 
 /* ---------- notifications ---------- */
 const TEXT = {

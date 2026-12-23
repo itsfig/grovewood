@@ -356,6 +356,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.101e', at: '2026-12-23', notes: [
+    'The big Shop sign is gone, so you see what\'s for sale straight away.',
+    'Getting ready: a way to join our Discord from the Shop, with a reward for doing it. It opens soon.',
+    'The Privacy policy says what we keep when you use it.',
+  ] },
   { v: '0.1.101d', at: '2026-12-23', notes: [
     'Finishing a quest now plays a victory fanfare. It has its turn first, so it won\'t clash with the level-up tune.',
     'New skills and the dungeon play their sound when their pop-up appears.',

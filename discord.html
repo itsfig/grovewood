@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IdleGlade on Discord</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2a2018">
+<link rel="icon" type="image/png" href="icons/ig-192.png">
+<link rel="stylesheet" href="page.css?r=1">
+<style>
+main { padding-top: calc(28px + env(safe-area-inset-top)); text-align: center; }
+.box { text-align: left; }
+.go { display: inline-block; margin: 6px 0 4px; padding: 12px 22px; border-radius: 12px; background: #e8b54a; color: #2a1a08; font-weight: 700; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="art/brand/logo-v1.webp" alt="IdleGlade" width="900" height="355">
+<h1 id="t">One moment…</h1>
+<div class="box" id="m" role="status">Checking with Discord.</div>
+<p id="b" hidden></p>
+</main>
+<script>
+/* Discord sends players here after they approve (or say no). See functions/discord.js */
+(async function () {
+  var q = new URLSearchParams(location.search), $ = function (i) { return document.getElementById(i); };
+  function show(t, m, b) { $('t').textContent = t; $('m').textContent = m; $('b').hidden = !b; if (b) $('b').innerHTML = b; }
+  var invite = '<a class="go" href="https://discord.gg/Kz6uPJhjs3">Open our Discord</a>', here = '<a href="./">Open IdleGlade here</a>';
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  if (q.get('error')) return show('Nothing changed', 'You said no on Discord\'s page, so you weren\'t added. You can go back to the game and try again any time.', here);
+  if (!q.get('code')) return show('IdleGlade on Discord', 'To get 200 Platinum and the Alpha Tester role, start from the Shop in the game.', invite + '<br>' + here);
+  var WHY = {
+    expired: 'That link has run out. Go back to the game, open the Shop and try again.',
+    taken: 'This Discord account is already linked to another IdleGlade player.',
+    other: 'Your IdleGlade account is already linked to a different Discord account.',
+    dcban: 'This Discord account can\'t join our server.',
+    full: 'You\'re in as many Discord servers as Discord allows. Leave one, then try again from the Shop.',
+    banned: 'This IdleGlade account can\'t be used.'
+  };
+  try {
+    var r = await fetch('https://us-central1-grovewood-71e04.cloudfunctions.net/discord', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { op: 'finish', code: q.get('code'), state: q.get('state') } }) });
+    var d = await r.json();
+    if (d.result) return show('You\'re in!', 'Welcome, ' + d.result.name + '. Go back to your game to get your 200 Platinum.' + (d.result.role ? ' You also have the Alpha Tester role on Discord.' : ''), invite + '<br>' + here);
+    show('That didn\'t work', WHY[d.error && d.error.message] || 'Something went wrong on the way. Go back to the game, open the Shop and try again.', here);
+  } catch (e) { show('That didn\'t work', 'We couldn\'t reach the server. Check your connection, then try again from the Shop.', here); }
+})();
+</script>
+</body>
+</html>

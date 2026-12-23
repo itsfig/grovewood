@@ -1755,9 +1755,7 @@ details.nvpre>details.nv{margin-left:12px}
 .stile .sbtn{position:relative;top:0}
 .stile em{min-height:0}
 
-/* Shop: painted sign, slim balance, gold Buy buttons, owned counts, a slim Platinum note */
-.shopsign{display:grid;place-items:center;margin:-4px 0 6px}
-.shopsign img{width:min(300px,72%);height:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+/* Shop: slim balance, gold Buy buttons, owned counts, a slim Platinum note */
 .shopbar{display:flex;justify-content:center;gap:8px;margin:0 0 6px}
 .shopbar .shopcur{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 14px;border-radius:99px;grid-template-columns:none}
 .shopbar .shopcur>:first-child{width:20px;height:20px;grid-row:auto}
@@ -1771,8 +1769,7 @@ details.nvpre>details.nv{margin-left:12px}
 
 #shopSearch{display:block;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:44px;width:100%;margin:2px 0 4px}
 .stile .sic>.icn{width:auto;height:auto}
-/* Shop: room under the sign, and white prices */
-.shopsign{margin-bottom:14px}
+/* Shop: white prices */
 .stile small{color:#fff}
 /* Narrow phones (many Androids): the title side gives way to the coin and level chips instead of running under them */
 .top .titlebox{flex:1 1 auto;min-width:0;overflow:hidden}
@@ -2639,3 +2636,18 @@ small,p,li{text-wrap:pretty}
   .fbrow .fbic{grid-area:1/1/3/2}.fbrow>div>b{grid-area:1/2/2/3;align-self:center}.fbrow>.btn,.fbrow>.pill{grid-area:1/3/2/4;justify-self:end}.fbrow>div>small{grid-area:2/2/3/4}
   .fbrow:not(:has(.fbic))>div>b{grid-area:1/1/2/2}.fbrow:not(:has(.fbic))>.btn{grid-area:1/2/2/3}.fbrow:not(:has(.fbic))>div>small{grid-area:2/1/3/3}
 }
+
+/* 0.1.101e: the Discord card in the Shop, and its pop-up */
+.dccard{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 4px;padding:12px 14px;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.dccard>svg{flex:none;width:34px;height:34px;color:#a9b1ff}
+.dccard>span{flex:1;min-width:0;display:grid;gap:3px}.dccard b{font-size:16px;line-height:1.2}
+.dccard small{color:var(--mute);font-size:13px;line-height:1.35}.dccard small i{font-style:normal;color:#fff;white-space:nowrap}
+.dccard small svg,.dccard small img{width:15px;height:15px;vertical-align:-2px;margin-right:4px}
+.dccard em{flex:none;font-style:normal;display:grid;place-items:center;min-height:40px;padding:0 18px;border-radius:12px}.dccard.off{cursor:default;border-style:dashed}
+.dcic{display:grid;place-items:center;color:#a9b1ff}.dcic svg{width:70%;height:70%}
+.dcgets{display:grid;gap:8px;margin:10px 0 12px}
+.dcgets>span{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;color:#a9b1ff}
+.dcgets b{color:var(--ink)}.dcgets svg,.dcgets img{flex:none;width:24px;height:24px}
+.dcgo{display:grid;place-items:center;min-height:48px;padding:0 16px;border-radius:12px;text-decoration:none}
+[data-dcsheet]~.sellq{width:100%}
+.dcwait{margin:12px 0;padding:12px;border-radius:12px;border:1px dashed var(--gold);text-align:center}

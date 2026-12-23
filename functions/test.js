@@ -323,5 +323,47 @@ const { rankFields } = require('./rank');
     const kept = sk => { const c = ctx(); c.__sk = sk; return vm.runInContext(`(() => { const id = 'jw_ring_gold_opal~scholar~7'; delete ITEMS[id]; const d = JSON.parse(JSON.stringify(fresh())); d.inv[id] = 1; d.load[__sk] = { ...d.load[__sk], ring: id }; const n = mergeSave(d); return n.inv[id] === 1 && n.load[__sk].ring === id; })()`, c); };
     for (const sk of ['strength', 'logging', 'cooking', 'jewel', 'faith']) { let r = false; try { r = kept(sk); } catch (e) {} ok('load: an inscribed ring worn for ' + sk + ' is kept', r); }
     let r = false; try { const c = ctx(); r = vm.runInContext(`(() => { const d = JSON.parse(JSON.stringify(fresh())); d.load.faith = { ring: 'gone_item' }; return mergeSave(d).load.faith.ring === null; })()`, c); } catch (e) {} ok('load: an unknown item worn for a skill without starting gear is dropped', r); }
+  /* ---------- joining the Discord (0.1.101e), with a stand-in for Discord ---------- */
+  { const { makeDiscord, GIFT } = require('./discord'), db2 = new Map(), G = '1582562334486822975'; let t = 1e12, n = 0;
+    const snap = p => { const v = db2.has(p) ? { ...db2.get(p) } : undefined; return { exists: !!v, data: () => v }; }, dref = p => ({ p, get: async () => snap(p), set: async (v, o) => { db2.set(p, o?.merge ? { ...(db2.get(p) || {}), ...v } : v); }, delete: async () => { db2.delete(p); } });
+    const d2 = { doc: dref, runTransaction: fn => fn({ get: r => r.get(), set: (r, v, o) => r.set(v, o), delete: r => r.delete() }) };
+    const D = { users: { c1: { id: '111111', username: 'ann', global_name: 'Ann' }, c2: { id: '222222', username: 'bob' }, c3: { id: '333333', username: 'cat' } }, in: new Set(['222222']), roles: {}, botPos: 5, perms: String(1 | (1 << 28)), secretOk: true, redirect: ['https://idleglade.com/discord'], roleFails: false, joinCode: 0, calls: [] };
+    const web = async (url, o) => { const p = url.replace('https://discord.com/api/v10', ''), A = o.headers.Authorization || '', f = o.body && !String(o.body).startsWith('{') ? Object.fromEntries(new URLSearchParams(o.body)) : null, R = (status, d) => ({ status, json: async () => { if (d === undefined) throw 0; return d; } }); D.calls.push(o.method + ' ' + p); let m;
+      if (p === '/applications/@me') return A === 'Bot tok' ? R(200, { id: '999', redirect_uris: D.redirect }) : R(401, {});
+      if (p === '/oauth2/token' && f.grant_type === 'client_credentials') return D.secretOk ? R(200, { access_token: 'x' }) : R(401, { error: 'invalid_client' });
+      if (p === '/oauth2/token') return D.users[f.code.slice(0, 2)] && f.redirect_uri === D.redirect[0] ? R(200, { access_token: 'T' + f.code.slice(0, 2), scope: 'identify guilds.join' }) : R(400, { error: 'invalid_grant' });
+      if (p === '/oauth2/token/revoke') return R(200, {});
+      if (p === '/users/@me') return A.startsWith('Bearer') ? R(200, D.users[A.slice(8)]) : R(200, { id: '999' });
+      if (p === `/guilds/${G}/roles`) return R(200, [{ id: G, name: '@everyone', position: 0, permissions: '0' }, { id: 'rA', name: 'Alpha Tester', position: 2, permissions: '0' }, { id: 'rB', name: 'IdleGlade', position: D.botPos, permissions: D.perms, managed: true }]);
+      if (p === `/guilds/${G}/members/999`) return R(200, { roles: ['rB'] });
+      if ((m = p.match(/members\/(\d+)\/roles\/(\w+)$/))) { if (D.roleFails) return R(403, { code: 50013 }); D.roles[m[1]] = m[2]; return R(204); }
+      if ((m = p.match(/members\/(\d+)$/)) && o.method === 'PUT') { if (D.joinCode) return R(403, { code: D.joinCode }); if (D.in.has(m[1])) return R(204); D.in.add(m[1]); return R(201, {}); }
+      return R(404, {}); };
+    const mk = env => makeDiscord({ db: d2, HttpsError, logger: { info() {}, warn() {}, error() {} }, now: () => t, web, env, random: () => String(++n).padStart(48, 'a') });
+    const go = (srv, uid, data) => srv.handle({ auth: uid ? { uid } : null, data }).then(r => r, e => ({ err: e.message }));
+    const off = mk({}); db2.set('admins/boss', {});
+    ok('discord: without the secrets it stays hidden, and only an admin hears why', (r => !r.on && !r.why)(await go(off, 'u1', { op: 'status' })) && !!(await go(off, 'boss', { op: 'status' })).why && (await go(off, 'u1', { op: 'start' })).err === 'off');
+    const env = { DISCORD_CLIENT_SECRET: 'sec', DISCORD_BOT_TOKEN: 'tok' }, why = async ch => { const was = { ...D }; Object.assign(D, ch); const r = await go(mk(env), 'boss', { op: 'status' }); Object.assign(D, was); return r.why || ''; };
+    ok('discord: says what is missing', /secret/.test(await why({ secretOk: false })) && /redirect/.test(await why({ redirect: [] })) && /above/.test(await why({ botPos: 1 })) && /Create Invite/.test(await why({ perms: String(1 << 28) })) && /Manage Roles/.test(await why({ perms: '1' })) && (await why({})) === '');
+    const srv = mk(env), stateOf = u => new URL(u).searchParams.get('state'), link = async uid => stateOf((await go(srv, uid, { op: 'start' })).url), mail = uid => db2.get(`inbox/${uid}/mail/${GIFT}`);
+    ok('discord: signed out can look but not start', (await go(srv, '', { op: 'status' })).on === true && (await go(srv, '', { op: 'start' })).err === 'Sign in first');
+    ok('discord: needs a saved game first', (await go(srv, 'u1', { op: 'start' })).err === 'nosave');
+    for (const u of ['u1', 'u2', 'u3', 'u4']) db2.set('saves/' + u, { save: '{}' });
+    const s1 = await link('u1'); ok('discord: the same link while it is fresh', s1 === await link('u1'));
+    ok('discord: a made-up link does nothing', (await go(srv, '', { op: 'finish', code: 'c1xxxxxx', state: 'b'.repeat(48) })).err === 'expired' && !mail('u1'));
+    const f1 = await go(srv, '', { op: 'finish', code: 'c1xxxxxx', state: s1 });
+    ok('discord: joining adds them, gives the role and 200 Platinum', f1.name === 'Ann' && f1.joined && f1.role && D.in.has('111111') && D.roles['111111'] === 'rA' && mail('u1').plat === 200 && mail('u1').from === 'dev' && D.calls.at(-1) === 'POST /oauth2/token/revoke');
+    ok('discord: a link works once', (await go(srv, '', { op: 'finish', code: 'c1xxxxxx', state: s1 })).err === 'expired');
+    ok('discord: the game hears about it', (await go(srv, 'u1', { op: 'status' })).name === 'Ann' && (await go(srv, 'u1', { op: 'start' })).name === 'Ann');
+    ok('discord: one Discord account can\'t pay two players', (await go(srv, '', { op: 'finish', code: 'c1yyyyyy', state: await link('u2') })).err === 'taken' && !mail('u2'));
+    const f2 = await go(srv, '', { op: 'finish', code: 'c2xxxxxx', state: await link('u2') }); ok('discord: someone already in the server gets both too', f2.joined === false && f2.role && D.roles['222222'] === 'rA' && mail('u2').plat === 200);
+    ok('discord: a code Discord doesn\'t know pays nothing', (await go(srv, '', { op: 'finish', code: 'zzxxxxxx', state: await link('u3') })).err === 'expired' && !mail('u3'));
+    D.joinCode = 40007; ok('discord: banned from the server pays nothing', (await go(srv, '', { op: 'finish', code: 'c3xxxxxx', state: await link('u3') })).err === 'dcban' && !mail('u3')); D.joinCode = 0;
+    const s3 = await link('u3'); t += 16 * 60e3; ok('discord: old links run out', (await go(srv, '', { op: 'finish', code: 'c3xxxxxx', state: s3 })).err === 'expired');
+    D.roleFails = true; const f3 = await go(srv, '', { op: 'finish', code: 'c3xxxxxx', state: await link('u3') }); D.roleFails = false; t += 11 * 60e3; await go(srv, 'u3', { op: 'status' });
+    ok('discord: a role that failed is tried again later', f3.role === false && mail('u3').plat === 200 && D.roles['333333'] === 'rA');
+    db2.set('bans/u4', {}); ok('discord: a banned player can\'t use it', (await go(srv, 'u4', { op: 'start' })).err === 'banned' && (await go(srv, 'u1', { op: '__proto__' })).err === 'Unknown request');
+    const w = await box.giftsFor('u1', {}, { mail: { [GIFT]: 1 } }, 1); put('inbox/u1/mail/' + GIFT, mail('u1')); const w2 = await box.giftsFor('u1', {}, { mail: { [GIFT]: 1 } }, 1);
+    ok('discord: the save check accepts exactly this gift', !w[GIFT] && w2[GIFT].plat === 200 && w2[GIFT].coins === 0); }
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
