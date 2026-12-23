@@ -438,13 +438,22 @@ function rNowTab() {
 }
 /* Redraw without blinking: put new markup into an element by changing only what differs.
    Pictures, buttons and rows that didn't change are kept as they are, so images never reload and flash. */
+/* 0.1.101c: facts written as "4 XP · 2.2s · 75% success" stay whole: a line only ever breaks after a dot, never inside a short fact
+   ("Lasts ~4h / 13m") and never with the dot left alone at the start of a line. Longer pieces (sentences) still wrap as usual.
+   Everything drawn through morph, the item sheets and Welcome back goes through here */
+const NB = '\u00a0';
+const glue = h => typeof h !== 'string' || !h.includes(' · ') ? h : h.replace(/>([^<>]* · [^<>]*)</g, (m, t) => '>' + t.split(' · ').map(p => p.length <= 20 ? p.replace(/(\S) (?=\S)/g, '$1' + NB) : p).join(NB + '· ') + '<');
+if (typeof Element !== 'undefined') { const P = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');   // (the server runs this file too, without a page)
+  for (const id of ['sheetBody', 'away']) if ($(id)) Object.defineProperty($(id), 'innerHTML', { configurable: true, get() { return P.get.call(this); }, set(h) { P.set.call(this, glue(h)); } }); }
+/* The same for a row of facts, where the dot goes away at the end of a line */
+const dots = (...l) => `<span class="xpp"><span>${l.filter(Boolean).map(x => `<span>${x}</span>`).join('')}</span></span>`;
 function morph(el, html) {
-  if (!el) return;
+  if (!el) return; html = glue(html);
   const t = document.createElement(el.tagName === 'TBODY' ? 'table' : 'div'); t.innerHTML = html;
   syncKids(el, t);
 }
 function morphOuter(el, html) {   // the same, for an element and its own attributes
-  if (!el) return; const t = document.createElement('div'); t.innerHTML = html; const y = t.firstElementChild; if (!y) return;
+  if (!el) return; const t = document.createElement('div'); t.innerHTML = glue(html); const y = t.firstElementChild; if (!y) return;
   for (const at of [...el.attributes]) if (!y.hasAttribute(at.name)) el.removeAttribute(at.name);
   for (const at of [...y.attributes]) if (el.getAttribute(at.name) !== at.value) el.setAttribute(at.name, at.value);
   syncKids(el, y);
@@ -540,10 +549,8 @@ function skillCards(list) {
 }
 function rSkills() {
   const tip = S.tipDone ? '' : `<div class="tip"><b>Welcome to ${GAME_NAME}!</b><span>Your character is already at work, and keeps going while you're away for up to 8 hours. Follow the quest guide to learn your way around. The first tab in the menu always takes you to the skill you're training, and you can tap any item to see what it does.</span><button class="btn gold" data-tip="1">Got it</button></div>`;
-  /* Current quest, one line: the full card with hints lives in the Journal */
-  const q = curQuest(), qi = S.qstep || 0, qp = q ? Math.min(q.goal, qProg(q)) : 0;
-  const qg = q && guidedQuest(q), qc = q ? `<button class="qbar" ${qg ? 'data-qgo="quests"' : `data-qgo="${q.go}" data-qid="${q.id}"`}><span class="qlbl">Current quest</span><b>${q.name}</b><small>${lineOf(q).name} · Step ${lineOf(q).quests.indexOf(q) + 1} · ${q.desc}${q.goal > 1 ? ` (${fmt(qp)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${qp / q.goal * 100}%"></i></span><span class="qgo">${qg ? '›' : 'Go ›'}</span></button>` : '';
-  morph($('p-skills'), tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + qc + (() => {   /* live skills by type, then everything not out yet in its own section */
+  /* 0.1.101c: no quest box here any more: the current quest is in the bar at the top (second page) and in the Journal */
+  morph($('p-skills'), tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + (() => {   /* live skills by type, then everything not out yet in its own section */
     const live = s => s.actions && !s.soon, soon = SKILLS.filter(s => !live(s)).sort((a, b) => (b.group === 'combat') - (a.group === 'combat'));   // combat styles first, like above
     return `<h2>Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group === 'combat'))}<h2 style="margin-top:22px">Non-Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group !== 'combat'))}`
       + (soon.length ? `<h2 style="margin-top:22px">Coming in a Future Update</h2>${skillCards(soon)}` : '');
@@ -556,6 +563,8 @@ function rSkill() {
   const eq = `<button class="eqbtn${cls}" data-eqopen="${vs}" aria-haspopup="dialog">${EQ_IC}<span>Equipment</span>${up ? EQ_UP : ''}</button>`;
   morph($('p-trees'), (sk.gear === 'none' ? `<div class="eqsolo">${eq}</div>` : `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div>`) + (sk.id === 'faith' ? faithPanelHTML() : '') + actionsHTML());
 }
+/* A name with its (i): the icon stays with the last word */
+const named = n => { const i = n.lastIndexOf(' ') + 1; return `${n.slice(0, i)}<span class="nmi">${n.slice(i)}${INFO}</span>`; };
 /* A recipe's ingredients: icon, amount needed, and how many you have */
 const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => { const short = (S.inv[id] || 0) < q;
   return `${short ? '<span class="ingp">' : ''}<span class="ing${short ? ' short' : ''}" data-item="${id}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>${short ? `<button class="getpill" data-getmore="${id}" aria-label="Get more ${ITEMS[id].name}">Get more ›</button></span>` : ''}`; }).join('');   // have / need, and a Get more right beside anything you're short of
@@ -567,22 +576,23 @@ function actionRow(a, sk, L, active) {
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
   const dr = a.hp && drainOf(a, vs);
   const xpT = [`${fmt(a.xp)} XP`, `${+(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`];   // what one go gives and how long it takes, with your speed bonuses
-  const parts = (...l) => `<span class="xpp"><span>${l.map(x => `<span>${x}</span>`).join('')}</span></span>`;   // each part stays whole, with dots only between parts on the same line
+  const parts = dots;   // each part stays whole, with dots only between parts on the same line
   const gk = xpGapK(a, vs);   // 0.1.85b: less XP from monsters far below you
   const info = a.hp ? parts(`${fmt(a.hp)} HP`, gk < 1 ? `${fmt(Math.round(a.xp * gk))} XP <span class="xpcut">−${Math.round((1 - gk) * 100)}%</span>` : `${fmt(a.xp)} XP`)   // hit chance: in the monster's details (0.1.85c)
     : a.steal ? parts(a.range ? `${coinRange(a, vs).map(fmt).join('–')} coins` : 'Cooked food', ...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)   // 0.1.100
+    : a.drop === 'favor' ? parts(`+${a.qty} Favor`, ...xpT)
     : a.qty ? parts(`Makes ${a.qty}`, ...xpT)
     : a.tool ? `${parts(...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)}<span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`
     : a.base != null && a.base >= 1 ? parts(...xpT, 'never fails')
-    : a.base != null ? parts(...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${pct(p)} ${a.fail ? "won't burn" : 'success'}</span>`)
+    : a.base != null ? parts(...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${a.fail ? p >= 1 ? 'never burns' : `${pct(p)} won't burn` : `${pct(p)} success`}</span>`)
     : parts(...xpT);
   /* Everything it can drop, with how many you have */
   const badge = id => lock ? '' : `<span class="icn${S.inv[id] ? '' : ' zero'}" title="You have ${fmt(S.inv[id] || 0)} ${plural(id, 2)}" data-have="${id}">${fmt(S.inv[id] || 0)}</span>`;
   /* Monsters: a row of what they drop along the bottom, each with how many you have (tap the card for chances) */
   const loot = a.hp ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
     return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
-  const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span> · ` : '';
-  const rate = `${a.range ? `${fmt(per * dropWorth(a, vs))} coins/hr · ` : ''}${safe}${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))} XP/hr${recipe ? `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span><span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
+  const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span>` : '';
+  const rate = dots(a.range && `${fmt(per * dropWorth(a, vs))} coins/hr`, safe, `${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))} XP/hr`, recipe && can > 0 && `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span>`) + (recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : '');
   /* Play to start, pause while it's the one you're doing (tap to pause) */
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : a.disabled ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Disabled for now">${LOCK}Disabled</button>`
@@ -592,15 +602,15 @@ function actionRow(a, sk, L, active) {
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : a.steal ? 'Steal from' : vs === 'fishing' ? 'Catch' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = soon ? (a.look?.stall || a.look?.mark ? `<div class="ic soonart">${miniTarget(a.look)}</div>` : '<div class="ic qic soonic">?</div>') : recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${a.steal ? '' : badge(a.drop)}</div>`;
-  return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
-    <div><b>${a.name}${soon ? '' : INFO}</b><small>${soon ? `${a.name === 'Coming soon' ? '' : '<b class="soontag">Coming soon</b> · '}Level ${a.lvl}${a.note ? `<br>${a.note}` : ''}` : a.disabled ? 'Disabled for now: only swords can be used in fights' : lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
+  return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card actc${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
+    <div><b>${soon ? a.name : named(a.name)}</b><small>${soon ? dots(a.name !== 'Coming soon' && '<b class="soontag">Coming soon</b>', `Level ${a.lvl}`) + (a.note || '') : a.disabled ? 'Disabled for now: only swords can be used in fights' : lock ? `${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
     ${soon || a.disabled ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${!lock && a.drop && ITEMS[a.drop]?.disabled ? '<small class="noeq">Can\'t be equipped yet</small>' : ''}${loot}</div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add ${a.name} to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>`;
 }
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
 /* Recipes: how long your materials keep it going (the same sum the away catch-up uses) */
-function lastsTxt(a) { const c = canMake(a); if (!c || c === Infinity) return ''; const what = Object.keys(a.inputs).length === 1 ? plural(Object.keys(a.inputs)[0], 2) : 'Materials'; return ` · ${what} last ~${dur(c * swingsFor(a, vs) * swingFor(vs))}`; }
+function lastsTxt(a) { const c = canMake(a); if (!c || c === Infinity) return ''; return `Lasts ~${dur(c * swingsFor(a, vs) * swingFor(vs))}`; }
 function liveActions() {
   skovLive();
   if ($('dunBox')) morph($('dunBox'), dunBoxHTML());
@@ -690,7 +700,7 @@ function dunBoxHTML() {
     <p class="dnote">${story ? `Opens in the story <b>The Black Gate</b>, once you've finished its quest <b>${QUESTS[CASTLE_QUEST].name}</b>. Best at ${sk.name} level ${a.best}.` : lock ? `Opens at ${sk.name} level ${a.lvl}. Best at level ${a.best}.` : `${L < a.best ? `Best at ${sk.name} level ${a.best}, so bring good armor and plenty of food. ` : ''}Runs repeat until you stop, also while you're away. If you're knocked out you keep everything and start again from room 1.`}</p></div>`;
 }
 function dunHTML() {
-  const foe = f => { const gear = f.ebony; return `<div class="card tapcard" data-mon="${f.id}"><div class="ic">${miniTarget(f.look)}</div><div><b>${f.name}${INFO}</b><small><span class="xpp"><span><span>${fmt(f.hp)} HP</span><span>${fmt(Math.round(f.xp * xpGapK(f, vs)))} XP</span></span></span></small><small class="rate">Ebony gear: 1 in ${Math.round(1 / gear)}</small>
+  const foe = f => { const gear = f.ebony; return `<div class="card tapcard" data-mon="${f.id}"><div class="ic">${miniTarget(f.look)}</div><div><b>${named(f.name)}</b><small><span class="xpp"><span><span>${fmt(f.hp)} HP</span><span>${fmt(Math.round(f.xp * xpGapK(f, vs)))} XP</span></span></span></small><small class="rate">Ebony gear: 1 in ${Math.round(1 / gear)}</small>
     <span class="loot">${[f.drop, ...f.extra.filter(e => !EBONY_GEAR.includes(e.id)).map(e => e.id)].map(id => `<span class="lt" title="${ITEMS[id].name}">${itemIcon(id)}</span>`).join('')}</span></div></div>`; };
   const found = EBONY_GEAR.filter(id => S.everHad[id]).length;
   return `<div id="dunBox">${dunBoxHTML()}</div><h3 class="fh">Who's inside</h3><div class="list">${DUN_FOES.map(foe).join('')}</div>
@@ -1180,7 +1190,7 @@ function questCard(q, i, st = 'cur') {
   const cur = st === 'cur', fin = st === 'done', ready = cur && qProg(q) >= q.goal, p = cur ? Math.min(q.goal, qProg(q)) : fin ? q.goal : 0;
   const L = lineOf(q);
   const n = NPCS[q.npc];
-  const rw = `${COIN}${fmt(q.reward)}` + Object.entries(q.xp || {}).map(([k, v]) => ` · ${fmt(v)} ${SKILL[k].name} XP`).join('') + Object.keys(q.prize || {}).map(id => ` · ${ITEMS[id].name}`).join('');
+  const rw = `${COIN}${fmt(q.reward)}` + Object.entries(q.xp || {}).map(([k, v]) => ` · ${fmt(v)} ${SKILL[k].name} XP`).join('') + Object.entries(q.prize || {}).map(([id, n]) => ` · ${n > 1 ? fmt(n) + ' ' : ''}${ITEMS[id].name}`).join('');
   return `<div class="card quest qc${ready ? ' cur' : ''}${cur ? '' : ' q' + st}"${cur ? ` data-qcur="${q.id}"` : ''}>${n ? `<div class="qsay">${npcFace(q.npc)}<p><b>${n.name}</b>${st === 'next' ? `<span class="qwait1">Opens after step ${i}.</span>` : q.say}</p></div>` : ''}<div class="qbody"><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${fin ? `<span class="qdone">${q.desc}</span>` : q.desc}${cur && !ready ? ` <span class="qhint">· ${q.hint}</span>` : ''}</small>
     ${(!cur && !fin) || ready ? '' : `<span class="qprog"><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small></span>`}<small class="qrw">Rewards: ${rw}</small></div>
     <span class="qside">${fin ? '<span class="pill ok">✓ Completed</span>' : st === 'next' ? `<span class="qlk" aria-label="Locked">${LOCK}</span>` : guidedQuest(q) ? '' : `<button class="btn" data-qgo="${q.go}" data-qid="${q.id}">Go</button>`}</span></div>`;
@@ -1207,11 +1217,13 @@ function qpInit() {
 const npcFace = id => { const [x, y, s] = NPCS[id].face || [72, 4, 152]; return `<span class="npcf"><img src="${NPCS[id].img}" alt="${NPCS[id].name}" draggable="false" style="width:${25600 / s}%;height:auto;max-width:none;object-fit:fill;margin:${-y / s * 100}% 0 0 ${-x / s * 100}%"></span>`; };
 /* The person who gives the quest says their line once, when it starts: a card above the tabs, tap to close */
 /* 0.1.63: some quests hand you something when they start (Keep it sharp: 25 Coarse whetstones) */
+/* Favor from a quest is always enough for one inscription in silver, even if blessings have used some up */
+const prizeN = (id, n) => id === 'favor' ? Math.max(n, JEWEL_METALS[0].inscCost - Math.floor(S.inv.favor || 0)) : n;
 function questGift(quiet) {
-  const q = curQuest(); if (!q?.gift || S.qGift?.[q.id]) return;
+  const q = curQuest(), give = q?.gift || q?.late; if (!give || S.qGift?.[q.id]) return;
   S.qGift = { ...S.qGift, [q.id]: 1 };
-  for (const [id, n] of Object.entries(q.gift)) addItem(id, n, true);
-  if (!quiet) toast(`${NPCS[q.npc]?.name || 'You'} gave you ${Object.entries(q.gift).map(([id, n]) => `${n} ${plural(id, n)}`).join(' and ')}`);
+  const got = Object.entries(give).map(([id, n]) => [id, q.late ? prizeN(id, n) : n]); for (const [id, n] of got) addItem(id, n, true);
+  if (!quiet) toast(`${NPCS[q.npc]?.name || 'You'} gave you ${got.map(([id, n]) => `${fmt(n)} ${plural(id, n)}`).join(' and ')}`);
   save();
 }
 setTimeout(() => questGift(), 2000);
@@ -1237,13 +1249,13 @@ let questWasReady = false, sellSure = null, sellSureAt = 0;   // sellSure: a rar
 function checkQuest(quiet) {
   let last = null, n = 0, coins = 0;
   const xpGot = {}, lv0 = {}, won = {};
-  while (questReady() && n < QUESTS.length) { const q = curQuest(); for (const [id, k] of Object.entries(q.prize || {})) { addItem(id, k, true); won[id] = (won[id] || 0) + k; } coins += q.reward; S.coins += q.reward; for (const [k, v] of Object.entries(q.xp || {})) { S.skills[k] ||= { xp: 0 }; lv0[k] ??= lvl(k).L; S.skills[k].xp += v; xpGot[k] = (xpGot[k] || 0) + v; }   /* 0.1.92: some quests give skill XP */ S.qstep = (S.qstep || 0) + 1; S.jNew = (S.jNew || 0) + 1; last = q; n++; if (curQuest()) qProg(curQuest()); }   // the next quest starts counting now
+  while (questReady() && n < QUESTS.length) { const q = curQuest(); for (const [id, k0] of Object.entries(q.prize || {})) { const k = prizeN(id, k0); addItem(id, k, true); won[id] = (won[id] || 0) + k; } if (QUESTS[(S.qstep || 0) + 1]?.late) S.qGift = { ...S.qGift, [QUESTS[(S.qstep || 0) + 1].id]: 1 }; coins += q.reward; S.coins += q.reward; for (const [k, v] of Object.entries(q.xp || {})) { S.skills[k] ||= { xp: 0 }; lv0[k] ??= lvl(k).L; S.skills[k].xp += v; xpGot[k] = (xpGot[k] || 0) + v; }   /* 0.1.92: some quests give skill XP */ S.qstep = (S.qstep || 0) + 1; S.jNew = (S.jNew || 0) + 1; last = q; n++; if (curQuest()) qProg(curQuest()); }   // the next quest starts counting now
   if (!n) return;
   rDots();
   if (!quiet) for (const k in lv0) { const to = lvl(k).L; if (to > lv0[k]) setTimeout(() => { celebrate(k, lv0[k], to); rPanel(); }, 500); }   // 0.1.95
   const next = curQuest(), L = lineOf(last), ended = !next || lineOf(next) !== L;
   const opened = S.skAll ? [] : QUESTS.slice(S.qstep - n, S.qstep).flatMap(q => q.unlock || []);
-  let rw = `+${fmt(coins)} coins`; for (const k in xpGot) rw += ` · +${fmt(xpGot[k])} ${SKILL[k].name} XP`; for (const id in won) rw += ` · ${ITEMS[id].name}`; if (ended) { S.plat = (S.plat || 0) + PLAT_STORY; rw += ` · ${PLAT}+${PLAT_STORY} Platinum`; }   // a whole story done: some Platinum too
+  let rw = `+${fmt(coins)} coins`; for (const k in xpGot) rw += ` · +${fmt(xpGot[k])} ${SKILL[k].name} XP`; for (const id in won) rw += ` · ${won[id] > 1 ? `+${fmt(won[id])} ` : ''}${ITEMS[id].name}`; if (ended) { S.plat = (S.plat || 0) + PLAT_STORY; rw += ` · ${PLAT}+${PLAT_STORY} Platinum`; }   // a whole story done: some Platinum too
   if (!quiet) {
     if (ended && L.area) { const a = AREAS[L.area]; bigPop('Quest story complete', L.area === 'center' ? 'Homestead unlocked!' : `${a.name} unlocked!`, rw, TROPHY, L.area === 'center' ? 'Your land is ready. Tap to start building.' : `New land to build on. Tap to go there.`, 'home'); homeTab(); }
     else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, rw, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way
@@ -2448,13 +2460,13 @@ function openMoney() {
   $('sheetBody').innerHTML = `<div class="shead">${WEALTH}<div><b>Wealth</b><small>How to earn and spend it</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="money">
       <section><h3>${COIN}Coins <b>${fmt(S.coins)}</b></h3>
-        <p class="mh">How to earn</p><ul>${row('🎒', 'Sell items from your Inventory')}${row('📜', 'Finish quests')}</ul>
-        <p class="mh">What they're for</p><ul>${row('🪓', 'Buying tools and gear in each skill')}${row('🏠', 'Building on your Homestead')}</ul>
+        <p class="mh">How to earn</p><ul>${row('🎒', 'Sell items from your Inventory')}${row('📜', 'Finish story quests and daily quests')}${row('🎁', 'Collect your daily reward')}${row('🪙', `Pickpocketing${skillOpen('pickpocketing') ? '' : ', once the story opens it'}`)}${row('👑', `Defeat the Ebony King${castleOpen() ? '' : ', once the story opens his castle'}`)}</ul>
+        <p class="mh">What they're for</p><ul>${row('🪓', 'Tools, bait, feathers and whetstones in the Shop')}${row('🏠', 'Your Homestead: building, upgrades and upkeep')}${row(SHOP_IC, `Most Shop upgrades, at ${fmt(PLAT_COINS)} coins for each Platinum`)}</ul>
         <button class="btn ghost" data-money-go="bag">Open Inventory to sell</button></section>
       <section class="pt"><h3>${PLAT}Platinum <b>${fmt(S.plat || 0)}</b></h3>
-        <p class="mh">How to earn</p><ul>${row('🏆', 'Achievements: 1 Platinum for every 5 achievement points')}${row('📖', `Finishing a quest story: ${PLAT_STORY} Platinum`)}${row('✨', 'Lucky finds: a rare chance every time you gather, make or defeat something')}</ul>
-        <p class="mh">What it's for</p><ul>${row(SHOP_IC, 'Special items in the Shop, coming soon')}</ul>
-        <button class="btn ghost" data-money-go="ach">See achievements</button></section>
+        <p class="mh">How to earn</p><ul>${row('🏆', 'Achievements: 1 Platinum for every 5 achievement points')}${row('📖', `Finishing a quest story: ${PLAT_STORY} Platinum`)}${row('📅', `Daily quests: ${DQ_DAY_PLAT} for each full day, and up to ${Object.values(DQ_CARD).reduce((t, x) => t + x, 0)} more a week`)}${row('🎁', `Daily reward: on days ${DAILY.map((d, i) => d.plat ? i + 1 : 0).filter(Boolean).join(', ').replace(/, (\d+)$/, ' and $1')}`)}${row('🏠', 'Homestead: when a building gets its new look')}${row('🥇', `Rankings: the top 3 win ${PRIZES.week[2]}–${PRIZES.week[0]} each week and ${PRIZES.month[2]}–${PRIZES.month[0]} each month`)}${row('✨', 'Lucky finds: a rare chance every time you gather, make or defeat something')}</ul>
+        <p class="mh">What it's for</p><ul>${row('🎒', 'More Inventory space')}${row('📋', 'More Task queue slots')}${row('🔨', 'A second builder for your Homestead')}${row('🤖', 'AFK Assistant, Auto-Restock and Auto-Equip')}</ul>
+        <button class="btn ghost" data-money-go="shop">See upgrades in the Shop</button></section>
     </div>`;
   $('sheet').hidden = false;
 }
@@ -2501,7 +2513,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('#bagView')) { S.set.bagList = !S.set.bagList; save(); rBag(); return; }
   if (e.target.closest('[data-money]')) { openMoney(); return; }
   const g = e.target.closest('[data-money-go]'); if (!g) return;
-  closeSheet(); if (g.dataset.moneyGo === 'ach') { questTab = 'ach'; go('quests'); } else go('bag');
+  closeSheet(); if (g.dataset.moneyGo === 'ach') { questTab = 'ach'; go('quests'); } else go(g.dataset.moneyGo === 'shop' ? 'shop' : 'bag');
 });
 nowTabKey = ''; rNowTab();   // labels are wrapped now, so fill the training tab in
 $('now').addEventListener('click', e => { if (e.target.closest('#nowPause') || e.target.closest('#nowQueue')) return; S.set[bigKey()] = !isBig(); setCompact(); save(); requestAnimationFrame(fitView); });
@@ -2566,7 +2578,7 @@ setInterval(() => {
 $('verLink').textContent = `${GAME_VERSION} · What's new`;
 $('verLink').addEventListener('click', () => openNotes());
 
-$('ok').addEventListener('click', () => { $('modal').hidden = true; rep = null; save(); });
+$('ok').addEventListener('click', () => { $('modal').hidden = true; rep = null; awAll = false; $('away').scrollTop = 0; save(); });
 
 $('foodBtn').addEventListener('click', openFood);
 
@@ -3381,7 +3393,7 @@ function openBlessings() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false; blessOpen = true;
   const L = lvl('faith').L, on = S.bless?.on || [], slots = blessSlots(L), fav = Math.floor(S.inv.favor || 0);
   const rows = BLESSINGS.map(b => { const lock = L < b.lvl, act = on.includes(b.id), v = blessVal(b, L);
-    return `<div class="card fbrow${act ? ' cur' : ''}${lock ? ' locked' : ''}"><span class="fbic">${blessIc(b.id)}</span><div><b>${b.name}</b><small>${b.d} · ${lock ? `Faith ${b.lvl}` : `<b class="fbv">${blessTxt(b, v)}</b> now`} · ${b.cost} Favor/min</small></div>
+    return `<div class="card fbrow${act ? ' cur' : ''}${lock ? ' locked' : ''}"><span class="fbic">${blessIc(b.id)}</span><div><b>${b.name}</b><small>${dots(b.d, !lock && `<b class="fbv">${blessTxt(b, v)}</b> now`, `${b.cost} Favor/min`)}</small></div>
       ${lock ? `<span class="pill">Lv ${b.lvl}</span>` : `<button class="btn ${act ? 'ghost' : 'gold'}" data-bless="${b.id}"${!act && on.length >= slots ? ' disabled' : ''}>${act ? 'Stop' : 'Bless'}</button>`}</div>`; }).join('');
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${skillIcon(SKILL.faith)}</span><div><b>Blessings</b><small>${fmt(fav)} Favor Points</small></div><button class="btn ghost" data-close="1">Close</button></div><div class="bpips" aria-label="${on.length} of ${slots} slots in use">${[0, 1, 2].map(i => `<i class="${i < on.length ? 'on' : i < slots ? '' : 'lock'}"></i>`).join('')}<small>${on.length >= slots ? 'All your slots are in use. Stop one to change it' : `${slots - on.length} free slot${slots - on.length > 1 ? 's' : ''}`}</small></div><div class="list">${rows}</div>`;
   $('sheet').hidden = false;
@@ -3395,7 +3407,7 @@ function openInscribe(pick) {
   if (!inscPick) body = pieces.length ? `<p class="sdesc">Pick a ring or amulet from your Inventory (not one you're wearing). Its blessing is always on, at ${JEWEL_METALS.map(m => `${Math.round(m.insc * 100)}% in ${m.name}`).join(' and ')} of the full blessing, fixed at your Faith level now.</p><div class="list">${pieces.map(id => `<button class="card foodrow" data-inscpick="${id}">${rIcon(id)}<div><b>${ITEMS[id].name}</b><small>${fmt(spareOf(id))} spare · ${fmt(JEWEL_METALS.find(m => m.k === ITEMS[id].jewel.metal).inscCost)} Favor</small></div></button>`).join('')}</div>`
     : '<p class="sdesc">You have no rings or amulets to inscribe. Make some with Jewelcrafting first.</p>';
   else { const it = ITEMS[inscPick], m = JEWEL_METALS.find(x => x.k === it.jewel.metal), can = fav >= m.inscCost;
-    body = `<div class="card">${rIcon(inscPick)}<div><b>${it.name}</b><small>Costs ${fmt(m.inscCost)} Favor (you have ${fmt(fav)})</small></div></div><div class="list">${BLESSINGS.filter(b => L >= b.lvl).map(b => `<div class="card fbrow"><div><b>${b.name}</b><small>${b.d} · <b class="fbv">${blessTxt(b, blessVal(b, L) * m.insc)}</b> always on</small></div><button class="btn gold" data-inscdo="${inscPick}|${b.id}"${can ? '' : ' disabled'}>Inscribe</button></div>`).join('')}</div>`; }
+    body = `<div class="card">${rIcon(inscPick)}<div><b>${it.name}</b><small>${dots(`Costs ${fmt(m.inscCost)} Favor`, `You have ${fmt(fav)}`)}</small></div></div><div class="list">${BLESSINGS.filter(b => L >= b.lvl).map(b => `<div class="card fbrow"><div><b>${b.name}</b><small>${dots(b.d, `<b class="fbv">${blessTxt(b, blessVal(b, L) * m.insc)}</b> always on`)}</small></div><button class="btn gold" data-inscdo="${inscPick}|${b.id}"${can ? '' : ' disabled'}>Inscribe</button></div>`).join('')}</div>`; }
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${skillIcon(SKILL.faith)}</span><div><b>Inscribe</b><small>Faith ${L} · ${fmt(fav)} Favor</small></div>${inscPick ? '<button class="btn ghost" data-inscback="1">Back</button>' : '<button class="btn ghost" data-close="1">Close</button>'}</div>${body}`;
   $('sheet').hidden = false;
 }

@@ -247,8 +247,8 @@ const QUESTS = [
   { id: 'js5', npc: 'corin', say: 'Now set the stone. A ring first: small, and every mistake shows.',
     name: 'Set in silver', desc: 'Make a Silver opal ring', hint: 'In Jewelcrafting, open Jewelry, then Silver, and make a Silver opal ring.', go: 'skill:jewel', goal: 1, abs: true, reward: 3000, progress: () => made('jc_ring_silver_opal') },
   { id: 'js6', npc: 'corin', say: 'Rings are for wearing, not for counting. Put it on.',
-    name: 'A good fit', desc: 'Wear a ring', hint: 'Open Equipment and put a ring in the Ring slot of any skill.', go: 'bag', goal: 1, abs: true, reward: 500, progress: () => (wearingJewel('ring') ? 1 : 0) },
-  { id: 'js7', npc: 'ilse', say: 'Bring your jewelry to me. Favor fades, but a blessing pressed into silver stays.',
+    name: 'A good fit', desc: 'Wear a ring', hint: 'Open Equipment and put a ring in the Ring slot of any skill.', go: 'bag', goal: 1, abs: true, reward: 500, prize: { favor: 1500 }, progress: () => (wearingJewel('ring') ? 1 : 0) },   // 0.1.101c: enough Favor for the next quest
+  { id: 'js7', npc: 'ilse', say: 'Bring your jewelry to me. Favor fades, but a blessing pressed into silver stays.', late: { favor: 1500 },   // late: for players who finished the quest before while it didn't give this yet
     name: 'Pressed into silver', desc: 'Inscribe a ring or amulet', hint: 'In Faith, tap Inscribe and pick a ring or amulet you\'re not wearing. It costs Favor.', go: 'skill:faith', goal: 1, reward: 2500, progress: () => st().insc || 0 },
   { id: 'js8', npc: 'corin', say: 'You\'ve outgrown my bench. Keep going and you\'ll be setting diamonds in gold.',
     name: 'Outgrown the bench', desc: 'Reach Jewelcrafting level 15', hint: 'Cut gems and make jewelry in Jewelcrafting.', go: 'skill:jewel', goal: 15, abs: true, reward: 7500, progress: () => lvl('jewel').L },
@@ -356,6 +356,13 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.101c', at: '2026-12-23', notes: [
+    'Welcome back has a new look, made for long Task queues: your totals first, one line for each skill, your most valuable loot, and every finished task folded away underneath. Collect is always on screen.',
+    'Loot in Welcome back is now what you really came back with: things you made and then used up along the way aren\'t counted.',
+    'Easier to read on phones: skill cards use their full width, and times, prices and percentages no longer break onto two lines.',
+    'Tap your coins or Platinum for an up-to-date list of every way to earn them and what they\'re for.',
+    'The current quest box is gone from the Skills screen. Your quest is still in the bar at the top (swipe it) and in the Journal.',
+    'Stones That Shine: finishing A good fit now gives 1,500 Favor, enough to inscribe your first ring or amulet. If you\'re already on that step, it\'s waiting for you.'] },
   { v: '0.1.101b', at: '2026-12-23', notes: [
     'Faith levels up about 10 times faster: every kind of bone gives far more XP, and so does the daily prayer.',
     'Bones now need Faith level 5. Start with Small bones, from Chickens and Giant rats.',

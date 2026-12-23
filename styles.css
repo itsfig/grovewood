@@ -2583,3 +2583,59 @@ button.bslot{cursor:pointer}button.bslot:active{transform:scale(.97)}.bslot.lock
 .plgrid.one{grid-template-columns:1fr}.plgrid.one .plcard b{min-height:0}
 
 .dnote b{display:inline!important}
+/* 0.1.101c: short facts stay whole (see glue and dots in js/ui.js); a long one still wraps. Lines sit a little closer, and the last line is never one lonely word */
+.xpp>span>span{white-space:normal}
+.card small,.sheet small,.card>div{line-height:1.4}
+small,p,li{text-wrap:pretty}
+/* Welcome back */
+#modal .box{display:flex;flex-direction:column;overflow:hidden;width:min(440px,calc(100vw - 32px));max-width:none;padding:20px 18px 18px}
+#modal{padding:16px}
+#modal .box h2{flex:none;margin:0 0 6px}#modal .box #ok{flex:none;width:100%;max-width:none;margin:12px 0 0}
+#away{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 4px 4px;margin:0 -4px;scrollbar-width:thin}
+#away>*:last-child{margin-bottom:0}
+#away .awaysub{margin:0 0 14px}
+.awsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.awsum>div{padding:10px 4px 8px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.awsum b{display:block;font-size:20px;line-height:1.15}.awsum small{color:var(--mute);font-size:12px}
+.awsum .up{border-color:var(--gold)}.awsum .up b{color:var(--gold)}
+.awsk{display:grid;gap:2px;margin:0 0 14px;text-align:left}
+.awsk>div{display:grid;grid-template-columns:28px minmax(0,1fr) auto 62px;align-items:center;gap:9px;padding:5px 8px;border-radius:9px;font-size:14px;white-space:nowrap}
+.awsk>div:nth-child(even){background:rgba(0,0,0,.16)}
+.awsk b{overflow:hidden;text-overflow:ellipsis}.awsk .si{width:28px;height:28px}.awsk .awxp{text-align:right;margin:0}
+.awlvn{color:var(--mute);font-size:13px}.awsk .up .awlvn{color:#2e2014;background:var(--gold);border-radius:99px;padding:1px 9px;font-weight:700}
+.awsk .awhd,.awsk .awhd *{background:none!important;color:var(--mute)!important;font-size:12px;font-weight:500}.awsk .awhd{padding-bottom:0}
+.shead small{text-wrap:balance}
+.awh{margin:0 0 10px;font-size:14px;text-align:left;color:var(--mute)}
+#away .awloot{display:grid;grid-template-columns:repeat(auto-fill,58px);justify-content:center;gap:12px 14px;margin:0 6px 16px 0}
+.awt.more{font:700 16px/1.05 inherit;font-family:inherit;color:var(--gold);cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.awt.more small{font-weight:500;font-size:11px;color:var(--mute)}
+.awtasks{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.16);text-align:left}
+.awtasks summary{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;list-style:none;font-size:14px}.awtasks summary::-webkit-details-marker{display:none}
+.awtasks summary small{padding:0 8px;border-radius:99px;background:rgba(232,184,74,.16);color:var(--gold);font-weight:700}
+.awtasks summary::after{content:'';width:8px;height:8px;margin:0 4px 3px auto;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}.awtasks[open] summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+.awtasks>div{display:grid;gap:0 16px;padding:0 12px 8px}
+.awtasks>div>span{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 0;font-size:13.5px}
+.awtasks .si{width:22px;height:22px}.awtasks i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.awtasks span small{color:var(--mute)}
+.awnotes{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:5px;text-align:left;font-size:13px;line-height:1.35;color:var(--mute)}
+.awnotes li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:7px}.awnotes li>span:first-child{text-align:center}
+#away .awnow{margin:10px 0 0;font-size:13px;color:var(--mute)}
+@media (min-width:700px){#modal .box{width:min(600px,calc(100vw - 80px));padding:24px 24px 20px}.awtasks>div{grid-template-columns:1fr 1fr}.awsk>div{font-size:15px}.awsum b{font-size:24px}}
+.nmi{white-space:nowrap}
+.sbox>.card+.list{margin-top:12px}
+.card .needs{line-height:1.4}.card .needs:not(:first-child){display:inline-block;margin-top:2px}
+/* 0.1.101c: skill cards on phones: the picture, name and buttons on top, and everything under them gets the card's full width */
+@media (max-width:560px){
+  .card.actc:not(.locked){grid-template-columns:52px minmax(0,1fr) auto;gap:0 12px;align-items:center}
+  .card.actc:not(.locked)>div:not(.ic){display:contents}
+  .card.actc:not(.locked)>.ic{grid-area:1/1/3/2}
+  .card.actc:not(.locked)>div>b{grid-area:1/2/2/3;align-self:end}
+  .card.actc:not(.locked)>div>b+small{grid-area:2/2/3/3;align-self:start}
+  .card.actc:not(.locked)>.abtns{grid-area:1/3/3/4}
+  .card.actc:not(.locked)>div>.ings,.card.actc:not(.locked)>div>.rate,.card.actc:not(.locked)>div>.loot,.card.actc:not(.locked)>div>.noeq{grid-column:1/-1}
+  .card.actc:not(.locked)>div>.ings{margin-top:12px}
+  .card.actc:not(.locked)>div>b+small~.rate{margin-top:8px}
+  .card.actc:not(.locked)>div>.ings+.rate{margin-top:6px}
+  .fbrow{gap:2px 12px!important}
+  .fbrow>div{display:contents}
+  .fbrow .fbic{grid-area:1/1/3/2}.fbrow>div>b{grid-area:1/2/2/3;align-self:center}.fbrow>.btn,.fbrow>.pill{grid-area:1/3/2/4;justify-self:end}.fbrow>div>small{grid-area:2/2/3/4}
+  .fbrow:not(:has(.fbic))>div>b{grid-area:1/1/2/2}.fbrow:not(:has(.fbic))>.btn{grid-area:1/2/2/3}.fbrow:not(:has(.fbic))>div>small{grid-area:2/1/3/3}
+}

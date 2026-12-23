@@ -365,7 +365,7 @@ function frame(now) {
 }
 
 /* Progress while the game was closed, up to 8 hours */
-function dur(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.floor(s)}s`; }
+function dur(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d\u00a0${h}h` : h ? `${h}h\u00a0${m}m` : m ? `${m}m` : `${Math.floor(s)}s`; }
 let upkPending = 0;   // upkeep paid for the away time, until the Welcome back report shows it
 /* 0.1.69: the time away is worked out with the clock standing still at the moment you came back, and with dice
    that are set by when you left and came back (seeded). So the server, given the same starting save and the same two
@@ -383,6 +383,11 @@ function offline(opts = {}) {
   const start = opts.replay || DEVSNAP ? null : JSON.stringify(S), rnd = Math.random, frozen = CLOCK.freeze;
   CLOCK.freeze = to; Math.random = seededDice(seen, to);
   try { offlineCore(); } finally { Math.random = rnd; CLOCK.freeze = frozen; }
+  if (start && rep) {   // 0.1.101c: what you really came back with: things made and then used up along the way (bars into armor) don't count as loot
+    const inv0 = JSON.parse(start).inv || {}; rep.net ||= {};
+    for (const id of new Set([...Object.keys(inv0), ...Object.keys(S.inv)])) { const n = (S.inv[id] || 0) - (inv0[id] || 0); if (n) rep.net[id] = (rep.net[id] || 0) + n; }
+    rAway();
+  }
   if (start) awayReceipt = { start, to, end: JSON.stringify(S) };
   if (typeof dqTick === 'function') setTimeout(() => { dqEnsure(); dqTick(); save(); }, 0);   // 0.1.81: daily quests finished while away pay out now (after the receipt)
 }
@@ -476,7 +481,7 @@ function report(o) {
     rep = { a: o.a, sk, sec: 0, done: 0, failed: 0, xp: 0, loot: chain ? rep.loot : {}, from: lvl(sk.id).L, up: 0, ...base };
     if (chain) rep.chain = chain;
   }
-  if (o.closed) rep.closed = true;
+  if (o.closed) rep.closed = true; else rep.live = true;   // live: some of it was caught up without starting again, so there's no before and after to compare
   rep.sec += o.sec; rep.done += o.done || 0; rep.failed += o.failed || 0;
   if (upkPending) { rep.upk = (rep.upk || 0) + upkPending; upkPending = 0; }
   if (awayNotes.length || Object.keys(awayBuys).length) takeAwayNotes(rep);
@@ -495,41 +500,58 @@ function chainSum(l) {
   const by = {}; for (const c of l) { const x = by[c.a.id]; if (!x) by[c.a.id] = { ...c }; else { x.done += c.done; x.xp += c.xp; if (c.up) { x.from = x.up ? x.from : c.from; x.up = c.up; } } }
   return Object.values(by);
 }
+let awAll = false;   // all the loot shown, or the best of it
+const AW_LOOT = 9;
+/* 0.1.101c: made for long Task queues: the totals first, one row for each skill, the most valuable loot, and every task folded away
+   underneath. Only the middle scrolls, so Collect is always on screen */
 function rAway() {
-  const R = rep, a = R.a, sk = R.sk, fight = !!a.hp, recipe = !!a.inputs;
+  const R = rep, a = R.a, sk = R.sk, fight = !!a.hp, recipe = !!a.inputs, many = !!R.chain;
   const what = a.dun ? 'fighting through the Ebony Castle' : a.steal ? a.doing[0].toLowerCase() + a.doing.slice(1) : fight ? `fighting the ${a.name}` : recipe && !a.tool ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
-  /* Level: where you are now, and how far this trip took you */
+  /* Each skill once, however many tasks it had */
+  const all = [...(R.chain || []), { a, sk, done: R.done, xp: R.xp, up: R.up, from: R.from }], by = {};
+  for (const c of all) { const x = by[c.sk.id] ||= { sk: c.sk, xp: 0, from: 0, up: 0 }; x.xp += c.xp || 0; if (c.up) { x.from = x.up ? Math.min(x.from, c.from) : c.from; x.up = Math.max(x.up, c.up); } }
+  const skills = Object.values(by).filter(x => x.xp > 0).sort((x, y) => (y.up > 0) - (x.up > 0) || y.xp - x.xp), xp = skills.reduce((t, x) => t + x.xp, 0), ups = skills.reduce((t, x) => t + (x.up ? x.up - x.from : 0), 0);
+  /* One thing the whole time: where you are now, and how far this trip took you */
   const l = lvl(sk.id), pctNow = l.max ? 100 : l.into / l.next * 100;
   const lvCard = `<div class="awlv${R.up ? ' up' : ''}">${skillIcon(sk)}<div><span class="awlvt"><b>${sk.name} ${R.up ? `Lv ${R.from} → ${R.up}` : `Lv ${l.L}`}</b>${R.up ? '<em>Level up!</em>' : ''}<span class="awxp">+${fmt(R.xp)} XP</span></span>
     <span class="nbar"><i style="width:${pctNow}%"></i></span><small>${l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP to Lv ${l.L + 1}`}</small></div></div>`;
-  /* Loot: picture tiles with how many you got, and what it's all worth */
-  const got = Object.entries(R.loot).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]);
-  const worth = got.reduce((t, [id, n]) => t + n * (ITEMS[id].value || 0), 0);
-  const tile = (id, n, neg) => `<span class="awt${neg ? ' neg' : ''}" title="${plural(id, n)}">${itemIcon(id)}<b>${neg ? '-' : '+'}${fmt(n)}</b></span>`;
-  const eaten = Object.entries(R.ate || {}).filter(([, n]) => n > 0);
-  /* Small notes underneath: health, being knocked out, running out */
+  /* Loot: what you came back with, the most valuable first */
+  const price = id => ITEMS[id].coin ? 1 : sellValue(id), net = !R.live && R.net;
+  const got = Object.entries(R.loot).filter(([id]) => ITEMS[id]).map(([id, n]) => [id, net && !ITEMS[id].coin ? Math.min(n, net[id] || 0) : n]).filter(([, n]) => n > 0)
+    .sort((x, y) => (ITEMS[y[0]].slot && ITEMS[y[0]].rarity === 'legendary') - (ITEMS[x[0]].slot && ITEMS[x[0]].rarity === 'legendary') || y[1] * price(y[0]) - x[1] * price(x[0]) || y[1] - x[1]);
+  const worth = got.reduce((t, [id, n]) => t + n * price(id), 0);
+  const show = awAll || got.length <= AW_LOOT + 1 ? got : got.slice(0, AW_LOOT);
+  const tile = (id, n) => `<span class="awt" title="${plural(id, n)}">${itemIcon(id)}<b>+${fmt(n)}</b></span>`;
+  const ate = Object.entries(R.ate || {}).filter(([, n]) => n > 0), ateN = ate.reduce((t, [, n]) => t + n, 0);
+  /* Small notes underneath, one line each */
   const notes = [
-    fight && !R.died && `${heartIc('#ff6b5e')}${Math.ceil(S.hp)} / ${hpMax()} health left`,
-    R.upk && `${COIN}${fmt(R.upk)} coins paid in Homestead upkeep`,
-    ...(R.notes || []), ...buyLines(R.buys),
+    fight && !R.died && ['❤️', `${Math.ceil(S.hp)} / ${hpMax()} health left`],
+    ateN && ['🍖', `Ate ${ate.length === 1 ? `${fmt(ateN)} ${plural(ate[0][0], ateN)}` : `${fmt(ateN)} pieces of food`}`],
+    R.upk && ['🏠', `${fmt(R.upk)} coins paid in Homestead upkeep`],
+    ...[...new Set(R.notes || [])].map(t => ['•', t]), ...buyLines(R.buys).map(t => ['🛒', t]),
+    typeof levelOf === 'function' && levelOf('home') > 0 && R.sec > 8 * 3600 && !R.capped && ['⏳', `Your ${B('home').stages[stageOf('home') - 1].name} (Level ${levelOf('home')}) lets you work up to ${hrs(awayHours())}`],
   ].filter(Boolean);
   const bad = [
-    fight && R.died && `<div class="awbad">${heartIc('#8a7f76')}<span><b>Knocked out</b> after ${dur(R.tDie)}. Rest, then try an easier monster or better gear.</span></div>`,
+    fight && R.died && `<div class="awbad">${heartIc('#8a7f76')}<span><b>Knocked out</b> after ${dur(R.tDie)}. ${a.dun ? 'Bring more food, then start again from room 1.' : 'Rest, then try an easier monster or better gear.'}</span></div>`,
     R.out && `<div class="awbad"><span class="ic">${itemIcon(Object.keys(a.inputs || {})[0] || a.drop)}</span><span><b>Ran out of ${Object.keys(a.inputs || {}).filter(id => (S.inv[id] || 0) < a.inputs[id]).map(id => ITEMS[id].name.toLowerCase()).join(' and ') || 'materials'}</b>${R.ranFor ? ` after ${dur(R.ranFor)}` : ''}. Get more to keep going.</span></div>`,
     bagUsed() >= bagCap() && `<div class="awbad"><span class="ic">${BAG_IC}</span><span><b>Inventory ${bagUsed() > bagCap() ? `over by ${bagUsed() - bagCap()}` : 'full'}</b> (${bagUsed()} / ${bagCap()}). You kept everything, but new kinds of items can't be picked up until you sell some or buy more space.</span></div>`,
   ].filter(Boolean).join('');
-  $('away').innerHTML = `<p class="awaysub">Away for <b>${dur(R.sec)}</b> · your character kept ${what}.</p>
-    ${R.chain ? `<div class="awchain"><b>Your Task queue while you were away</b>${chainSum(R.chain).map(c => `<span>${skillIcon(c.sk)}<i>${c.a.title || c.a.name}</i><small>×${fmt(c.done)} · +${fmt(c.xp)} XP${c.up ? ` · Lv ${c.from} → ${c.up}` : ''}</small></span>`).join('')}<span class="awnow">Then: ${a.title || a.name}</span></div>` : ''}
-    ${lvCard}
-    ${got.length || eaten.length || R.plat ? `<div class="awloot">${R.plat ? `<span class="awt plat" title="Platinum">${PLAT}<b>+${fmt(R.plat)}</b></span>` : ''}${got.map(([id, n]) => tile(id, n)).join('')}${eaten.map(([id, n]) => tile(id, n, true)).join('')}</div>` : ''}
-    ${worth ? `<p class="awworth">${COIN}Worth ${fmt(worth)} coins</p>` : ''}
-    ${notes.length ? `<p class="awnote">${notes.join(' · ')}</p>` : ''}${bad}
+  const tasks = many ? chainSum(all.filter(c => c.done > 0)) : [], open = !!document.querySelector('#away .awtasks[open]');
+  $('away').innerHTML = `<p class="awaysub">Away for <b>${dur(R.sec)}</b>${many ? '' : ` · your character kept ${what}`}</p>
+    ${bad}
+    ${many ? `<div class="awsum"><div><b>+${fmt(xp)}</b><small>XP</small></div><div${ups ? ' class="up"' : ''}><b>${ups ? '+' + ups : '0'}</b><small>${ups === 1 ? 'Level' : 'Levels'}</small></div><div><b>${fmt(worth)}</b><small>Loot value</small></div></div>
+    <div class="awsk"><div class="awhd"><span></span><b>Skill</b><span class="awlvn">Level</span><span class="awxp">XP</span></div>${skills.map(x => `<div${x.up ? ' class="up"' : ''}>${skillIcon(x.sk)}<b>${x.sk.name}</b><span class="awlvn">${x.up ? `${x.from} → ${x.up}` : lvl(x.sk.id).L}</span><span class="awxp">+${fmt(x.xp)}</span></div>`).join('')}</div>` : lvCard}
+    ${got.length || R.plat ? `${many ? '<h3 class="awh">Loot</h3>' : ''}<div class="awloot">${R.plat ? `<span class="awt plat" title="Platinum">${PLAT}<b>+${fmt(R.plat)}</b></span>` : ''}${show.map(([id, n]) => tile(id, n)).join('')}${show.length < got.length ? `<button class="awt more" data-awmore="1" aria-label="Show ${got.length - show.length} more items">+${got.length - show.length}<small>more</small></button>` : ''}</div>` : ''}
+    ${!many && worth ? `<p class="awworth">${COIN}Worth ${fmt(worth)} coins</p>` : ''}
+    ${tasks.length ? `<details class="awtasks"${open ? ' open' : ''}><summary><b>Tasks finished</b><small>${tasks.length}</small></summary><div>${tasks.map(c => `<span>${skillIcon(c.sk)}<i>${c.a.title || c.a.name}</i><small>×${fmt(c.done)}</small></span>`).join('')}</div></details>` : ''}
+    ${notes.length ? `<ul class="awnotes">${notes.map(([i, t]) => `<li><span>${i}</span><span>${t}</span></li>`).join('')}</ul>` : ''}
     ${typeof yuleReady === 'function' && yuleReady() ? `<div class="awyule"><span>🎄</span><span><b>Your daily ${YULE.hours} hours of Double XP are ready to use</b></span><button class="btn ghost awyb" data-awevent="1">Go to event</button></div>` : ''}
     ${R.capped ? `<div class="awcap"><span>⏳</span><span>You were gone <b>${dur(R.capped)}</b>, but your character only works <b>${typeof awayHours === 'function' ? hrs(awayHours()) : '8h'}</b> while you're away. ${capTip()}</span></div>` : ''}
-    ${typeof levelOf === 'function' && levelOf('home') > 0 && R.sec > 8 * 3600 && !R.capped ? `<p class="awnote awhome">🏠 Your ${B('home').stages[stageOf('home') - 1].name} (Level ${levelOf('home')}) let you keep working up to ${hrs(awayHours())}</p>` : ''}`;
+    ${many && S.on ? `<p class="awnow">Now: ${a.doing || `${sk.verb} ${a.title || a.name}`}</p>` : ''}`;
   $('modal').hidden = false;
   if (S.set.full) setFull(false);   // coming back always starts in the normal view
 }
+document.addEventListener('click', e => { if (e.target.closest('[data-awmore]')) { awAll = true; if (rep) rAway(); } });
 
 /* Leaving the game open in the background: remember when, by the real clock. Phones pause the
    game's own timer while they sleep, so coming back works out the time away the same way as reopening
