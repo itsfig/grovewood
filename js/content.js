@@ -312,6 +312,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.98', at: '2026-12-22', notes: [
+    'NEW: Queue your daily quests! Tap the queue button on a daily quest, or Queue all for the whole day, and your character works through them, even while you are away.',
+    'A queued daily quest always knows how much is left. If two days ask for the same thing, they share one queue slot.',
+    'You need the Task queue from the Shop. Each quest takes one slot.'] },
   { v: '0.1.97', at: '2026-12-22', notes: [
     'NEW: Inbox! Update notes, event news, and messages and gifts from the developer all arrive here. On phones, open it from the More menu.',
     'Gifts wait in your Inbox until you claim them. You need to be signed in to get them.',
