@@ -159,7 +159,7 @@ const QUESTS = [
   { id: 'g12', npc: 'bram', say: 'Raw chicken won\'t do anyone good. Get it over a fire. Some will burn. Everyone\'s does.',
     name: 'Campfire cook', desc: 'Cook 5 Raw chicken', hint: 'Open Cooking and cook your Raw chicken. Some may burn at first.', go: 'skill:cooking', goal: 5, reward: 200, progress: cooked },
   { id: 'g13', npc: 'hale', say: 'Rats bite harder. Bring food: you\'ll eat it when you\'re hurt. Come back in one piece and you\'re one of us.', unlock: ['fishing'],
-    name: 'Packed lunch', desc: 'Defeat a Giant rat', hint: 'Giant rats unlock at Strength level 5. Your cooked food is eaten automatically when your health runs low.', go: 'combat', goal: 1, reward: 400, progress: () => made('rat') },
+    name: 'Packed lunch', desc: 'Defeat a Giant rat', hint: 'Giant rats unlock at Strength level 6. Your cooked food is eaten automatically when your health runs low.', go: 'combat', goal: 1, reward: 400, progress: () => made('rat') },
   /* Arming Up: Fishing, a full Bronze set, and the first Goblins */
   { id: 'a1', npc: 'hale', say: 'We can\'t fight goblins on an empty stomach. See Old Wren by the river.',
     name: 'Down by the river', desc: 'Buy a Fishing net', hint: 'Open the Shop and buy a Fishing net from Tools. It costs 25 coins.', go: 'shop', goal: 1, reward: 50, abs: true, progress: () => own('fish_net') ? 1 : 0 },
@@ -182,7 +182,7 @@ const QUESTS = [
   { id: 'a9', npc: 'hale', say: 'Armor won\'t swing the sword for you. Train on the farm until you\'re ready.',
     name: 'Toughen up', desc: 'Reach Strength level 10', hint: 'Keep fighting on the Farm. Tougher monsters give more XP.', go: 'combat', goal: 10, reward: 750, abs: true, progress: () => lvl('strength').L },
   { id: 'a10', npc: 'hale', say: 'They\'re at the fences. Drive them back to the woods.',
-    name: 'Goblin trouble', desc: 'Defeat 30 Goblins', hint: 'Goblins are on the Farm at Strength level 10. Bring plenty of cooked food.', go: 'combat', goal: 30, reward: 2000, progress: () => made('goblin') },
+    name: 'Goblin trouble', desc: 'Defeat 30 Goblins', hint: 'Goblins are on the Farm and unlock at Strength level 12. Bring plenty of cooked food.', go: 'combat', goal: 30, reward: 2000, progress: () => made('goblin') },
   /* A Place to Call Home: finishing it opens the Homestead */
   { id: 'hs1', npc: 'bram', say: 'The village wants to thank you. There\'s a clearing past the old oaks. It\'s yours, once it\'s cleared.',
     name: 'Clearing the land', desc: 'Chop 50 logs', hint: 'Chop any trees in Logging. Every log counts.', go: 'skill:logging', goal: 50, reward: 400, progress: () => st().acts.logging || 0 },
@@ -312,6 +312,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99k', at: '2026-12-23', notes: ['Fixed: two quest hints had the wrong level. Giant rats unlock at Strength 6 and Goblins at Strength 12.'] },
   { v: '0.1.99j', at: '2026-12-23', notes: [
     'Rare skilling gear now drops from monsters, at a 1 in 1,000 chance. It no longer drops while training its skill.',
     'Who drops what: Giant rat, Chef\'s apron. Cow, Leather apron. Goblin, Chef\'s hat and Utility belt. Wolf, Trapper hat. Bear, Lumberjack flannel. Ogre, Miner\'s overalls. Troll, Mining helmet. Skeleton, Forge goggles. Giant, Forge gloves.',
