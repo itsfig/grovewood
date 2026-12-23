@@ -2555,3 +2555,8 @@ button.bslot{cursor:pointer}button.bslot:active{transform:scale(.97)}.bslot.lock
 .hnd{position:absolute;left:-6px;bottom:-6px;z-index:1;padding:0 5px;border-radius:7px;background:#1b130b;color:#cfe0f2;border:1.5px solid rgba(150,180,215,.6);font:700 10px/15px Fredoka,system-ui,sans-serif;font-style:normal;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.4)}
 .hnd.two{color:#ffc58a;border-color:rgba(232,140,70,.75)}.eqs .iw{position:relative}.eqs .iw>.hnd,.stile .sic>.hnd{display:block;width:auto;height:auto;left:-4px;bottom:-4px;top:auto;background:#1b130b}.eqr .ic,.shead .ic{position:relative}
 .hnd{width:auto!important;height:auto!important;min-width:0!important;filter:none}
+/* 0.1.100: Pickpocketing: what he took flies from his hand into his pocket */
+.drop.grab{animation:grab .8s cubic-bezier(.4,0,.5,1) both}
+@keyframes grab{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1;transform:translate(-50%,-70%) scale(.8)}35%{opacity:1;transform:translate(-50%,-85%) scale(.8)}90%{opacity:1;transform:translate(calc(-50% + var(--dx,-60px)),-20%) scale(.4)}100%{opacity:0;transform:translate(calc(-50% + var(--dx,-60px)),-10%) scale(.3)}}
+.soonart{opacity:.75}
+@container (max-width:345px){.eqtop{gap:7px}.eqsk{font-size:14px;gap:5px;padding:0 7px 0 4px}.eqsk .si,.eqsk .si img{width:26px;height:26px}.eqt{font-size:19px}}   /* long skill names (Pickpocketing) */

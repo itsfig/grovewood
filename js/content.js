@@ -13,7 +13,7 @@ const gearOwned = () => Object.keys(S.inv).filter(id => ITEMS[id]?.slot && S.inv
 const ACH_CATS = [   // each is a tile in the Journal (skill: that skill's icon, img: a picture)
   { id: 'logging', name: 'Logging', skill: 'logging' }, { id: 'mining', name: 'Mining', skill: 'mining' }, { id: 'smithing', name: 'Smithing', skill: 'smithing' },
   { id: 'fishing', name: 'Fishing', skill: 'fishing' }, { id: 'cooking', name: 'Cooking', skill: 'cooking' }, { id: 'fletching', name: 'Fletching', skill: 'fletching' },
-  { id: 'combat', name: 'Combat', skill: 'strength' }, { id: 'quests', name: 'Quests', img: 'art/npc/bram-face.webp' }, { id: 'homestead', name: 'Homestead', img: 'art/home/b/home-3.webp' }, { id: 'wealth', name: 'Wealth', img: 'art/icons/wealth.webp' },
+  { id: 'pickpocketing', name: 'Pickpocketing', skill: 'pickpocketing' }, { id: 'combat', name: 'Combat', skill: 'strength' }, { id: 'quests', name: 'Quests', img: 'art/npc/bram-face.webp' }, { id: 'homestead', name: 'Homestead', img: 'art/home/b/home-3.webp' }, { id: 'wealth', name: 'Wealth', img: 'art/icons/wealth.webp' },
   { id: 'collection', name: 'Collection', img: 'art/icons/mining-helmet2.webp' }, { id: 'general', name: 'General', img: 'art/icons/trophy.webp' },
 ];
 const achPoints = () => ACHIEVEMENTS.filter(a => S.ach[a.id]).reduce((t, a) => t + a.pts, 0);
@@ -58,6 +58,11 @@ feat('cooking', 'chef_dress', 'cooking', 'Dressed for dinner', 'Own the Chef\'s 
 ladder({ sk: 'fletching', cat: 'fletching', icon: 'fletching', noun: 'fletcher', act: n => `Finish ${n} fletching jobs`, actIds: ['flet100', 'flet1k', 'flet10k', 'flet100k'], actNames: ['Whittler', 'Quiver full', 'Arrow storm', 'Fletcher of legend'], actPts: [5, 25, 25, 50], lvlIds: { 10: 'fletl10', 30: 'fletl30' } });
 feat('fletching', 'fletyew', 'fletching', 'Heartwood', 'Make a Yew longbow', 1, 25, () => had('fl_yew_bow'));
 feat('fletching', 'flet_ember', 'fletching', 'Ember-tipped', 'Make Emberforged arrows', 1, 25, () => had('fl_arrow_ember'));
+/* 0.1.100 */
+ladder({ sk: 'pickpocketing', cat: 'pickpocketing', icon: 'pickpocketing', noun: 'thief', act: n => `Steal ${n} times`, actIds: ['steal100', 'steal1k', 'steal10k', 'steal100k'], actNames: ['Sticky fingers', 'Light fingers', 'Ghost of the market', 'Nothing left to take'], actPts: [5, 25, 25, 50] });
+feat('pickpocketing', 'steal_coins', 'pickpocketing', 'Other people\'s money', 'Steal 100,000 coins', 100000, 25, () => st().got?.coin || 0);
+feat('pickpocketing', 'steal_caught', 'pickpocketing', 'Hey, you!', 'Get caught 100 times', 100, 10, () => st().caught || 0);
+feat('pickpocketing', 'steal_dress', 'pickpocketing', 'Dressed for the dark', 'Own the Thief\'s mask and Black robe', 2, 50, () => had('pick_mask') + had('pick_robe'));
 /* Combat: kills instead of actions; levels are Strength levels */
 [[10, 5, 'kill10', 'First blood'], [100, 25, 'kill100', 'Monster hunter'], [1000, 100, 'kill1k', 'Slayer'], [10000, 100, 'kill10k', 'Scourge of the farm']].forEach(([g, p, id, name]) => feat('combat', id, 'strength', name, `Defeat ${n1(g)} monsters`, g, p, combatKills));
 LADDER_LVLS.forEach(([L, p, t]) => feat('combat', L === 10 ? 'style10' : `strength_l${L}`, 'strength', L === 10 ? 'Trained fighter' : `${t} fighter`, `Reach Strength level ${L}`, L, p, () => lvl('strength').L));
@@ -243,6 +248,19 @@ const QUESTS = [
     name: 'Pressed into silver', desc: 'Inscribe a ring or amulet', hint: 'In Faith, tap Inscribe and pick a ring or amulet you\'re not wearing. It costs Favor.', go: 'skill:faith', goal: 1, reward: 2500, progress: () => st().insc || 0 },
   { id: 'js8', npc: 'corin', say: 'You\'ve outgrown my bench. Keep going and you\'ll be setting diamonds in gold.',
     name: 'Outgrown the bench', desc: 'Reach Jewelcrafting level 15', hint: 'Cut gems and make jewelry in Jewelcrafting.', go: 'skill:jewel', goal: 15, abs: true, reward: 7500, progress: () => lvl('jewel').L },
+  /* 0.1.100: Light Fingers: Pickpocketing opens */
+  { id: 'ts1', npc: 'wren', say: 'You think I paid for this boat with fish? There\'s a market town past the hills. Cook us something for the road, and I\'ll show you how I really made my living.', unlock: ['pickpocketing'],
+    name: 'Food for the road', desc: 'Cook 20 pieces of food', hint: 'Cook anything in Cooking: meat or fish.', go: 'skill:cooking', goal: 20, reward: 1500, progress: () => cooked() + cookedFish() },
+  { id: 'ts2', npc: 'wren', say: 'See the fellow with the scarf? Hasn\'t checked his pockets in twenty years. Lean in, quick hand, lean out. And breathe.',
+    name: 'Soft hands', desc: 'Pick the Townsman\'s pocket 15 times', hint: 'Open Pickpocketing and steal from the Townsman. If he catches you, you get nothing that time and simply try again.', go: 'skill:pickpocketing', goal: 15, reward: 1500, progress: () => made('pp_man') },
+  { id: 'ts3', npc: 'wren', say: 'He\'ll catch you now and then. Smile, wave, ask him the time. Then go again.',
+    name: 'Ask him the time', desc: 'Reach Pickpocketing level 5', hint: 'Keep stealing from the Townsman. You\'re caught less often as you level up.', go: 'skill:pickpocketing', goal: 5, abs: true, reward: 2000, progress: () => lvl('pickpocketing').L },
+  { id: 'ts4', npc: 'wren', say: 'All this sneaking makes me hungry. The green stall. Nobody minds it at noon.',
+    name: 'Lunch is on them', desc: 'Steal 30 times from the Food stall', hint: 'The Food stall is in Pickpocketing at level 5. It gives cooked food, ready to eat in fights.', go: 'skill:pickpocketing', goal: 30, reward: 2500, progress: () => made('pp_food') },
+  { id: 'ts5', npc: 'hale', say: 'The market says purses are coming home light. I blame the goblins on the road. You wouldn\'t know anything about it, would you? No? Then help me clear them out.',
+    name: 'Someone to blame', desc: 'Defeat 40 Goblins', hint: 'Goblins are on the Farm. Very rarely, one drops a Thief\'s mask.', go: 'combat', goal: 40, reward: 3000, progress: () => made('goblin') },
+  { id: 'ts6', npc: 'wren', say: 'Hale asked where you were. Told him we were fishing. Caught nothing, I said. That part was true. You\'re better at this than I ever was.',
+    name: 'Gone fishing', desc: 'Reach Pickpocketing level 15', hint: 'Keep stealing in Pickpocketing.', go: 'skill:pickpocketing', goal: 15, abs: true, reward: 9000, progress: () => lvl('pickpocketing').L },
 ];
 /* Quest lines (stories): each is a run of steps in QUESTS, done one after another */
 const QUEST_LINES = [
@@ -252,6 +270,7 @@ const QUEST_LINES = [
   { id: 'home2', name: 'Into the Hills', kind: 'Main quests', pic: 'art/combat/bg-hills.webp', place: 'The Hills', quests: QUESTS.slice(29, 37), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
   { id: 'faith1', name: 'The Quiet Shrine', kind: 'Main quests', pic: 'art/faith/bg-shrine.webp', place: 'The Shrine', quests: QUESTS.slice(37, 44), note: 'Unlocks Faith along the way.' },   // 0.1.92
   { id: 'jewel1', name: 'Stones That Shine', kind: 'Main quests', pic: 'art/jewel/bg-jewel.webp', place: 'The Jeweler\'s Bench', quests: QUESTS.slice(44, 52), note: 'Unlocks Jewelcrafting along the way.' },   // 0.1.92
+  { id: 'thief1', name: 'Light Fingers', kind: 'Main quests', pic: 'art/pick/bg-market.webp', place: 'The Market Town', quests: QUESTS.slice(52, 58), note: 'Unlocks Pickpocketing along the way.' },   // 0.1.100
 ];
 QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_LINES[i - 1].quests.length : 0; });
 const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
@@ -268,14 +287,14 @@ const QUEST_MAPS = [
             home1: [[240, 300], [285, 420], [330, 495], [490, 505], [610, 470], [770, 420]],
             home2: [[770, 420], [700, 500], [560, 520], [520, 640], [600, 740], [760, 800]] },
     exit: [[760, 800], [850, 814], [930, 838], [1000, 833]] },   // 0.1.92: on to the next map, once every story here is done
-  /* 0.1.92: the second map (4:3 picture; positions are still out of 1000 across and 1000 down). The market town is
-     for Pickpocketing and the castle for later stories */
-  { id: 'highlands', name: 'The Highlands', img: 'art/quests/map-highlands.webp', ratio: '1448/1086', lines: ['faith1', 'jewel1'],
-    pos: { faith1: [338, 735], jewel1: [420, 300] },
-    area: { faith1: [120, 560, 470, 440], jewel1: [260, 120, 430, 330] },
-    more: [730, 690],
+  /* 0.1.92: the second map (4:3 picture; positions are still out of 1000 across and 1000 down). The castle is for a later story */
+  { id: 'highlands', name: 'The Highlands', img: 'art/quests/map-highlands.webp', ratio: '1448/1086', lines: ['faith1', 'jewel1', 'thief1'],
+    pos: { faith1: [338, 735], jewel1: [420, 300], thief1: [675, 500] },
+    area: { faith1: [120, 560, 470, 440], jewel1: [260, 120, 430, 330], thief1: [330, 330, 500, 300] },
+    more: [740, 95],
     road: { faith1: [[0, 833], [90, 848], [180, 842], [262, 833], [311, 804], [360, 809], [354, 781], [385, 754], [338, 735]],
-            jewel1: [[338, 735], [385, 754], [421, 732], [442, 708], [433, 681], [445, 657], [494, 636], [501, 612], [520, 570], [540, 490], [478, 350], [420, 300]] } },
+            jewel1: [[338, 735], [385, 754], [421, 732], [442, 708], [433, 681], [445, 657], [494, 636], [501, 612], [520, 570], [540, 490], [478, 350], [420, 300]],
+            thief1: [[420, 300], [478, 350], [510, 395], [540, 440], [600, 475], [675, 500]] } },
 ];
 QUEST_MAPS.forEach(M => { M.L = M.lines.map(id => QUEST_LINES.find(L => L.id === id)); });
 const mapDone = M => M.L.every(L => (S.qstep || 0) >= L.start + L.quests.length);
@@ -292,8 +311,8 @@ QUESTS.forEach((q, i) => (q.unlock || []).forEach(s => { SKILL_QUEST[s] = i; }))
 /* 0.1.92: skills are listed in the order the story unlocks them (combat and skills still to come keep their places at the end) */
 { const at = s => s.group === 'combat' ? 1e6 : SKILL_QUEST[s.id] ?? (s.actions && !s.soon ? -1 : 1e5); SKILLS.sort((a, b) => at(a) - at(b)); }
 function skillOpen(id) {
-  if (S.set?.dev && S.devStoryOpen && ['faith', 'jewel'].includes(id)) return true;   // a Dev Menu switch, off by default
-  if (S.skAll && !['faith', 'jewel'].includes(id)) return true;   // 0.1.92: even the oldest saves open Faith and Jewelcrafting through their stories
+  if (S.set?.dev && S.devStoryOpen && ['faith', 'jewel', 'pickpocketing'].includes(id)) return true;   // a Dev Menu switch, off by default
+  if (S.skAll && !['faith', 'jewel', 'pickpocketing'].includes(id)) return true;   // 0.1.92: even the oldest saves open Faith and Jewelcrafting through their stories
   const k = SKILL[id]?.group === 'combat' ? 'strength' : id, i = SKILL_QUEST[k];
   return i == null || (S.qstep || 0) > i;
 }
@@ -312,6 +331,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.100', at: '2026-12-23', notes: [
+    'NEW SKILL: Pickpocketing! Slip into the market town and lift coins from the Townsman, or cooked food from the Food stall (level 5). If you\'re caught you get nothing that time, but you never lose anything. The coins you take grow with your level.',
+    'NEW STORY: Light Fingers. Old Wren has a secret, and it opens Pickpocketing. It comes after Stones That Shine, in the market town on the Highlands map.',
+    'More people and stalls are on the way: a Gem stall, a Leather stall, a Potion stall, a Noblewoman with jewelry worth taking, and others.',
+    'Two new rare items to wear while Pickpocketing: the Thief\'s mask (Goblins) and the Black robe (Vampires).',
+    'New Pickpocketing achievements, daily quests and Rankings.'] },
   { v: '0.1.99w', at: '2026-12-23', notes: [
     'Fixed: signed-in players could lose their time away if they opened the game and closed it again within a few seconds. It now waits for you, and counts in full next time.',
     'Fixed: in a rare case, some time away could be counted twice.'] },
@@ -1175,6 +1200,8 @@ const FLAVOR = {
 for (const id in FLAVOR) if (ITEMS[id]) ITEMS[id].flavor = FLAVOR[id];
 /* Flavour text for every tree, rock and fishing spot, shown when you tap its card */
 const NODE_FLAVOR = {
+  pp_man: 'He whistles, he wanders, and he never, ever checks his pockets.',
+  pp_food: 'Something always smells good here, and nobody is minding it.',
   normal: 'A plain, friendly tree. It has been waiting its whole life for someone to chop it.',
   oak: 'A broad old oak with roots like knuckles. It will not go down without a fight.',
   willow: 'Long, drooping branches that sway in the breeze. Looks sad, chops nicely.',

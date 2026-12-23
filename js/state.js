@@ -371,6 +371,7 @@ const bagUsed = () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]
 /* Away (the game closed): everything you earned is kept, even past your space; once back you can go over but get nothing new until there's room */
 let afkGrant = false;
 function addItem(id, n, force) {   // force: always fits (rare finds are never lost to a full Bag)
+  if (ITEMS[id]?.coin) { S.coins += n; S.stats.coins += n; const g = S.stats.got || (S.stats.got = {}); g[id] = (g[id] || 0) + n; return n; }   // 0.1.100: coins from Pickpocketing
   if (!force && !afkGrant && !(S.inv[id] > 0) && bagUsed() >= bagCap()) { if (typeof bagFull === 'function') bagFull(id); return 0; }   // full: a new kind of item is left behind (Dev Mode too, so it can be tested; the Dev Menu's own Give always fits)
   S.inv[id] = (S.inv[id] || 0) + n; gotNew(id);
   if (S.stats) { const g = S.stats.got || (S.stats.got = {}); g[id] = (g[id] || 0) + n; }   // 0.1.92: every item ever gained, for quests (bones, gems)
@@ -565,6 +566,16 @@ function dropAmt(amt, k) {
   if (k > 2000) return Math.round(k * amt.reduce((t, x, i) => t + x * (i + 1), 0) / tot);   // lots at once (away): the average
   let n = 0; for (let j = 0; j < k; j++) { let r = Math.random() * tot, i = 0; while ((r -= amt[i]) >= 0 && i < amt.length - 1) i++; n += i + 1; } return n;
 }
+/* 0.1.100: Pickpocketing. A purse holds a random amount that grows with your level; a stall gives one random thing from its list at a time */
+const coinRange = (a, sk = 'pickpocketing') => { const k = 1 + .02 * (lvl(sk).L - 1); return a.range.map(x => Math.round(x * k)); };
+function rollRange([lo, hi], k) { if (k > 2000) return Math.round(k * (lo + hi) / 2); let n = 0; for (let i = 0; i < k; i++) n += lo + Math.floor(Math.random() * (hi - lo + 1)); return n; }
+function rollPool(pool, k) {
+  const tot = pool.reduce((t, [, w]) => t + w, 0), out = {};
+  for (let i = 0; i < k; i++) { let r = Math.random() * tot, p = pool[0][0]; for (const [id, w] of pool) if ((r -= w) < 0) { p = id; break; } out[p] = (out[p] || 0) + 1; }
+  return Object.entries(out).sort((a, b) => b[1] - a[1]);
+}
+/* What one success is worth in coins, on average (the server's limits use it too) */
+const dropWorth = (a, sk) => a.range ? coinRange(a, sk).reduce((t, x) => t + x, 0) / 2 : a.pool ? a.pool.reduce((t, [id, w]) => t + w * sellValue(id), 0) / a.pool.reduce((t, [, w]) => t + w, 0) : a.drop && ITEMS[a.drop] ? sellValue(a.drop) * (a.qty || 1) : 0;
 let perfMult = 1;   // 0.1.65: a Perfect hit while skilling gives this action more XP (set just around grant)
 function grant(a, times) {
   if (needTool(S.act.skill, a)) return { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [] };   // no tool: nothing happens
@@ -580,8 +591,10 @@ function grant(a, times) {
   for (let i = 0; i < times; i++) if (Math.random() < m.dbl) n++;
   n *= a.qty || 1;   // batch recipes (15 arrows a go)
   const x = Math.round(times * a.xp * xpGapK(a, sk) * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1) * perfMult);   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
-  n = addItem(a.drop, n, a.drop === 'favor');   // 0 if the Bag was full (Favor always fits)
-  const extra = (a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? 1 + faithFx(sk).luck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n);   // extra drops, each rolled
+  let drop = a.drop; const bonus = [];   // drop: what this success gave (a stall's list: the first of them; any others come along as extras)
+  if (a.pool) { const got = rollPool(a.pool, n).map(([id, k]) => ({ id, n: addItem(id, k) })).filter(e => e.n); n = got[0]?.n || 0; drop = got[0]?.id || a.drop; bonus.push(...got.slice(1)); }
+  else { if (a.range) n = rollRange(coinRange(a, sk), n); n = addItem(a.drop, n, a.drop === 'favor'); }   // 0 if the Bag was full (Favor always fits)
+  const extra = [...bonus, ...(a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? 1 + faithFx(sk).luck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n)];   // extra drops, each rolled
   /* Mining: a small chance of a gem with every ore */
   if (sk === 'mining' && typeof GEM_P === 'number') {
     const k = rolls(n, Math.min(1, gemP(a) * devLuck * (1 + faithFx(sk).gem))), got = {};   // 0.1.86: Miner's Fortune
@@ -600,7 +613,7 @@ function grant(a, times) {
   const plat = rolls(times, PLAT_P);   // a lucky Platinum find
   if (plat) { if (S.plat == null && typeof platInit === 'function') platInit(); S.plat = (S.plat || 0) + plat; S.stats.plat = (S.stats.plat || 0) + plat; }
   const L1 = lvl(sk).L;
-  return { n, x, up: L1 > L0 ? L1 : 0, from: L0, extra, plat };
+  return { n, x, up: L1 > L0 ? L1 : 0, from: L0, extra, plat, drop };
 }
 
 /* ---------- 0.1.86: Jewelcrafting and Faith, for Dev accounts only (others still see them as Coming soon) ---------- */

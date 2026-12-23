@@ -180,6 +180,7 @@ function dqSwap(d, i) {
 function dqText(q) {
   const a = dqAct(q); if (!a) return 'Quest';
   if (a.hp) return `Defeat ${q.n} ${q.n === 1 ? a.name : a.name.replace(/f$/, 've') + 's'}`;
+  if (a.steal) return `Steal from ${a.steal} ${q.n} times`;
   const v = { logging: 'Chop', mining: 'Mine', fishing: 'Catch', cooking: 'Cook', fletching: 'Make', smithing: a.group === 'Bars' ? 'Smelt' : 'Forge' }[q.s] || 'Make';
   const it = ITEMS[a.drop], nm = it ? (q.n === 1 ? it.name : it.pl ?? it.name.replace(/([^aeiou])y$/, '$1ie') + 's') : a.name;
   return `${v} ${q.n} ${nm}`;

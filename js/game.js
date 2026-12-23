@@ -98,7 +98,7 @@ function bulkFight(sec) {
 let failText = '', failUntil = 0, failTimer = 0;
 function failNote(a) {
   const nm = a.name.replace(/^Cooked /i, '').toLowerCase();
-  failText = a.fail ? `Burnt the ${nm}!` : a.inputs ? `Failed to make ${nm}` : `No luck with the ${nm}`;
+  failText = a.steal ? (a.look.mark ? `Caught by ${a.steal}!` : `Spotted at ${a.steal}!`) : a.fail ? `Burnt the ${nm}!` : a.inputs ? `Failed to make ${nm}` : `No luck with the ${nm}`;
   failUntil = performance.now() + 1800; rNow();
   clearTimeout(failTimer); failTimer = setTimeout(() => { failUntil = 0; rNow(); }, 1800);
 }
@@ -107,16 +107,18 @@ function impact() {
   const w = watching(), fight = !!a.hp;
   if (fight) { attack(a, w); return; }
   hits++;
-  if (w && (!castMode() || hits >= swingsFor(a))) { if (fight) { hitFx(dmg()); sfx(skill().hitSfx); } else { chips(skill().fx); sfx(skill().fx); } shake(); }   // casting a rod: just one splash, at the catch
+  if (w && !a.steal && (!castMode() || hits >= swingsFor(a))) { if (fight) { hitFx(dmg()); sfx(skill().hitSfx); } else { chips(skill().fx); sfx(skill().fx); } shake(); }   // casting a rod: just one splash, at the catch
   if (hits >= swingsFor(a)) {
     hits = 0;
     /* the full set of swings is done: one roll decides whether the log comes off */
     const pm = perfTake(true);   // a Perfect never fails (0.1.65a)
     if (pm === 1 && Math.random() >= successFor(a)) {   // failed: a recipe loses its materials
       if (a.fail) S.stats.burnt = (S.stats.burnt || 0) + 1;
+      if (a.steal) { S.stats.caught = (S.stats.caught || 0) + 1; caughtAt = performance.now(); }
       if (a.inputs) { spend(a, 1); liveActions(); }
       if (w) {
         if (a.look?.anvil) { anvilItem('fail'); const t = ANV_TOP(); float('Failed', 'miss mmiss', t.y, 0, px(t.x)); }   // the metal crumbles off the anvil
+        else if (a.steal) { float(a.look.mark ? 'Caught!' : 'Spotted!', 'miss mmiss', a.look.mark ? '17%' : '11%', 0, px(a.look.mark ? 236 : 252)); sfx('miss'); }
         else float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss', a.look?.pan ? '50%' : '16%', 0, a.look?.pan ? px(206) : undefined);
         rSegs();
       }
@@ -126,6 +128,7 @@ function impact() {
       return;
     }
     perfMult = pm; let r; try { r = grant(a, 1); } finally { perfMult = 1; }
+    if (a.steal) { caughtAt = 0; if (w) sfx(a.range ? 'coins' : 'swipe'); }
     if (r.none) { outOf(a); return; }
     if (w && SKILL[S.act.skill]?.doneSfx) sfx(SKILL[S.act.skill].doneSfx);   /* 0.1.91a: a sound when it's done (Faith: a chime as the offering is taken; Jewelcrafting: a sparkle as the piece is finished) */
     if (a.inputs && a.look?.pan) { panOut = a.drop; panUntil = performance.now() + 700; }   // the cooked food shows in the pan
@@ -137,11 +140,18 @@ function impact() {
          made pops out of the gem on the bench, smaller, and falls to the floor */
       const sk = S.act.skill, spot = sk === 'faith' ? { x: BASIN.x + BASIN.w / 2, y: 128 } : sk === 'jewel' ? jewelSpot() : null;
       if (sk === 'faith') {}
+      else if (a.steal) {   // it goes from the hand into his pocket, and the numbers rise over whoever (or whatever) he took it from
+        const tx = px(a.look.mark ? 236 : 252);
+        dropItem(r.drop, { x: STEAL_AT.x, y: STEAL_AT.y, fall: 0, dx: -58 }, 'grab');
+        float(`+${r.n} ${plural(r.drop, r.n)}`, '', a.look.mark ? '15%' : '12%', 80, tx); float(`+${r.x} XP`, 'xp', a.look.mark ? '23%' : '20%', 240, tx);
+        (r.extra || []).forEach((e, i) => float(`+${e.n} ${plural(e.id, e.n)}`, '', (a.look.mark ? 31 : 28) + 8 * i + '%', 320, tx));
+      }
       else if (sk === 'jewel') dropItem(a.drop, { x: spot.x - 9, y: (spot.y - 8) / 2.4 + '%', fall: (206 - spot.y) / 2.4 - 3 }, 'small');
       else if (anv) anvilItem('made', a.drop); else if (hold) dropItem(a.drop, { x: hold.x, y: hold.y / 2.4 + '%', fall: (204 - hold.y) / 2.4 - 6 }); else if (!pan) dropItem(a.drop);
       if (fight) killFx();
-      const fishy = !pan && $('scene').classList.contains('fish');   // fishing: the numbers come off the fish once it's up in the air
-      if (fishy) { float(`+${r.n} ${plural(a.drop, r.n)}`, '', FISH_END.y, 560, px(FISH_END.x)); float(`+${r.x} XP`, 'xp', (parseFloat(FISH_END.y) + 9) + '%', 760, px(FISH_END.x)); }
+      const fishy = !pan && !a.steal && $('scene').classList.contains('fish');   // fishing: the numbers come off the fish once it's up in the air
+      if (a.steal) {}
+      else if (fishy) { float(`+${r.n} ${plural(a.drop, r.n)}`, '', FISH_END.y, 560, px(FISH_END.x)); float(`+${r.x} XP`, 'xp', (parseFloat(FISH_END.y) + 9) + '%', 760, px(FISH_END.x)); }
       else if (anv) { const t = ANV_TOP(); float(`+${r.n} ${plural(a.drop, r.n)}`, '', t.y, 120, px(t.x)); float(`+${r.x} XP`, 'xp', (parseFloat(t.y) + 9) + '%', 300, px(t.x)); }   // rising from the new bar
       else if (pan) {
       float(`+${r.n} ${plural(a.drop, r.n)}`, '', '50%', 0, px(206));
@@ -197,6 +207,26 @@ function castFrame(now) {
   if (rem <= m * d) return seq.out[Math.min(m - 1, Math.max(0, Math.floor((m * d - rem) / d)))];
   return seq.in[n - 1];
 }
+/* 0.1.100: Pickpocketing: one grab for each try, not one per swing. He waits, leans in, reaches as the try lands, then pulls his hand
+   back (or straightens up fast if he's caught). The person he's after turns round and stares when he notices */
+let caughtAt = 0;
+const STEAL_AT = { x: 208, y: '54%' };   // where his hand reaches
+const NOTICE = [200, 360, 520, 700];     // when each frame of being noticed starts (ms), from the art's own timing
+function stealFrame(now) {
+  if (!S.on || !watching()) return 0;
+  const T = swingT() * 1000, sw = swingsFor(action()), land = start + (done + (sw - hits) - 1 + IMPACT) * T, rem = land - now, since = now - (land - sw * T);
+  const k = Math.min(1, sw * T / 1400), first = land - sw * T < start - 1;
+  if (rem <= 260 * k) return 2;
+  if (rem <= 520 * k) return 1;
+  if (!first && since < (caughtAt ? 120 : 300) * k) return 3;
+  return !first && since < 620 * k ? 4 : 0;
+}
+function markFrame(now) {
+  const el = $('markPic'); if (!el) return;
+  const t = caughtAt && S.on && watching() ? now - caughtAt : 1e9, hold = Math.min(1700, swingT() * swingsFor(action()) * 1000 - 700);
+  const f = t < hold ? NOTICE.filter(x => t >= x * .7).length : t < hold + 160 ? 2 : t < hold + 320 ? 1 : 0;
+  if (el.dataset.f != f) { el.dataset.f = f; el.setAttribute('x', -512 * f); }
+}
 function heroFrame(now) {
   const els = document.querySelectorAll('#hero .frames'); if (!els.length) return;
   const p = S.on && watching() && !downAt ? (((now - start) / (swingT() * 1000)) % 1 + 1) % 1 : 0;
@@ -204,7 +234,7 @@ function heroFrame(now) {
   els.forEach(el => {
     /* 5-frame sheets keep their tuned timing; longer sheets (like 7-frame fishing) use their own list, or even steps */
     const n = +el.dataset.n || 5, at = n === 5 ? FRAME_AT : FRAME_AT_N[n] || Array.from({ length: n }, (_, k) => k / n);
-    const f = el.dataset.mode === 'cast' ? castFrame(now) : p ? at.filter(x => p >= x).length - 1 : 0; if (n === 5 && !el.dataset.mode) i = f;
+    const f = SKILL[vs]?.steal ? stealFrame(now) : el.dataset.mode === 'cast' ? castFrame(now) : p ? at.filter(x => p >= x).length - 1 : 0; if (n === 5 && !el.dataset.mode) i = f;
     if (el.dataset.f != f) { el.dataset.f = f; el.setAttribute('x', -(+el.dataset.w || 453) * f); }
   });
   panFood(i, now); holdItem(i);
@@ -319,7 +349,7 @@ function frame(now) {
   heal(Math.min(gap, 1));
   if (typeof blessTick === 'function') blessTick(Math.min(gap, 1));   // 0.1.86: blessings use Favor (real time)
   heroFrame(now);
-  monFrame(now);
+  monFrame(now); markFrame(now);
   if (S.set.low) setTimeout(() => requestAnimationFrame(frame), 250); else requestAnimationFrame(frame);
 }
 
@@ -426,7 +456,8 @@ function capTip() {
 let rep = null;
 function report(o) {
   if (o.a?.fail && o.failed > 0) S.stats.burnt = (S.stats.burnt || 0) + o.failed;   // food burnt while away or catching up
-  const loot = o.r ? [{ id: o.a.drop, n: o.r.n }, ...o.r.extra] : [];
+  if (o.a?.steal && o.failed > 0) S.stats.caught = (S.stats.caught || 0) + o.failed;
+  const loot = o.r ? [{ id: o.r.drop || o.a.drop, n: o.r.n }, ...o.r.extra] : [];
   if (!o.closed && o.sec < 10 && !rep) return;   // a few seconds: the loot just lands in the bag
   const sk = SKILL[S.act.skill];
   if (!rep || rep.a.id !== o.a.id) {
@@ -456,7 +487,7 @@ function chainSum(l) {
 }
 function rAway() {
   const R = rep, a = R.a, sk = R.sk, fight = !!a.hp, recipe = !!a.inputs;
-  const what = fight ? `fighting the ${a.name}` : recipe && !a.tool ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
+  const what = a.steal ? a.doing[0].toLowerCase() + a.doing.slice(1) : fight ? `fighting the ${a.name}` : recipe && !a.tool ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
   /* Level: where you are now, and how far this trip took you */
   const l = lvl(sk.id), pctNow = l.max ? 100 : l.into / l.next * 100;
   const lvCard = `<div class="awlv${R.up ? ' up' : ''}">${skillIcon(sk)}<div><span class="awlvt"><b>${sk.name} ${R.up ? `Lv ${R.from} → ${R.up}` : `Lv ${l.L}`}</b>${R.up ? '<em>Level up!</em>' : ''}<span class="awxp">+${fmt(R.xp)} XP</span></span>
@@ -589,6 +620,7 @@ function perfSpot() {
   if (a.look?.anvil) return ANV_TOP();
   if (a.look?.pan || S.act.skill === 'cooking') return { x: 204, y: '71%' };
   if (SKILL[S.act.skill]?.hold) { const h = holdPt(); return { x: h.x, y: (h.y / 2.4) + '%' }; }
+  if (a.steal) return { x: STEAL_AT.x + 6, y: '57%' };
   if (S.act.skill === 'fishing') return { x: 196, y: '75%' };
   if (S.act.skill === 'mining') return { x: 232, y: '60%' };
   return { x: 228, y: '51%' };

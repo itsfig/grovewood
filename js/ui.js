@@ -120,7 +120,7 @@ function fitView() {
   const fit = stageView() && sc.clientHeight > 0, ar = fit ? sc.clientWidth / sc.clientHeight : 1.5;
   const w = Math.max(240, Math.min(720, 240 * ar));                 // the painting is 720 x 240
   /* Where the action is: from the character (x 107) to the far edge of the monster, tree, rock or anvil */
-  const k = stageView() ? shown()?.look : null, far = k?.monster ? monFar(k) : k?.anvil ? ANV.x + ANV.w : k?.pan ? 234 : k?.whittle ? 233 : k?.basin ? BASIN.x + BASIN.w : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
+  const k = stageView() ? shown()?.look : null, far = k?.mark ? 270 : k?.stall ? 326 : k?.monster ? monFar(k) : k?.anvil ? ANV.x + ANV.w : k?.pan ? 234 : k?.whittle ? 233 : k?.basin ? BASIN.x + BASIN.w : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
     A = (107 + far) / 2;
   const c = A;   // every view centres on the character and their target together
   VB.x = Math.max(-180, Math.min(540 - w, c - w / 2)); VB.w = w; VB.y = 0; VB.h = 240;
@@ -298,7 +298,7 @@ function rScene() {
    Not shown on the skill you're training (the scene shows it there) or with Floating numbers off. */
 function xpDrop(r) {
   if (!r.x) return;
-  const a = action(), got = [[a.drop, r.n], ...(r.extra || []).map(e => [e.id, e.n])].filter(([id, n]) => n && ITEMS[id]);   // what came with it
+  const a = action(), got = [[r.drop || a.drop, r.n], ...(r.extra || []).map(e => [e.id, e.n])].filter(([id, n]) => n && ITEMS[id]);   // what came with it
   barPops([...got.map(([id, n]) => ({ html: `${itemIcon(id)}+${fmt(n)}` })), { html: `+${fmt(r.x)} XP`, cls: 'xp' }]);
 }
 /* Your hits in a fight while you're on another screen: the damage (bigger and orange on a crit), or Miss */
@@ -570,6 +570,7 @@ function actionRow(a, sk, L, active) {
   const parts = (...l) => `<span class="xpp"><span>${l.map(x => `<span>${x}</span>`).join('')}</span></span>`;   // each part stays whole, with dots only between parts on the same line
   const gk = xpGapK(a, vs);   // 0.1.85b: less XP from monsters far below you
   const info = a.hp ? parts(`${fmt(a.hp)} HP`, gk < 1 ? `${fmt(Math.round(a.xp * gk))} XP <span class="xpcut">−${Math.round((1 - gk) * 100)}%</span>` : `${fmt(a.xp)} XP`)   // hit chance: in the monster's details (0.1.85c)
+    : a.steal ? parts(a.range ? `${coinRange(a, vs).map(fmt).join('–')} coins` : 'Cooked food', ...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)   // 0.1.100
     : a.qty ? parts(`Makes ${a.qty}`, ...xpT)
     : a.tool ? `${parts(...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)}<span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`
     : a.base != null && a.base >= 1 ? parts(...xpT, 'never fails')
@@ -581,18 +582,18 @@ function actionRow(a, sk, L, active) {
   const loot = a.hp ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
     return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
   const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span> · ` : '';
-  const rate = `${safe}${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))} XP/hr${recipe ? `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span><span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
+  const rate = `${a.range ? `${fmt(per * dropWorth(a, vs))} coins/hr · ` : ''}${safe}${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))} XP/hr${recipe ? `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span><span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}`;
   /* Play to start, pause while it's the one you're doing (tap to pause) */
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : a.disabled ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Disabled for now">${LOCK}Disabled</button>`
     : soon ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Coming soon">${LOCK}Soon</button>`
     : lock ? `<button class="btn ghost lkbtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}Lv ${a.lvl}</button>`
     : (!a.hp && needTool(sk, a)) || (recipe && can < 1) ? `<span class="missing" role="status">Missing<br>${!a.hp && needTool(sk, a) && !(recipe && can < 1) ? 'tool' : 'items'}</span>`   // not a button: the Get more pills beside what's missing take you there
-    : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : vs === 'fishing' ? 'Catch' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
+    : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : a.steal ? 'Steal from' : vs === 'fishing' ? 'Catch' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
-  const icon = soon ? '<div class="ic qic soonic">?</div>' : recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${badge(a.drop)}</div>`;
+  const icon = soon ? (a.look?.stall || a.look?.mark ? `<div class="ic soonart">${miniTarget(a.look)}</div>` : '<div class="ic qic soonic">?</div>') : recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${a.steal ? '' : badge(a.drop)}</div>`;
   return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
-    <div><b>${a.name}${soon ? '' : INFO}</b><small>${soon ? `<b class="soontag">Coming soon</b> · Level ${a.lvl}` : a.disabled ? 'Disabled for now: only swords can be used in fights' : lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
+    <div><b>${a.name}${soon ? '' : INFO}</b><small>${soon ? `${a.name === 'Coming soon' ? '' : '<b class="soontag">Coming soon</b> · '}Level ${a.lvl}${a.note ? `<br>${a.note}` : ''}` : a.disabled ? 'Disabled for now: only swords can be used in fights' : lock ? `Unlocks at Lv ${a.lvl} · ${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
     ${soon || a.disabled ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${!lock && a.drop && ITEMS[a.drop]?.disabled ? '<small class="noeq">Can\'t be equipped yet</small>' : ''}${loot}</div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add ${a.name} to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>`;
 }
@@ -947,6 +948,7 @@ function sourcesOf(id) {
     if (a.dev || sk.soon) return;
     const ex = (a.extra || []).find(e => e.id === id), go = `act:${sk.id}:${a.id}`;
     if (ex && !seen[a.id + ex.id]) { seen[a.id + ex.id] = 1; add(a, `Combat: ${a.name} (Level ${a.lvl}), ${oddsTxt(ex.p)}`, go); }
+    if (a.pool?.some(([i]) => i === id)) { add(a, `${sk.name}: ${a.name} (Level ${a.lvl}), one of the things you can take`, go); return; }
     if (a.fail === id) add(a, `${sk.name}: a burnt attempt at ${a.name}`, go);
     if (a.drop !== id || seen[a.id]) return; seen[a.id] = 1;
     const mats = a.inputs && Object.entries(a.inputs).map(([i, q]) => `${q} ${plural(i, q)}`).join(' + ');
@@ -1326,7 +1328,7 @@ function dailyQuestsHTML() {
   const marks = DQ_DAYS.map((x, i) => { const t = i + 1, p = DQ_CARD[t]; return `<span class="dqrw${p ? (D.card[t] ? ' got' : '') : ''}">${p ? `${D.card[t] ? '✓ ' : ''}${PLAT}${p}` : ''}</span>`; }).join('');
   const list = D.days[d] || [], swaps = DQ_SWAPS - (D.sw[d] || 0), done = list.filter(q => q.c).length;
   const cards = list.map((q, i) => { const a = dqAct(q), r = dqReward(q); if (!a) return '';
-    const icon = a.hp ? `<div class="ic">${miniTarget(a.look)}</div>` : a.drop && ITEMS[a.drop] ? rIcon(a.drop) : `<div class="ic">${skillIcon(SKILL[q.s])}</div>`;
+    const icon = a.hp || a.steal ? `<div class="ic">${miniTarget(a.look)}</div>` : a.drop && ITEMS[a.drop] ? rIcon(a.drop) : `<div class="ic">${skillIcon(SKILL[q.s])}</div>`;
     return `<div class="card dq${q.c ? ' got' : ''}" data-dqc="${d}:${i}">${icon}<div><b>${dqText(q)}</b><small class="dqrwd">Rewards: <span class="nw">${COIN}${fmt(r.coins)}</span> · <span class="nw">${fmt(r.xp)} ${SKILL[q.s].name} XP</span></small>${q.c ? '' : `<span class="qprog"><span class="mini"><i style="width:${q.p / q.n * 100}%"></i></span><small class="prog">${fmt(q.p)} / ${fmt(q.n)}</small></span>`}</div>
       <span class="qside">${q.c ? '<span class="pill ok">✓ Done</span>' : `${swaps > 0 ? `<button class="btn ghost dqsw" data-dqswap="${d}:${i}" aria-label="Swap for a different quest" title="Swap for a different quest (${swaps} left for this day)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg></button>` : ''}<button class="btn ghost dqsw dqqb${dqQueued(d, q) ? ' in' : ''}" data-dqq="${d}:${i}" aria-label="${dqQueued(d, q) ? 'In your Task queue' : 'Add to your Task queue'}" title="${dqQueued(d, q) ? 'In your Task queue' : 'Add to your Task queue'}">${dqQueued(d, q) ? '✓' : TQ_ADD_IC}</button><button class="btn" data-qgo="${a.hp ? 'combat' : 'skill:' + q.s}" data-qact="${q.a}">Go</button>`}</span></div>`; }).join('');
   const toQ = list.filter(q => !q.c).length, inQ = !!dqPack(d);
@@ -1583,8 +1585,8 @@ function bits(color, n, dxMin, dxMax, at = { x: 228, y: '51%' }) { if (S.set.low
 /* ---------- sound effects ----------
    Short clips played through Web Audio so they land right on the hit.
    Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
-const SFX = { offer: 'sfx/offer.mp3', jewelry: 'sfx/jewel.mp3', achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
-const SFX_GAIN = { offer: .5, jewelry: .55, levelup: .33, shave: .6, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
+const SFX = { coins: 'sfx/coins.mp3', swipe: 'sfx/swipe.mp3', offer: 'sfx/offer.mp3', jewelry: 'sfx/jewel.mp3', achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
+const SFX_GAIN = { coins: .4, swipe: .5, offer: .5, jewelry: .55, levelup: .33, shave: .6, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
 const sbuf = {}; let sfxLoading = false;
 /* Load the effect clips once (decoded clips work in any audio context, so a rebuilt one keeps them) */
 function sfxUnlock() {
@@ -1638,7 +1640,7 @@ function dropItem(id, from, cls = '') {
   }
   /* from: where it comes off (scene x, height as % of the scene) and how far it falls; a log or ore drops from the tree or rock by default */
   const o = from || { x: 212, y: '50%', fall: 28 };
-  const d = document.createElement('div'); d.className = 'drop' + (cls ? ' ' + cls : ''); d.innerHTML = itemIcon(id); d.style.left = px(o.x); d.style.top = py(o.y); d.style.setProperty('--fall', ($('scene').clientHeight * o.fall / 100 * 240 / VB.h) + 'px'); fx().append(d); setTimeout(() => d.remove(), 950); }
+  const d = document.createElement('div'); d.className = 'drop' + (cls ? ' ' + cls : ''); d.innerHTML = itemIcon(id); d.style.left = px(o.x); d.style.top = py(o.y); d.style.setProperty('--fall', ($('scene').clientHeight * o.fall / 100 * 240 / VB.h) + 'px'); if (o.dx) d.style.setProperty('--dx', $('scene').clientWidth * o.dx / VB.w + 'px'); fx().append(d); setTimeout(() => d.remove(), 950); }
 function float(txt, cls, y, delay, x = px(144)) { if (!S.set.float) return; setTimeout(() => { const f = document.createElement('div'); f.className = 'float ' + cls; f.textContent = txt; f.style.setProperty('--x', x); f.style.setProperty('--y', py(y)); fx().append(f); setTimeout(() => f.remove(), 1300); }, delay); }
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('toasts').append(t); setTimeout(() => t.remove(), 2600); }
 
@@ -1841,13 +1843,14 @@ function openNode(id) {
   const per = 3600 * p / (swingsFor(a, sk) * swingFor(sk));
   const chance = q => q >= 1 ? 'Always' : q >= .01 ? pct(q) : `${+(q * 100).toFixed(4)}%`;
   const gems = sk === 'mining' && typeof GEM_P === 'number' ? (() => { const w = gemOdds(a), tot = w.reduce((t, [, x]) => t + x, 0); return w.map(([id, x]) => ({ id, p: gemP(a) * x / tot, note: 'Gem', gem: true })); })() : [];
-  const drops = [{ id: a.drop, p: 1, note: 'Each success' }, ...(a.extra || []).map(e => ({ id: e.id, p: e.p })), ...gems, ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))];
+  const pt = a.pool?.reduce((t, [, w]) => t + w, 0), first = a.range ? [{ id: 'coin', p: 1, note: `${coinRange(a, sk).map(fmt).join(' to ')} each time. Grows with your level` }] : a.pool ? a.pool.map(([id, w]) => ({ id, p: w / pt, gem: true, note: `Heals ${ITEMS[id].heal} health` })) : [{ id: a.drop, p: 1, note: 'Each success' }];
+  const drops = [...first, ...(a.extra || []).map(e => ({ id: e.id, p: e.p })), ...gems, ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))];
   const row = e => { const rare = e.p < .01 && !e.gem, seen = S.everHad[e.id];   // gems always show (they're a known part of mining)
-    return `<div class="card drow${rare ? ' rare' : ''}"${seen || !rare ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare find' : ITEMS[e.id].name}</b><small>${e.note || (rare ? (seen ? 'Rare find' : 'Not found yet') : 'Extra drop')}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
+    return `<div class="card drow${rare ? ' rare' : ''}"${(seen || !rare) && e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare find' : e.id === 'coin' ? 'Coins' : ITEMS[e.id].name}</b><small>${e.note || (rare ? (seen ? 'Rare find' : 'Not found yet') : 'Extra drop')}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
   const tool = a.tool && ITEMS[a.tool];
   const cells = [['Level needed', `${SKILL[sk].name} ${a.lvl}`], ['XP each', fmt(a.xp * (1 + m.xp))], ['Success chance', lock ? '—' : pct(p)], ['Time per try', `${t.toFixed(1)}s`],
-    ['XP per hour', lock ? '—' : fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))], tool ? ['Tool needed', tool.name] : [`${plural(a.drop, 2)} owned`, fmt(S.inv[a.drop] || 0)]];
-  const verb = ({ logging: 'Chop', mining: 'Mine', fishing: 'Fish' })[sk] || 'Start';
+    ['XP per hour', lock ? '—' : fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))], tool ? ['Tool needed', tool.name] : a.range ? ['Coins per hour', lock ? '—' : fmt(per * dropWorth(a, sk))] : a.pool ? ['Takes', '1 at a time'] : [`${plural(a.drop, 2)} owned`, fmt(S.inv[a.drop] || 0)]];
+  const verb = ({ logging: 'Chop', mining: 'Mine', fishing: 'Fish', pickpocketing: 'Steal' })[sk] || 'Start';
   const cur = S.on && S.act.skill === sk && S.act.action === id;
   const btn = lock ? `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`
     : needTool(sk, a) ? `<button class="btn ghost wide" data-gothere="shop">Needs a ${ITEMS[needTool(sk, a)].name.toLowerCase()}: get one in the Shop</button>`
@@ -1856,7 +1859,7 @@ function openNode(id) {
     ${NODE_FLAVOR[id] ? `<p class="flav">${NODE_FLAVOR[id]}</p>` : ''}
     <div class="stg monstats">${cells.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
     <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}</div>
-    <p class="note" style="text-align:left">Every success also has a tiny chance of a Platinum coin.</p>
+    <p class="note" style="text-align:left">${a.steal ? 'If you\'re caught you get nothing that time, and you try again. You never lose coins. ' : ''}Every success also has a tiny chance of a Platinum coin.</p>
     ${btn}`;
   $('sheet').hidden = false;
 }
@@ -2762,7 +2765,7 @@ const tqVerb = (sk, a) => a.hp ? 'Defeat' : ({ logging: 'Chop', mining: 'Mine', 
 const DAY_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const dqDayName = e => { const D = e.dq; return D.ds.length > 1 ? 'Daily quests' : S.dq?.wk === D.w && D.ds[0] === dqDay() ? 'Today\'s quests' : `${DAY_FULL[D.ds[0]]}'s quests`; };
 const tqName = e => { if (e.dq?.all) return dqDayName(e); const a = tqAct(e.sk, e.id); return a ? a.name : e.id; };
-const tqGoalTxt = e => { const a = tqAct(e.sk, e.id); if (!a) return ''; return e.mode === 'lvl' ? `Until ${SKILL[e.sk].name} level ${e.target}` : `${tqVerb(e.sk, a)} ${fmt(tqTgt(e))}`; };
+const tqGoalTxt = e => { const a = tqAct(e.sk, e.id); if (!a) return ''; return e.mode === 'lvl' ? `Until ${SKILL[e.sk].name} level ${e.target}` : a.steal ? `Steal ${fmt(tqTgt(e))} times` : `${tqVerb(e.sk, a)} ${fmt(tqTgt(e))}`; };
 const tqTag = e => !e.dq ? '' : `<i class="tqdq">${e.dq.all ? (n => `${n} quest${n === 1 ? '' : 's'} left`)(dqTodo(e).length) : dqDays(e) > 1 ? `${dqDays(e)} daily quests` : 'Daily quest'}</i>`;
 /* What a daily quest step is doing, in words: "Forge 80 Steel swords", or "Mine Coal for 80 Steel swords" */
 const dqFor = q => dqText(q).replace(/^\S+ /, '');
@@ -2876,7 +2879,7 @@ function openTqAdd(sk, id) {
   const a = tqAct(sk, id); if (!a) return;
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
   const cap = tqCap(), n = tqList().length, idle = !S.on && !n, L = lvl(sk).L;
-  const ic = a.hp ? `<span class="ic">${miniTarget(a.look)}</span>` : a.drop ? rIcon(a.drop) : skillIcon(SKILL[sk]);
+  const ic = a.hp || a.steal ? `<span class="ic">${miniTarget(a.look)}</span>` : a.drop ? rIcon(a.drop) : skillIcon(SKILL[sk]);
   let body;
   if (!cap) body = `<p class="sdesc">The Task queue lines up jobs one after another, like “Chop 500 Oak logs, then mine Coal until level 40”, and keeps going while you're away.</p>
       <button class="btn gold sellq" data-tqshop="1">Get the Task queue in the Shop</button>`;
@@ -2885,7 +2888,7 @@ function openTqAdd(sk, id) {
   else {
     const def = tqMode === 'lvl' ? Math.min(MAX_LVL, L + 1) : a.hp ? 50 : 100;
     body = `<div class="seg seg2 tqmode" role="tablist"><button role="tab" data-tqmode="n" aria-selected="${tqMode === 'n'}">${a.hp ? 'Number of kills' : 'Amount'}</button><button role="tab" data-tqmode="lvl" aria-selected="${tqMode === 'lvl'}">Reach a level</button></div>
-      <label class="tqnum"><span>${tqMode === 'lvl' ? `${SKILL[sk].name} level to reach (now ${L})` : a.hp ? `How many ${a.name}s to defeat` : `How many to ${a.inputs ? 'make' : 'get'}`}</span>
+      <label class="tqnum"><span>${tqMode === 'lvl' ? `${SKILL[sk].name} level to reach (now ${L})` : a.hp ? `How many ${a.name}s to defeat` : a.steal ? 'How many times to steal' : `How many to ${a.inputs ? 'make' : 'get'}`}</span>
         <input id="tqN" type="number" inputmode="numeric" min="${tqMode === 'lvl' ? L + 1 : 1}" max="${tqMode === 'lvl' ? MAX_LVL : 99999}" value="${def}"></label>
       <div class="tqqs${tqMode === 'lvl' ? ' three' : ''}">${(tqMode === 'lvl' ? [1, 5, 10] : [50, 100, 500, 1000]).map(v => `<button class="qs" data-tqq="${v}">+${fmt(v)}</button>`).join('')}</div>
       ${idle ? `<button class="btn gold sellq" data-tqput="${sk}:${id}">Start now</button>`
