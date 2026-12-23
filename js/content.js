@@ -312,6 +312,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99l', at: '2026-12-23', notes: ['The game is now described as having custom animated art, here and on the site.'] },
   { v: '0.1.99k', at: '2026-12-23', notes: ['Fixed: two quest hints had the wrong level. Giant rats unlock at Strength 6 and Goblins at Strength 12.'] },
   { v: '0.1.99j', at: '2026-12-23', notes: [
     'Rare skilling gear now drops from monsters, at a 1 in 1,000 chance. It no longer drops while training its skill.',
@@ -846,7 +847,7 @@ const CHANGELOG = [
   { v: '0.1.11c', notes: ['The "+XP" on the top bar now shows the items you got too', 'Cooking recipes show "+10 HP", and no longer say how many you can make', 'Run out of materials and a pop-up tells you what you need, with a button to go get more (like Fight Chickens or Mine Tin)'] },
   { v: '0.1.11b', notes: ['How many you have now shows as a badge on each tree, rock and recipe picture', 'Cooking recipes show how much health the food heals', 'Monster cards show what they drop along the bottom, with how many you have (tap a monster for the drop chances)', 'The "+XP" on the top bar now rises from the middle of the progress bar'] },
   { v: '0.1.11a', notes: ['The XP numbers stay on the top bar when a try fails or burns', 'On other screens, a little "+XP" now rises from the top bar each time you earn XP', 'No more empty page to swipe to on the top bar once your quests are done', 'Even spacing above and below the top bar'] },
-  { v: '0.1.11', notes: ['Try the new look: turn on Experimental look in Settings > Display. It\'s still being worked on, so tell us what you think in Discord', 'New hand-painted pictures for raw, cooked and burnt chicken and beef, feathers and cowhides'] },
+  { v: '0.1.11', notes: ['Try the new look: turn on Experimental look in Settings > Display. It\'s still being worked on, so tell us what you think in Discord', 'New custom pictures for raw, cooked and burnt chicken and beef, feathers and cowhides'] },
   { v: '0.1.10c', notes: ['The top bar now says when an action fails or burns, so you can see it from any screen'] },
   { v: '0.1.10b', notes: ['Feedback moved into the Profile', 'Guilds hidden until they\'re ready', 'Total Level at the top is now just a label', 'The developer title is now called Developer'] },
   { v: '0.1.10a', notes: ['Profile simplified: Profile, Combat Stats and Records', 'Combat Stats shown as a list', 'Settings: Songs now shows the main and combat background music; the save code only shows when you\'re not signed in'] },
@@ -924,7 +925,7 @@ const CHANGELOG = [
   { v: '0.0.77', notes: ['Strength: swords now show in the fighter\'s hand, with a full sword-and-shield attack', 'New Shield slot and six shields, from Bronze to Emberforged. Buy them in Strength gear or forge them in Smithing under Armor'] },
   { v: '0.0.76', notes: ['New combat music: “Dragon\'s Keep” by Fig plays while you train combat. Other skills play the song you picked', 'Music fades out and in when it switches'] },
   { v: '0.0.75', notes: ['Strength uses the hand-drawn fighter with a new attack animation (swords and shields to be added on top soon)'] },
-  { v: '0.0.74', notes: ['New swords: Silver, Moonsilver and Emberforged, forged in Smithing or bought for Strength', 'Hand-painted pictures for all six swords', 'The Material dropdown no longer shows levels'] },
+  { v: '0.0.74', notes: ['New swords: Silver, Moonsilver and Emberforged, forged in Smithing or bought for Strength', 'Custom pictures for all six swords', 'The Material dropdown no longer shows levels'] },
   { v: '0.0.73', notes: ['Smithing: Weapons and Armor have a Material dropdown, so you see one metal at a time. It remembers your choice'] },
   { v: '0.0.72d', notes: ['Smithing has a painted anvil icon', 'The anvil in the forge is bigger and sits right on the floor'] },
   { v: '0.0.72c', notes: ['Hand-painted pictures for all six bars'] },
@@ -945,7 +946,7 @@ const CHANGELOG = [
   { v: '0.0.60', notes: ['Mining sound is half as loud'] },
   { v: '0.0.59', notes: ['Hand-painted pictures for all seven ores'] },
   { v: '0.0.58', notes: ['A second song, “Hearthstone Trail” by Fig. Pick it in Settings', 'Pickaxe sound for Mining', 'Painted Iron rock'] },
-  { v: '0.0.57', notes: ['Every skill now caps at level 90', 'Mining: a new hand-painted mine, and painted rocks for copper, tin, coal, silver, moonsilver and ember'] },
+  { v: '0.0.57', notes: ['Every skill now caps at level 90', 'Mining: a new custom mine, and new rocks for copper, tin, coal, silver, moonsilver and ember'] },
   { v: '0.0.56', notes: ["Mining works like Logging: each ore can fail, with a success chance that rises 1% per level up to the rock's max", 'Rocks unlock at new levels: Iron 15, Coal 25, Silver 35, Moonsilver 45, Ember 60', 'Pickaxes add success instead of speed and unlock at 10, 20, 30 and 40', "Miner's overalls (+10% XP) and Mining helmet (+15% speed) are rare Mining drops: 0.01% per ore, can't be bought or sold", 'The Reinforced vest is gone'] },
   { v: '0.0.55', notes: ["Miner's overalls and the Mining helmet now show on the character", 'Hand-painted icons for both'] },
   { v: '0.0.54', notes: ['Axes unlock at new levels: Iron 10, Steel 20, Moonsilver 30, Emberforged 40'] },
@@ -956,7 +957,7 @@ const CHANGELOG = [
   { v: '0.0.49', notes: ['Logging: each log can now fail. Each tree has a success chance that rises 1% per level, up to its max', 'Normal 60–90%, Oak 50–80%, Willow 40–70%, Maple 30–60%, Yew 20–50%', 'Axes now add success chance instead of speed: Iron +5%, Steel +10%, Moonsilver +15%, Emberforged +20%'] },
   { v: '0.0.48', notes: ['Chopping sound for Logging, right on each hit', 'Sound effects switch and volume in Settings'] },
   { v: '0.0.47', notes: ['Hand-painted icons for all five axes', 'The storybook look is softer: lighter wood, thinner outlines'] },
-  { v: '0.0.46', notes: ['New storybook look to match the hand-painted art: wood bars, parchment cards with ink outlines', 'New fantasy title and heading font', 'Chunkier buttons that press down when tapped'] },
+  { v: '0.0.46', notes: ['New storybook look to match the custom art: wood bars, parchment cards with ink outlines', 'New fantasy title and heading font', 'Chunkier buttons that press down when tapped'] },
   { v: '0.0.45', notes: ['Lumberjack flannel (+10% XP) and Utility belt (+15% speed) are now rare Logging drops: a 0.01% chance with every log', 'Rare drops can\'t be bought or sold', 'Update notes stay until you close them, and show every update you missed'] },
   { v: '0.0.44', notes: ['Logging: the Lumberjack flannel is now the only outfit, and you start with it', 'Logging: hats are gone for now; a new Waist slot holds the Utility belt (+10% XP)'] },
   { v: '0.0.43', notes: ['The Lumberjack flannel shows on the woodcutter', 'Woolly beanie is now a Trapper hat, and it shows on the woodcutter'] },
