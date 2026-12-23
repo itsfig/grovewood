@@ -21,11 +21,46 @@
 <meta name="apple-mobile-web-app-title" content="IdleGlade">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="styles.css?v=0.1.99g">
+<link rel="stylesheet" href="styles.css?v=0.1.99h">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Cinzel+Decorative:wght@900&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
 </head>
 <body data-view="skills">
 <div id="turnPhone" aria-live="polite"><div class="tpbox"><svg viewBox="0 0 120 80" aria-hidden="true"><g class="tpph"><rect x="44" y="10" width="32" height="60" rx="7" fill="none" stroke="currentColor" stroke-width="4"/><rect x="54" y="15" width="12" height="3" rx="1.5" fill="currentColor"/></g><path class="tparr" d="M26 26a24 24 0 0 0-2 28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M18 48l6 8 7-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path class="tparr" d="M94 54a24 24 0 0 0 2-28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M102 32l-6-8-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your phone upright</b><small>IdleGlade plays in portrait on phones. You keep earning while it's sideways.</small></div></div>
+<!-- Welcome screen (0.1.99h): only for someone with no progress on this device. js/welcome.js makes the buttons work -->
+<div class="welcome fullpop" id="welcome" role="dialog" aria-modal="true" aria-label="Welcome to IdleGlade">
+  <div class="welcard">
+    <div class="welpic">
+      <svg viewBox="30 0 320 214" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <g class="welsc"><image href="art/logging/bg-normal.webp" x="-180" y="0" width="720" height="240" preserveAspectRatio="xMidYMax slice"/><image href="art/logging/tree-normal.webp" x="138" y="30" width="204" height="184" preserveAspectRatio="xMidYMax meet"/><svg x="98" y="62.8" width="144.5" height="144.5" viewBox="0 0 512 512"><g class="welfr"><image href="art/hero/log2-base.webp" width="2560" height="512"/><image href="art/hero/log2-axe-bronze.webp" width="2560" height="512"/></g></svg></g>
+        <g class="welsc b"><image data-href="art/mining/bg-mine.webp" x="-180" y="0" width="720" height="240" preserveAspectRatio="xMidYMax slice"/><image data-href="art/mining/rock-gold.webp" x="196" y="98" width="128" height="110" preserveAspectRatio="xMidYMax meet"/><svg x="98" y="62.8" width="144.5" height="144.5" viewBox="0 0 512 512"><g class="welfr"><image data-href="art/hero/log2-base.webp" width="2560" height="512"/><image data-href="art/hero/mine2-pick-steel.webp" width="2560" height="512"/></g></svg></g>
+        <g class="welsc c"><image data-href="art/smithing/bg-forge.webp" x="-180" y="0" width="720" height="240" preserveAspectRatio="xMidYMax slice"/><image data-href="art/smithing/anvil-bare.webp" x="194" y="177" width="68" height="29.5"/><svg x="98" y="62.8" width="144.5" height="144.5" viewBox="0 0 512 512"><g class="welfr"><image data-href="art/hero/log2-base.webp" width="2560" height="512"/><image data-href="art/hero/smith2-hammer.webp" width="2560" height="512"/></g></svg></g>
+      </svg>
+      <img class="wellogo" src="art/brand/logo-v1.webp" alt="IdleGlade" width="900" height="355">
+    </div>
+    <div class="weltxt">
+      <h2>Your adventure never sleeps</h2>
+      <p>Your adventurer keeps working, even while you're away.</p>
+      <div class="welrow"><img src="art/icons/journal.webp" alt=""><span>Chop, mine, smith, cook, fish and fight. Follow the story and build your own Homestead.</span></div>
+      <div class="welrow"><img src="art/icons/skill-smithing.webp" alt=""><span><b>The game is in Alpha.</b> It's still growing, and progress may be reset before the full launch. We'll tell you first.</span></div>
+    </div>
+    <div class="welbtns">
+      <button class="btn gold" id="welGo" type="button" data-wel="go" disabled>Loading…</button>
+      <button class="btn ghost" type="button" data-wel="in" disabled>I already have an account</button>
+      <small><a href="about.html">About the game</a> · <a href="privacy.html">Privacy</a> · <a href="https://discord.gg/Kz6uPJhjs3" target="_blank" rel="noopener">Discord</a><i> · </i><span id="welVer">Alpha</span></small>
+    </div>
+  </div>
+</div>
+<script>
+(function () {   // stay for new players only: no save here yet (or they left before tapping Start), and not on the old address or bringing a save along
+  var w = document.getElementById('welcome'), show = false;
+  try {
+    show = !/github\.io$/.test(location.hostname) && !/save=/.test(location.hash) && !/[?&]v=/.test(location.search)
+      && (localStorage.getItem('gw_new') === '1' || !(localStorage.getItem('grovewood.v2') || localStorage.getItem('grovewood.v1')));
+    if (show) localStorage.setItem('gw_new', '1');
+  } catch (e) { show = false; }
+  if (!show) w.remove();
+})();
+</script>
 <!-- Loading screen: shown while an update saves and loads (the address has ?v= after an update) -->
 <div class="splash" id="splash" hidden><div class="spin"><img src="art/brand/logo-v1.webp" alt="IdleGlade" class="splogo">
   <div class="spbar"><i id="spFill"></i></div><small id="spMsg">Loading the glade…</small></div></div>
@@ -154,21 +189,22 @@
   addEventListener('load', function () { if (!window.BOOT_FAIL) set(0); });
 })();
 </script>
-<script src="js/crash.js?v=0.1.99g"></script>
-<script src="js/data.js?v=0.1.99g"></script>
-<script src="js/state.js?v=0.1.99g"></script>
-<script src="js/content.js?v=0.1.99g"></script>
-<script src="js/draw.js?v=0.1.99g"></script>
-<script src="js/ui.js?v=0.1.99g"></script>
-<script src="js/guide.js?v=0.1.99g"></script>
-<script src="js/home.js?v=0.1.99g"></script>
-<script src="js/daily.js?v=0.1.99g"></script>
-<script src="js/events.js?v=0.1.99g"></script>
-<script src="js/dev.js?v=0.1.99g"></script>
-<script src="js/game.js?v=0.1.99g"></script>
-<script src="js/firebase-config.js?v=0.1.99g"></script>
-<script src="js/cloud.js?v=0.1.99g"></script>
-<script src="js/inbox.js?v=0.1.99g"></script>
-<script src="js/update.js?v=0.1.99g"></script>
+<script src="js/crash.js?v=0.1.99h"></script>
+<script src="js/data.js?v=0.1.99h"></script>
+<script src="js/state.js?v=0.1.99h"></script>
+<script src="js/content.js?v=0.1.99h"></script>
+<script src="js/draw.js?v=0.1.99h"></script>
+<script src="js/ui.js?v=0.1.99h"></script>
+<script src="js/guide.js?v=0.1.99h"></script>
+<script src="js/home.js?v=0.1.99h"></script>
+<script src="js/daily.js?v=0.1.99h"></script>
+<script src="js/events.js?v=0.1.99h"></script>
+<script src="js/dev.js?v=0.1.99h"></script>
+<script src="js/game.js?v=0.1.99h"></script>
+<script src="js/firebase-config.js?v=0.1.99h"></script>
+<script src="js/cloud.js?v=0.1.99h"></script>
+<script src="js/inbox.js?v=0.1.99h"></script>
+<script src="js/welcome.js?v=0.1.99h"></script>
+<script src="js/update.js?v=0.1.99h"></script>
 </body>
 </html>

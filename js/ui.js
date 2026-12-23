@@ -1419,6 +1419,7 @@ function rSettings() {
     <span class="row2">${confirmRestore ? '<span class="warn">Replace your current progress?</span><button class="btn ghost" data-backup="cancel">Cancel</button><button class="btn red" data-backup="restore2">Restore</button>' : '<button class="btn ghost" data-backup="restore">Restore</button>'}</span></div>`}
     ${signed && !CLOUD.admin ? '<div class="set"><span><b>Saved to your account</b><small>Your progress saves by itself and loads on any device you sign in on</small></span></div>' : `<div class="set"><span><b>${confirmReset ? 'Erase everything?' : 'Reset progress'}</b><small>${confirmReset ? 'This cannot be undone.' : 'Start over from level 1 with no coins or items'}</small></span><span style="display:flex;gap:8px">${confirmReset ? '<button class="btn ghost" data-reset="no">Cancel</button><button class="btn red" data-reset="yes">Erase</button>' : '<button class="btn ghost redtxt" data-reset="ask">Reset</button>'}</span></div>`}`)}
   </div>
+  <p class="aboutlinks"><a href="about.html">About the game</a> · <a href="privacy.html">Privacy policy</a> · <a href="${FEEDBACK_URL}" target="_blank" rel="noopener">Discord</a></p>
   <button class="ver" data-notes="1">${GAME_NAME} · ${GAME_VERSION} · What's new</button>`;
 }
 

@@ -2507,3 +2507,31 @@ button.pmk:not(:disabled):active{transform:translate(-50%,-22px) scale(.96)}
 .lkm{margin:12px 0 4px}.lkm .eqst{align-items:center}.lks.off{opacity:.38;border-style:dashed}.lks.off::after{content:"Hidden";position:absolute;inset:auto 0 3px;font-size:10px;font-weight:700;text-align:center}
 .lkpick{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;font-weight:700;font-size:14px}.lkpick select{flex:0 1 220px;min-width:0;font:inherit;font-size:15px;color:var(--ink);background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
 .lknote{margin:8px 0 0;text-align:left}
+
+/* 0.1.99h: pages (About, Privacy policy) inside the game */
+.pagepop{position:fixed;inset:0;z-index:110;background:rgba(10,6,3,.7);display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.ppbox{width:min(100%,680px);max-height:100%;min-height:0;display:flex;flex-direction:column;background:#2a2018;color:#e6d6b5;border:1px solid rgba(232,184,74,.4);border-radius:22px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.pphead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;border-bottom:1px solid rgba(232,184,74,.25)}.pphead b{font-size:20px;color:#f3e6cc}
+.ppbody{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 18px 24px;line-height:1.55}
+.ppbody h2{font-size:19px;margin:24px 0 6px;color:#e8c36a}.ppbody h3{font-size:16.5px;margin:16px 0 2px;color:#f3e6cc}.ppbody h3+p{margin-top:0}.ppbody b{color:#f3e6cc}.ppbody a{color:#f0c96a}
+.ppbody ul{padding-left:20px;margin:8px 0}.ppbody li{margin:6px 0}.ppbody .date{color:#b9a37b}.ppbody .box{max-width:none;text-align:left;background:rgba(0,0,0,.22);border:1px solid #5a4630;border-radius:14px;padding:12px 14px;margin:14px 0}
+.aboutlinks{text-align:center;margin:18px 0 0}.aboutlinks a{color:var(--gold)}
+/* the welcome screen for new players */
+.welcome.fullpop{z-index:95;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 40%,#4a3019,#170d06 75%);animation:none;transition:opacity .4s ease}
+.welcome.out{opacity:0;pointer-events:none}
+.welcard{width:min(100%,520px);max-height:100%;min-height:0;display:flex;flex-direction:column;overflow-y:auto;background:#2a2018;color:#e6d6b5;border:1.5px solid rgba(232,184,74,.55);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.6);text-align:center}
+.welpic{position:relative;flex:none;height:clamp(190px,40dvh,340px);overflow:hidden;border-radius:20px 20px 0 0}.welpic>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.welpic::after{content:"";position:absolute;inset:auto 0 0;height:26%;background:linear-gradient(transparent,#2a2018)}
+.wellogo{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(66%,300px);height:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
+.welfr{animation:welswing 1.3s infinite step-end}
+@keyframes welswing{0%{transform:translateX(0)}30%{transform:translateX(-512px)}48%{transform:translateX(-1024px)}62%{transform:translateX(-1536px)}82%{transform:translateX(-2048px)}}
+.welsc.b,.welsc.c{opacity:0}.turns .welsc.b{animation:welturn 18s 6s infinite both}.turns .welsc.c{animation:welturn 18s 12s infinite both}
+@keyframes welturn{0%{opacity:0}4%,33%{opacity:1}37%,100%{opacity:0}}
+.weltxt{padding:4px 20px 0}.weltxt h2{margin:0 0 6px;font-size:25px;line-height:1.2;color:#e8c36a}.weltxt p{margin:0 0 12px;line-height:1.45}
+.welrow{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;text-align:left;background:rgba(0,0,0,.24);border:1px solid rgba(232,184,74,.2);border-radius:14px;padding:10px 12px;margin:0 0 8px;line-height:1.4;font-size:15px}.welrow img{width:34px;height:34px;object-fit:contain}.welrow b{color:#f3e6cc}
+.welbtns{position:sticky;bottom:0;display:grid;gap:8px;padding:10px 20px 14px;background:linear-gradient(transparent,#2a2018 14px)}.welbtns .btn{width:100%;min-height:50px;margin:0;font-size:17px}.welbtns .btn.ghost{min-height:44px;font-size:15.5px}.welbtns small{color:#b9a37b;line-height:1.7}.welbtns a{color:#f0c96a}.welbtns i{font-style:normal}
+@media (max-width:480px){.weltxt{padding:2px 16px 0}.weltxt h2{font-size:clamp(20px,6vw,23px)}.weltxt p{margin-bottom:10px;font-size:15px}.welrow{font-size:14.5px;padding:8px 11px;gap:10px;grid-template-columns:30px 1fr}.welrow img{width:30px;height:30px}.welbtns{padding:8px 16px 12px}.welpic{height:clamp(150px,34dvh,320px)}}
+@media (max-width:480px) and (max-height:720px){.welpic{height:26dvh}.wellogo{width:48%;left:72%;top:14px}}
+/* a phone held sideways: the picture beside the text, so everything fits */
+@media (max-height:560px) and (min-width:560px){.welcard{width:min(100%,860px);display:grid;grid-template-columns:40% 1fr;grid-template-rows:1fr auto;align-content:center}.welpic{grid-row:1/3;height:100%;min-height:260px;border-radius:20px 0 0 20px}.welpic::after{display:none}.wellogo{width:74%}.weltxt{padding:14px 18px 0;align-self:center}.weltxt h2{font-size:21px}.weltxt p{margin-bottom:8px;font-size:15px}.welrow{font-size:14px;padding:7px 10px;margin-bottom:6px;line-height:1.3}.welrow img{width:28px;height:28px}.welbtns{padding:8px 18px 12px;grid-template-columns:1fr 1fr}.welbtns .btn,.welbtns .btn.ghost{min-height:44px;font-size:15px;padding:0 6px}.welbtns small{grid-column:1/-1;line-height:1.4}}
+@media (prefers-reduced-motion:reduce){.welfr,.turns .welsc.b,.turns .welsc.c{animation:none}}

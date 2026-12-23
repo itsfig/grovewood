@@ -312,6 +312,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99h', at: '2026-12-23', notes: [
+    'New players now get a welcome screen before the game starts, with a way to sign in for anyone who already has an account.',
+    'NEW: an About page. Find it at the bottom of Settings.',
+    'Fixed: the Privacy policy could not be closed when the game was added to an iPhone Home Screen. It now opens inside the game, with a Close button.'] },
   { v: '0.1.99g', at: '2026-12-23', notes: [
     'The Task queue now shows about how long every task will take, and the whole queue together.',
     'If a task would run out of materials first, it tells you when.'] },

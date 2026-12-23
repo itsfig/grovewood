@@ -49,7 +49,7 @@ function claimDaily() {
    Brand-new players get it after their first minute, so it doesn't crowd the welcome. */
 setInterval(() => {
   if (document.hidden || !dailyState().due || (S.stats.played || 0) < 60) return;
-  if (document.querySelector('.modal:not([hidden]), .sheet:not([hidden]), #splash:not([hidden]), .updwall:not([hidden]), #moreMenu:not([hidden])')) return;
+  if (document.querySelector('.modal:not([hidden]), .sheet:not([hidden]), #splash:not([hidden]), .updwall:not([hidden]), #moreMenu:not([hidden]), #welcome, #pagePop')) return;
   openDaily();
 }, 2000);
 

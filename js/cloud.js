@@ -204,7 +204,7 @@ function cloudAsk() {
 
 /* ---------- the Account section in Settings ---------- */
 /* 0.1.83: the Privacy policy, linked under the Account section */
-const accountHTML = () => accountBody() + '<p class="privlink"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>';
+const accountHTML = () => accountBody() + '<p class="privlink"><a href="privacy.html">Privacy policy</a></p>';
 function accountBody() {
   const head = '<h2>Account</h2>';
   if (CLOUD.state === 'loading') return head + '<div class="set col"><span><b>Connecting…</b></span></div>';
