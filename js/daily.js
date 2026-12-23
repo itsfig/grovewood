@@ -20,11 +20,10 @@ const dailyGift = g => g.plat ? `${PLAT}<b>${g.plat}</b>` : `${COIN}<b>${fmt(dai
 /* The 7 days as tiles. After today's claim, the next one is outlined (day 7's next is a new week's day 1) */
 const dailyTiles = st => { const done = st.due ? st.day : st.day + 1, next = st.due ? st.day : (st.day + 1) % 7;
   return DAILY.map((g, i) => `<div class="dday${i < done ? ' got' : i === next ? st.due ? ' today' : ' next' : ''}${g.plat ? ' pt' : ''}"><small>Day ${i + 1}</small><span class="dgift">${dailyGift(g)}</span>${i < done ? '<i>✓</i>' : ''}</div>`).join(''); };
-/* 0.1.102: it lives at the top of the Shop. Slim once it's claimed */
+/* 0.1.102: it lives at the top of the Shop. The whole week always shows, claimed or not (0.1.102a) */
 function dailyCard() {
-  const st = dailyState(), up = st.due ? st.day : (st.day + 1) % 7;
-  if (!st.due) return `<div class="dlycard got"><i>✓</i><span><b>Daily reward claimed</b><small>Next: ${dailyGift(DAILY[up])} in <span data-evtimer="midnight">${hms(untilMidnight())}</span></small></span><em>${st.streak} ${st.streak === 1 ? 'day' : 'days'} in a row</em></div>`;
-  return `<div class="dlycard"><div class="dlytop">${WEALTH}<span><b>Daily reward</b><small>${st.broke ? 'Your streak started over. Come back every day' : st.streak ? `${st.streak + 1} days in a row` : 'Come back every day for bigger rewards'}</small></span><button class="btn" data-daily="claim">Claim ${dailyGift(DAILY[st.day])}</button></div><div class="ddays">${dailyTiles(st)}</div></div>`;
+  const st = dailyState(), days = n => `${n} ${n === 1 ? 'day' : 'days'} in a row`;
+  return `<div class="dlycard${st.due ? '' : ' got'}"><div class="dlytop">${WEALTH}<span><b>Daily reward</b><small>${!st.due ? `${days(st.streak)}<br><span class="nx1">Next in <span data-evtimer="midnight">${hms(untilMidnight())}</span></span>` : st.broke ? 'Your streak started over. Come back every day' : st.streak ? days(st.streak + 1) : 'Come back every day for bigger rewards'}</small></span>${st.due ? `<button class="btn" data-daily="claim">Claim ${dailyGift(DAILY[st.day])}</button>` : '<span class="pill ok">✓ Claimed</span>'}</div><div class="ddays">${dailyTiles(st)}</div></div>`;
 }
 /* A brand-new player's very first one still comes as a pop-up, and says where to find it from then on */
 function openDaily() {

@@ -356,6 +356,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.102a', at: '2026-12-23', notes: [
+    'NEW: join our Discord from the Shop for 200 Platinum and the Alpha Tester role. Already in our Discord? It works for you too. You need to be signed in to IdleGlade.',
+    'The Daily reward in the Shop always shows the whole week, also after you\'ve claimed it.',
+  ] },
   { v: '0.1.102', at: '2026-12-23', notes: [
     'NEW: rotating events! A new one every few days, from Friday to Monday and from Tuesday to Thursday, the same for everyone. There are 9 to begin with, from double XP to twice the gems, fish, bones or rare drops.',
     'The first is the Lumberjack Festival, with 2× XP in Logging and Fletching. It starts on Friday, December 25. See what\'s on and what\'s next in Journal > Events.',

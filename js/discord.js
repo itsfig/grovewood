@@ -3,7 +3,7 @@
    The card stays hidden until the server says everything on Discord's side is ready */
 const DC = { on: false, name: '', why: '', at: 0, who: null, busy: false, url: '', urlAt: 0, err: '', waiting: 0, open: false };
 const DC_GIFT = 'pdiscordlink1', DC_PLAT = 200;
-const DC_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-6.2L7.6 21.6A1 1 0 0 1 6 20.8V18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/><g fill="#4b55d6"><circle cx="7.6" cy="10.5" r="1.5"/><circle cx="12" cy="10.5" r="1.5"/><circle cx="16.4" cy="10.5" r="1.5"/></g></svg>';
+const DC_IC = '<img class="dclogo" src="art/brand/discord-symbol.svg" alt="" width="127" height="96" draggable="false">';   // Discord's own file, unchanged (their rules: don't recolor or redraw it)
 const dcGot = () => !!S.mail?.[DC_GIFT];
 try { DC.on = localStorage.getItem('gw_dcon') === '1'; DC.waiting = +localStorage.getItem('gw_dcwait') || 0; } catch (e) {}
 const dcWait = t => { DC.waiting = t; try { t ? localStorage.setItem('gw_dcwait', t) : localStorage.removeItem('gw_dcwait'); } catch (e) {} };
