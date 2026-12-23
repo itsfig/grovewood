@@ -31,9 +31,13 @@ async function cloudStart() {
 const _localSave = save;
 save = function () { if (DEVSNAP) return; _localSave(); if (CLOUD.user && !CLOUD.pending) { CLOUD.dirty = true; if (CLOUD.sync !== 'error') setSync('pending'); if (!cloudTimer) cloudTimer = setTimeout(cloudPush, 20000); } };
 function setSync(s) { if (CLOUD.sync === s) return; CLOUD.sync = s; cloudChip(); }
+/* 0.1.99n: has this device read the account's save since signing in? Until it has, nothing is sent, so a new game can't replace it */
+const accountRead = () => !!CLOUD.user && CLOUD.readFor === CLOUD.user.uid;
+const accountIsRead = () => { if (CLOUD.user) CLOUD.readFor = CLOUD.user.uid; };
 async function cloudPush() {
   clearTimeout(cloudTimer); cloudTimer = 0;
   if (!CLOUD.user || CLOUD.pending || CLOUD.hold || !CLOUD.dirty || DEVSNAP || tabAsleep || CLOUD.banned) return;   // Dev Mode changes never reach your account
+  if (!accountRead()) { if (CLOUD.badSave !== CLOUD.user.uid) { await cloudPull(); if (!accountRead() && !cloudTimer) cloudTimer = setTimeout(cloudPush, 20000); } return; }   // 0.1.99n: never save over progress this device hasn't been able to look at
   CLOUD.dirty = false; setSync('saving');
   try {
     if (Date.now() - (CLOUD.rsCheck || 0) > 60000) {   // an admin may have restored this account since: take that instead of saving over it
@@ -59,7 +63,7 @@ async function cloudPush() {
    Each holds the server's own time it was made. One per version; they're tiny (a few KB), so all are kept. */
 const bkCol = () => fbDb.collection('backups').doc(CLOUD.user.uid).collection('versions');
 async function cloudBackup() {
-  if (!CLOUD.user || CLOUD.pending || DEVSNAP || !fbDb) return;
+  if (!CLOUD.user || CLOUD.pending || DEVSNAP || !fbDb || !accountRead()) return;
   const ver = GAME_VERSION.split(' ').pop(), ref = bkCol().doc('v' + ver.replace(/[^0-9a-z]/gi, '_'));
   if ((await ref.get()).exists) return;   // this version's backup is already made (and can't be replaced)
   await ref.set({ save: JSON.stringify(S), ver, total: totalLvl(), at: firebase.firestore.FieldValue.serverTimestamp(), atMs: Date.now() });
@@ -102,7 +106,7 @@ async function adminFind(q) {
   let uid = q, name = '';
   const n = await fbDb.collection('names').doc(q.toLowerCase()).get();
   if (n.exists) { uid = n.data().uid; name = q; }
-  const qs = await fbDb.collection('backups').doc(uid).collection('versions').orderBy('atMs', 'desc').limit(5).get();
+  const qs = await fbDb.collection('backups').doc(uid).collection('versions').orderBy('atMs', 'desc').limit(12).get();
   const rank = (await fbDb.collection('ranks').doc(uid).get().catch(() => null))?.data() || null;
   const banned = !!(await fbDb.collection('bans').doc(uid).get().catch(() => null))?.exists;
   if (rank?.name) name = rank.name;   // as it shows in the Rankings
@@ -160,14 +164,18 @@ async function cloudNewer() {
    A brand new game always gives way to the account's save. If one has the higher level and the other more
    play time, ask. */
 const fresh0 = s => (s.stats?.played || 0) < 120 && Object.values(s.skills || {}).every(k => !k.xp);
-async function cloudPull() {
+let pulling = null;
+const cloudPull = () => pulling ||= pullNow().finally(() => { pulling = null; });
+async function pullNow() {
   try {
-    const snap = await fbDb.collection('saves').doc(CLOUD.user.uid).get();
-    if (!snap.exists) { CLOUD.dirty = true; return cloudPush(); }   // first sign-in: this browser's progress becomes the account's
-    const d = snap.data(), cs = (() => { try { return mergeSave(JSON.parse(d.save)); } catch (e) { return null; } })();
-    if (!cs) return;
+    const uid = CLOUD.user.uid;
+    const snap = await fbDb.collection('saves').doc(uid).get();
+    if (CLOUD.user?.uid !== uid) return;   // signed out or switched meanwhile
+    if (!snap.exists) { accountIsRead(); CLOUD.dirty = true; return cloudPush(); }   // first sign-in: this browser's progress becomes the account's
+    const d = snap.data(); let cs; try { cs = mergeSave(JSON.parse(d.save)); }
+    catch (e) { CLOUD.badSave = uid; setSync('error'); crashBar(`Your account's save couldn't be opened: ${e?.message || e}`, String(e?.stack || '').split('\n').slice(1, 3).join(' | ')); return; }   // left as it is, and nothing is saved over it
     if (adminRestored(d)) return takeRestore(cs, d);   // an admin put back one of your backups: it wins over this device's save
-    CLOUD.syncAt = Date.now();
+    CLOUD.syncAt = Date.now(); accountIsRead();
     const lt = totalLvl(), lp = S.stats.played || 0, ct = d.total || 0, cp = d.played || 0;
     if (fresh0(S) || (ct >= lt && cp >= lp)) return useCloud(cs, d);
     if (lt >= ct && lp >= cp) { CLOUD.dirty = true; return cloudPush(); }
@@ -175,6 +183,7 @@ async function cloudPull() {
   } catch (e) { cloudErr(e); }
 }
 function useCloud(cs, d, test) {
+  if (!test) accountIsRead();
   CLOUD.pending = null; if (DEVSNAP && !test) { DEVSNAP = null; devSpeed = devXp = devDmg = devLuck = devRegen = 1; devGod = false; document.body.removeAttribute('data-devmode'); }
   S = cs; hits = 0; vs = S.act.skill; S.set.dev = test ? true : !!CLOUD.admin; devPill(); try { rememberDevAudio(); audioSessionSet(); } catch (e) {}   // a save never turns the Dev Menu on; only an admin account does
   /* What your character did since that save, on any device. Count it before saving (a save marks "now" as the time you were last here),

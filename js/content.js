@@ -312,6 +312,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99n', at: '2026-12-23', notes: [
+    'Fixed: if your account\'s save couldn\'t be loaded when you signed in, the game could save a newer, smaller one over it. It now waits until your account\'s progress has loaded before saving anything.',
+    'A copy of your old save is now kept whenever a much lower one replaces it.'] },
   { v: '0.1.99m', at: '2026-12-23', notes: [
     'Fixed: inscribed rings and amulets could disappear when the game was opened again, and wearing one for Cooking, Jewelcrafting or Faith could stop the game from opening.',
     'Fixed: tapping a ring or amulet in your Inventory caused an error. It now shows its bonuses, which skills you wear it for, and a button to put it on.',

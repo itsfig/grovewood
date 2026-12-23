@@ -111,13 +111,13 @@ exports.saveGame = onCall(async req => {
   /* 0.1.97: gifts from the Inbox claimed since the last save. If they can't be looked up, the game tries this save again */
   if (s0?.exists) try { gifts = await INBOX.giftsFor(uid, prev0, next, s0.createTime?.toMillis?.() || 0); } catch (e) { logger.error('gifts not looked up', { uid, e: String(e).slice(0, 300) }); throw new HttpsError('unavailable', 'Try again'); }
   const tune = await saveLimits();
-  let prevKept = null;
+  let prevKept = null, lower = null;   // lower: the save about to be replaced, when the new one is far behind it
   const res = await db.runTransaction(async tx => {
     const [snap, asnap, rsnap] = await Promise.all([tx.get(ref), tx.get(aref), tx.get(rref)]);
     const fsnap = asnap.exists && asnap.data().held ? await tx.get(db.doc(`flags/${uid}`)) : null;   // held: has an admin let them in?
     const now = Date.now(), prev = snap.exists ? snap.data() : null, au = asnap.exists ? asnap.data() : {};
     let prevS = null; try { prevS = prev?.save ? JSON.parse(prev.save) : null; } catch (e) {}
-    prevKept = prevS;
+    prevKept = prevS; lower = prev?.save && (Number(prev.total) || 0) >= (Number(d.total) || 0) + 20 ? { save: prev.save, total: prev.total } : null;
     const prevAt = prev?.updated?.toMillis?.() || 0;
     const x = prevS && prevAt ? limitsInfo(prevS, next, prizes, prevAt, now) : null;
     const gift = prevS ? giftSum(prevS, next, gifts) : { coins: 0, plat: 0 };
@@ -184,6 +184,12 @@ exports.saveGame = onCall(async req => {
     return { ok: true, now, ranked: held || !!rank?.name, held, mail: au.mailAt || 0 };
   });
   if (res.ok) res.mail = await INBOX.mailAt(res.mail, adm.exists).catch(() => 0);   // changes when there's something new in their Inbox
+  /* 0.1.99n: a save that drops 20 levels or more (a new game over an old one) keeps a copy of the old one with the player's backups */
+  if (res.ok && lower) try {
+    const now = Date.now(), ref2 = db.doc(`backups/${uid}/versions/low_${new Date(now).toISOString().slice(0, 10)}`), had = await ref2.get();
+    if (!had.exists || (had.data().total || 0) < lower.total) await ref2.set({ ...lower, ver: 'a much lower save', at: TS(), atMs: now });
+    logger.warn('save replaced by a much lower one', { uid, from: lower.total, to: d.total });
+  } catch (e) { logger.error('old save not kept', { uid, e: String(e).slice(0, 300) }); }
   if (res.ok && d.away) await watchReplay(uid, d.away, prevKept, d.ver);
   return res;
 });
