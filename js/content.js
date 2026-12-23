@@ -312,6 +312,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99w', at: '2026-12-23', notes: [
+    'Fixed: signed-in players could lose their time away if they opened the game and closed it again within a few seconds. It now waits for you, and counts in full next time.',
+    'Fixed: in a rare case, some time away could be counted twice.'] },
   { v: '0.1.99v', at: '2026-12-23', notes: ['The Farm\'s monsters have new art and animations: Slime, Chicken, Giant rat, Cow and Goblin.', 'The Vampire fang has its own picture.'] },
   { v: '0.1.99u', at: '2026-12-23', notes: [
     'Strength: when you change area, the scene at the top changes with it and shows the first monster there. If you\'re in the middle of a fight, the fight carries on as before.'] },

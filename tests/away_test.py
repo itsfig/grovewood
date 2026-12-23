@@ -38,8 +38,8 @@ with sync_playwright() as p:
 
     # 2. Lid closed 3h: no hidden event, frames just stop; a brief wake saves in the middle
     ctx = b.new_context(); pg = fresh(ctx); pg.evaluate(SETUP)
-    x0 = pg.evaluate(XP); pg.evaluate("liveAt = Date.now() - 3*3600e3; save()")
-    kept = pg.evaluate(f"Date.now() - JSON.parse(localStorage['{KEY}']).seen > 3*3600e3 - 5000")
+    # (all in one go: if the game drew a frame in between, it would rightly have counted the time already)
+    x0 = pg.evaluate(XP); kept = pg.evaluate(f"(()=>{{liveAt = Date.now() - 3*3600e3; save(); return Date.now() - JSON.parse(localStorage['{KEY}']).seen > 3*3600e3 - 5000}})()")
     pg.wait_for_timeout(600); got = pg.evaluate(XP) - x0
     check('2. lid closed 3h: a brief wake keeps the time', kept); check('2. lid closed 3h counts 3h', near(got, rate * 3), f'{got:.0f} XP, expected ~{rate*3:.0f}')
     pg.evaluate(CLOSE); ctx.close()
@@ -87,6 +87,21 @@ with sync_playwright() as p:
     pg.evaluate("resumeAway(Date.now() - 40*3600e3, 'test')"); pg.wait_for_timeout(500)
     got = pg.evaluate(XP) - x0; check(f'8. 40h away counts the {hrs}h limit', near(got, rate * hrs), f'{got:.0f} XP'); check('8. report says it was capped', bool(pg.evaluate("rep && rep.capped")))
     ctx.close()
+
+    # 10. Signed in, back after 1h, and closed again before the account answered (0.1.99w: this lost the whole hour)
+    HANG = "CLOUD.user = { uid: 'test' }; window.cloudNewer = () => new Promise(() => {});"
+    ctx = b.new_context(); pg = fresh(ctx); pg.evaluate(SETUP); x0 = pg.evaluate(XP)
+    pg.evaluate(HANG + "resumeAway(Date.now() - 3600e3, 'test')"); pg.wait_for_timeout(500)
+    store = pg.evaluate("(()=>{Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); save(); return JSON.stringify(Object.assign({}, localStorage))})()"); ctx.close()
+    ctx = b.new_context(); pg = ctx.new_page()
+    pg.add_init_script(f"if(!sessionStorage.k){{const o={store}; for (const k in o) if (k !== 'gw_tab') localStorage.setItem(k, o[k]); sessionStorage.k=1}}")
+    pg.goto(URL); pg.wait_for_timeout(1400); got = pg.evaluate(XP) - x0
+    check('10. a quick peek while signed in keeps the time away', near(got, rate), f'{got:.0f} XP, expected ~{rate:.0f}'); ctx.close()
+    # 11. The same, but the phone froze the app instead of closing it, and its timer runs before the game hears it's back: count it once
+    ctx = b.new_context(); pg = fresh(ctx); pg.evaluate(SETUP); x0 = pg.evaluate(XP)
+    pg.evaluate(HANG + "resumeAway(Date.now() - 3*3600e3, 'test'); S.hiddenAt = Date.now() - 2*3600e3"); pg.wait_for_timeout(3400)
+    pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(3500); got = pg.evaluate(XP) - x0
+    check('11. frozen during the account check: counts 3h once', near(got, rate * 3), f'{got:.0f} XP, expected ~{rate*3:.0f}'); ctx.close()
 
     b.close()
 

@@ -208,6 +208,7 @@ let DEVSNAP = null;   // Dev Mode: the real progress, kept while you test. Nothi
 function awayLog(msg) { try { const L = JSON.parse(localStorage.getItem('gw_awaylog') || '[]'); L.push([Date.now(), msg]); localStorage.setItem('gw_awaylog', JSON.stringify(L.slice(-10))); } catch (e) {} }
 var devDmg = 1, devLuck = 1, devRegen = 1, devGod = false;   // Dev Mode boosts (the Developer menu sets them; they go back to normal when Dev Mode turns off)
 var liveAt = 0, booted = false;
+var awayFrom = 0;   // 0.1.99w: back, but the time away isn't counted yet (the account is being checked): saves keep the time you left, so closing the game now loses nothing
 /* Weekly and monthly rankings: XP gained since the week (Monday 00:00 UTC) or month (the 1st, 00:00 UTC) started.
    S.rk keeps your totals at the start of each, set the first time the game runs in a new week or month */
 const PRIZES = { week: [30, 20, 10], month: [120, 80, 40] };   // Platinum for 1st, 2nd and 3rd
@@ -237,7 +238,7 @@ function tabSleep() {
 try { localStorage.setItem('gw_tab', TAB_ID); } catch (e) {}
 addEventListener('storage', e => { if (e.key === 'gw_tab' && e.newValue && e.newValue !== TAB_ID) tabSleep(); });   // booted: until the game has counted your time away on opening, saves keep the time you left
 const totalXp = () => Object.values(S.skills || {}).reduce((a, k) => a + (k.xp || 0), 0);   // the last time the game actually ran a frame (a closed laptop can wake briefly and save without running the game)
-function save() { if (DEVSNAP) return; if (tabAsleep || !ownsTab()) return tabSleep(); if (booted) rkBase(); /* in the background, or asleep with the lid shut, the time you left stays put */ if (booted) S.seen = document.hidden && S.hiddenAt ? S.hiddenAt : liveAt && Date.now() - liveAt > 15000 ? liveAt : Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { if (DEVSNAP) return; if (tabAsleep || !ownsTab()) return tabSleep(); if (booted) rkBase(); /* in the background, or asleep with the lid shut, the time you left stays put */ if (booted) S.seen = awayFrom || (document.hidden && S.hiddenAt ? S.hiddenAt : liveAt && Date.now() - liveAt > 15000 ? liveAt : Date.now()); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ---------- levels ---------- */
 const MAX_LVL = 80;   // level cap for every skill (0.1.75: 80 with Starmetal; raised as new tiers arrive)

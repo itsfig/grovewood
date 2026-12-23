@@ -505,13 +505,15 @@ function resumeAway(left, how = '') {
   liveAt = Date.now(); S.hiddenAt = 0;
   if (resuming) return;
   if (Date.now() - left < 15000) return save();
-  resuming = true; restart(); lastNow = 0;   // the time away is worked out below, not by the animation catching up
+  resuming = true; awayFrom = left; restart(); lastNow = 0;   // the time away is worked out below, not by the animation catching up
   const mins = dur((Date.now() - left) / 1000);
-  const here = why => { resuming = false; rkBase(); if (S.on) { S.seen = left; const x0 = totalXp(); offline(); restart(); lastNow = 0; rScene(); rAll(); awayLog(`Came back after ${mins} (${how}) · ${why} · counted +${fmt(totalXp() - x0)} XP`); } else awayLog(`Came back after ${mins} (${how}) · ${why} · nothing counted: no activity was running`); liveAt = Date.now(); save(); };
+  /* Everything up to this moment is about to be counted. If the game was hidden again meanwhile, that time is part of it, so it mustn't count a second time */
+  const settle = () => { resuming = false; awayFrom = 0; if (S.hiddenAt) S.hiddenAt = document.hidden ? Date.now() : 0; };
+  const here = why => { settle(); rkBase(); if (S.on) { S.seen = left; const x0 = totalXp(); offline(); restart(); lastNow = 0; rScene(); rAll(); awayLog(`Came back after ${mins} (${how}) · ${why} · counted +${fmt(totalXp() - x0)} XP`); } else awayLog(`Came back after ${mins} (${how}) · ${why} · nothing counted: no activity was running`); liveAt = Date.now(); save(); };
   if (typeof cloudNewer === 'function' && CLOUD.user) {
     /* At most 3 seconds: an iPhone waking the app can leave the account check hanging, and then the time away counts here as usual */
     let settled = false; CLOUD.hold = true;
-    const done = (took, why) => { if (settled) return; settled = true; CLOUD.hold = false; if (!took) here(why); else { resuming = false; liveAt = Date.now(); awayLog(`Came back after ${mins} (${how}) · another device saved since: loaded that progress`); } };
+    const done = (took, why) => { if (settled) return; settled = true; CLOUD.hold = false; if (!took) here(why); else { settle(); liveAt = Date.now(); awayLog(`Came back after ${mins} (${how}) · another device saved since: loaded that progress`); } };
     setTimeout(() => done(false, 'account check timed out'), 3000);
     cloudNewer().then(t => done(t, 'account check: nothing newer'), e => done(false, 'account check failed'));
   } else here(CLOUD?.user ? 'signed in' : 'not signed in');
