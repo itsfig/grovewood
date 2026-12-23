@@ -528,7 +528,7 @@ function rSkills() {
   const tip = S.tipDone ? '' : `<div class="tip"><b>Welcome to ${GAME_NAME}!</b><span>Your character is already at work, and keeps going while you're away for up to 8 hours. Follow the quest guide to learn your way around. The first tab in the menu always takes you to the skill you're training, and you can tap any item to see what it does.</span><button class="btn gold" data-tip="1">Got it</button></div>`;
   /* Current quest, one line: the full card with hints lives in the Journal */
   const q = curQuest(), qi = S.qstep || 0, qp = q ? Math.min(q.goal, qProg(q)) : 0;
-  const qc = q ? `<button class="qbar" data-qgo="${q.go}" data-qid="${q.id}"><span class="qlbl">Current quest</span><b>${q.name}</b><small>${lineOf(q).name} · Step ${lineOf(q).quests.indexOf(q) + 1} · ${q.desc}${q.goal > 1 ? ` (${fmt(qp)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${qp / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
+  const qg = q && guidedQuest(q), qc = q ? `<button class="qbar" ${qg ? 'data-qgo="quests"' : `data-qgo="${q.go}" data-qid="${q.id}"`}><span class="qlbl">Current quest</span><b>${q.name}</b><small>${lineOf(q).name} · Step ${lineOf(q).quests.indexOf(q) + 1} · ${q.desc}${q.goal > 1 ? ` (${fmt(qp)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${qp / q.goal * 100}%"></i></span><span class="qgo">${qg ? '›' : 'Go ›'}</span></button>` : '';
   morph($('p-skills'), tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + qc + (() => {   /* live skills by type, then everything not out yet in its own section */
     const live = s => s.actions && !s.soon, soon = SKILLS.filter(s => !live(s)).sort((a, b) => (b.group === 'combat') - (a.group === 'combat'));   // combat styles first, like above
     return `<h2>Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group === 'combat'))}<h2 style="margin-top:22px">Non-Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group !== 'combat'))}`
@@ -1120,6 +1120,8 @@ function hlSoon(sel) {
   })();
 }
 function questGo(go) { if (go === 'bag') go = 'bag'; if (go.startsWith('skill:')) openSkill(go.slice(6)); else go === 'combat' ? (S.style = S.style || 'strength', openSkill(S.style)) : window.go(go); }
+/* 0.1.95: in the first story the Quest guide shows the way, so there are no Go buttons to skip it (unless the guide is turned off) */
+const guidedQuest = q => lineOf(q).id === 'main1' && S.set.guide !== false;
 /* One quest step. st: 'done', 'cur' or 'next' (still locked) */
 function questCard(q, i, st = 'cur') {
   const cur = st === 'cur', fin = st === 'done', ready = cur && qProg(q) >= q.goal, p = cur ? Math.min(q.goal, qProg(q)) : fin ? q.goal : 0;
@@ -1128,7 +1130,7 @@ function questCard(q, i, st = 'cur') {
   const rw = `${COIN}${fmt(q.reward)}` + Object.entries(q.xp || {}).map(([k, v]) => ` · ${fmt(v)} ${SKILL[k].name} XP`).join('');
   return `<div class="card quest qc${ready ? ' cur' : ''}${cur ? '' : ' q' + st}"${cur ? ` data-qcur="${q.id}"` : ''}>${n ? `<div class="qsay">${npcFace(q.npc)}<p><b>${n.name}</b>${st === 'next' ? `<span class="qwait1">Opens after step ${i}.</span>` : q.say}</p></div>` : ''}<div class="qbody"><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${fin ? `<span class="qdone">${q.desc}</span>` : q.desc}${cur && !ready ? ` <span class="qhint">· ${q.hint}</span>` : ''}</small>
     ${(!cur && !fin) || ready ? '' : `<span class="qprog"><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small></span>`}<small class="qrw">Rewards: ${rw}</small></div>
-    <span class="qside">${fin ? '<span class="pill ok">✓ Completed</span>' : st === 'next' ? `<span class="qlk" aria-label="Locked">${LOCK}</span>` : `<button class="btn" data-qgo="${q.go}" data-qid="${q.id}">Go</button>`}</span></div>`;
+    <span class="qside">${fin ? '<span class="pill ok">✓ Completed</span>' : st === 'next' ? `<span class="qlk" aria-label="Locked">${LOCK}</span>` : guidedQuest(q) ? '' : `<button class="btn" data-qgo="${q.go}" data-qid="${q.id}">Go</button>`}</span></div>`;
 }
 /* 0.1.92: the story you're on, one step per page: swipe (or tap a dot) to look back or ahead. It opens on the current step */
 let qPeek = null;   // { at: S.qstep when you swiped, k: the step on screen }
@@ -1168,7 +1170,7 @@ function npcSay(force) {
   S.qSaid = q.id; save();
   if (view === 'quests' && questTab === 'quests') return;   // the Journal already shows their line on the quest card
   document.querySelector('.npcsay')?.remove();
-  const guided = lineOf(q).id === 'main1' && S.set.guide !== false;   // 0.1.95: in the first story the Quest guide shows the way, so there's no Go button to skip it
+  const guided = guidedQuest(q);
   const n = NPCS[q.npc], el = document.createElement('div'); el.className = 'npcsay'; el.setAttribute('role', 'dialog');
   el.innerHTML = `<img class="npcimg" src="${n.img}" alt="" draggable="false"><div class="npcbox"><small>${n.name}</small><p>${q.say}</p><span class="npcq"><b>${q.name}</b> · ${q.desc}</span><span class="npcbtns">${guided ? '<button class="btn gold" data-sdis="1">Got it</button>' : `<button class="btn ghost" data-sdis="1">Dismiss</button>${q.go ? '<button class="btn gold" data-sgo="1">Go</button>' : ''}`}</span></div>`;
   el.addEventListener('click', e => { const go = e.target.closest('[data-sgo]'); el.classList.add('out'); setTimeout(() => el.remove(), 250); if (go) questGoHl(q); });

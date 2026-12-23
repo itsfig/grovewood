@@ -312,6 +312,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.95a', notes: ['During the first story, the Quest guide now shows the way everywhere, so the quest cards have no Go button. They come back in the second story, or if you turn the Quest guide off in Settings.'] },
   { v: '0.1.95', notes: [
     'A smoother start for new players: the Quest guide now stays on screen while characters are talking, so you always know what to tap next.',
     'The Quest guide now teaches Perfect hits early on, first while chopping and again in your first fight.',
