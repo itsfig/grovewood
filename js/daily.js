@@ -85,7 +85,7 @@ function dqRng(seed) {
 function dqSources(it) {
   const out = [], style = S.style && !SKILL[S.style]?.soon ? S.style : 'strength';
   SKILLS.forEach(s => { if (s.actions && !s.soon && s.group !== 'combat') s.actions.forEach(a => { if (a.drop === it && !a.soon && !a.dev && !a.disabled) out.push({ sk: s.id, a }); }); });
-  if (!out.length) MONSTERS.filter(m => !m.dev && !m.soon && !m.disabled && !STAGES.find(t => t.id === m.stage)?.soon && (m.drop === it || (m.extra || []).some(x => x.id === it && x.p >= .25))).sort((x, y) => x.lvl - y.lvl).forEach(a => out.push({ sk: style, a }));
+  if (!out.length) MONSTERS.filter(m => !m.dun && !m.dev && !m.soon && !m.disabled && !STAGES.find(t => t.id === m.stage)?.soon && (m.drop === it || (m.extra || []).some(x => x.id === it && x.p >= .25))).sort((x, y) => x.lvl - y.lvl).forEach(a => out.push({ sk: style, a }));
   return out;
 }
 /* 0.1.99f: have you got the levels for it, and for everything it's made from? (Cooking bass needs the Fishing level to catch bass) */
@@ -100,7 +100,7 @@ function dqPool() {
     if (['jewel', 'faith'].includes(s.id)) continue;   // 0.1.92: they run on gems and bones, so 12 minutes' worth would be far too many
     if (!s.actions || s.soon || !skillOpen(s.id) || (s.group === 'combat' && s.id !== (S.style || 'strength'))) continue;
     const L = lvl(s.id).L;
-    const list = s.actions.filter(a => !a.soon && !a.dev && !a.disabled && (a.lvl || 1) <= L && dqCan(s.id, a) && !(a.stage && STAGES.find(t => t.id === a.stage)?.soon))
+    const list = s.actions.filter(a => !a.dun && !a.soon && !a.dev && !a.disabled && (a.lvl || 1) <= L && dqCan(s.id, a) && !(a.stage && STAGES.find(t => t.id === a.stage)?.soon))
       .sort((a, b) => (b.lvl || 1) - (a.lvl || 1));   // best first: quests pick from the top few
     if (list.length) out.push({ s: s.id, list });
   }

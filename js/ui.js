@@ -47,7 +47,7 @@ const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img 
 const isCombat = id => SKILL[id]?.group === 'combat';   // 0.1.90e: rings and amulets belong to no one skill
 /* Things that unlock in a skill between two levels (from, to] */
 function unlocks(sk, from, to) {
-  return [...SKILL[sk].actions.filter(a => !a.soon && !a.dev && a.lvl > from && a.lvl <= to).map(a => [a.lvl, a.name]),   // not "Coming soon" things: they can't be used yet
+  return [...SKILL[sk].actions.filter(a => !a.soon && !a.dev && a.lvl > from && a.lvl <= to).map(a => [a.lvl, a.title || a.name]),   // not "Coming soon" things: they can't be used yet
     ...Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && !ITEMS[id].soon && !ITEMS[id].disabled && !ITEMS[id].drop && !ITEMS[id].from && ITEMS[id].req > from && ITEMS[id].req <= to).map(id => [ITEMS[id].req, ITEMS[id].name])];
 }
 function nextUnlock(sk) {
@@ -287,7 +287,7 @@ function rScene() {
   $('scene').classList.toggle('fish', tool === 'rod' || tool === 'net'); $('scene').classList.toggle('spear', tool === 'harpoon'); $('scene').classList.toggle('whittle', tool === 'knife');
   $('scene').classList.toggle('combat', isCombat(vs));
   const m = shown().look.monster;
-  if (m) { $('mhp').style.setProperty('--mt', py((((shown().look.top || MONSTER_TOP[m]) - 14) / 240 * 100) + '%')); $('mname').innerHTML = `${shown().name} <span class="mlv">Lv ${shown().lvl}</span>`; }
+  if (m) { $('mhp').style.setProperty('--mt', py((((shown().look.top || MONSTER_TOP[m]) - 14) / 240 * 100) + '%')); $('mname').innerHTML = `${shown().name} <span class="mlv">Lv ${shown().mlvl || shown().lvl}</span>`; }
   fitView(); requestAnimationFrame(placeMhp);   // re-centre on the new target
   document.body.toggleAttribute('data-other', stageView() && vs !== S.act.skill);
   /* Redrawing does not reset the swing: start the new animation at the current point in it */
@@ -389,7 +389,7 @@ function rQTrack() {
 const slimNow = matchMedia('(max-width: 559px)');   // regular phones: the closed bar's XP and time go under the bar
 function nextLvlSecs() {
   const l = lvl(), a = action(), sk = S.act.skill; if (!S.on || l.max || !a) return 0;
-  const per = a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk), base = a.xp * xpGapK(a, sk) * (1 + (mods(sk).xp || 0)) * (a.hp ? 1 : successFor(a, sk)) / per;
+  const run = a.dun && dunRun(sk), per = run ? run.t : a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk), base = (run ? run.x : a.xp * xpGapK(a, sk)) * (1 + (mods(sk).xp || 0)) * (a.hp ? 1 : successFor(a, sk)) / per;
   if (!(base > 0) || !isFinite(base)) return 0;
   let t = (l.next - l.into) / base; const all = t;
   if (typeof xpBoostAvg === 'function') for (let i = 0; i < 12; i++) t = (t + all / Math.max(1, xpBoostAvg(Date.now(), Date.now() + t * 1000))) / 2;
@@ -478,7 +478,7 @@ function rStatus() {
 /* Health bars in the combat scene */
 function rSegs() {
   if (!isCombat(vs)) return;
-  const a = shown(), mine = S.act.skill === vs && S.on, hp = mine && downAt ? 0 : mine && foe != null ? Math.max(0, foe) : a.hp, m = hpMax();
+  const a = shown(), mine = S.act.skill === vs && S.on, hp = mine && downAt ? 0 : mine ? foe != null ? Math.max(0, foe) : foeStart(a) : a.hp, m = hpMax();
   $('mhpFill').style.width = (hp / a.hp * 100) + '%';
   $('mhpTxt').textContent = `${Math.ceil(hp)} / ${a.hp}`;
   $('phpTxt').textContent = `${Math.ceil(S.hp)} / ${m}`;
@@ -603,6 +603,7 @@ function actionRow(a, sk, L, active) {
 function lastsTxt(a) { const c = canMake(a); if (!c || c === Infinity) return ''; const what = Object.keys(a.inputs).length === 1 ? plural(Object.keys(a.inputs)[0], 2) : 'Materials'; return ` · ${what} last ~${dur(c * swingsFor(a, vs) * swingFor(vs))}`; }
 function liveActions() {
   skovLive();
+  if ($('dunBox')) morph($('dunBox'), dunBoxHTML());
   if (!stageView() || skillTab !== 'actions') return;
   const p = $('p-trees');
   p.querySelectorAll('[data-have]').forEach(e => { const n = S.inv[e.dataset.have] || 0; e.textContent = fmt(n); e.classList.toggle('zero', !n); });
@@ -661,18 +662,44 @@ function stageHTML(sk, L, active) {
   /* Have raw meat but nothing cooked: point to Cooking */
   const raw = ['raw_chicken', 'raw_beef'].filter(r => S.inv[r] > 0), nudge = !allFoods().length && raw.length
     ? `<div class="card nudge"><span class="ic">${itemIcon(raw[0])}</span><div><b>Cook your ${raw.map(r => `${fmt(S.inv[r])} ${plural(r, S.inv[r])}`).join(' and ')}</b><small>Cooked food heals you during fights.</small></div><button class="btn" data-qgo="skill:cooking">Cook</button></div>` : '';
+  if (st.dungeon) return nudge + pick + dunHTML();
   return nudge + pick + (list.length ? `<div class="list">${list.map(a => actionRow(a, sk, L, active)).join('')}</div>`
     : `<div class="card soonstage"><div><b>${st.name}</b><small>Monsters for levels ${st.lv} are coming soon.</small></div></div>`);
 }
 /* Places to fight (and Dungeons, later): what's there and whether you can fight it yet */
-const placeMons = s => MONSTERS.filter(m => m.stage === s.id && !m.dev);
-const placeNeed = s => s.soon ? 0 : Math.min(...placeMons(s).map(m => m.lvl));
+const placeMons = s => s.dungeon ? DUN_FOES : MONSTERS.filter(m => m.stage === s.id && !m.dev);
+const placeNeed = s => s.soon ? 0 : s.dungeon ? CASTLE.lvl : Math.min(...placeMons(s).map(m => m.lvl));
 function placeSub(s, L, two) {
   const n = placeMons(s).length;
+  if (s.dungeon) { const t = L < placeNeed(s) ? `Dungeon · Needs level ${placeNeed(s)}` : `Dungeon · ${DUN_ROOMS.length} rooms · Best at level ${CASTLE.best}`; if (!two) return t; return `<small>${t}</small><span class="plmons">${DUN_FOES.map(m => `<span class="plmon${L < placeNeed(s) ? ' dim' : ''}" title="${m.name}">${miniTarget(m.look)}</span>`).join('')}</span>`; }
   const r = `Lv ${s.lv.replace('-', '–')}`, st = s.soon ? 'Coming soon' : L < placeNeed(s) ? `Needs level ${placeNeed(s)}` : `${n} monster${n === 1 ? '' : 's'}`;
   if (!two) return `${r} · ${st}`;
   /* In the pop-up: the monsters who live there, small, instead of a count. Ones you can't fight yet are dimmed */
   return `<small>${r}</small>` + (s.soon ? '<small>Coming soon</small>' : `<span class="plmons">${placeMons(s).map(m => `<span class="plmon${L < m.lvl ? ' dim' : ''}" title="${m.name} · Lv ${m.lvl}${L < m.lvl ? ' (locked)' : ''}">${miniTarget(m.look)}${L < m.lvl ? LOCK : ''}</span>`).join('')}</span>`);
+}
+/* 0.1.101: the dungeon's own page: where you are, who's next, what they drop, and the Ebony gear found so far */
+const minTxt = s => s < 90 ? `${Math.round(s)}s` : `${Math.round(s / 60)}m`;
+function dunBoxHTML() {
+  const sk = SKILL[vs], L = lvl(vs).L, a = CASTLE, lock = L < a.lvl, on = S.on && S.act.skill === vs && S.act.action === a.id, d = dunState(), R = dunAt(), runs = S.stats.targets.ebony || 0, k = Math.min(d.k, R.n);
+  const run = dunRun(vs), xph = run.x / run.t * 3600 * (1 + (mods(vs).xp || 0)) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1), food = Math.max(0, run.lost);
+  const btn = lock ? `<button class="btn ghost lkbtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}Lv ${a.lvl}</button>` : on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause the dungeon">${PAUSE_IC}</button>` : `<button class="btn ibtn" data-act="${a.id}" aria-label="Enter the Ebony Castle">${PLAY_IC}</button>`;
+  const steps = DUN_ROOMS.map((r, i) => `<span class="dstep${i < d.room ? ' done' : i === d.room ? ' here' : ''}" title="${r.name}"><i>${i < d.room ? '✓' : r.foe === 'eb_king' ? '♛' : i + 1}</i></span>`).join('');
+  return `<div class="card dcard${on ? ' cur' : ''}"><div class="dtop"><div class="ic">${miniTarget(R.look)}</div><div><small>Room ${d.room + 1} of ${DUN_ROOMS.length}</small><b>${R.name}</b><small>${foeOf(R).name}${R.n > 1 ? `s · ${k} of ${R.n} beaten` : ''}</small></div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add the Ebony Castle to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>
+    <div class="dsteps">${steps}</div>
+    <div class="dfacts"><span><small>One run</small><b>~${minTxt(run.t)}</b></span><span><small>XP per hour</small><b>${fmt(xph)}</b></span><span><small>Food per run</small><b>${food > 0 ? `${fmt(food)} HP` : 'None'}</b></span><span><small>Runs finished</small><b>${fmt(runs)}</b></span></div>
+    <p class="dnote">${lock ? `Opens at ${sk.name} level ${a.lvl}. Best at level ${a.best}.` : `${L < a.best ? `Best at ${sk.name} level ${a.best}, so bring good armor and plenty of food. ` : ''}Runs repeat until you stop, also while you're away. If you're knocked out you keep everything and start again from room 1.`}</p></div>`;
+}
+function dunHTML() {
+  const foe = f => { const gear = f.ebony; return `<div class="card tapcard" data-mon="${f.id}"><div class="ic">${miniTarget(f.look)}</div><div><b>${f.name}${INFO}</b><small><span class="xpp"><span><span>${fmt(f.hp)} HP</span><span>${fmt(Math.round(f.xp * xpGapK(f, vs)))} XP</span></span></span></small><small class="rate">Ebony gear: 1 in ${Math.round(1 / gear)}</small>
+    <span class="loot">${[f.drop, ...f.extra.filter(e => !EBONY_GEAR.includes(e.id)).map(e => e.id)].map(id => `<span class="lt" title="${ITEMS[id].name}">${itemIcon(id)}</span>`).join('')}</span></div></div>`; };
+  const found = EBONY_GEAR.filter(id => S.everHad[id]).length;
+  return `<div id="dunBox">${dunBoxHTML()}</div><h3 class="fh">Who's inside</h3><div class="list">${DUN_FOES.map(foe).join('')}</div>
+    <h3 class="fh">Ebony gear <small>${found} of ${EBONY_GEAR.length} found</small></h3><div class="dgear">${EBONY_GEAR.map(id => `<button class="dgi${S.everHad[id] ? '' : ' no'}" data-item="${id}" title="${ITEMS[id].name}" aria-label="${ITEMS[id].name}${S.everHad[id] ? '' : ', not found yet'}">${itemIcon(id)}</button>`).join('')}</div>`;
+}
+/* The next room: the scene fades in */
+function dunMoved() {
+  if (stageView() && vs === S.act.skill) { rScene(); if (S.set.fx && !S.set.low) { const f = document.createElement('div'); f.className = 'roomfade'; $('scene').append(f); setTimeout(() => f.remove(), 900); } }
+  if ($('dunBox')) morph($('dunBox'), dunBoxHTML());
 }
 function openPlaces() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
@@ -681,8 +708,8 @@ function openPlaces() {
   const card = s => { const lock = s.soon || L < placeNeed(s);
     return `<button class="plcard${s.id === cur ? ' on' : ''}${lock ? ' lock' : ''}" data-place="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}><span class="plimg${s.bg ? '' : ' plq'}"${s.bg ? ` style="background-image:url(${s.bg})"` : ''}>${s.bg ? '' : '?'}</span>${s.id === here ? '<span class="pltag">Fighting</span>' : lock && !s.soon ? `<span class="pltag dim">Needs Lv ${placeNeed(s)}</span>` : ''}<b>${s.name}</b>${placeSub(s, L, 1)}</button>`; };
   $('sheetBody').innerHTML = `<div class="places"><div class="plhead"><b>Where to fight</b><button class="btn ghost" data-close="1">Close</button></div>
-    <p class="plsec">Areas</p><div class="plgrid">${STAGES.map(card).join('')}</div>
-    <p class="plsec">Dungeons</p><div class="plgrid"><div class="plcard lock dun"><span class="plimg plq">?</span><b>The Ebony Castle</b><small>Coming soon • Boss and Ebony gear</small></div></div></div>`;
+    <p class="plsec">Areas</p><div class="plgrid">${STAGES.filter(s => !s.dungeon).map(card).join('')}</div>
+    <p class="plsec">Dungeons</p><div class="plgrid one">${STAGES.filter(s => s.dungeon).map(card).join('')}</div></div>`;
   $('sheet').hidden = false; $('sheetBody').scrollTop = 0;
 }
 /* The metal a recipe is made from: its first bar ingredient */
@@ -945,7 +972,7 @@ function sourcesOf(id) {
   const out = [], seen = {}, it = ITEMS[id];
   const add = (a, t, go) => { const later = a.soon || (a.stage && STAGES.find(s => s.id === a.stage)?.soon); out.push(later ? { t: `${t}, coming ${LATER}` } : { t, go }); };
   SKILLS.forEach(sk => (sk.actions || []).forEach(a => {
-    if (a.dev || sk.soon) return;
+    if (a.dev || sk.soon || a.dun) return;
     const ex = (a.extra || []).find(e => e.id === id), go = `act:${sk.id}:${a.id}`;
     if (ex && !seen[a.id + ex.id]) { seen[a.id + ex.id] = 1; add(a, `Combat: ${a.name} (Level ${a.lvl}), ${oddsTxt(ex.p)}`, go); }
     if (a.pool?.some(([i]) => i === id)) { add(a, `${sk.name}: ${a.name} (Level ${a.lvl}), one of the things you can take`, go); return; }
@@ -954,6 +981,7 @@ function sourcesOf(id) {
     const mats = a.inputs && Object.entries(a.inputs).map(([i, q]) => `${q} ${plural(i, q)}`).join(' + ');
     add(a, a.hp ? `Combat: ${a.name} (Level ${a.lvl}), every time` : `${sk.name}: ${a.name} (Level ${a.lvl})${mats ? `, ${sk.id === 'fishing' ? 'uses' : 'from'} ${mats}` : ''}`, go);
   }));
+  for (const f of DUN_FOES) { const g = EBONY_GEAR.includes(id) ? f.ebony : 0, e = g ? 0 : f.drop === id ? 1 : f.extra.find(x => x.id === id)?.p; if (g || e) out.push({ t: `Dungeon: ${f.name} in the Ebony Castle, ${g ? `any piece 1 in ${Math.round(1 / g)}` : oddsTxt(e)}`, go: 'act:strength:ebony' }); }   // 0.1.101
   const gem = GEM_LIST.find(g => g.id === id);
   if (gem) out.push({ t: `Mining: a rare find in any rock${gem.high > gem.low ? ', more often in higher-level ones' : ''}`, go: 'skill:mining' });
   const later = it.soon || (it.slot && SKILL[it.skill]?.soon), sh = typeof shopEntry === 'function' && shopEntry(id);
@@ -1527,7 +1555,7 @@ function openSkill(id) {
 function sourceOf(id) {
   const style = !SKILL[S.style]?.soon && S.style ? S.style : 'strength', out = [];
   SKILLS.filter(s => s.actions && !s.soon && !isCombat(s.id)).forEach(s => s.actions.forEach(a => { if (a.drop === id) out.push({ sk: s.id, a, verb: s.id === 'fishing' ? 'Catch' : a.inputs ? 'Make' : s.id === 'mining' ? 'Mine' : s.id === 'logging' ? 'Chop' : 'Get' }); }));
-  MONSTERS.filter(m => !m.dev).forEach(m => { if (m.drop === id || (m.extra || []).some(e => e.id === id && e.p >= .25)) out.push({ sk: style, a: m, verb: 'Fight' }); });
+  MONSTERS.filter(m => !m.dev && !m.dun).forEach(m => { if (m.drop === id || (m.extra || []).some(e => e.id === id && e.p >= .25)) out.push({ sk: style, a: m, verb: 'Fight' }); });
   const ok = out.filter(o => lvl(o.sk).L >= o.a.lvl);
   return (ok.length ? ok : out).sort((p, q) => p.a.lvl - q.a.lvl)[0];
 }
@@ -1559,6 +1587,7 @@ function startAction(sk, actId) {
   if (a && a.tool) S.load[sk].mainHand = a.tool;   // fishing: pick up the right tool
   if (tooHurt(sk)) return;
   S.act = { skill: sk, action: actId }; S.last = { ...S.last, [sk]: actId }; S.on = true; hits = 0;
+  if (a?.dun) dunSettle();
   restart(); rScene(); rAll(); setSong();
 }
 
@@ -1817,21 +1846,21 @@ function sheetLive() {
 /* Monster details: its stats against you, and every drop with its chance and how many you've got from it */
 let monId = null;
 function openMon(id) {
-  const a = MONSTERS.find(m => m.id === id); if (!a) return;
+  const a = foeById(id); if (!a) return; const inDun = a.stage === 'ebony'; id = a.id;   // the dungeon's knights and king
   sheetId = null; monId = id; nodeId = null;
   const sk = vs, got = S.stats.loot?.[id] || {}, kills = S.stats.targets[id] || 0, dr = drainOf(a, sk), st = STAGES.find(s => s.id === a.stage);
-  const drops = [{ id: a.drop, p: 1 }, ...(a.extra || [])];
+  const drops = [{ id: a.drop, p: 1 }, ...(a.extra || []).filter(e => !inDun || !EBONY_GEAR.includes(e.id))];   // Ebony gear: one line for all of it
   const chance = p => p >= 1 ? 'Always' : p >= .01 ? pct(p) : `${+(p * 100).toFixed(4)}%`;
   const row = e => { const n = got[e.id] || 0, rare = e.p < .01, seen = n > 0 || S.everHad[e.id];
-    return `<div class="card drow${rare ? ' rare' : ''}"${seen ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name.replace(/f$/, "ve")}s`}${e.amt ? ` · 1-${e.amt.length} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
+    return `<div class="card drow${rare ? ' rare' : ''}"${seen && e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : e.id === 'coin' ? `${a.range.map(fmt).join(' to ')} coins` : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name.replace(/f$/, "ve")}s`}${e.amt ? ` · 1-${e.amt.length} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
   const cells = [['Kills per hour', fmt(Math.round(3600 / killTime(a, sk) * devK()))], ['Health', a.hp], ['XP per kill', xpGapK(a, sk) < 1 ? `${fmt(Math.round(a.xp * xpGapK(a, sk)))} (−${Math.round((1 - xpGapK(a, sk)) * 100)}%, far below your level)` : a.xp], ['Kills', fmt(kills)],
     ['Your hit chance', pct(hitChance(a, sk))], ['Its Evasion', a.evade], ['Hits you for', `${+monHit(a, sk).toFixed(1)} <small>every ${a.spd}s</small>`], ['Fighting it', dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`]];
   const thumb = `<div class="ic monic">${miniTarget(a.look)}</div>`;
   $('sheetBody').innerHTML = `<div class="shead">${thumb}<div><b>${a.name}</b><small>${st ? st.name + ' · ' : ''}Level ${a.lvl} monster</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="stg monstats">${cells.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
-    <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}</div>
-    <p class="note">Counts start from version 0.0.88.</p>
-    ${lvl(sk).L >= a.lvl ? (S.on && S.act.skill === sk && S.act.action === id ? `<button class="btn ghost wide" disabled>Fighting</button>` : `<button class="btn wide" data-act="${id}" data-close-after="1">Fight</button>`) : `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`}`;
+    <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}${inDun ? `<div class="card drow rare">${rIcon('helm_ebony')}<div><b>Ebony gear</b><small>Any of the 11 pieces · Got ${fmt(EBONY_GEAR.reduce((t, x) => t + (got[x] || 0), 0))} from ${a.name}s</small></div><span class="dchance">${chance(a.ebony)}</span></div>` : ''}</div>
+    ${inDun ? '' : '<p class="note">Counts start from version 0.0.88.</p>'}
+    ${lvl(sk).L >= (inDun ? CASTLE.lvl : a.lvl) ? (S.on && S.act.skill === sk && S.act.action === (inDun ? 'ebony' : id) ? `<button class="btn ghost wide" disabled>Fighting</button>` : `<button class="btn wide" data-act="${inDun ? 'ebony' : id}" data-close-after="1">${inDun ? 'Enter the castle' : 'Fight'}</button>`) : `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`}`;
   $('sheet').hidden = false;
 }
 /* A tree, rock or fishing spot: what it is, what it takes, and what it gives */
@@ -2764,8 +2793,8 @@ const tqDone = e => !!e && (e.mode === 'lvl' ? lvl(e.sk).L >= e.target : tqLeft(
 const tqVerb = (sk, a) => a.hp ? 'Defeat' : ({ logging: 'Chop', mining: 'Mine', fishing: 'Catch' })[sk] || (a.inputs ? 'Make' : 'Do');   // fishing first: some fish use bait, which counts as a material
 const DAY_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const dqDayName = e => { const D = e.dq; return D.ds.length > 1 ? 'Daily quests' : S.dq?.wk === D.w && D.ds[0] === dqDay() ? 'Today\'s quests' : `${DAY_FULL[D.ds[0]]}'s quests`; };
-const tqName = e => { if (e.dq?.all) return dqDayName(e); const a = tqAct(e.sk, e.id); return a ? a.name : e.id; };
-const tqGoalTxt = e => { const a = tqAct(e.sk, e.id); if (!a) return ''; return e.mode === 'lvl' ? `Until ${SKILL[e.sk].name} level ${e.target}` : a.steal ? `Steal ${fmt(tqTgt(e))} times` : `${tqVerb(e.sk, a)} ${fmt(tqTgt(e))}`; };
+const tqName = e => { if (e.dq?.all) return dqDayName(e); const a = tqAct(e.sk, e.id); return a ? a.title || a.name : e.id; };
+const tqGoalTxt = e => { const a = tqAct(e.sk, e.id); if (!a) return ''; return e.mode === 'lvl' ? `Until ${SKILL[e.sk].name} level ${e.target}` : a.steal ? `Steal ${fmt(tqTgt(e))} times` : a.dun ? `Clear ${fmt(tqTgt(e))} time${tqTgt(e) === 1 ? '' : 's'}` : `${tqVerb(e.sk, a)} ${fmt(tqTgt(e))}`; };
 const tqTag = e => !e.dq ? '' : `<i class="tqdq">${e.dq.all ? (n => `${n} quest${n === 1 ? '' : 's'} left`)(dqTodo(e).length) : dqDays(e) > 1 ? `${dqDays(e)} daily quests` : 'Daily quest'}</i>`;
 /* What a daily quest step is doing, in words: "Forge 80 Steel swords", or "Mine Coal for 80 Steel swords" */
 const dqFor = q => dqText(q).replace(/^\S+ /, '');
@@ -2886,16 +2915,16 @@ function openTqAdd(sk, id) {
   else if (!tqRoom() && !idle) body = `<p class="sdesc">Your Task queue is full: a current task and ${cap} waiting.${cap < TQ_MAX ? ' Upgrade it in the Shop to queue more tasks.' : ''}</p>
       ${cap < TQ_MAX ? '<button class="btn gold sellq" data-tqshop="1">Upgrade in the Shop</button>' : ''}<button class="btn ghost sellq" data-tqopen="1">See your queue</button>`;
   else {
-    const def = tqMode === 'lvl' ? Math.min(MAX_LVL, L + 1) : a.hp ? 50 : 100;
-    body = `<div class="seg seg2 tqmode" role="tablist"><button role="tab" data-tqmode="n" aria-selected="${tqMode === 'n'}">${a.hp ? 'Number of kills' : 'Amount'}</button><button role="tab" data-tqmode="lvl" aria-selected="${tqMode === 'lvl'}">Reach a level</button></div>
-      <label class="tqnum"><span>${tqMode === 'lvl' ? `${SKILL[sk].name} level to reach (now ${L})` : a.hp ? `How many ${a.name}s to defeat` : a.steal ? 'How many times to steal' : `How many to ${a.inputs ? 'make' : 'get'}`}</span>
+    const def = tqMode === 'lvl' ? Math.min(MAX_LVL, L + 1) : a.dun ? 5 : a.hp ? 50 : 100;
+    body = `<div class="seg seg2 tqmode" role="tablist"><button role="tab" data-tqmode="n" aria-selected="${tqMode === 'n'}">${a.dun ? 'Number of runs' : a.hp ? 'Number of kills' : 'Amount'}</button><button role="tab" data-tqmode="lvl" aria-selected="${tqMode === 'lvl'}">Reach a level</button></div>
+      <label class="tqnum"><span>${tqMode === 'lvl' ? `${SKILL[sk].name} level to reach (now ${L})` : a.dun ? 'How many runs to finish' : a.hp ? `How many ${a.name}s to defeat` : a.steal ? 'How many times to steal' : `How many to ${a.inputs ? 'make' : 'get'}`}</span>
         <input id="tqN" type="number" inputmode="numeric" min="${tqMode === 'lvl' ? L + 1 : 1}" max="${tqMode === 'lvl' ? MAX_LVL : 99999}" value="${def}"></label>
-      <div class="tqqs${tqMode === 'lvl' ? ' three' : ''}">${(tqMode === 'lvl' ? [1, 5, 10] : [50, 100, 500, 1000]).map(v => `<button class="qs" data-tqq="${v}">+${fmt(v)}</button>`).join('')}</div>
+      <div class="tqqs${tqMode === 'lvl' ? ' three' : ''}">${(tqMode === 'lvl' ? [1, 5, 10] : a.dun ? [1, 5, 10, 25] : [50, 100, 500, 1000]).map(v => `<button class="qs" data-tqq="${v}">+${fmt(v)}</button>`).join('')}</div>
       ${idle ? `<button class="btn gold sellq" data-tqput="${sk}:${id}">Start now</button>`
         : `<div class="tqputs"><button class="btn gold" data-tqput="${sk}:${id}">Add to queue</button><button class="btn ghost" data-tqput="${sk}:${id}" data-tqtop="1"${n ? '' : ' disabled'}>Top of queue</button></div>`}
       <p class="note">${idle ? 'Nothing is running, so it starts right away.' : tqRunning() ? 'It starts when the queue reaches it. Top of queue starts it now; the current task waits with its progress.' : 'Your queue is paused: tap Start queue in the Task queue when you\'re ready.'}</p>`;
   }
-  $('sheetBody').innerHTML = `<div class="shead">${ic}<div><b>${a.name}</b><small>${SKILL[sk].name} · Task queue</small></div><button class="btn ghost" data-close="1">Close</button></div>${body}`;
+  $('sheetBody').innerHTML = `<div class="shead">${ic}<div><b>${a.title || a.name}</b><small>${SKILL[sk].name} · Task queue</small></div><button class="btn ghost" data-close="1">Close</button></div>${body}`;
   $('sheet').hidden = false; tqFor = `${sk}:${id}`;
 }
 function tqPut(sk, id, top) {
@@ -2977,7 +3006,7 @@ function dqKo(quiet) {
 /* About how long the entry has left, in seconds, materials included */
 function dqSecs(sk, a, n, k = 0) {
   if (!a || k > 6 || !(n > 0)) return 0;
-  const tries = a.hp ? n : n / Math.max(.05, successFor(a, sk)); let t = tries * (a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk));
+  const tries = a.hp ? n : n / Math.max(.05, successFor(a, sk)); let t = tries * (a.dun ? dunRun(sk).t : a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk));
   for (const id in a.inputs || {}) if (!BAITS.includes(id)) { const short = tries * (1 - Math.min(.9, mods(sk).save || 0)) * a.inputs[id] - (S.inv[id] || 0), x = short > 0 && dqSources(id).find(y => lvl(y.sk).L >= y.a.lvl); if (x) t += dqSecs(x.sk, x.a, short / dropPer(x.a, id), k + 1); }
   return t;
 }
@@ -3035,7 +3064,7 @@ const tqLine = e => e.dq ? `${dqStep(e)} · ${tqProg(e)}` : `${tqGoalTxt(e)} · 
 function tqTime(e) {
   if (e.dq) return { t: dqEtaSecs(e) };
   const a = tqAct(e.sk, e.id); if (!a) return { t: 0 };
-  const ok = a.hp ? 1 : Math.max(.05, successFor(a, e.sk)), one = a.hp ? killTime(a, e.sk) : swingsFor(a, e.sk) * swingT(e.sk);
+  const ok = a.hp ? 1 : Math.max(.05, successFor(a, e.sk)), one = a.dun ? dunRun(e.sk).t : a.hp ? killTime(a, e.sk) : swingsFor(a, e.sk) * swingT(e.sk);
   const tries = (e.mode === 'lvl' ? goalXp(e) / xpEach(a, e.sk) : tqLeft(e)) / ok, bait = Object.keys(a.inputs || {}).every(id => BAITS.includes(id)) && restockOn();
   const can = a.inputs && !bait ? canMake(a) / (1 - Math.min(.9, mods(e.sk).save || 0)) : Infinity;
   let t = tries * one;

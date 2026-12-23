@@ -2560,3 +2560,25 @@ button.bslot{cursor:pointer}button.bslot:active{transform:scale(.97)}.bslot.lock
 @keyframes grab{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1;transform:translate(-50%,-70%) scale(.8)}35%{opacity:1;transform:translate(-50%,-85%) scale(.8)}90%{opacity:1;transform:translate(calc(-50% + var(--dx,-60px)),-20%) scale(.4)}100%{opacity:0;transform:translate(calc(-50% + var(--dx,-60px)),-10%) scale(.3)}}
 .soonart{opacity:.75}
 @container (max-width:345px){.eqtop{gap:7px}.eqsk{font-size:14px;gap:5px;padding:0 7px 0 4px}.eqsk .si,.eqsk .si img{width:26px;height:26px}.eqt{font-size:19px}}   /* long skill names (Pickpocketing) */
+/* 0.1.101: the Ebony Castle */
+.roomfade{position:absolute;inset:0;z-index:3;background:#0b090c;pointer-events:none;animation:roomfade .9s ease-out both}
+@keyframes roomfade{0%{opacity:1}30%{opacity:1}100%{opacity:0}}
+.card.dcard{display:block;padding:12px}
+.dtop{display:flex;align-items:center;gap:12px}.dtop>div:nth-child(2){flex:1;min-width:0}.dtop b,.dtop small{display:block}.dtop .ic{flex:none}
+.dsteps{display:flex;align-items:center;margin:14px 4px 12px}
+.dstep{display:flex;align-items:center;flex:1}.dstep:first-child{flex:none}
+.dstep:not(:first-child)::before{content:'';flex:1;height:3px;margin:0 4px;border-radius:2px;background:rgba(255,255,255,.14)}
+.dstep.done:not(:first-child)::before,.dstep.here:not(:first-child)::before{background:#4a9a55}
+.dstep i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);font:700 14px/1 Inter,system-ui,sans-serif;color:var(--mute)}
+.dstep.done i{background:#2f7a3f;border-color:#4a9a55;color:#fff}
+.dstep.here i{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 3px rgba(232,184,74,.2)}
+.dfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px}
+.dfacts span{padding:7px 10px;border-radius:9px;background:rgba(0,0,0,.2)}.dfacts small,.dfacts b{display:block}.dfacts small{opacity:.75;font-size:.8em}
+.dnote{margin:10px 2px 0;font-size:.86em;line-height:1.45;opacity:.85}
+.dgear{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:7px;margin-bottom:8px}
+.dgi{aspect-ratio:1;padding:5px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);cursor:pointer;display:grid;place-items:center}
+.dgi .iimg,.dgi svg{width:100%;height:100%;object-fit:contain}.dgi.no{border-style:dashed}.dgi.no .iimg{filter:grayscale(1) brightness(.75);opacity:.45}
+.dgi:not(.no){border-color:var(--gold)}
+.fh small{font-weight:500;opacity:.75}
+.plgrid.one{grid-template-columns:1fr}.plgrid.one .plcard b{min-height:0}
+

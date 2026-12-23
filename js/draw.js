@@ -161,6 +161,7 @@ function preloadArt(sk) {
   const stage = typeof shown === 'function' && vs === sk ? shown().stage : null;
   const L = lvl(sk).L, acts = (s.group === 'combat' ? s.actions.filter(a => a.stage === (stage || action().stage)) : s.actions).filter(a => a.lvl <= L || a.id === S.act.action);   // only what you can use now: locked ones load when you get there
   const urls = [s.heroBase];
+  if (stage === 'ebony' || S.act.action === 'ebony') { const nx = DUN_ROOMS[((S.dun?.room | 0) + 1) % DUN_ROOMS.length]; urls.push(nx.bg, nx.look.sheet); }   // the next room
   acts.filter(a => !a.soon).forEach(a => urls.push(a.look?.mark, a.look?.stall, a.look?.img, a.look?.bg, a.look?.sheet, a.look?.attack, a.look?.death));
   Object.values(loadout(sk)).forEach(id => { const k = ITEMS[id]?.look; if (k) urls.push(k.layer, k.sprite, k.full, k.base); });
   /* The pictures for where you are now are fetched ahead and kept, so switching to them is quick. Only this place's are kept,

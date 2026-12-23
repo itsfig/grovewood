@@ -54,7 +54,7 @@ function bestRates(save) {
            nonstop: they don't set the steady rate. What the gems and bones used up could give is counted by matXp */
         if (s.id === 'jewel' || s.id === 'faith') continue;
         const L = lvl(s.id).L, m = mods(s.id);
-        for (const a of s.actions) {
+        for (const a of s.actions.flatMap(a => a.dun ? DUN_FOES.map(f => ({ ...f, lvl: a.lvl })) : [a])) {   // the dungeon: its knights and its king
           if (a.soon || a.dev || a.disabled || (a.lvl || 1) > L) continue;
           let per, ok = 1;
           try { per = a.hp ? killTime(a, s.id) : swingsFor(a, s.id) * swingT(s.id); if (!a.hp) ok = successFor(a, s.id); } catch (e) { continue; }

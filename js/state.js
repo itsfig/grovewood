@@ -504,10 +504,10 @@ const REGEN_FIGHT = .004, REGEN_REST = .05;   // 0.1.85: healing while fighting 
 /* Health lost per second fighting a monster, after healing (0 or less: you can fight it forever) */
 /* 0.1.85a: you heal faster against monsters below your level: +10% for each level you're above it, up to 4x.
    Monsters near your level call for food; ones well below you (about 12-15 levels with armor for your level) don't */
-const regenK = (a, sk = S.act.skill) => (1 + Math.min(3, Math.max(0, lvl(sk).L - (a?.lvl || 1)) / 10)) * (1 + faithFx(sk).regen);   // 0.1.86: Second Wind
+const regenK = (a, sk = S.act.skill) => (1 + Math.min(3, Math.max(0, lvl(sk).L - (a?.mlvl || a?.lvl || 1)) / 10)) * (1 + faithFx(sk).regen);   // 0.1.86: Second Wind
 /* 0.1.85b: less XP from monsters well below your level: full XP up to 10 levels below, then 5% less for each level more,
    down to half at 20 or more below. Monsters you can idle safely give less; fighting ones nearer your level (with food) pays */
-const xpGapK = (a, sk = S.act.skill) => !a?.hp ? 1 : Math.max(.5, Math.min(1, 1 - (lvl(sk).L - (a.lvl || 1) - 10) * .05));
+const xpGapK = (a, sk = S.act.skill) => !a?.hp ? 1 : Math.max(.5, Math.min(1, 1 - (lvl(sk).L - (a.mlvl || a.lvl || 1) - 10) * .05));
 const drainOf = (a, sk = S.act.skill) => monHit(a, sk) / a.spd - maxHp(sk) * REGEN_FIGHT * regenK(a, sk) * devRegen;
 /* Average seconds to beat a monster: hits needed, divided by the chance each one lands */
 const RESPAWN = 1;   // seconds before a beaten monster comes back
@@ -526,6 +526,35 @@ function fightFor(a, sec, sk = S.act.skill) {
     return { kills: Math.floor(t / killTime(a, sk)), hp: died ? 0 : Math.min(max, S.hp + healed - d * t), died, t, ate };
   }
   return { kills: Math.floor(t / killTime(a, sk)), hp: Math.min(max, S.hp - d * t), died, t, ate };
+}
+/* ---------- THE DUNGEON (0.1.101, see DUNGEONS in data.js) ---------- */
+const dunState = () => S.dun ||= { room: 0, k: 0, hp: 0 };
+/* On to the next room once everyone in this one is beaten (after the king, back to the gate). Says whether you moved */
+function dunSettle() { const d = dunState(); if (d.k < dunAt().n) return false; d.room = (d.room + 1) % DUN_ROOMS.length; d.k = 0; d.hp = 0; return true; }
+function dunReset() { S.dun = { room: 0, k: 0, hp: 0 }; }
+/* Beaten: counted for the room, and for the runs when it was the king (grant calls this) */
+function dunCount(n) { const d = dunState(), f = dunFoe().id; d.k += n; d.hp = 0; S.stats.targets[f] = (S.stats.targets[f] || 0) + n; if (f === 'eb_king') S.stats.targets.ebony = (S.stats.targets.ebony || 0) + n; }
+/* A whole run on average: seconds, XP, and health lost */
+function dunRun(sk = S.act.skill) { const o = { t: 0, x: 0, lost: 0 }; for (const r of DUN_ROOMS) { const f = foeOf(r), t = killTime(f, sk) * r.n; o.t += t; o.x += f.xp * xpGapK(f, sk) * r.n; o.lost += Math.max(0, drainOf(f, sk)) * t; } return o; }
+/* Fight for a while without watching, and collect what it gave: { f: as fightFor, r: as grant }. The castle goes room by room;
+   runs: stop after this many finished runs */
+function fightRun(a, sec, runs = Infinity) {
+  if (!a.dun) { const f = fightFor(a, sec); S.hp = f.hp; return { f, r: f.kills ? grant(a, f.kills) : null }; }
+  const f = { kills: 0, hp: S.hp, died: false, t: 0, ate: {} }, R = { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [], plat: 0 }, got = {}, run0 = S.stats.targets.ebony || 0, done = () => (S.stats.targets.ebony || 0) - run0;
+  for (let left = sec, i = 0; left > .01 && i < 20000 && done() < runs; i++) {
+    dunSettle();
+    const d = dunState(), kt = killTime(a), first = kt * (d.hp > 0 ? Math.min(1, d.hp / a.hp) : 1), all = first + kt * (dunAt().n - d.k - 1);
+    const x = fightFor(a, Math.min(left, all));
+    S.hp = x.hp; left -= x.t; f.t += x.t; for (const id in x.ate) f.ate[id] = (f.ate[id] || 0) + x.ate[id];
+    const t = x.t + 1e-6, k = t < first ? 0 : Math.min(dunAt().n - d.k, 1 + Math.floor((t - first) / kt));
+    const rest = k ? 1 - (t - first - (k - 1) * kt) / kt : (first - t) / kt;   // how much of the next one is left
+    if (k) { const r = grant(a, k); f.kills += k; R.x += r.x; R.plat += r.plat || 0; if (r.up) R.up = r.up; for (const e of [{ id: r.drop, n: r.n }, ...r.extra]) got[e.id] = (got[e.id] || 0) + e.n; }
+    if (x.died) { f.died = true; dunReset(); break; }
+    if (d.k < dunAt().n) d.hp = Math.max(1, Math.round(a.hp * Math.min(1, rest)));
+  }
+  f.hp = S.hp; R.extra = Object.entries(got).filter(([, n]) => n).map(([id, n]) => ({ id, n })); const one = R.extra.shift(); if (one) { R.drop = one.id; R.n = one.n; }
+  if (done()) awayNotes.push(`Cleared the Ebony Castle ${done() > 1 ? `${done()} times` : 'once'}`);
+  return { f, r: f.kills ? R : null };
 }
 /* ---------- FOOD ----------
    Food (items with `heal`) is eaten automatically during fights: the best food you have,
@@ -567,7 +596,7 @@ function dropAmt(amt, k) {
   let n = 0; for (let j = 0; j < k; j++) { let r = Math.random() * tot, i = 0; while ((r -= amt[i]) >= 0 && i < amt.length - 1) i++; n += i + 1; } return n;
 }
 /* 0.1.100: Pickpocketing. A purse holds a random amount that grows with your level; a stall gives one random thing from its list at a time */
-const coinRange = (a, sk = 'pickpocketing') => { const k = 1 + .02 * (lvl(sk).L - 1); return a.range.map(x => Math.round(x * k)); };
+const coinRange = (a, sk = 'pickpocketing') => { const k = a.flat ? 1 : 1 + .02 * (lvl(sk).L - 1); return a.range.map(x => Math.round(x * k)); };
 function rollRange([lo, hi], k) { if (k > 2000) return Math.round(k * (lo + hi) / 2); let n = 0; for (let i = 0; i < k; i++) n += lo + Math.floor(Math.random() * (hi - lo + 1)); return n; }
 function rollPool(pool, k) {
   const tot = pool.reduce((t, [, w]) => t + w, 0), out = {};
@@ -605,11 +634,13 @@ function grant(a, times) {
   rareDrops(sk).forEach(id => { for (let i = 0; i < times; i++) if (Math.random() < ITEMS[id].drop * devLuck * (1 + faithFx(sk).luck)) { addItem(id, 1, true); if (typeof rareFound === 'function') rareFound(id); } });
   S.skills[sk].xp += x;
   S.stats.acts[sk] = (S.stats.acts[sk] || 0) + times;
-  S.stats.targets[a.id] = (S.stats.targets[a.id] || 0) + times;
+  const foeId = a.dun ? dunFoe().id : a.id;
+  if (!a.dun) S.stats.targets[a.id] = (S.stats.targets[a.id] || 0) + times;
   if (a.hp) {   // what each monster has given you, for its details sheet
-    const L = (S.stats.loot ||= {})[a.id] ||= {};
+    const L = (S.stats.loot ||= {})[foeId] ||= {};
     L[a.drop] = (L[a.drop] || 0) + n; extra.forEach(e => L[e.id] = (L[e.id] || 0) + e.n);
   }
+  if (a.dun) dunCount(times);   // last: it changes who you're facing
   const plat = rolls(times, PLAT_P);   // a lucky Platinum find
   if (plat) { if (S.plat == null && typeof platInit === 'function') platInit(); S.plat = (S.plat || 0) + plat; S.stats.plat = (S.stats.plat || 0) + plat; }
   const L1 = lvl(sk).L;

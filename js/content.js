@@ -69,9 +69,12 @@ LADDER_LVLS.forEach(([L, p, t]) => feat('combat', L === 10 ? 'style10' : `streng
 feat('combat', 'wolf', 'strength', 'Big bad wolf', 'Defeat a Wolf', 1, 10, () => made1('wolf'));
 feat('combat', 'troll', 'strength', 'Troll toppler', 'Defeat a Troll', 1, 50, () => made1('troll'));
 feat('combat', 'goblin100', 'strength', 'Goblin bane', 'Defeat 100 Goblins', 100, 25, () => made1('goblin'));
-feat('combat', 'bestiary', 'strength', 'Bestiary', 'Defeat one of every kind of monster', () => MONSTERS.filter(m => !m.dev && !m.soon).length, 25, () => MONSTERS.filter(m => !m.dev && !m.soon && made1(m.id) > 0).length);
+feat('combat', 'bestiary', 'strength', 'Bestiary', 'Defeat one of every kind of monster', () => MONSTERS.filter(m => !m.dev && !m.soon && !m.dun).length, 25, () => MONSTERS.filter(m => !m.dev && !m.soon && !m.dun && made1(m.id) > 0).length);
 feat('combat', 'troll100', 'strength', 'Troll hunter', 'Defeat 100 Trolls', 100, 50, () => made1('troll'));
 feat('combat', 'allstyles', 'strength', 'Jack of all styles', 'Reach level 10 in Strength, Dexterity and Spirit', 10, 50, () => Math.min(...['strength', 'dexterity', 'spirit'].map(s => lvl(s).L)), { hidden: true });   // back when Dexterity and Spirit return
+/* 0.1.101: the Ebony Castle */
+[[1, 25, 'castle1', 'Long live the king'], [10, 25, 'castle10', 'Regular at court'], [100, 100, 'castle100', 'The castle is yours']].forEach(([g, p, id, name]) => feat('combat', id, 'strength', name, g === 1 ? 'Clear the Ebony Castle' : `Clear the Ebony Castle ${g} times`, g, p, () => made1('ebony')));
+feat('combat', 'ebony_all', 'strength', 'Black armory', 'Find all 11 pieces of Ebony gear', 11, 100, () => EBONY_GEAR.filter(had).length);
 /* Quests: one for each story finished */
 [['main1', 10, 'Welcome to Grovewood', 'Getting Started'], ['main2', 25, 'Goblin-proof', 'Arming Up'], ['home1', 25, 'Home sweet home', 'A Place to Call Home'], ['home2', 50, 'King of the hill', 'Into the Hills']].forEach(([L, p, name, story]) => feat('quests', 'q_' + L, null, name, `Finish the story ${story}`, 1, p, () => lineDone(L) ? 1 : 0, { img: 'art/npc/' + ({ main1: 'bram', main2: 'hale', home1: 'bram', home2: 'hale' })[L] + '-face.webp' }));
 /* Homestead (img: a picture shown instead of a skill icon) */
@@ -331,6 +334,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.101', at: '2026-12-23', notes: [
+    'NEW: the first Dungeon! The Ebony Castle opens at Strength level 30 (40 is recommended). Find it in Strength, under Change area.',
+    'Fight your way through 5 rooms of Ebony Knights to the Throne Room, where the Ebony King is waiting. Runs repeat by themselves, also while you\'re away. If you\'re knocked out you keep everything and start again from the first room, so bring food.',
+    'Ebony gear can finally be found: 11 pieces to collect. The Ebony King drops one in 20 fights, and any knight can drop one too (1 in 500).',
+    'You can add castle runs to your Task queue, and there are 4 new achievements.',
+    'New song in the castle: Knight\'s Castle.'] },
   { v: '0.1.100', at: '2026-12-23', notes: [
     'NEW SKILL: Pickpocketing! Slip into the market town and lift coins from the Townsman, or cooked food from the Food stall (level 5). If you\'re caught you get nothing that time, but you never lose anything. The coins you take grow with your level.',
     'NEW STORY: Light Fingers. Old Wren has a secret, and it opens Pickpocketing. It comes after Stones That Shine, in the market town on the Highlands map.',

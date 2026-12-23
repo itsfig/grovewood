@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.100';
+const GAME_VERSION = 'Alpha 0.1.101';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -68,7 +68,7 @@ const SONGS = [
   { id: 'hearthstone', name: 'Hearthstone Trail',     src: 'music/hearthstone-trail.mp3' },
 ];
 
-/* Combat: each place to fight has its own song (STAGES below). Dragon's Keep plays where a place has none (saved for the Dungeon) */
+/* Combat: each place to fight has its own song (STAGES below). Dragon's Keep plays where a place has none */
 const COMBAT_SONG = { id: 'dragon', name: "Dragon's Keep", src: 'music/dragons-keep.mp3' };
 
 /* Equipment slots on the character, in display order.
@@ -350,7 +350,7 @@ const FORGE_METALS = [
   { k: 'iron',   name: 'Iron',        req: 10, cost: 400,   atk: 9,  def: 4,  col: '#a7b0b8', dk: '#5f6870', lvl: 10, base: .50, max: .80, sw: 5, xp: 27.5 },
   { k: 'steel',  name: 'Steel',       req: 20, cost: 1500,  atk: 14, def: 6,  col: '#e4ebf0', dk: '#8a96a0', lvl: 20, base: .45, max: .75, sw: 6, xp: 37 },
   { k: 'mith',   name: 'Mithril',     req: 30, cost: 4000,  atk: 17, def: 8,  col: '#8fb4e6', dk: '#2f4f80', lvl: 30, base: .40, max: .70, sw: 6, xp: 50 },   // 0.1.76
-  { k: 'ebony',  name: 'Ebony',       req: 40, cost: 7000,  atk: 21, def: 10, col: '#5a5d66', dk: '#1d1e22', lvl: 40, drop: 'Found in the Dungeon. Dungeons are coming later' },   // 0.1.77: never forged
+  { k: 'ebony',  name: 'Ebony',       req: 40, cost: 7000,  atk: 21, def: 10, col: '#5a5d66', dk: '#1d1e22', lvl: 40, drop: 'Found in the Ebony Castle' },   // 0.1.77: never forged
   { k: 'moon',   name: 'Moonsilver',  req: 50, cost: 10000, atk: 25, def: 12, col: '#9fc8f5', dk: '#4a76b0', lvl: 50, base: .30, max: .60, sw: 7, xp: 73, glow: '#8cc4ff' },
   { k: 'ember',  name: 'Emberforged', req: 60, cost: 25000, atk: 32, def: 16, col: '#f07a3a', dk: '#9a3412', lvl: 60, base: .20, max: .50, sw: 8, xp: 140, glow: '#ff8a3d' },
   { k: 'star',   name: 'Starmetal',   req: 70, cost: 60000, atk: 40, def: 20, col: '#b6a6ff', dk: '#4b3a9a', lvl: 70, base: .20, max: .50, sw: 8, xp: 270, glow: '#a48cff' },   // 0.1.75
@@ -825,3 +825,38 @@ function inscItem(id) {
 }
 function regInsc(s) { for (const id of [...Object.keys(s?.inv || {}), ...Object.values(s?.load || {}).flatMap(l => Object.values(l || {}))]) if (typeof id === 'string' && id.includes('~')) inscItem(id); }
 if (JF_LIVE) { SKILL.jewel.actions = JEWEL_ACTIONS; SKILL.faith.actions = FAITH_ACTIONS; }   // 0.1.92: here too, so the server's Rankings count them
+
+/* =========================================================
+   DUNGEONS (0.1.101): the Ebony Castle. Five rooms, a few knights in each and the king in the last, over and over until
+   you stop or are knocked out (then you start again from the first room). S.dun = { room, k: beaten in this room, hp: what the
+   one you're fighting has left }.
+   For the rest of the game the castle is one "monster" (CASTLE): its name, health, drops and scene are whatever you're facing now.
+   Its counter (stats.targets.ebony) counts finished runs; the knights and the king are counted under their own ids.
+   lvl on the castle is what it takes to go in; lvl on the knights and king is how strong they are.
+   ========================================================= */
+const EBONY_GEAR = [...WEAPONS, ...ARMOR].map(p => `${p.p}_ebony`);   // any piece, each as likely
+const ebonyP = p => EBONY_GEAR.map(id => ({ id, p: p / EBONY_GEAR.length }));
+const DUN_FOES = [
+  { id: 'eb_knight', stage: 'ebony', name: 'Ebony Knight', lvl: 38, hp: 300, xp: 950, evade: 85, hit: 20, spd: 2.2, drop: 'bones', ebony: 1 / 500, extra: [{ id: 'coal', p: .25 }, { id: 'bar_steel', p: .1 }, { id: 'gem_ruby', p: .02 }, ...ebonyP(1 / 500)],
+    look: { monster: 'eb_knight', sheet: 'art/monsters/ebony-knight.webp', box: [197, 21.2, 200], fit: [68, 139, 351], top: 74, hitFrame: 2 } },
+  { id: 'eb_king', stage: 'ebony', name: 'Ebony King', lvl: 45, hp: 2600, xp: 8000, evade: 90, hit: 45, spd: 3.0, drop: 'coin', range: [1500, 3000], flat: true, ebony: 1 / 20, extra: [{ id: 'giant_bones', p: 1 }, { id: 'bar_mith', p: .5 }, { id: 'whet_diamond', p: .2 }, { id: 'gem_diamond', p: .05 }, ...ebonyP(1 / 20)],
+    look: { monster: 'eb_king', sheet: 'art/monsters/ebony-king.webp', box: [197, 21.2, 200], fit: [75, 72, 439], top: 48, hitFrame: 2 } },
+];
+const DUN_ROOMS = [
+  { name: 'Gatehouse Approach', foe: 'eb_knight', n: 3, bg: 'art/dungeon/ebony-1.webp' },
+  { name: 'Inner Courtyard',    foe: 'eb_knight', n: 3, bg: 'art/dungeon/ebony-2.webp' },
+  { name: 'Guard Armory',       foe: 'eb_knight', n: 4, bg: 'art/dungeon/ebony-3.webp' },
+  { name: 'Grand Gallery',      foe: 'eb_knight', n: 4, bg: 'art/dungeon/ebony-4.webp' },
+  { name: 'Throne Room',        foe: 'eb_king',   n: 1, bg: 'art/dungeon/ebony-5.webp' },
+];
+const foeOf = r => DUN_FOES.find(f => f.id === r.foe);
+DUN_ROOMS.forEach(r => { r.look = { ...foeOf(r).look, bg: r.bg }; });
+const dunAt = () => { let i = 0; try { i = S.dun?.room | 0; } catch (e) {} return DUN_ROOMS[i] || DUN_ROOMS[0]; };   // (S isn't there yet while the game starts)
+const dunFoe = () => foeOf(dunAt());
+const CASTLE = { id: 'ebony', dun: true, stage: 'ebony', lvl: 30, best: 40, title: 'The Ebony Castle' };
+for (const k of ['name', 'hp', 'xp', 'evade', 'hit', 'spd', 'drop', 'range', 'flat', 'extra']) Object.defineProperty(CASTLE, k, { enumerable: true, get: () => dunFoe()[k] });
+Object.defineProperty(CASTLE, 'mlvl', { get: () => dunFoe().lvl });
+Object.defineProperty(CASTLE, 'look', { get: () => dunAt().look });
+MONSTERS.push(CASTLE);
+STAGES.push({ id: 'ebony', dungeon: true, name: CASTLE.title, lv: '30+', bg: DUN_ROOMS[0].bg, song: { id: 'knights', name: "Knight's Castle", src: 'music/knights-castle.mp3' } });
+const foeById = id => id === 'ebony' ? dunFoe() : MONSTERS.find(m => m.id === id) || DUN_FOES.find(m => m.id === id);

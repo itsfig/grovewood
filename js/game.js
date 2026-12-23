@@ -12,7 +12,7 @@ const IMPACT = .7;                          // point in the swing animation wher
 /* How many of `tries` attempts succeed at chance p (exact for small counts, close enough for big ones) */
 function rolls(tries, p) { if (p >= 1) return tries; if (tries <= 200) { let n = 0; for (let i = 0; i < tries; i++) if (Math.random() < p) n++; return n; } return Math.floor(tries * p + Math.random()); }
 
-function restart() { start = performance.now(); done = 0; foe = null; mNext = start + monSpdMs(); downAt = 0; mAnim = 0; }
+function restart() { if (S.act.action === 'ebony') dunSettle(); start = performance.now(); done = 0; foe = null; mNext = start + monSpdMs(); downAt = 0; mAnim = 0; }
 const monSpdMs = () => isCombat(S.act.skill) ? action().spd * 1000 / devK() : 0;
 
 function after(r, quiet) {   // quiet: a catch-up; its report shows any level up
@@ -27,14 +27,17 @@ function after(r, quiet) {   // quiet: a catch-up; its report shows any level up
 
 /* One attack in combat: roll to hit, then see if the monster is beaten */
 let lastWear = 0;
+const foeStart = a => a.dun && S.dun?.hp > 0 ? Math.min(a.hp, S.dun.hp) : a.hp;   // the dungeon: carry on with whoever you were fighting
 function attack(a, w) {
-  if (foe == null || foe <= 0) foe = a.hp;
+  if (foe == null || foe <= 0) foe = foeStart(a);
   { const now = performance.now(), dt = lastWear ? Math.min(10, (now - lastWear) / 1000) : 0; lastWear = now;   // the weapon wears as you fight
     const st = wearTick(dt); if (st && w) { float('Sharpened', 'heal', '22%', 0, px(150)); rSegs(); } }
   const pm = perfTake(false);   // a Perfect always lands (0.1.65b)
   if (pm > 1 || Math.random() < hitChance(a)) { let d = Math.max(1, Math.round(rollHit() * pm)); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit() * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
   else if (w) { float('Miss', 'miss mmiss', '30%', 0, px(259)); sfx('miss'); } else hitPop(0);
+  if (a.dun) dunState().hp = Math.max(0, foe);
   if (foe <= 0) {
+    const king = a.dun && dunFoe().id === 'eb_king';
     foe = null; downAt = performance.now();   // beaten: it falls, then comes back after RESPAWN
     const r = grant(a, 1);
     if (w) {
@@ -44,6 +47,10 @@ function attack(a, w) {
       float(`+${r.n} ${plural(a.drop, r.n)}`, '', (ty - 8) + '%', 150, px(mt.x));
       r.extra.forEach((e, i) => { setTimeout(() => dropItem(e.id, { ...body, x: body.x + 10 * (i + 1) }), 150); float(`+${e.n} ${plural(e.id, e.n)}`, '', (ty - 8 - 9 * (i + 1)) + '%', 250, px(mt.x)); });
       float(`+${r.x} XP`, 'xp', ty + '%', 350, px(mt.x));
+    }
+    if (a.dun && S.dun.k >= dunAt().n) {
+      if (king) { const n = S.stats.targets.ebony; if (n === 1) bigPop('Dungeon cleared', CASTLE.title, 'The Ebony King has fallen. Another guard is already forming at the gate.', TROPHY); else toast(`${CASTLE.title} cleared! Run ${fmt(n)}`); }
+      else if (w) float('Room cleared!', 'perf', '34%', 500, px(230));
     }
     after(r);
   }
@@ -69,11 +76,12 @@ function hurtFx() {
   ['hero', 'phpTxt'].forEach(id => { const el = id === 'hero' ? $('hero') : $('phpTxt').parentElement; el.classList.remove('hurt'); el.getBoundingClientRect(); el.classList.add('hurt'); });
 }
 function knockedOut(a, quiet) {
+  const who = a.name; if (a.dun) dunReset();   // the dungeon: back to the first room
   const dq = typeof tqRunning === 'function' && tqRunning() && !!tqHead().dq;
   S.on = false; S.hp = 0; restart(); rScene(); rAll(); save();
   if (dq && dqKo()) { rAll(); save(); return; }   // 0.1.99e: daily quests in the queue carry on with the next one
-  if (typeof assistFallback === 'function' && assistFallback(quiet, `You were knocked out by the ${a.name}.`)) { rAll(); save(); return; }
-  if (!quiet) toast(`Knocked out by the ${a.name}. Rest to heal, then try again with better gear or an easier monster.`);
+  if (typeof assistFallback === 'function' && assistFallback(quiet, `You were knocked out by the ${who}.`)) { rAll(); save(); return; }
+  if (!quiet) toast(`Knocked out by the ${who}. Rest to heal, then ${a.dun ? 'start again from the gate. Bring plenty of food' : 'try again with better gear or an easier monster'}.`);
 }
 /* Health comes back over time: slowly while fighting, faster while resting */
 function heal(sec) {
@@ -85,9 +93,8 @@ function heal(sec) {
 }
 /* Fighting while the tab was hidden */
 function bulkFight(sec) {
-  const a = action(), f = fightFor(a, sec * devK());
-  S.hp = f.hp;
-  afkGrant = true; let r; try { r = f.kills ? grant(a, f.kills) : null; } finally { afkGrant = false; }   // the tab was hidden: that counts as away
+  const a = action();
+  afkGrant = true; let f, r; try { ({ f, r } = fightRun(a, sec * devK())); } finally { afkGrant = false; }   // the tab was hidden: that counts as away
   if (r) after(r, true);
   if (f.kills || f.died) report({ sec, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate });
   if (f.died) knockedOut(a, true);
@@ -312,7 +319,7 @@ function monFrame(now) {
 /* Combat: the top banner's bar is the enemy's health. It empties as you hit, and says when it died */
 let foeKey = '';
 function foeBar() {
-  const a = action(), hp = downAt ? 0 : foe == null ? a.hp : Math.max(0, Math.ceil(foe));
+  const a = action(), hp = downAt ? 0 : foe == null ? foeStart(a) : Math.max(0, Math.ceil(foe));
   const key = a.id + ':' + hp + ':' + !!downAt; if (key === foeKey) return; foeKey = key;
   setFill(hp / a.hp);
   $('now').classList.add('foehp'); $('now').classList.toggle('dead', !!downAt);
@@ -328,7 +335,7 @@ function frame(now) {
     if (gap > 3) { bulkFight(gap); restart(); }   // the tab was hidden: work out the fight in one go
     else {
       const T = swingT() * 1000, w = watching();
-      if (downAt) { if (now - downAt >= RESPAWN * 1000 / devK()) { restart(); rSegs(); } }   // waiting for the monster to come back
+      if (downAt) { if (now - downAt >= RESPAWN * 1000 / devK()) { const moved = action().dun && dunSettle(); restart(); if (moved) dunMoved(); rSegs(); } }   // waiting for the monster to come back
       else {
         const n = Math.floor((now - start) / T - IMPACT) + 1;
         if (n > done) { const k = Math.min(3, n - done); done = n; for (let i = 0; i < k && S.on && !downAt; i++) impact(); }
@@ -431,16 +438,15 @@ function offlineSeg(left, g, away) {
 
 function offlineFight(left, g, away) {
   const a = action(); let sec = left;
-  if (g) { const need = g.mode === 'lvl' ? Math.ceil(goalXp(g) / xpEach(a, g.sk)) : tqLeft(g); sec = Math.min(left, Math.max(1, need) * killTime(a)); }
+  if (g && a.dun) sec = g.mode === 'lvl' ? Math.min(left, (goalXp(g) / Math.max(1, dunRun().x * (1 + (mods(g.sk).xp || 0))) + .2) * dunRun().t) : left;
+  else if (g) { const need = g.mode === 'lvl' ? Math.ceil(goalXp(g) / xpEach(a, g.sk)) : tqLeft(g); sec = Math.min(left, Math.max(1, need) * killTime(a)); }
   wearOverride = wearSim(sec);   // the weapon wears (and is sharpened) over the stretch: fight at its average sharpness
-  const f = fightFor(a, sec);
-  wearOverride = null;
-  S.hp = f.hp;
+  if (typeof xpBoostAvg === 'function') xpBoostOverride = xpBoostAvg(Date.now() - away * 1000, Date.now());
+  const { f, r } = fightRun(a, sec, a.dun && g && g.mode !== 'lvl' ? Math.max(1, tqLeft(g)) : Infinity);
+  if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
+  wearOverride = null; if (a.dun && !f.died) sec = f.t;
   if (f.died) { S.on = false; S.hp = Math.min(hpMax(), hpMax() * REGEN_REST * (left - f.t)); }   // rested after being knocked out
   if (!f.kills && !f.died) return { used: sec };
-  if (typeof xpBoostAvg === 'function') xpBoostOverride = xpBoostAvg(Date.now() - away * 1000, Date.now());
-  const r = f.kills ? grant(a, f.kills) : null;
-  if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
   report({ sec: f.died ? f.t : sec, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
   return { used: f.died ? f.t : sec, died: f.died };
 }
@@ -487,7 +493,7 @@ function chainSum(l) {
 }
 function rAway() {
   const R = rep, a = R.a, sk = R.sk, fight = !!a.hp, recipe = !!a.inputs;
-  const what = a.steal ? a.doing[0].toLowerCase() + a.doing.slice(1) : fight ? `fighting the ${a.name}` : recipe && !a.tool ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
+  const what = a.dun ? 'fighting through the Ebony Castle' : a.steal ? a.doing[0].toLowerCase() + a.doing.slice(1) : fight ? `fighting the ${a.name}` : recipe && !a.tool ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
   /* Level: where you are now, and how far this trip took you */
   const l = lvl(sk.id), pctNow = l.max ? 100 : l.into / l.next * 100;
   const lvCard = `<div class="awlv${R.up ? ' up' : ''}">${skillIcon(sk)}<div><span class="awlvt"><b>${sk.name} ${R.up ? `Lv ${R.from} → ${R.up}` : `Lv ${l.L}`}</b>${R.up ? '<em>Level up!</em>' : ''}<span class="awxp">+${fmt(R.xp)} XP</span></span>
@@ -509,7 +515,7 @@ function rAway() {
     bagUsed() >= bagCap() && `<div class="awbad"><span class="ic">${BAG_IC}</span><span><b>Inventory ${bagUsed() > bagCap() ? `over by ${bagUsed() - bagCap()}` : 'full'}</b> (${bagUsed()} / ${bagCap()}). You kept everything, but new kinds of items can't be picked up until you sell some or buy more space.</span></div>`,
   ].filter(Boolean).join('');
   $('away').innerHTML = `<p class="awaysub">Away for <b>${dur(R.sec)}</b> · your character kept ${what}.</p>
-    ${R.chain ? `<div class="awchain"><b>Your Task queue while you were away</b>${chainSum(R.chain).map(c => `<span>${skillIcon(c.sk)}<i>${c.a.name}</i><small>×${fmt(c.done)} · +${fmt(c.xp)} XP${c.up ? ` · Lv ${c.from} → ${c.up}` : ''}</small></span>`).join('')}<span class="awnow">Then: ${a.name}</span></div>` : ''}
+    ${R.chain ? `<div class="awchain"><b>Your Task queue while you were away</b>${chainSum(R.chain).map(c => `<span>${skillIcon(c.sk)}<i>${c.a.title || c.a.name}</i><small>×${fmt(c.done)} · +${fmt(c.xp)} XP${c.up ? ` · Lv ${c.from} → ${c.up}` : ''}</small></span>`).join('')}<span class="awnow">Then: ${a.title || a.name}</span></div>` : ''}
     ${lvCard}
     ${got.length || eaten.length || R.plat ? `<div class="awloot">${R.plat ? `<span class="awt plat" title="Platinum">${PLAT}<b>+${fmt(R.plat)}</b></span>` : ''}${got.map(([id, n]) => tile(id, n)).join('')}${eaten.map(([id, n]) => tile(id, n, true)).join('')}</div>` : ''}
     ${worth ? `<p class="awworth">${COIN}Worth ${fmt(worth)} coins</p>` : ''}
@@ -662,3 +668,4 @@ function perfTake(isAction) {
 }
 $('scene').addEventListener('pointerdown', perfTap);
 document.addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName || '') || !perfTarget()) return; perfTap(e); });
+if (S.act?.action === 'ebony' && dunSettle()) rScene();   // closed right after a room was cleared: on to the next one
