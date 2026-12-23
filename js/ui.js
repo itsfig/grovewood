@@ -2527,14 +2527,15 @@ function fitTabs() {
 }
 /* More shows NEW when something tucked inside it is new */
 function moreDot() {
-  const n = ['home', 'shop'].some(id => { const t = document.querySelector(`.tabs [data-tab=${id}]`); return t.classList.contains('inmore') && t.matches('.dot, .hnew'); }) || document.querySelector('.tabs [data-tab=inbox]').matches('.badge[hidden]');
-  const m = document.querySelector('.tabs [data-tab=more]'); if (m.classList.contains('dot') !== n) m.classList.toggle('dot', n);
+  const n = ['home', 'shop'].some(id => { const t = document.querySelector(`.tabs [data-tab=${id}]`); return t.classList.contains('inmore') && t.matches('.dot, .hnew'); }), ib = document.querySelector('.tabs [data-tab=inbox]'), mail = ib.matches('.badge[hidden]') ? ib.dataset.count : '';   // unread messages: their number, before anything else
+  const m = document.querySelector('.tabs [data-tab=more]'), dot = n && !mail; if (m.classList.contains('dot') !== dot) m.classList.toggle('dot', dot);
+  if (mail && m.dataset.count !== mail) m.dataset.count = mail; if (m.classList.contains('badge') !== !!mail) m.classList.toggle('badge', !!mail);
   /* 0.1.61: when the only news is a free builder with an upgrade you can afford, the badge says BUILD */
   const h = document.querySelector('.tabs [data-tab=home]'), s = document.querySelector('.tabs [data-tab=shop]');
-  const build = n && h.classList.contains('inmore') && h.matches('.up') && !h.matches('.hnew') && !(s.classList.contains('inmore') && s.matches('.dot'));
+  const build = dot && h.classList.contains('inmore') && h.matches('.up') && !h.matches('.hnew') && !(s.classList.contains('inmore') && s.matches('.dot'));
   if (m.classList.contains('build') !== build) m.classList.toggle('build', build);
 }
-new MutationObserver(moreDot).observe(document.querySelector('.tabs'), { subtree: true, attributeFilter: ['class', 'hidden'] });
+new MutationObserver(moreDot).observe(document.querySelector('.tabs'), { subtree: true, attributeFilter: ['class', 'hidden', 'data-count'] });
 roomyTabs.addEventListener('change', fitTabs); slimTabs.addEventListener('change', fitTabs); fitTabs();
 addEventListener('resize', () => document.querySelectorAll('.cats').forEach(catsFade));
 

@@ -23,15 +23,18 @@ function inboxItems() {
   if (CLOUD.state === 'in') {
     for (const m of INBOX.news) out.push({ id: m.id, at: m.at, ic: isGift(m) ? WEALTH : m.kind === 'event' ? picIcon('art/icons/trophy.webp') : mailTile, title: m.title, sub: m.body.split('\n')[0] || 'A gift for you', gift: giftLeft(m) ? m : null, fresh: giftLeft(m) || !S.mailRead?.[m.id] });
     const l = INBOX.mine[INBOX.mine.length - 1], gifts = INBOX.mine.filter(giftLeft);
-    if (l) out.push({ id: 'talk', at: l.at, ic: mailTile, title: 'Message from the Developer', sub: `${l.from === 'player' ? 'You: ' : ''}${l.body.split('\n')[0] || 'Sent you a gift'}`, gift: gifts.length ? { coins: gifts.reduce((t, m) => t + m.coins, 0), plat: gifts.reduce((t, m) => t + m.plat, 0) } : null, fresh: gifts.length > 0 || INBOX.mine.some(m => m.from === 'dev' && m.at > (S.talkSeen || 0)) });
+    if (l) out.push({ id: 'talk', at: l.at, ic: mailTile, title: 'Message from the Developer', sub: `${l.from === 'player' ? 'You: ' : ''}${l.body.split('\n')[0] || 'Sent you a gift'}`, gift: gifts.length ? { coins: gifts.reduce((t, m) => t + m.coins, 0), plat: gifts.reduce((t, m) => t + m.plat, 0) } : null, ...(n => ({ fresh: n > 0, n }))(INBOX.mine.filter(m => m.from === 'dev' && (giftLeft(m) || m.at > (S.talkSeen || 0))).length) });
   }
   return out.sort((a, b) => !!b.fresh - !!a.fresh || b.at - a.at);
 }
+const inboxNew = () => inboxItems().reduce((t, i) => t + (i.fresh ? i.n || 1 : 0), 0);   // everything unread, each message in the conversation counted
+const cnt = n => n > 0 ? `<i class="ibn" aria-label="${n} unread">${n > 99 ? '99+' : n}</i>` : '';
 function inboxDot() {
   const t = document.querySelector('.tabs [data-tab=inbox]'); if (!t) return;
-  let n = 0; try { n = inboxItems().filter(i => i.fresh).length + (CLOUD.admin ? INBOX.replies : 0); } catch (e) {}
+  let n = 0; try { n = inboxNew() + (CLOUD.admin ? INBOX.replies : 0); } catch (e) {}
   if (t.dataset.count !== String(n > 9 ? '9+' : n)) t.dataset.count = n > 9 ? '9+' : n;
   if (t.classList.contains('badge') !== n > 0) t.classList.toggle('badge', n > 0);
+  document.querySelectorAll('#p-inbox [data-ibtab]').forEach(b => { const k = b.dataset.ibtab, h = cnt(k === 'in' ? inboxNew() : k === 'talks' ? INBOX.replies : 0), o = b.querySelector('.ibn'); if ((o?.outerHTML || '') !== h) { o?.remove(); b.insertAdjacentHTML('beforeend', h); } });
 }
 
 /* ---------- getting it ---------- */
@@ -57,12 +60,12 @@ setInterval(() => { if (!document.hidden && INBOX.openId === 'talk' && !$('sheet
 /* ---------- the screen ---------- */
 function rInbox() {
   const dev = typeof CLOUD !== 'undefined' && CLOUD.admin; if (!dev) INBOX.tab = 'in';
-  const seg = dev ? `<div class="seg seg3 ibtabs" role="tablist">${[['in', 'Inbox'], ['send', 'Send'], ['talks', 'Replies']].map(([k, t]) => `<button role="tab" data-ibtab="${k}" aria-selected="${INBOX.tab === k}"${k === 'talks' && INBOX.replies ? ' class="dot"' : ''}>${t}</button>`).join('')}</div>` : '';
+  const seg = dev ? `<div class="seg seg3 ibtabs" role="tablist">${[['in', 'Inbox'], ['send', 'Send'], ['talks', 'Replies']].map(([k, t]) => `<button role="tab" data-ibtab="${k}" aria-selected="${INBOX.tab === k}">${t}${cnt(k === 'in' ? inboxNew() : k === 'talks' ? INBOX.replies : 0)}</button>`).join('')}</div>` : '';
   if (INBOX.tab === 'send') return rSend(seg);
   if (INBOX.tab === 'talks') return rTalks(seg);
   const list = inboxItems(), any = list.some(i => i.fresh && !i.gift);
-  const rows = list.map(i => `<button class="card ibrow${i.fresh ? ' fresh' : ''}" data-mail="${i.id}">${i.ic}<span class="ibt"><b>${esc(i.title)}${i.fresh ? '<span class="newtag">NEW</span>' : ''}</b><small>${esc(i.sub)}</small></span><span class="ibr"><small>${i.day ? new Date(i.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : mailDay(i.at)}</small>${i.gift ? `<span class="gchs">${giftChip(i.gift)}</span>` : ''}</span></button>`).join('');
-  $('p-inbox').innerHTML = `<div class="ibhead"><h2>Inbox</h2>${any ? '<button class="btn ghost" data-iball="1">Mark all as read</button>' : ''}</div>${seg}
+  const rows = list.map(i => `<button class="card ibrow${i.fresh ? ' fresh' : ''}" data-mail="${i.id}">${i.ic}<span class="ibt"><b>${esc(i.title)}${i.fresh ? `<span class="newtag">${i.n > 1 ? i.n + ' ' : ''}NEW</span>` : ''}</b><small>${esc(i.sub)}</small></span><span class="ibr"><small>${i.day ? new Date(i.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : mailDay(i.at)}</small>${i.gift ? `<span class="gchs">${giftChip(i.gift)}</span>` : ''}</span></button>`).join('');
+  $('p-inbox').innerHTML = `<div class="ibhead"><h2>Inbox${dev ? '' : cnt(inboxNew())}</h2>${any ? '<button class="btn ghost" data-iball="1">Mark all as read</button>' : ''}</div>${seg}
     ${CLOUD.state === 'out' ? '<div class="tip acask"><b>Sign in to get messages and gifts</b><span>Gifts and messages from the developer are sent to your account.</span><button class="btn gold" data-acct="open">Sign in</button></div>' : ''}
     ${INBOX.err && CLOUD.state === 'in' ? `<p class="note">${INBOX.err}</p>` : ''}
     <div class="list">${rows}</div><button class="btn ghost iball" data-notes="1">See all past updates</button>`;
