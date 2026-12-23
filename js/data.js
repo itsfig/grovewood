@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.99a';
+const GAME_VERSION = 'Alpha 0.1.99b';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -221,14 +221,14 @@ const ITEMS = {
   bar_star:   { name: 'Starmetal bar',  type: 'resource', value: 300, desc: 'A bar of starmetal, forged into the finest weapons and armor there are.', look: { iconImg: 'art/icons/item-bar-star.webp', bar: '#7864e6' } },
 
   /* Mining gear */
-  pick_bronze: { name: 'Bronze pickaxe',      type: 'tool', slot: 'mainHand', skill: 'mining', req: 1,  cost: 25,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/tool-pick-bronze.webp', layer: 'art/hero/mine-layer-bronze.webp', tool: 'pick', col: '#c8843e' } },
-  pick_iron:   { name: 'Iron pickaxe',        noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/tool-pick-iron.webp', layer: 'art/hero/mine-layer-iron.webp', tool: 'pick', col: '#7f8992' } },
-  pick_steel:  { name: 'Steel pickaxe',       noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/tool-pick-steel.webp', layer: 'art/hero/mine-layer-steel.webp', tool: 'pick', col: '#aebbc4' } },
-  pick_mith:   { name: 'Mithril pickaxe',     noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 30, cost: 600,  mods: { acc: .15 }, stats: { atk: 9 },  look: { iconImg: 'art/icons/tool-pick-mith.webp', layer: 'art/hero/mine-layer-mith.webp', tool: 'pick', col: '#6f9bd6' } },   // 0.1.76
-  pick_moon:   { name: 'Moonsilver pickaxe',  noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 50, cost: 1200, mods: { acc: .20 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/tool-pick-moon.webp', layer: 'art/hero/mine-layer-moon.webp', tool: 'pick', col: '#6fa9e6', glow: '#8cc4ff' } },
-  pick_ember:  { name: 'Emberforged pickaxe', noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 60, cost: 5000, mods: { acc: .25 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/tool-pick-ember.webp', layer: 'art/hero/mine-layer-ember.webp', tool: 'pick', col: '#e0552b', glow: '#ff8a3d' } },
-  mine_overalls: { name: "Miner's overalls", type: 'armor', slot: 'body', skill: 'mining', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { xp: .1 },         stats: { def: 1 }, look: { iconImg: 'art/icons/overalls.webp', layer: 'art/hero/mine-body-overalls.webp', shirt: '#b8a07a', pants: '#3f4a5a', overalls: '#3f4a5a' } },
-  mine_helmet:   { name: 'Mining helmet',    type: 'armor', slot: 'head', skill: 'mining', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 2 }, look: { iconImg: 'art/icons/helmet.webp', layer: 'art/hero/mine-head-helmet.webp', hat: 'minehelm' } },
+  pick_bronze: { name: 'Bronze pickaxe',      type: 'tool', slot: 'mainHand', skill: 'mining', req: 1,  cost: 25,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/tool-pick-bronze.webp', layer: 'art/hero/mine2-pick-bronze.webp', tool: 'pick', col: '#c8843e' } },
+  pick_iron:   { name: 'Iron pickaxe',        noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/tool-pick-iron.webp', layer: 'art/hero/mine2-pick-iron.webp', tool: 'pick', col: '#7f8992' } },
+  pick_steel:  { name: 'Steel pickaxe',       noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/tool-pick-steel.webp', layer: 'art/hero/mine2-pick-steel.webp', tool: 'pick', col: '#aebbc4' } },
+  pick_mith:   { name: 'Mithril pickaxe',     noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 30, cost: 600,  mods: { acc: .15 }, stats: { atk: 9 },  look: { iconImg: 'art/icons/tool-pick-mith.webp', layer: 'art/hero/mine2-pick-mith.webp', tool: 'pick', col: '#6f9bd6' } },   // 0.1.76
+  pick_moon:   { name: 'Moonsilver pickaxe',  noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 50, cost: 1200, mods: { acc: .20 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/tool-pick-moon.webp', layer: 'art/hero/mine2-pick-moon.webp', tool: 'pick', col: '#6fa9e6', glow: '#8cc4ff' } },
+  pick_ember:  { name: 'Emberforged pickaxe', noBuy: true, type: 'tool', slot: 'mainHand', skill: 'mining', req: 60, cost: 5000, mods: { acc: .25 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/tool-pick-ember.webp', layer: 'art/hero/mine2-pick-ember.webp', tool: 'pick', col: '#e0552b', glow: '#ff8a3d' } },
+  mine_overalls: { name: "Miner's overalls", type: 'armor', slot: 'body', skill: 'mining', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { xp: .1 },         stats: { def: 1 }, look: { iconImg: 'art/icons/mining-overalls2.webp', layer: 'art/hero/mine2-body-overalls.webp', shirt: '#b8a07a', pants: '#3f4a5a', overalls: '#3f4a5a' } },
+  mine_helmet:   { name: 'Mining helmet',    type: 'armor', slot: 'head', skill: 'mining', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 2 }, look: { iconImg: 'art/icons/mining-helmet2.webp', layer: 'art/hero/mine2-head-helmet.webp', hat: 'minehelm' } },
 
   /* Smithing gear */
   hammer_bronze: { name: 'Bronze hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 25,   mods: {},             stats: { atk: 2 }, look: { iconImg: 'art/icons/hammer-bronze.webp', full: 'art/hero/smith-hammer-bronze.webp', tool: 'hammer', col: '#c8843e' } },
@@ -495,7 +495,7 @@ const SKILLS = [
       { id: 'fl_yew',      group: 'Bows',   name: 'Yew longbow',     lvl: 60, base: 1, max: 1, swings: 8, xp: 170, drop: 'fl_yew_bow',    inputs: { log_yew: 2, bow_string: 1 },    look: { whittle: '#4f6e5a', bg: 'art/fletching/bg-range.webp' } },
     ],
     icon: '<path d="M6 26L25 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M28 4l-2.5 9-6.5-6.5z"/><path d="M5 27l1.5-7 3.5 3.5zM5 27l7-1.5-3.5-3.5z"/>' },
-  { id: 'mining', gear: 'list', iconImg: 'art/icons/skill-mining.webp', name: 'Mining', gearName: 'Mining', verb: 'Mining', heroBase: 'art/hero/log-base.webp', bareBody: true, scene: 'cave', indoor: true, fx: 'stone', actionsLabel: 'Rocks', toolLabel: 'Pickaxes', actions: ROCKS, d: 'Mine ores and coal to smelt into bars', c: '#6b7280',
+  { id: 'mining', gear: 'list', iconImg: 'art/icons/skill-mining.webp', name: 'Mining', gearName: 'Mining', verb: 'Mining', heroBase: 'art/hero/log2-base.webp', heroRect: [98, 62.8, 144.5], bareBody: true, scene: 'cave', indoor: true, fx: 'stone', actionsLabel: 'Rocks', toolLabel: 'Pickaxes', actions: ROCKS, d: 'Mine ores and coal to smelt into bars', c: '#6b7280',
     icon: '<path d="M4 12Q16 1 28 12Q16 6 4 12z"/><rect x="14.5" y="8" width="3" height="21" rx="1.5" fill="#f3d9a8"/>' },
   { id: 'smithing', gear: 'none', iconImg: 'art/icons/skill-smithing.webp', name: 'Smithing', gearName: 'Smithing', verb: 'Smithing', bareBody: true, scene: 'forge', indoor: true, fx: 'sparks', actionsLabel: 'Recipes', toolLabel: 'Hammers', actions: RECIPES, groupOrder: ['Bars', 'Weapons', 'Armor', 'Tools'], d: 'Smelt bars and forge tools, weapons and armor', c: '#9a3b2f',
     icon: '<path d="M3 8h20q5 0 6 5h-9v4h-3l2 6h5v4H8v-4h5l2-6h-3v-4H6q-3 0-3-5z"/>' },
