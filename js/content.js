@@ -312,6 +312,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.94', notes: [
+    'We’ve moved to IdleGlade.com! Sign in there with the same account and everything is waiting for you.',
+    'Playing without an account? Open the game at the old address and it will help you bring your progress along.',
+    'If you use the Home Screen app, add IdleGlade.com to your Home Screen, check your progress is there, then remove the old one. You’ll also need to turn notifications on again.'] },
   { v: '0.1.93b', notes: ['Getting ready for our new home at IdleGlade.com.'] },
   { v: '0.1.93a', notes: ['If part of the game doesn’t download, it now tries again by itself instead of showing an error.'] },
   { v: '0.1.93', notes: [

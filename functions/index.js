@@ -77,7 +77,7 @@ setGlobalOptions({ region: 'us-central1', maxInstances: 20, memory: '256MiB' });
 const db = admin.firestore(); db.settings({ ignoreUndefinedProperties: true });
 const TS = admin.firestore.FieldValue.serverTimestamp, INC = admin.firestore.FieldValue.increment;
 const saveLimits = limitsReader(db.doc('private/limits'), logger);   // see limits.js
-const SITE = 'https://itsfig.github.io/grovewood/';
+const SITE = 'https://idleglade.com/';
 
 /* The notification keys are made once, the first time they're needed, and kept where no player can read them */
 let VAPID = null;

@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script>if (/^www\.idleglade\.com$/i.test(location.hostname)) location.replace('https://idleglade.com' + location.pathname + location.search + location.hash);   // one address, so there's one save</script>
+<script>if (/^www\.idleglade\.com$|^idleglade\..*workers\.dev$/i.test(location.hostname)) location.replace('https://idleglade.com' + location.pathname + location.search + location.hash);   // one address, so there's one save</script>
 <title>IdleGlade</title>
 <meta name="claude:search" content="A mobile idle fantasy RPG with hand-painted animation. Your character keeps working while you're away: chop trees, mine ore, smith bars and gear, cook food and fight monsters, and watch your gear change how they look. Follow quest stories to claim and build your own Homestead, collect rare Platinum, and climb the Rankings.">
 <meta name="description" content="A mobile idle fantasy RPG with hand-painted animation. Your character keeps working while you're away: chop trees, mine ore, smith bars and gear, cook food and fight monsters, and watch your gear change how they look. Follow quest stories to claim and build your own Homestead, collect rare Platinum, and climb the Rankings.">
 <meta property="og:title" content="IdleGlade">
 <meta property="og:description" content="A mobile idle fantasy RPG with hand-painted animation. Your character keeps working while you're away: chop trees, mine ore, smith bars and gear, cook food and fight monsters, and watch your gear change how they look. Follow quest stories to claim and build your own Homestead, collect rare Platinum, and climb the Rankings.">
-<meta property="og:image" content="icons/ig-512.png">
+<meta property="og:image" content="https://idleglade.com/icons/ig-512.png">
+<meta property="og:url" content="https://idleglade.com/">
+<link rel="canonical" href="https://idleglade.com/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/ig-180.png">
 <link rel="icon" type="image/png" href="icons/ig-192.png">
@@ -19,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="IdleGlade">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="styles.css?v=0.1.93b">
+<link rel="stylesheet" href="styles.css?v=0.1.94">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Cinzel+Decorative:wght@900&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
 </head>
 <body data-view="skills">
@@ -150,20 +152,20 @@
   addEventListener('load', function () { if (!window.BOOT_FAIL) set(0); });
 })();
 </script>
-<script src="js/crash.js?v=0.1.93b"></script>
-<script src="js/data.js?v=0.1.93b"></script>
-<script src="js/state.js?v=0.1.93b"></script>
-<script src="js/content.js?v=0.1.93b"></script>
-<script src="js/draw.js?v=0.1.93b"></script>
-<script src="js/ui.js?v=0.1.93b"></script>
-<script src="js/guide.js?v=0.1.93b"></script>
-<script src="js/home.js?v=0.1.93b"></script>
-<script src="js/daily.js?v=0.1.93b"></script>
-<script src="js/events.js?v=0.1.93b"></script>
-<script src="js/dev.js?v=0.1.93b"></script>
-<script src="js/game.js?v=0.1.93b"></script>
-<script src="js/firebase-config.js?v=0.1.93b"></script>
-<script src="js/cloud.js?v=0.1.93b"></script>
-<script src="js/update.js?v=0.1.93b"></script>
+<script src="js/crash.js?v=0.1.94"></script>
+<script src="js/data.js?v=0.1.94"></script>
+<script src="js/state.js?v=0.1.94"></script>
+<script src="js/content.js?v=0.1.94"></script>
+<script src="js/draw.js?v=0.1.94"></script>
+<script src="js/ui.js?v=0.1.94"></script>
+<script src="js/guide.js?v=0.1.94"></script>
+<script src="js/home.js?v=0.1.94"></script>
+<script src="js/daily.js?v=0.1.94"></script>
+<script src="js/events.js?v=0.1.94"></script>
+<script src="js/dev.js?v=0.1.94"></script>
+<script src="js/game.js?v=0.1.94"></script>
+<script src="js/firebase-config.js?v=0.1.94"></script>
+<script src="js/cloud.js?v=0.1.94"></script>
+<script src="js/update.js?v=0.1.94"></script>
 </body>
 </html>

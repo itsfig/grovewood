@@ -10,6 +10,6 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: '1019742452283',
   appId: '1:1019742452283:web:e2f9872f39c15896843a1e',
 };
-window.GROVEWOOD_SITE = 'https://itsfig.github.io/grovewood/';
+window.GROVEWOOD_SITE = 'https://idleglade.com/';
 /* The move to IdleGlade.com: when true, the old address (github.io) shows "We've moved" and helps players bring their progress */
-window.GAME_MOVED = false;
+window.GAME_MOVED = true;

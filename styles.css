@@ -2431,3 +2431,4 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .moved .tsbox{gap:10px}.moved img{width:min(70vw,260px);height:auto;margin:-4px auto 2px;display:block}
 .moved p strong{color:var(--ink)}.moved small{color:var(--mute);font-size:13px;line-height:1.35;margin:-4px 0 6px}.moved .mvnote{font-size:13px}
 .moved .linkbtn{color:var(--gold);background:none;border:0;text-decoration:underline;font:inherit;font-size:14px;padding:8px;min-height:0}
+body:has(#sheet:not([hidden])) .npcsay{display:none}   /* a quest speech card waits while a pop-up is open */
