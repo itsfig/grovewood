@@ -114,11 +114,13 @@ ACHIEVEMENTS.forEach(a => { if (typeof a.goal === 'function') { const f = a.goal
    an npc and a line they say (the story), and `go`: where its Go button takes you.
    unlock: skills that open when the quest is finished. The first chain doubles as the guide for new players. */
 const NPCS = {
-  bram: { name: 'Elder Bram',   img: 'art/npc/bram.webp' },
-  marta: { name: 'Marta',       img: 'art/npc/marta.webp' },
-  hale: { name: 'Captain Hale', img: 'art/npc/hale.webp' },
-  wren: { name: 'Old Wren',     img: 'art/npc/wren.webp' },
-  ilse: { name: 'Sister Ilse',  img: 'art/npc/wren.webp' },   /* 0.1.92: the shrine keeper (Old Wren's picture until Fig paints hers) */
+  /* face: the square of the 256px picture that the round face shows [x, y, size] (0.1.92: no separate face files) */
+  bram: { name: 'Elder Bram',   img: 'art/npc/bram.webp', face: [76, 8, 152] },
+  marta: { name: 'Marta',       img: 'art/npc/marta.webp', face: [68, 4, 152] },
+  hale: { name: 'Captain Hale', img: 'art/npc/hale.webp', face: [72, 0, 144] },
+  wren: { name: 'Old Wren',     img: 'art/npc/wren.webp', face: [76, 12, 152] },
+  ilse: { name: 'Sister Ilse',  img: 'art/npc/ilse.webp', face: [62, 4, 140] },   // 0.1.92: the shrine keeper
+  corin: { name: 'Corin the Jeweler', img: 'art/npc/corin.webp', face: [36, 6, 140] },   // 0.1.92: the jeweler by the mine
 };
 const own = id => (S.inv[id] || 0) > 0 || (typeof isEquipped === 'function' && isEquipped(id));
 const made = id => st().targets[id] || 0;
@@ -225,21 +227,21 @@ const QUESTS = [
   { id: 'fs7', npc: 'ilse', say: 'Listen. The bells haven\'t rung like that in years. The shrine is awake again, and it knows your name.',
     name: 'The shrine wakes', desc: 'Reach Faith level 10', hint: 'Keep offering bones in Faith.', go: 'skill:faith', goal: 10, abs: true, reward: 500, progress: () => lvl('faith').L },
   /* 0.1.92: Stones That Shine: Jewelcrafting opens */
-  { id: 'js1', npc: 'marta', say: 'Those odd stones rattling around in your ore sacks? Don\'t you dare sell them. Find me a few more.', unlock: ['jewel'],
+  { id: 'js1', npc: 'marta', say: 'Those odd stones rattling around in your ore sacks? Don\'t you dare sell them. Find a few more and I\'ll send you to Corin, up by the mine.', unlock: ['jewel'],
     name: 'Odd stones', desc: 'Find 3 uncut gems while mining', hint: 'Mining sometimes turns up an uncut gem with the ore. Higher rocks are slower but find them just as often.', go: 'skill:mining', goal: 3, reward: 200, progress: () => gotAll(GEM_LIST.map(g => g.id)) },
-  { id: 'js2', npc: 'marta', say: 'Here, practise on these. Cut it, don\'t crack it. Slow taps.', gift: { gem_opal: 3 }, xp: { jewel: 1000 },
-    name: 'Slow taps', desc: 'Cut 3 Opals', hint: 'Open Jewelcrafting and cut the Uncut opals Marta gave you.', go: 'skill:jewel', goal: 3, reward: 300, progress: () => made('jc_cut_opal') },
-  { id: 'js3', npc: 'marta', say: 'Gems want silver around them. There\'s a silver seam deep in the mine. You\'ll need a strong arm.',
+  { id: 'js2', npc: 'corin', say: 'Marta says you\'ve got a good eye. Here, practise on these. Cut it, don\'t crack it. Slow taps.', gift: { gem_opal: 3 }, xp: { jewel: 1000 },
+    name: 'Slow taps', desc: 'Cut 3 Opals', hint: 'Open Jewelcrafting and cut the Uncut opals Corin gave you.', go: 'skill:jewel', goal: 3, reward: 300, progress: () => made('jc_cut_opal') },
+  { id: 'js3', npc: 'corin', say: 'Gems want silver around them. There\'s a silver seam deep in the mine. You\'ll need a strong arm.',
     name: 'A silver seam', desc: 'Mine 20 Silver ore', hint: 'Silver rocks are in Mining at level 30.', go: 'skill:mining', goal: 20, reward: 300, progress: () => made('silver') },
   { id: 'js4', npc: 'marta', say: 'Silver pours quicker than bronze and forgives less. Watch the colour, not the clock.',
     name: 'Pouring silver', desc: 'Make 10 Silver bars', hint: 'In Smithing, open Bars and make Silver bars.', go: 'skill:smithing', goal: 10, reward: 300, progress: () => made('r_silver') },
-  { id: 'js5', npc: 'marta', say: 'Now set the stone. A ring first: small, and every mistake shows.',
+  { id: 'js5', npc: 'corin', say: 'Now set the stone. A ring first: small, and every mistake shows.',
     name: 'Set in silver', desc: 'Make a Silver opal ring', hint: 'In Jewelcrafting, open Jewelry, then Silver, and make a Silver opal ring.', go: 'skill:jewel', goal: 1, reward: 400, progress: () => made('jc_ring_silver_opal') },
-  { id: 'js6', npc: 'marta', say: 'Rings are for wearing, not for counting. Put it on.',
+  { id: 'js6', npc: 'corin', say: 'Rings are for wearing, not for counting. Put it on.',
     name: 'A good fit', desc: 'Wear a ring', hint: 'Open Equipment and put a ring in the Ring slot of any skill.', go: 'bag', goal: 1, abs: true, reward: 200, progress: () => (wearingJewel('ring') ? 1 : 0) },
   { id: 'js7', npc: 'ilse', say: 'Bring your jewelry to me. Favor fades, but a blessing pressed into silver stays.',
     name: 'Pressed into silver', desc: 'Inscribe a ring or amulet', hint: 'In Faith, tap Inscribe and pick a ring or amulet you\'re not wearing. It costs Favor.', go: 'skill:faith', goal: 1, reward: 500, progress: () => st().insc || 0 },
-  { id: 'js8', npc: 'marta', say: 'You\'ve outgrown my bench. Keep going and you\'ll be setting diamonds in gold.',
+  { id: 'js8', npc: 'corin', say: 'You\'ve outgrown my bench. Keep going and you\'ll be setting diamonds in gold.',
     name: 'Outgrown the bench', desc: 'Reach Jewelcrafting level 15', hint: 'Cut gems and make jewelry in Jewelcrafting.', go: 'skill:jewel', goal: 15, abs: true, reward: 800, progress: () => lvl('jewel').L },
 ];
 /* Quest lines (stories): each is a run of steps in QUESTS, done one after another */
@@ -248,8 +250,8 @@ const QUEST_LINES = [
   { id: 'main2', name: 'Arming Up', kind: 'Main quests', pic: 'art/home/b/forge-3.webp', place: 'The Forge', quests: QUESTS.slice(13, 24) },
   { id: 'home1', name: 'A Place to Call Home', kind: 'Main quests', pic: 'art/home/b/home-3.webp', place: 'Your Homestead', quests: QUESTS.slice(24, 29), unlocks: 'the Homestead', area: 'center' },
   { id: 'home2', name: 'Into the Hills', kind: 'Main quests', pic: 'art/combat/bg-hills.webp', place: 'The Hills', quests: QUESTS.slice(29, 37), unlocks: 'Rocky Hills on your Homestead', area: 'north' },
-  { id: 'faith1', name: 'The Quiet Shrine', kind: 'Main quests', pic: 'art/faith/bg-shrine.webp', place: 'The Shrine', quests: QUESTS.slice(37, 44), unlocks: 'Faith' },   // 0.1.92
-  { id: 'jewel1', name: 'Stones That Shine', kind: 'Main quests', pic: 'art/jewel/bg-jewel.webp', place: 'The Jeweler\'s Bench', quests: QUESTS.slice(44, 52), unlocks: 'Jewelcrafting' },   // 0.1.92
+  { id: 'faith1', name: 'The Quiet Shrine', kind: 'Main quests', pic: 'art/faith/bg-shrine.webp', place: 'The Shrine', quests: QUESTS.slice(37, 44), note: 'Unlocks Faith along the way.' },   // 0.1.92
+  { id: 'jewel1', name: 'Stones That Shine', kind: 'Main quests', pic: 'art/jewel/bg-jewel.webp', place: 'The Jeweler\'s Bench', quests: QUESTS.slice(44, 52), note: 'Unlocks Jewelcrafting along the way.' },   // 0.1.92
 ];
 QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_LINES[i - 1].quests.length : 0; });
 const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
@@ -268,11 +270,11 @@ const QUEST_MAPS = [
   /* 0.1.92: the second map (4:3 picture; positions are still out of 1000 across and 1000 down). The market town is
      for Pickpocketing and the castle for later stories */
   { id: 'highlands', name: 'The Highlands', img: 'art/quests/map-highlands.webp', ratio: '1448/1086', lines: ['faith1', 'jewel1'],
-    pos: { faith1: [338, 735], jewel1: [420, 372] },
+    pos: { faith1: [338, 735], jewel1: [420, 300] },
     area: { faith1: [120, 560, 470, 440], jewel1: [260, 120, 430, 330] },
-    more: [800, 290],
+    more: [700, 300],
     road: { faith1: [[300, 1000], [280, 860], [330, 800], [385, 760], [338, 735]],
-            jewel1: [[338, 735], [430, 690], [470, 610], [520, 560], [540, 480], [480, 440], [420, 372]] } },
+            jewel1: [[338, 735], [430, 690], [470, 610], [520, 560], [540, 480], [480, 440], [440, 370], [420, 300]] } },
 ];
 QUEST_MAPS.forEach(M => { M.L = M.lines.map(id => QUEST_LINES.find(L => L.id === id)); });
 const mapDone = M => M.L.every(L => (S.qstep || 0) >= L.start + L.quests.length);
@@ -307,6 +309,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.91e', notes: ['Quest speech cards now have Go and Dismiss buttons. Go takes you to the right place and points at what to do. The Go buttons in the Journal and on the current quest do the same.', 'Fixed a box with thin lines around your current story on the story map, and its name jumping to the side when tapped.', 'More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91d', notes: ['More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91c', notes: ['More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91b', notes: ['More behind-the-scenes work on upcoming skills.'] },

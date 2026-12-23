@@ -2355,7 +2355,7 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .pmap{position:relative;background:#3a5a2a;border:2px solid #b99868;max-width:560px;aspect-ratio:1}
 .pmap>img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pmap>svg{position:absolute;inset:0;width:100%;height:100%}
-.pmfogs rect{fill:#1d1814;opacity:.72}
+.pmfog{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(226,232,234,.82),rgba(226,232,234,.66) 55%,rgba(226,232,234,0))}   /* 0.1.92: a light mist over places not reached yet */
 .pmroad0{fill:none;stroke:rgba(40,25,10,.6);stroke-width:15;stroke-linejoin:round;stroke-linecap:round}
 .pmroad{fill:none;stroke:#f4c95d;stroke-width:7;stroke-dasharray:14 12;stroke-linejoin:round;stroke-linecap:round}
 .pmk{position:absolute;transform:translate(-50%,-22px);display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
@@ -2386,3 +2386,12 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 /* 0.1.90d: Faith: Pray | Inscribe | Blessings */
 .fpbtns.three .btn{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px;white-space:nowrap}
 .fpbtns .fbn{font-size:.8em;opacity:.75;margin-left:3px}
+
+/* 0.1.92: a quest's Go points at what to do */
+.qhl{position:relative;z-index:2;outline:3px solid #f2b43c;outline-offset:2px;animation:qhl 1.1s ease-in-out 3}
+@keyframes qhl{0%,100%{box-shadow:0 0 0 0 rgba(242,180,60,.85)}50%{box-shadow:0 0 0 9px rgba(242,180,60,0)}}
+.npcsay .npcbtns{display:flex;justify-content:flex-end;gap:8px}.npcsay .npcbtns .btn{min-height:36px;padding:0 18px}
+.pmap{overflow:hidden}
+.hb.qhl{outline:none;animation:none;position:static}.hb.qhl>rect:first-child{stroke:#ffd77a;stroke-width:4;rx:10;animation:qhlb 1.1s ease-in-out infinite}
+@keyframes qhlb{50%{stroke-opacity:.35}}
+.pmk.pmnow{z-index:1}

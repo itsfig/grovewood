@@ -520,7 +520,7 @@ function rSkills() {
   const tip = S.tipDone ? '' : `<div class="tip"><b>Welcome to ${GAME_NAME}!</b><span>Your character is already at work, and keeps going while you're away for up to 8 hours. Follow the quest guide to learn your way around. The first tab in the menu always takes you to the skill you're training, and you can tap any item to see what it does.</span><button class="btn gold" data-tip="1">Got it</button></div>`;
   /* Current quest, one line: the full card with hints lives in the Journal */
   const q = curQuest(), qi = S.qstep || 0, qp = q ? Math.min(q.goal, qProg(q)) : 0;
-  const qc = q ? `<button class="qbar" data-qgo="${q.go}"><span class="qlbl">Current quest</span><b>${q.name}</b><small>${lineOf(q).name} · Step ${lineOf(q).quests.indexOf(q) + 1} · ${q.desc}${q.goal > 1 ? ` (${fmt(qp)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${qp / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
+  const qc = q ? `<button class="qbar" data-qgo="${q.go}" data-qid="${q.id}"><span class="qlbl">Current quest</span><b>${q.name}</b><small>${lineOf(q).name} · Step ${lineOf(q).quests.indexOf(q) + 1} · ${q.desc}${q.goal > 1 ? ` (${fmt(qp)} / ${fmt(q.goal)})` : ''}</small><span class="qprog"><i style="width:${qp / q.goal * 100}%"></i></span><span class="qgo">Go ›</span></button>` : '';
   morph($('p-skills'), tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + qc + (() => {   /* live skills by type, then everything not out yet in its own section */
     const live = s => s.actions && !s.soon, soon = SKILLS.filter(s => !live(s)).sort((a, b) => (b.group === 'combat') - (a.group === 'combat'));   // combat styles first, like above
     return `<h2>Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group === 'combat'))}<h2 style="margin-top:22px">Non-Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group !== 'combat'))}`
@@ -949,10 +949,10 @@ function goThere(to) {
   if (isCombat(sk)) { if (a?.stage) S.mstage = a.stage; go('combat'); }
   else { go('skills'); openSkill(sk); }
   skillTab = 'actions';
-  if (a?.group) S.rtab = { ...S.rtab, [vs]: a.group };
+  if (a?.group) S.rtab = sk === 'jewel' ? { ...S.rtab, jewel: a.group === 'Gems' ? 'Gems' : 'Jewelry', ...(a.group === 'Gems' ? {} : { jewelMetal: a.group }) } : { ...S.rtab, [vs]: a.group };   // 0.1.92: Jewelry has a metal row too
   if (a && typeof metalOf === 'function' && METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
   rSkill(); scrollToList();
-  if (a) setTimeout(() => { const c = document.querySelector(`#p-trees [data-card="${a.id}"]`); if (!c) return; c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }, 350);
+  if (a) setTimeout(() => hlSoon(`#p-trees [data-card="${a.id}"]`), 300);   // 0.1.92: pulses gold until you've seen it
 }
 /* Signs that a row opens the details sheet */
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1065,6 +1065,52 @@ function qProg(q) {
   return Math.max(0, q.progress() - S.qbase[q.id]);
 }
 const questReady = () => { const q = curQuest(); return !!q && qProg(q) >= q.goal; };
+/* 0.1.91e: Go on a quest takes you to the right place and points at what to do.
+   QUEST_POINT says what, when it can't be told from the quest itself: act (an action card), item (a tile in the Bag),
+   shop (a tile in the Shop) or hl (anything else on the page). */
+const nextPiece = list => 'f_' + (list.find(p => !own(p + '_bronze') && !made('f_' + p + '_bronze')) || list[0]) + '_bronze';
+const QUEST_POINT = {
+  g3: () => ({ hl: '#p-bag .btile' }), g4: () => ({ shop: 'pick_bronze' }), g6: () => ({ shop: 'hammer_bronze' }), a1: () => ({ shop: 'fish_net' }), hk1: () => ({ shop: 'knife_bronze' }),
+  g9: () => ({ item: 'helm_bronze' }), a8: () => ({ item: BRONZE_SET.map(p => p + '_bronze').find(id => S.inv[id] > 0 && !isEquipped(id)) }),
+  js6: () => ({ item: Object.keys(S.inv).find(id => S.inv[id] > 0 && ITEMS[id]?.slot === 'ring') }),
+  g11: () => ({ act: 'chicken' }), g12: () => ({ act: 'c_chicken' }), a3: () => ({ act: bestAct('cooking', a => !['c_chicken', 'c_beef'].includes(a.id)) }),
+  a6: () => ({ act: nextPiece(['gloves', 'boots', 'sword']) }), a7: () => ({ act: nextPiece(['shield', 'legs', 'plate']) }),
+  a8s: () => ({ hl: '#whetBtn' }), hh0: () => ({ build: 'home' }), hh1: () => ({ build: BUILDINGS.find(b => bOpen(b) && areaAt(...b.at) === 'center' && !levelOf(b.id) && !jobOf(b.id))?.id || 'home' }),
+  fs1: () => ({ act: bestAct('strength', a => [a.drop, ...(a.extra || []).map(e => e.id)].some(id => BONE_IDS.includes(id))) }),
+  fs4: () => ({ hl: '[data-pray]' }), fs5: () => ({ hl: '[data-blessings]' }), js7: () => ({ hl: '[data-inscribe]' }),
+};
+/* The action to point at when any will do: the one you're on, else the best you can do now (for fights, the easiest) */
+function bestAct(sk, ok = () => true) {
+  const L = lvl(sk).L, all = (SKILL[sk]?.actions || []).filter(a => a.lvl <= L && !a.soon && !a.disabled && !a.dev && ok(a));
+  if (S.act.skill === sk && all.some(a => a.id === S.act.action)) return S.act.action;
+  if (isCombat(sk)) return all[0]?.id;
+  const can = all.filter(a => a.inputs ? canMake(a) >= 1 : !needTool(sk, a));
+  return (can[can.length - 1] || all[0])?.id;
+}
+function questGoHl(q) {
+  const made1 = /made\('([^']+)'\)/.exec(String(q.progress))?.[1], sk0 = q.go.startsWith('skill:') ? q.go.slice(6) : q.go === 'combat' ? (S.style || 'strength') : null;
+  const p = QUEST_POINT[q.id]?.() || (sk0 ? { act: made1 || bestAct(sk0) } : {});
+  if (p.act && sk0 && skillOpen(sk0) && SKILL[sk0].actions?.some(a => a.id === p.act)) { goThere(`skill:${sk0}:${p.act}`); return; }
+  closeSheet();
+  if (p.item) { S.bagTab = bagTabOf(p.item); bagQuery = ''; }
+  if (p.build) { homeArea = areaAt(...BUILDINGS.find(b => b.id === p.build).at); homeCam = null; }   // the part of your land it's on
+  questGo(q.go);
+  const sel = p.build ? `[data-hb="${p.build}"]` : p.item ? `#p-bag [data-item="${p.item}"]` : p.shop ? `#p-shop [data-shopitem="${p.shop}"]` : p.hl;
+  if (sel) setTimeout(() => hlSoon(sel), 300);
+}
+/* Scroll to it and pulse a gold ring. The page can redraw meanwhile, so the ring is put back if it goes missing */
+let hlOn = 0;
+function hlSoon(sel) {
+  const me = ++hlOn, end = Date.now() + 3600, find = () => [...document.querySelectorAll(sel)].find(e => e.getClientRects().length);
+  document.querySelectorAll('.qhl').forEach(e => e.classList.remove('qhl'));
+  let seen = false;
+  (function tick() {
+    const el = find(), over = me !== hlOn || Date.now() > end;
+    if (over) { if (me === hlOn) document.querySelectorAll('.qhl').forEach(e => e.classList.remove('qhl')); return; }
+    if (el) { if (!seen) { seen = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } el.classList.add('qhl'); }
+    setTimeout(tick, 150);
+  })();
+}
 function questGo(go) { if (go === 'bag') go = 'bag'; if (go.startsWith('skill:')) openSkill(go.slice(6)); else go === 'combat' ? (S.style = S.style || 'strength', openSkill(S.style)) : window.go(go); }
 function questCard(q, i, small) {
   const ready = qProg(q) >= q.goal, p = Math.min(q.goal, qProg(q));
@@ -1072,9 +1118,9 @@ function questCard(q, i, small) {
   const n = NPCS[q.npc];
   return `<div class="card quest qc${ready ? ' cur' : ''}">${n ? `<div class="qsay">${npcFace(q.npc)}<p><b>${n.name}</b>${q.say}</p></div>` : ''}<div class="qbody"><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${q.desc}${ready ? '' : ` <span class="qhint">· ${q.hint}</span>`}</small>
     ${ready ? '' : `<span class="qprog"><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small></span>`}<small class="qrw">Rewards: ${COIN}${fmt(q.reward)}</small></div>
-    <span class="qside"><button class="btn" data-qgo="${q.go}">Go</button></span></div>`;
+    <span class="qside"><button class="btn" data-qgo="${q.go}" data-qid="${q.id}">Go</button></span></div>`;
 }
-const npcFace = id => `<span class="npcf"><img src="${NPCS[id].img.replace('.webp', '-face.webp')}" alt="${NPCS[id].name}" draggable="false"></span>`;
+const npcFace = id => { const [x, y, s] = NPCS[id].face || [72, 4, 152]; return `<span class="npcf"><img src="${NPCS[id].img}" alt="${NPCS[id].name}" draggable="false" style="width:${25600 / s}%;height:auto;max-width:none;object-fit:fill;margin:${-y / s * 100}% 0 0 ${-x / s * 100}%"></span>`; };
 /* The person who gives the quest says their line once, when it starts: a card above the tabs, tap to close */
 /* 0.1.63: some quests hand you something when they start (Keep it sharp: 25 Coarse whetstones) */
 function questGift(quiet) {
@@ -1094,8 +1140,8 @@ function npcSay(force) {
   if (view === 'quests' && questTab === 'quests') return;   // the Journal already shows their line on the quest card
   document.querySelector('.npcsay')?.remove();
   const n = NPCS[q.npc], el = document.createElement('div'); el.className = 'npcsay'; el.setAttribute('role', 'dialog');
-  el.innerHTML = `<img class="npcimg" src="${n.img}" alt="" draggable="false"><div class="npcbox"><small>${n.name}</small><p>${q.say}</p><span class="npcq"><b>${q.name}</b> · ${q.desc}</span><button class="btn gold">Got it</button></div>`;
-  el.addEventListener('click', () => { el.classList.add('out'); setTimeout(() => el.remove(), 250); });
+  el.innerHTML = `<img class="npcimg" src="${n.img}" alt="" draggable="false"><div class="npcbox"><small>${n.name}</small><p>${q.say}</p><span class="npcq"><b>${q.name}</b> · ${q.desc}</span><span class="npcbtns"><button class="btn ghost" data-sdis="1">Dismiss</button>${q.go ? '<button class="btn gold" data-sgo="1">Go</button>' : ''}</span></div>`;
+  el.addEventListener('click', e => { const go = e.target.closest('[data-sgo]'); el.classList.add('out'); setTimeout(() => el.remove(), 250); if (go) questGoHl(q); });   /* 0.1.92: Go takes you there and points at it */
   document.body.append(el);
 }
 if (S.set && S.set.story == null) S.set.story = true;
@@ -1154,18 +1200,18 @@ function paintedMapHTML(M, mi) {
   const pct = ([x, y]) => `left:${x / 10}%;top:${y / 10}%`;
   M.L.forEach((L, i) => {
     const a = M.area[L.id], n = L.quests.length, step = Math.max(0, Math.min(q - L.start, n)), done = step >= n, open = q >= L.start;
-    if (!open) fog.push(`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" rx="40"/>`);
+    if (!open) fog.push(`<span class="pmfog" style="left:${a[0] / 10 - 6}%;top:${a[1] / 10 - 6}%;width:${a[2] / 10 + 12}%;height:${a[3] / 10 + 12}%"></span>`);   // 0.1.92: soft mist (the blur filter drew boxes on iPhone)
     if (open && M.road?.[L.id]) roads.push(M.road[L.id].map(p => p.join(',')).join(' '));
     if (!open && nextShown) return;
     if (!open) nextShown = true;
     const sub = done ? '✓ Complete' : open ? `${step} / ${n}` : `After ${M.L[i - 1]?.name || ''}`;
-    marks.push(`<button class="pmk ${done ? 'done' : open ? 'now' : 'fog'}" style="${pct(M.pos[L.id])}"${open ? ` data-qline="${L.id}" aria-label="${L.name}, ${done ? 'complete' : `${step} of ${n}`}"` : ' disabled'}>
+    marks.push(`<button class="pmk ${done ? 'done' : open ? 'pmnow' : 'fog'}" style="${pct(M.pos[L.id])}"${open ? ` data-qline="${L.id}" aria-label="${L.name}, ${done ? 'complete' : `${step} of ${n}`}"` : ' disabled'}>
       ${open && !done ? '<span class="pmhere">You are here</span>' : ''}<span class="pmc" style="--p:${done ? 1 : step / n}"><span>${done ? '✓' : open ? `${step}/${n}` : '?'}</span></span>
       <span class="pml"><b>${open ? `${QUEST_LINES.indexOf(L) + 1}. ${L.name}` : 'Next story'}</b><small>${sub}</small></span></button>`);
   });
   if (M.L.every(L => q >= L.start) && M.more) marks.push(`<span class="pmmore" style="${pct(M.more)}">${last ? 'More stories coming soon' : `Next map: ${QUEST_MAPS[mi + 1].name}`}</span>`);
-  return `<div class="smap pmap"${M.ratio ? ` style="aspect-ratio:${M.ratio}"` : ''}><img src="${M.img}" alt="" draggable="false"><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="pmfog" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="28"/></filter></defs>
-    ${roads.map(r => `<polyline class="pmroad0" points="${r}"/><polyline class="pmroad" points="${r}"/>`).join('')}<g class="pmfogs" filter="url(#pmfog)">${fog.join('')}</g></svg>${marks.join('')}</div>`;
+  return `<div class="smap pmap"${M.ratio ? ` style="aspect-ratio:${M.ratio}"` : ''}><img src="${M.img}" alt="" draggable="false"><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+    ${roads.map(r => `<polyline class="pmroad0" points="${r}"/><polyline class="pmroad" points="${r}"/>`).join('')}</svg>${fog.join('')}${marks.join('')}</div>`;
 }
 function storyMapHTML() {
   const mi = mapIdx(), M = QUEST_MAPS[mi], last = mi === mapCount() - 1;
@@ -1208,7 +1254,7 @@ function storyLinesHTML() {
     const step = Math.max(0, Math.min((S.qstep || 0) - L.start, L.quests.length)), done = step >= L.quests.length;
     if ((S.qstep || 0) < L.start) return `<details class="fold qwait"><summary>${no}<span class="fname">${L.name}</span><span class="achcount">🔒 After ${QUEST_LINES[QUEST_LINES.indexOf(L) - 1].name}</span></summary></details>`;
     const open = done ? S.qdClosed?.[L.id] === false : !S.qClosed?.[L.id];
-    const rows = (L.unlocks && !done ? `<p class="note qunlock">Finish this story to unlock ${L.unlocks}.</p>` : '') + (done ? '' : questCard(L.quests[step], step))
+    const rows = (L.unlocks && !done ? `<p class="note qunlock">Finish this story to unlock ${L.unlocks}.</p>` : L.note && !done ? `<p class="note qunlock">${L.note}</p>` : '') + (done ? '' : questCard(L.quests[step], step))
       + L.quests.slice(step + 1).map((q, k) => `<div class="card quest locked"><div class="qnum">Step ${step + k + 2}</div><div><b>${q.name}</b><small>${q.desc}</small></div><span class="gv">${COIN}${fmt(q.reward)}</span></div>`).join('')
       + L.quests.slice(0, step).map((q, k) => `<div class="card quest got"><div class="qnum">Step ${k + 1}</div><div><b>${q.name}</b><small class="qdone">${q.desc}</small></div><span class="pill ok">✓ Done</span></div>`).join('');
     return `<details class="fold${done ? ' qcomplete' : ''}" data-fold="${done ? 'qd' : 'q'}:${L.id}" data-line="${L.id}"${open ? ' open' : ''}><summary>${no}<span class="fname">${L.name}</span>${done ? '<span class="qstory">✓ Quest story complete</span>' : `<span class="achcount">${step} / ${L.quests.length}</span>`}</summary><div class="list">${rows}</div></details>`;
@@ -1569,6 +1615,7 @@ function onTap(e) {
   if (d.dqswap) { const [dd, i] = d.dqswap.split(':').map(Number); if (dqSwap(dd, i)) { save(); rQuests(); toast('Quest swapped'); } else toast('Nothing else to swap in yet'); return; }
   if (d.qtab) { if (d.qtab === 'ach' && questTab === 'ach') achCat = null; questTab = d.qtab; if (d.qtab === 'quests' && S.jNew) { S.jNew = 0; save(); } rQuests(); rDots(); return; }   // tapping Achievements again goes back to the categories
   if (d.achcat !== undefined) { achCat = d.achcat || null; rQuests(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; return; }
+  if (d.qgo && d.qid) { const q = QUESTS.find(x => x.id === d.qid); if (q) { questGoHl(q); return; } }
   if (d.qgo) { if (d.closeAfter) closeSheet(); const m = d.qact && MONSTERS.find(x => x.id === d.qact); if (m) S.mstage = m.stage; questGo(d.qgo); return; }
   if (d.qclaim) { const q = curQuest(); if (q && q.progress() >= q.goal) { S.coins += q.reward; S.qstep = (S.qstep || 0) + 1; questWasReady = false; salePopText({ icon: 'trophy', name: q.name }, q.reward); rTop(); checkQuest(true); if (view === 'quests') rQuests(); else rSkills(); save(); } return; }
   if (d.rtab) { S.rtab = { ...S.rtab, [vs]: d.rtab }; save(); rSkill(); return; }
