@@ -312,6 +312,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99s', at: '2026-12-23', notes: [
+    'New pictures for the Rat tail, Troll tusk, Torn cloth and Chef\'s hat.',
+    'Trolls can now drop Troll tusks.',
+    'Rotten cloth is now called Torn cloth.',
+    'Item pages now say what each monster drop is for: tails, fangs, claws, tusks and Slime juice are for Alchemy, and hides and cloth are for Crafting. Both skills are coming later.',
+    'Some very rare finds no longer drop for now: the Zombie hand, Vampire\'s cape, Phantom wisp, Wraith cloak and Giant\'s beanstalk seed. Any you already found are yours to keep.'] },
   { v: '0.1.99r', at: '2026-12-23', notes: [
     'New pictures for bones, hides, claws, fangs, trophies, the Forge gloves and the Ornate hammer.',
     'New drops: Wolves can drop Wolf hide and Bears can drop Bear hide. Crafting will use both later.',

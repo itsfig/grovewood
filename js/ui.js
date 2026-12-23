@@ -896,8 +896,8 @@ function usesOf(id) {
 }
 const cap1 = t => t[0].toUpperCase() + t.slice(1);
 /* What the materials with no use yet are planned for */
-const PLANNED = id => ({ slime_gel: 'Alchemy will use it for potions', cowhide: 'Crafting will turn it into leather gear', wolf_pelt: 'Crafting will turn it into leather gear', bear_hide: 'Crafting will turn it into leather gear',
-  bar_silver: 'Jewelcrafting will set gems in it', bar_gold: 'Jewelcrafting will set gems in it', troll_tusk: 'Jewelcrafting will carve it',
+const PLANNED = id => ({ slime_gel: 'Alchemy will use it', rat_tail: 'Alchemy will use it', wolf_fang: 'Alchemy will use it', bear_claw: 'Alchemy will use it', vampire_fang: 'Alchemy will use it', troll_tusk: 'Alchemy will use it', rotten_cloth: 'Crafting will use it', cowhide: 'Crafting will turn it into leather gear', wolf_pelt: 'Crafting will turn it into leather gear', bear_hide: 'Crafting will turn it into leather gear',
+  bar_silver: 'Jewelcrafting will set gems in it', bar_gold: 'Jewelcrafting will set gems in it',
   bones: 'Faith will let you offer them for blessings', small_bones: 'Faith will let you offer them for blessings' })[id]
   || (/^fl_arrow_/.test(id) ? 'Dexterity (ranged combat) will use them as ammunition' : /^fl_.*(bow|short)$/.test(id) ? 'Dexterity (ranged combat) will use it as a weapon'
     : /^log_/.test(id) ? 'Fletching will make bows from it'
@@ -925,7 +925,7 @@ function usageOf(id) {
     out.push(`Sharpens ${andList(it.whet.metals.map(m => M[m]))} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}`, 'To choose how dull it can get first, tap the Sharp button at the bottom right of a fight'); }
   out.push(...usesOf(id));
   if (it.slot && SKILL[it.skill]) out.push(...gearUse(id, it));
-  if (!out.length && it.type === 'resource') out.push(/^burnt_/.test(id) ? 'Only good for selling' : `Not used yet. ${PLANNED(id) ? `${cap1(LATER)}, ${PLANNED(id)}` : `It will be useful ${LATER}, so you may want to keep some`}`);
+  if (!out.length && it.type === 'resource') out.push(/^burnt_/.test(id) || it.trophy ? 'Only good for selling' : `Not used yet. ${PLANNED(id) ? `${cap1(LATER)}, ${PLANNED(id)}` : `It will be useful ${LATER}, so you may want to keep some`}`);
   return out;
 }
 /* A drop chance: "every time", 50% or 0.01% */
@@ -1809,7 +1809,7 @@ function openMon(id) {
   const drops = [{ id: a.drop, p: 1 }, ...(a.extra || [])];
   const chance = p => p >= 1 ? 'Always' : p >= .01 ? pct(p) : `${+(p * 100).toFixed(4)}%`;
   const row = e => { const n = got[e.id] || 0, rare = e.p < .01, seen = n > 0 || S.everHad[e.id];
-    return `<div class="card drow${rare ? ' rare' : ''}"${seen ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name}s`}${e.amt ? ` · 1-${e.amt.length} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
+    return `<div class="card drow${rare ? ' rare' : ''}"${seen ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name.replace(/f$/, "ve")}s`}${e.amt ? ` · 1-${e.amt.length} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
   const cells = [['Kills per hour', fmt(Math.round(3600 / killTime(a, sk) * devK()))], ['Health', a.hp], ['XP per kill', xpGapK(a, sk) < 1 ? `${fmt(Math.round(a.xp * xpGapK(a, sk)))} (−${Math.round((1 - xpGapK(a, sk)) * 100)}%, far below your level)` : a.xp], ['Kills', fmt(kills)],
     ['Your hit chance', pct(hitChance(a, sk))], ['Its Evasion', a.evade], ['Hits you for', `${+monHit(a, sk).toFixed(1)} <small>every ${a.spd}s</small>`], ['Fighting it', dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`]];
   const thumb = `<div class="ic monic">${miniTarget(a.look)}</div>`;
