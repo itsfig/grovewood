@@ -27,7 +27,8 @@
    Kept here, apart from the game's code, so it still works when the rest fails to start. */
 let crashShown = false;
 function crashBar(msg, where) {
-  if (crashShown || !msg) return;
+  if (crashShown || !msg || window.BOOT_FAIL) return;
+  if (typeof GAME_VERSION === 'undefined' && window.bootRetry) { window.bootRetry(); return; }   // 0.1.93a: a file is missing, so nothing has started yet: load again
   if (/^Script error\.?$|ResizeObserver loop|Load failed|NetworkError|Failed to fetch|AbortError|without an in-progress transaction|database connection is closing|IDBDatabase|indexedDB/i.test(msg)) return;   // noise from other sites, the network or the browser (iOS closes Firebase's sign-in storage while the app sleeps; it retries on its own)
   crashShown = true;
   const det = [`IdleGlade ${typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : '?'}`, `Error: ${msg}`, where ? `At: ${where}` : '', `Screen: ${innerWidth}x${innerHeight} @${devicePixelRatio}x · ${matchMedia('(display-mode: standalone)').matches ? 'installed app' : 'browser'}`, `Device: ${navigator.userAgent}`, `Time: ${new Date().toISOString()}`].filter(Boolean).join('\n');

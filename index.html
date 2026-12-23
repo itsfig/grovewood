@@ -18,14 +18,14 @@
 <meta name="apple-mobile-web-app-title" content="IdleGlade">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="styles.css?v=0.1.93">
+<link rel="stylesheet" href="styles.css?v=0.1.93a">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Cinzel+Decorative:wght@900&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
 </head>
 <body data-view="skills">
 <div id="turnPhone" aria-live="polite"><div class="tpbox"><svg viewBox="0 0 120 80" aria-hidden="true"><g class="tpph"><rect x="44" y="10" width="32" height="60" rx="7" fill="none" stroke="currentColor" stroke-width="4"/><rect x="54" y="15" width="12" height="3" rx="1.5" fill="currentColor"/></g><path class="tparr" d="M26 26a24 24 0 0 0-2 28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M18 48l6 8 7-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path class="tparr" d="M94 54a24 24 0 0 0 2-28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M102 32l-6-8-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your phone upright</b><small>IdleGlade plays in portrait on phones. You keep earning while it's sideways.</small></div></div>
 <!-- Loading screen: shown while an update saves and loads (the address has ?v= after an update) -->
 <div class="splash" id="splash" hidden><div class="spin"><img src="art/brand/logo-v1.webp" alt="IdleGlade" class="splogo">
-  <div class="spbar"><i id="spFill"></i></div><small id="spMsg">Loading the grove…</small></div></div>
+  <div class="spbar"><i id="spFill"></i></div><small id="spMsg">Loading the glade…</small></div></div>
 <script>
 (function () {
   var v = new URLSearchParams(location.search).get('v'); if (!v) return;
@@ -124,20 +124,45 @@
 <div class="salepop" id="salePop" hidden role="status"></div>
 <div class="modal" id="modal" hidden><div class="box"><h2>Welcome back</h2><div id="away"></div><button class="btn gold" id="ok">Collect</button></div></div>
 
-<script src="js/crash.js?v=0.1.93"></script>
-<script src="js/data.js?v=0.1.93"></script>
-<script src="js/state.js?v=0.1.93"></script>
-<script src="js/content.js?v=0.1.93"></script>
-<script src="js/draw.js?v=0.1.93"></script>
-<script src="js/ui.js?v=0.1.93"></script>
-<script src="js/guide.js?v=0.1.93"></script>
-<script src="js/home.js?v=0.1.93"></script>
-<script src="js/daily.js?v=0.1.93"></script>
-<script src="js/events.js?v=0.1.93"></script>
-<script src="js/dev.js?v=0.1.93"></script>
-<script src="js/game.js?v=0.1.93"></script>
-<script src="js/firebase-config.js?v=0.1.93"></script>
-<script src="js/cloud.js?v=0.1.93"></script>
-<script src="js/update.js?v=0.1.93"></script>
+<script>
+/* 0.1.93a: if one of the game's own files doesn't arrive (a weak signal, a phone just waking up), stop and load again by
+   itself, up to 4 times, waiting a little longer each time. Your save isn't touched. Then it asks you to try again. */
+(function () {
+  var KEY = 'gw_boot', n = 0, mem = /[?&]boot=(\d)/.exec(location.search);
+  try { n = +sessionStorage.getItem(KEY) || 0; } catch (e) { n = mem ? +mem[1] : 0; }
+  function set(v) { try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); return true; } catch (e) { return false; } }
+  function splash(msg) { var s = document.getElementById('splash'); s.hidden = false; s.classList.remove('out'); document.getElementById('spMsg').textContent = msg; return s; }
+  window.bootRetry = function () {
+    if (window.BOOT_FAIL) return; window.BOOT_FAIL = true;
+    try { window.stop(); } catch (e) {}
+    if (n < 4) {
+      splash('Loading the game…');
+      setTimeout(function () { if (set(n + 1)) location.reload(); else location.replace(location.pathname + '?boot=' + (n + 1)); }, 500 + n * 1200);
+      return;
+    }
+    set(0);
+    var s = splash('The game couldn’t finish loading. Your progress is safe. Check your connection, then try again.'), b = document.createElement('button');
+    s.classList.add('stuck'); b.className = 'btn gold'; b.type = 'button'; b.textContent = 'Try again'; b.onclick = function () { location.replace(location.pathname); };
+    document.getElementById('spMsg').after(b);
+  };
+  addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT' && t.src && t.src.indexOf(location.origin) === 0) window.bootRetry(); }, true);
+  addEventListener('load', function () { if (!window.BOOT_FAIL) set(0); });
+})();
+</script>
+<script src="js/crash.js?v=0.1.93a"></script>
+<script src="js/data.js?v=0.1.93a"></script>
+<script src="js/state.js?v=0.1.93a"></script>
+<script src="js/content.js?v=0.1.93a"></script>
+<script src="js/draw.js?v=0.1.93a"></script>
+<script src="js/ui.js?v=0.1.93a"></script>
+<script src="js/guide.js?v=0.1.93a"></script>
+<script src="js/home.js?v=0.1.93a"></script>
+<script src="js/daily.js?v=0.1.93a"></script>
+<script src="js/events.js?v=0.1.93a"></script>
+<script src="js/dev.js?v=0.1.93a"></script>
+<script src="js/game.js?v=0.1.93a"></script>
+<script src="js/firebase-config.js?v=0.1.93a"></script>
+<script src="js/cloud.js?v=0.1.93a"></script>
+<script src="js/update.js?v=0.1.93a"></script>
 </body>
 </html>

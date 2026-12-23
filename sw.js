@@ -41,11 +41,12 @@ async function versioned(req, url) {
   const c = await caches.open(CACHE), hit = await c.match(req);
   if (hit) return hit;
   try {
-    const res = await fetch(req, { cache: 'no-cache' });
-    if (res.ok) {
+    /* 0.1.93a: a failed download is tried again twice (phones often have no signal for a moment after waking) */
+    let res; for (let i = 0; ; i++) { try { res = await fetch(req, { cache: 'no-cache' }); break; } catch (e) { if (i >= 2 || !navigator.onLine) throw e; await new Promise(r => setTimeout(r, 400 + i * 900)); } }
+    if (res.ok) try {   // not being able to keep a copy (storage full) must not stop the game from loading
       await c.put(req, res.clone());
       for (const k of await c.keys()) { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) c.delete(k); }
-    }
+    } catch (e) {}
     return res;
   } catch (err) {
     /* offline and this version isn't saved: any saved version of the file beats nothing */
