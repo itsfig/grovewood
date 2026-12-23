@@ -173,11 +173,11 @@ const DECOR = [
 const DECOR_H = { cottage: 687, blacksmith: 528, tavern: 560, farmhouse: 471, chapel: 787 };   // picture heights (all 640 wide)
 /* Trees from the Logging screen (they sway a little) and ore rocks from the Mining screen around the mine */
 const MAP_TREES = [['normal', 392, 248, 34], ['oak', 568, 340, 40], ['normal', 640, 348, 32], ['willow', 664, 424, 36], ['oak', 316, 286, 36]];
-const MAP_TREE_AR = { normal: 640 / 579, oak: 640 / 716, willow: 640 / 642 };
+const MAP_TREE_AR = { normal: 529 / 464, oak: 516 / 626, willow: 566 / 574 };
 const MAP_ROCKS = [['copper', 520, 104, 30], ['tin', 544, 72, 26], ['coal', 384, 40, 26]];
 const MAP_ROCK_AR = { copper: 316 / 420, tin: 325 / 420, coal: 381 / 420 };
 const lifeSVG = () => MAP_TREES.map(([k, x, y, w], i) => { const h = w * MAP_TREE_AR[k];
-    return `<image href="art/logging/tree-${k}.webp" x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" class="htree" style="animation-delay:${-i * 1.3}s"/>`; }).join('')
+    return `<image href="art/logging/tree2-${k}.webp" x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" class="htree" style="animation-delay:${-i * 1.3}s"/>`; }).join('')
   + MAP_ROCKS.map(([k, x, y, w]) => { const h = w * MAP_ROCK_AR[k]; return `<image href="art/mining/rock-${k}.webp" x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" class="hdeco"/>`; }).join('');
 const decorSVG = () => DECOR.map(d => { const h = d.w * DECOR_H[d.id] / 640;
   const img = `<image href="art/home/deco/${d.id}.webp?v=${HOME_V}" x="${d.at[0] - d.w / 2}" y="${d.at[1] - h}" width="${d.w}" height="${h}" class="hdeco"/>`;

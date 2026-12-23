@@ -900,6 +900,7 @@ const PLANNED = id => ({ slime_gel: 'Alchemy will use it for potions', cowhide: 
   bar_silver: 'Jewelcrafting will set gems in it', bar_gold: 'Jewelcrafting will set gems in it', troll_tusk: 'Jewelcrafting will carve it',
   bones: 'Faith will let you offer them for blessings', small_bones: 'Faith will let you offer them for blessings' })[id]
   || (/^fl_arrow_/.test(id) ? 'Dexterity (ranged combat) will use them as ammunition' : /^fl_.*(bow|short)$/.test(id) ? 'Dexterity (ranged combat) will use it as a weapon'
+    : /^log_/.test(id) ? 'Fletching will make bows from it'
     : /^gem_cut_/.test(id) ? 'Jewelcrafting will set it in jewelry' : /^gem_/.test(id) ? 'Jewelcrafting will cut and polish it' : '');
 /* A fishing tool: the fish it catches, and the level each needs (0.1.70m) */
 function catchesOf(id, it) {

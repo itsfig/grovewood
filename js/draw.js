@@ -132,8 +132,8 @@ function treeBody(t) {
   if (t.shape === 'cone') c = `<path d="M238 36L294 112H182Z" fill="${b}"/><path d="M238 18L284 84H192Z" fill="${a}"/><path d="M238 2L272 54H204Z" fill="${b}"/>`;
   return trunk + c;
 }
-/* Hand-drawn trees: the picture stands on the ground line (y 204), centred on the trunk at x 240 */
-const treeImg = t => `<image href="${t.img}" x="138" y="30" width="204" height="184" preserveAspectRatio="xMidYMax meet"/>`;
+/* Tree pictures (each centred on its trunk; tall ones reach the top of the scene; dx moves a thin trunk to where the axe lands): the picture stands on the ground line (y 204), centred on the trunk at x 240 */
+const treeImg = t => `<image href="${t.img}" x="${132 + (t.dx || 0)}" y="${t.tall ? 6 : 30}" width="216" height="${t.tall ? 206 : 182}" preserveAspectRatio="xMidYMax meet"/>`;
 const treeSVG = t => t.img ? treeImg(t) : treeBody(t) + `<path d="M231 116q-7 6 0 12z" fill="#f3d9a8"/>`;
 const miniTree = t => t.img ? `<svg viewBox="0 0 100 100"><image href="${t.img}" x="2" y="2" width="96" height="96" preserveAspectRatio="xMidYMid meet"/></svg>`
   : `<svg viewBox="176 0 124 208">${treeBody(t)}</svg>`;

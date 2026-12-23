@@ -70,5 +70,5 @@ setInterval(() => {
   if (!yuleReady() || S.yuleTold === dayKey() || document.hidden || (S.stats.played || 0) < 60 || dailyState().due) return;
   if (document.querySelector('.modal:not([hidden]), .sheet:not([hidden]), #splash:not([hidden]), .updwall:not([hidden])')) return;
   S.yuleTold = dayKey(); save();
-  bigPop('Yuletide event', `${YULE.hours} hours of 2× XP`, 'Ready to start today', picIcon('art/logging/tree-yew.webp'), 'Tap to open Events and start it whenever you like.', 'events');
+  bigPop('Yuletide event', `${YULE.hours} hours of 2× XP`, 'Ready to start today', picIcon('art/logging/tree2-spruce.webp'), 'Tap to open Events and start it whenever you like.', 'events');
 }, 3000);

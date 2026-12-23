@@ -312,6 +312,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99o', at: '2026-12-23', notes: [
+    'NEW LOGGING ART: every tree, log and forest has a new custom look.',
+    'NEW: three more trees to chop. Spruce at Logging level 50, Cedar at 70 and Redwood at 75. Their logs can be sold for now, and Fletching will use them later.'] },
   { v: '0.1.99n', at: '2026-12-23', notes: [
     'Fixed: if your account\'s save couldn\'t be loaded when you signed in, the game could save a newer, smaller one over it. It now waits until your account\'s progress has loaded before saving anything.',
     'A copy of your old save is now kept whenever a much lower one replaces it.'] },
@@ -1008,7 +1011,10 @@ const FLAVOR = {
   log_oak: 'Sturdy, dependable oak. The kind of wood that would help you move house.',
   log_willow: 'Bendy and light. Willow trees are known to weep, but this one seems at peace.',
   log_maple: 'Hard, handsome maple. Still smells faintly of pancakes, somehow.',
+  log_spruce: 'Smells like a mountain morning. Slightly sticky, like a mountain morning.',
   log_yew: 'Ancient, dark and very proud of it. Bowyers would trade their own grandmother for this.',
+  log_cedar: 'Moths hate it. Everyone else wants a chest made of it.',
+  log_redwood: 'It was already old when Grovewood was a single tent.',
   axe_bronze: 'Gets the job done, eventually. The trees are not especially worried.',
   axe_iron: 'A proper axe. Trees have started whispering about you.',
   axe_steel: 'Sharp, balanced and slightly smug about it.',
