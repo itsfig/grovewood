@@ -356,6 +356,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.102b', at: '2026-12-23', notes: [
+    'Fixed: a ring or amulet inscribed for one skill, like Logging, no longer shows as an upgrade in the others.',
+    'Rings and amulets are now compared by what they really do in each skill, not just by their metal and gem.',
+  ] },
   { v: '0.1.102a', at: '2026-12-23', notes: [
     'NEW: join our Discord from the Shop for 200 Platinum and the Alpha Tester role. Already in our Discord? It works for you too. You need to be signed in to IdleGlade.',
     'The Daily reward in the Shop always shows the whole week, also after you\'ve claimed it.',

@@ -738,23 +738,37 @@ const eqName = (sk, slot) => slot === 'mainHand' ? (isCombat(sk) ? 'Weapon' : EQ
 const eqLabel = s => isCombat(s.id) ? s.gearName || s.name : s.name;
 const eqAll = (sk, slot) => Object.keys(ITEMS).filter(id => { const it = ITEMS[id]; return (it.jewel ? JEWEL_SLOTS.includes(slot) : it.skill === sk) && it.slot === slot && !it.soon && !it.disabled; });
 const eqGet = id => { const it = ITEMS[id]; return it.cost > 0 || !!it.drop || !!it.from; };   // can be bought, made or found (old starter pieces can't)
-/* How good a piece is for its slot: armor by its defense, everything else by its tier */
-const eqScore = id => { const it = ITEMS[id]; if (it.jewel) return (JEWEL_METALS.findIndex(m => m.k === it.jewel.metal) + 1) * 100 + Object.keys(JEWEL_GEMS).indexOf(it.jewel.gem) * 10 + (it.insc ? 5 : 0); return isCombat(it.skill) && it.slot === 'mainHand' ? metalRank(id) * 1000 + (it.stats?.atk || 0) : (isCombat(it.skill) ? (it.stats?.def || 0) * 1e7 : 0) + gearScore(it); };
+/* 0.1.102b: rings and amulets are judged by what they really do in this skill. Does its inscription work here at all? */
+function blessWorks(b, sk) {
+  const [kind, only] = (BLESS[b]?.kind || '').split(':'), c = isCombat(sk);
+  return only ? only === sk : kind === 'xp' || kind === 'luck' ? true : kind === 'save' ? CRAFT_SKILLS.includes(sk) : kind === 'dbl' ? GATHER_SKILLS.includes(sk) : kind === 'gem' ? sk === 'mining' : c;
+}
+const JEWEL_W = { xp: 1, speed: 1, dbl: 1, acc: 1, save: 1, luck: .3, gem: .3, cut: 1, dmg: 1, regen: .2, accP: .5 };
+function jewelWorth(id, sk) {
+  const it = ITEMS[id], c = isCombat(sk), sure = !c && !!SKILL[sk].actions?.every(a => a.base >= 1), g = jewelBonus(it, sk); let t = 0;   // sure: never fails, so extra success does nothing
+  for (const k in g) t += c && ['atk', 'def', 'acc'].includes(k) ? g[k] / 100 : k === 'acc' && sure ? 0 : g[k] * (JEWEL_W[k] ?? 1);
+  if (it.insc && blessWorks(it.insc.b, sk)) t += it.insc.v * (JEWEL_W[BLESS[it.insc.b].kind.split(':')[0]] ?? 1);
+  return t;
+}
+/* One you inscribed for another skill is meant for that skill, so it's never suggested here */
+const jewelFits = (id, sk) => !ITEMS[id].jewel || (jewelWorth(id, sk) > 0 && (!ITEMS[id].insc || blessWorks(ITEMS[id].insc.b, sk)));
+/* How good a piece is for its slot: armor by its defense, everything else by its tier. sk: the skill it would be worn in */
+const eqScore = (id, sk = eqSk) => { const it = ITEMS[id]; if (it.jewel) return jewelWorth(id, sk); return isCombat(it.skill) && it.slot === 'mainHand' ? metalRank(id) * 1000 + (it.stats?.atk || 0) : (isCombat(it.skill) ? (it.stats?.def || 0) * 1e7 : 0) + gearScore(it); };
 /* Fight weapons (0.1.73): a better metal is an upgrade; another kind in the same metal is a choice. (Training gear: 0) */
 const metalRank = id => FORGE_METALS.findIndex(m => m.k === weapMetal(id)) + 1;
-const byBest = (a, b) => eqScore(b) - eqScore(a);
+const byBest = sk => (a, b) => eqScore(b, sk) - eqScore(a, sk);
 /* The best thing you own and can use for a slot, if it beats what's there now */
 function eqBetter(sk, slot) {
   const cur = loadout(sk)[slot];
   if (slot === 'offHand' && ITEMS[loadout(sk).mainHand]?.twoHand) return null;
-  const own = eqAll(sk, slot).filter(id => S.inv[id] > 0 && meetsReq(id) && !bySpot(ITEMS[id]) && !(ITEMS[id].jewel && id !== cur && spareOf(id) < 1));   // a ring worn in another skill isn't free
+  const own = eqAll(sk, slot).filter(id => S.inv[id] > 0 && meetsReq(id) && !bySpot(ITEMS[id]) && !(ITEMS[id].jewel && id !== cur && (spareOf(id) < 1 || !jewelFits(id, sk))));   // a ring worn in another skill isn't free
   if (isCombat(sk) && slot === 'mainHand') {   // the best metal you own: your kind of weapon first, then one that keeps your hands as they are (so a shield stays on), then a sword
     const c = ITEMS[cur], like = id => (c?.wkind && ITEMS[id].wkind === c.wkind ? 4 : 0) + (!!ITEMS[id].twoHand === !!c?.twoHand ? 2 : 0) + (ITEMS[id].wkind === 'sword' ? 1 : 0);
     const w = own.sort((a, b) => metalRank(b) - metalRank(a) || like(b) - like(a))[0];
     return w && (!cur || metalRank(w) > metalRank(cur)) ? w : null;
   }
-  const best = own.sort(byBest)[0];
-  return best && best !== cur && (!cur || eqScore(best) > eqScore(cur)) ? best : null;
+  const best = own.sort(byBest(sk))[0];
+  return best && best !== cur && (!cur || eqScore(best, sk) > eqScore(cur, sk) + 1e-9) ? best : null;
 }
 const eqUps = sk => slotsOf(sk).map(s => eqBetter(sk, s.id)).filter(Boolean);
 const bagUp = id => betterGear(id) || (!!ITEMS[id].slot && isCombat(ITEMS[id].skill) && !SKILL[ITEMS[id].skill]?.soon && eqBetter(ITEMS[id].skill, ITEMS[id].slot) === id);   // the Inventory's Upgrade tag
@@ -811,10 +825,10 @@ function eqGives(id, cur) {
 function eqPickHTML(sk, slot) {
   const cur = loadout(sk)[slot] || null, all = eqAll(sk, slot), spot = all.some(id => bySpot(ITEMS[id])), auto = !spot && autoGearOn() && !JEWEL_SLOTS.includes(slot), hand = slot === 'mainHand' || slot === 'offHand';
   const row = (id, cls, btn, sub = '') => `<div class="eqr ${cls}" data-item="${id}">${rIcon(id)}<div><b>${ITEMS[id].name}</b><small>${eqGives(id, spot ? null : cur)}</small>${sub}</div>${btn}</div>`;
-  const own = all.filter(id => S.inv[id] > 0 && id !== cur).sort(byBest), best = [cur, ...own].filter(Boolean).sort(byBest)[0];
+  const own = all.filter(id => S.inv[id] > 0 && id !== cur).sort(byBest(sk)), best = [cur, ...own].filter(Boolean).sort(byBest(sk))[0];
   const wk = isCombat(sk) && slot === 'mainHand' ? ITEMS[cur || best]?.wkind || 'sword' : null, both = slot === 'offHand' && ITEMS[loadout(sk).mainHand]?.twoHand ? ITEMS[loadout(sk).mainHand].name : '';   // the next weapon to aim for is the same kind; both: a weapon that needs both hands
-  const next = all.filter(id => eqGet(id) && !(S.inv[id] > 0) && id !== cur && (wk ? ITEMS[id].wkind === wk && (!best || metalRank(id) > metalRank(best)) : !best || eqScore(id) > eqScore(best))).sort((a, b) => eqScore(a) - eqScore(b))[0];
-  const btn = id => spot || both || (auto && meetsReq(id) && !wk) ? '' : meetsReq(id) ? `<button class="btn ${cur && (wk ? metalRank(id) <= metalRank(cur) : eqScore(id) <= eqScore(cur)) ? 'ghost' : 'gold'}" data-eqput="${id}">Equip</button>` : `<button class="btn ghost" disabled>Lv ${ITEMS[id].req}</button>`;
+  const next = all.filter(id => eqGet(id) && !(S.inv[id] > 0) && id !== cur && (wk ? ITEMS[id].wkind === wk && (!best || metalRank(id) > metalRank(best)) : !best || eqScore(id, sk) > eqScore(best, sk))).sort((a, b) => eqScore(a, sk) - eqScore(b, sk))[0];
+  const btn = id => spot || both || (auto && meetsReq(id) && !wk) ? '' : meetsReq(id) ? `<button class="btn ${cur && (wk ? metalRank(id) <= metalRank(cur) : eqScore(id, sk) <= eqScore(cur, sk)) ? 'ghost' : 'gold'}" data-eqput="${id}">Equip</button>` : `<button class="btn ghost" disabled>Lv ${ITEMS[id].req}</button>`;
   return `<div class="eqtop"><button class="eqx" data-eqback="1" aria-label="Back">‹</button><b class="eqt">${eqName(sk, slot)}</b><button class="eqx" data-close="1" aria-label="Close">✕</button></div>
     ${spot ? '<p class="eqnote">The right tool is equipped automatically at each fishing spot.</p>' : both ? `<p class="eqnote">Your ${both} needs both hands, so you can't hold a shield with it.</p>` : auto ? `<p class="eqnote">${wk ? 'Auto-Equip is on: it always uses your best metal. You can still pick another kind of weapon.' : 'Auto-Equip is on, so your best gear goes on by itself.'}</p>` : ''}
     ${cur ? `<h3 class="eqh">${hand ? 'Using now' : 'Wearing now'}</h3>${row(cur, 'on', removable(slot, sk) && !auto ? `<button class="btn ghost" data-eqoff="${slot}">Take off</button>` : '')}` : ''}
