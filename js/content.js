@@ -356,6 +356,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.101d', at: '2026-12-23', notes: [
+    'Finishing a quest now plays a victory fanfare. It has its turn first, so it won\'t clash with the level-up tune.',
+    'New skills and the dungeon play their sound when their pop-up appears.',
+    'Sharing idleglade.com now shows a banner with the game\'s art.',
+    'The About page is up to date, with Pickpocketing and the Ebony Castle.',
+  ] },
   { v: '0.1.101c', at: '2026-12-23', notes: [
     'Welcome back has a new look, made for long Task queues: your totals first, one line for each skill, your most valuable loot, and every finished task folded away underneath. Collect is always on screen.',
     'Loot in Welcome back is now what you really came back with: things you made and then used up along the way aren\'t counted.',

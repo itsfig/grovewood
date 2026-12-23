@@ -1260,8 +1260,8 @@ function checkQuest(quiet) {
     if (ended && L.area) { const a = AREAS[L.area]; bigPop('Quest story complete', L.area === 'center' ? 'Homestead unlocked!' : `${a.name} unlocked!`, rw, TROPHY, L.area === 'center' ? 'Your land is ready. Tap to start building.' : `New land to build on. Tap to go there.`, 'home'); homeTab(); }
     else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, rw, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way
   }
-  if (!quiet) opened.forEach(id => { sfx('achievement'); bigPop('New skill unlocked', SKILL[id].name, 'Tap to open it', skillIcon(SKILL[id]), SKILL[id].d, 'skill:' + id); });
-  if (!quiet && S.qstep > CASTLE_QUEST && S.qstep - n <= CASTLE_QUEST) { sfx('achievement'); bigPop('Dungeon unlocked', CASTLE.title, 'Tap to go there', `<span class="ic">${miniTarget(DUN_FOES[1].look)}</span>`, 'Five rooms, and the Ebony King in the last one', 'castle'); if ($('dunBox')) rSkill(); }   // 0.1.101a
+  if (!quiet) opened.forEach(id => { bigPop('New skill unlocked', SKILL[id].name, 'Tap to open it', skillIcon(SKILL[id]), SKILL[id].d, 'skill:' + id); });
+  if (!quiet && S.qstep > CASTLE_QUEST && S.qstep - n <= CASTLE_QUEST) { bigPop('Dungeon unlocked', CASTLE.title, 'Tap to go there', `<span class="ic">${miniTarget(DUN_FOES[1].look)}</span>`, 'Five rooms, and the Ebony King in the last one', 'castle'); if ($('dunBox')) rSkill(); }   // 0.1.101a
   questGift(quiet);
   if (!quiet) setTimeout(() => npcSay(), 1200);
   rTop(); if (view === 'skills') rSkills(); if (view === 'quests') rQuests(); save();
@@ -1281,7 +1281,7 @@ function showPop() {
   let el = $('bigPop'); if (!el) { el = document.createElement('div'); el.id = 'bigPop'; el.className = 'bigpop'; document.body.append(el);
     el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g === 'dq' ? (questTab = 'quests', questSub = 'daily', go('quests')) : g === 'inbox' ? go('inbox') : g === 'achtab' ? (questTab = 'ach', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : g === 'castle' ? goThere('act:strength:ebony') : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
   el.dataset.go = p.go || '';
-  const ach = p.go?.startsWith('ach:'); if (ach) sfx('achievement');
+  const ach = p.go?.startsWith('ach:'); if (/quest/i.test(p.kind)) sfx('quest'); else if (ach || / unlocked$/.test(p.kind)) sfx('achievement');   // 0.1.101d: each pop-up plays its sound as it appears
   el.innerHTML = `<div class="ic">${p.icon}</div><div><small>${p.kind}</small><b>${p.name}</b>${ach && p.next ? `<span class="nx">${p.next}</span>` : ''}<span class="rw">${p.reward}</span>${!ach && p.next ? `<span class="nx">${p.next}</span>` : ''}</div>${p.go ? `<span class="btn popgo">${ach ? 'View' : 'Go'}</span>` : ''}`;
   el.classList.remove('go'); el.getBoundingClientRect(); el.classList.add('go');
   clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('go'); setTimeout(showPop, 300); }, p.next ? 5000 : 3500);
@@ -1629,8 +1629,8 @@ function bits(color, n, dxMin, dxMax, at = { x: 228, y: '51%' }) { if (S.set.low
 /* ---------- sound effects ----------
    Short clips played through Web Audio so they land right on the hit.
    Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
-const SFX = { coins: 'sfx/coins.mp3', swipe: 'sfx/swipe.mp3', offer: 'sfx/offer.mp3', jewelry: 'sfx/jewel.mp3', achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
-const SFX_GAIN = { coins: .4, swipe: .5, offer: .5, jewelry: .55, levelup: .33, shave: .6, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
+const SFX = { quest: 'sfx/quest.mp3', coins: 'sfx/coins.mp3', swipe: 'sfx/swipe.mp3', offer: 'sfx/offer.mp3', jewelry: 'sfx/jewel.mp3', achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
+const SFX_GAIN = { quest: .42, coins: .4, swipe: .5, offer: .5, jewelry: .55, levelup: .33, shave: .6, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
 const sbuf = {}; let sfxLoading = false;
 /* Load the effect clips once (decoded clips work in any audio context, so a rebuilt one keeps them) */
 function sfxUnlock() {
@@ -1640,13 +1640,21 @@ function sfxUnlock() {
   if (sfxLoading) return; sfxLoading = true;
   for (const k in SFX) fetch(SFX[k]).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(buf => sbuf[k] = buf).catch(() => {});
 }
-const JINGLES = new Set(['achievement', 'levelup', 'rare', 'offer', 'jewelry']);   // the little tunes for big moments
+const JINGLES = new Set(['quest', 'achievement', 'levelup', 'rare', 'offer', 'jewelry']);   // the little tunes for big moments
+let bigTune = null;   // the big tune playing now
 function sfx(kind) {
   if (!S.set.sfx || !actx || !sbuf[kind] || actx.state !== 'running') return;
+  /* 0.1.101d: quests and levels often finish together. The quest fanfare fades out a level-up or achievement tune, and those stay quiet until it's done */
+  const big = kind === 'quest' || kind === 'levelup' || kind === 'achievement', now = actx.currentTime;
+  if (big && bigTune && bigTune.ctx === actx && now < bigTune.end) {
+    if (kind !== 'quest') { if (bigTune.kind === 'quest') return; }
+    else { bigTune.g.gain.setTargetAtTime(0, now, .06); bigTune.src.stop(now + .4); }
+  }
   const src = actx.createBufferSource(), g = actx.createGain();
   src.buffer = sbuf[kind]; src.playbackRate.value = JINGLES.has(kind) ? 1 : .95 + Math.random() * .1;   // slight variation so repeats don't sound robotic (tunes play as written)
   g.gain.value = (S.set.sfxVol ?? .7) * (SFX_GAIN[kind] ?? 1);
   src.connect(g).connect(master || actx.destination); src.start();
+  if (big) bigTune = { kind, src, g, ctx: actx, end: now + Math.min(src.buffer.duration, 3.4) };
 }
 /* Bits that fly off with each swing: wood chips, stone chips or forge sparks */
 function chips(kind) {
