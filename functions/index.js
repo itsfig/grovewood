@@ -202,6 +202,7 @@ const TEXT = {
 const clean = (s, n) => String(s || '').replace(/[<>]/g, '').slice(0, n);
 
 exports.sendPush = onSchedule({ schedule: 'every 5 minutes', timeoutSeconds: 120 }, async () => {
+  try { await require('./rescue')(db, admin.firestore.Timestamp, logger); } catch (e) { logger.error('rescue failed', { e: String(e && e.stack || e).slice(0, 400) }); }   // Dec 23 2026: see rescue.js
   const now = Date.now(), q = await db.collection('push').where('next', '<=', now).limit(400).get();
   if (q.empty) return;
   const k = await vapid(); webpush.setVapidDetails(SITE, k.publicKey, k.privateKey);
