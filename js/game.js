@@ -284,7 +284,8 @@ function foeBar() {
   const key = a.id + ':' + hp + ':' + !!downAt; if (key === foeKey) return; foeKey = key;
   setFill(hp / a.hp);
   $('now').classList.add('foehp'); $('now').classList.toggle('dead', !!downAt);
-  $('nowTxt').textContent = downAt ? `The ${a.name} died!` : `${a.name} · ${hp} / ${a.hp} HP`;
+  if (downAt) $('nowTxt').textContent = `The ${a.name} died!`;
+  else $('nowTxt').innerHTML = `<span class="fgt"><span>${SKILL[S.act.skill].verb} ${a.name}</span><span style="min-width:${String(a.hp).length * 2 + 3}ch">&nbsp;· ${hp} / ${a.hp} HP</span></span>`;   // the closed bar hides the health number when it doesn't fit (the bar shows it)
 }
 function frame(now) {
   const wall = Date.now();

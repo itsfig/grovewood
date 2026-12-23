@@ -17,12 +17,15 @@ function dailyState() {
 const dailyK = () => Math.max(1, Math.floor(totalLvl() / 10));
 const dailyCoins = g => g.coins * dailyK();
 const dailyGift = g => g.plat ? `${PLAT}<b>${g.plat}</b>` : `${COIN}<b>${fmt(dailyCoins(g))}</b>`;
+/* The 7 days as tiles. After today's claim, the next one is outlined (day 7's next is a new week's day 1) */
+const dailyTiles = st => { const done = st.due ? st.day : st.day + 1, next = st.due ? st.day : (st.day + 1) % 7;
+  return DAILY.map((g, i) => `<div class="dday${i < done ? ' got' : i === next ? st.due ? ' today' : ' next' : ''}${g.plat ? ' pt' : ''}"><small>Day ${i + 1}</small><span class="dgift">${dailyGift(g)}</span>${i < done ? '<i>✓</i>' : ''}</div>`).join(''); };
 function openDaily() {
   const st = dailyState(); if (!st.due) return;
   let el = $('daily');
   if (!el) { el = document.createElement('div'); el.id = 'daily'; el.className = 'modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Daily reward'); document.body.append(el);
     el.addEventListener('click', e => { if (e.target.closest('[data-daily=claim]')) claimDaily(); }); }
-  const tiles = DAILY.map((g, i) => `<div class="dday${i < st.day ? ' got' : i === st.day ? ' today' : ''}${g.plat ? ' pt' : ''}"><small>Day ${i + 1}</small><span class="dgift">${dailyGift(g)}</span>${i < st.day ? '<i>✓</i>' : ''}</div>`).join('');
+  const tiles = dailyTiles(st);
   el.innerHTML = `<div class="box dailybox">${WEALTH}<h2>Daily reward</h2>
     <p>${st.streak ? `${st.streak + 1} days in a row! Come back tomorrow to keep your streak going.` : st.broke ? 'Your streak started over. Come back every day for bigger rewards.' : 'Come back every day for bigger rewards. Day 7 is the best!'}</p>
     <p class="note">Coin days grow with your Total level: ×${dailyK()} for you right now.</p>
@@ -55,7 +58,7 @@ setInterval(() => {
    7 new quests every day, picked from what you can do in your open skills, each about 12 minutes of that
    action at your speed. A day's quests stay open until the week ends (Monday to Sunday, your own clock), so
    missed days can be caught up. Time away counts: progress comes from the same counters as story quests.
-   When two open quests ask for the same thing, each one done goes to the oldest quest first.
+   When quests on different days ask for the same thing, each one done counts for all of them (0.1.96).
    Rewards: coins and XP in the quest's skill (worked out from the quest alone, so the server can check them),
    Platinum for finishing all of a day's quests, and more on the weekly card for 3, 5 and 7 full days.
    S.dq = { wk: Monday's date, days: { 0-6: [{ s: skill, a: action, n: goal, p: progress, c: 1 once paid }] },
@@ -124,10 +127,10 @@ function dqTick(quiet) {
   const D = S.dq; if (!D?.days || !S.stats) return;
   const paid = [];
   for (const id in D.seen) {
-    const cur = S.stats.targets[id] || 0; let left = cur - D.seen[id]; D.seen[id] = cur;
-    for (let d = 0; d < 7 && left > 0; d++) for (const q of D.days[d] || []) {
-      if (q.a !== id || q.c || left <= 0) continue;
-      const k = Math.min(left, q.n - q.p); q.p += k; left -= k;
+    const cur = S.stats.targets[id] || 0, did = cur - D.seen[id]; D.seen[id] = cur;
+    if (did > 0) for (let d = 0; d < 7; d++) for (const q of D.days[d] || []) {
+      if (q.a !== id || q.c) continue;
+      q.p = Math.min(q.n, q.p + did);
       if (q.p >= q.n) { q.c = 1; const r = dqReward(q); S.coins += r.coins; S.stats.coins += r.coins; if (S.skills[q.s]) S.skills[q.s].xp += r.xp; paid.push({ q, r }); }
     }
   }

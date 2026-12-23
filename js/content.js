@@ -312,6 +312,14 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.96', notes: [
+    'Journal > Events now shows all 7 daily rewards, so you can see what is coming.',
+    'Daily quests that ask for the same thing on different days now count up together.',
+    'New button in Achievements and Inventory: Clear all notifications.',
+    'The top of the game is laid out the same way on every phone.',
+    'On computers, quest and achievement pop-ups show in the bottom right corner, so they no longer cover the menu.',
+    'Fixed: the Homestead buttons that take you to another area only worked on one side. The quest map markers had the same problem.',
+    'The bar at the top now says Fighting Slime, not just Slime. Thank you to the testers who sent these in!'] },
   { v: '0.1.95c', notes: [
     'Story quests pay a lot more coins, from the first logs to the last jewel. The final quest of each story pays the most.',
     'Trouble on the land, the last quest of A Place to Call Home, now asks for 50 Goblins.'] },

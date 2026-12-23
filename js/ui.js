@@ -784,8 +784,10 @@ const sellNewest = () => { if (!bagSell[sellLast]) sellLast = Object.keys(bagSel
 function sellTidy() { for (const id in bagSell) { const m = sellMax(id); if (!m) delete bagSell[id]; else if (bagSell[id] > m) bagSell[id] = m; } if (sellLast) sellNewest(); }
 /* The Inventory's Equipment button opens the skill you're doing, or one with something better to put on */
 const eqBagSkill = () => eqUps(S.act.skill).length ? S.act.skill : eqSkills().find(s => eqUps(s.id).length)?.id || S.act.skill;
+/* Something in the Inventory still has a NEW mark (the tab shows it too) */
+const bagNews = () => Object.keys(S.newItems).some(id => S.inv[id] > 0) || gearUpgrades().some(id => !S.upSeen?.[id]);
 const bagActsHTML = () => bagSell ? '<b class="sellhint">Tap what you want to sell</b><button class="btn ghost" data-sellmode="off">Cancel</button>'
-  : `<button class="btn ghost" data-eqopen="${eqBagSkill()}">${EQ_IC}Equipment${eqUps(eqBagSkill()).length ? EQ_UP : ''}</button><button class="btn ghost" data-sellmode="on">${COIN}Sell</button>`;
+  : `<button class="btn ghost" data-eqopen="${eqBagSkill()}">${EQ_IC}Equipment${eqUps(eqBagSkill()).length ? EQ_UP : ''}</button><button class="btn ghost" data-sellmode="on">${COIN}Sell</button>${bagNews() ? '<button class="btn ghost seenall" data-seenall="bag">Clear all notifications</button>' : ''}`;
 const pickTick = id => bagSell[id] ? '<i class="ck on">✓</i>' : '<i class="ck"></i>';
 const pickCount = id => bagSell[id] ? `${short(bagSell[id])}/${short(S.inv[id])}` : short(S.inv[id]);
 const pickName = id => ITEMS[id].type === 'resource' ? plural(id, 2) : ITEMS[id].name;
@@ -1165,7 +1167,7 @@ setTimeout(() => questGift(), 2000);
 function npcSay(force) {
   const q = curQuest(); if (!q || !NPCS[q.npc] || (!force && S.qSaid === q.id)) return;
   if (S.set.story === false && !force) { S.qSaid = q.id; return; }   // turned off in Settings
-  const busy = !$('sheet').hidden || !$('modal').hidden || document.querySelector('.fullpop, .lvlup, #dev:not([hidden])');
+  const busy = !$('sheet').hidden || !$('modal').hidden || document.querySelector('.fullpop, .lvlup, #dev:not([hidden])') || (popOn && innerWidth >= 1024 && innerWidth < 1320);   // the last part: on smaller desktops the two would overlap
   if (busy) { clearTimeout(npcSay._t); npcSay._t = setTimeout(() => npcSay(force), 1500); return; }
   S.qSaid = q.id; save();
   if (view === 'quests' && questTab === 'quests') return;   // the Journal already shows their line on the quest card
@@ -1309,7 +1311,7 @@ function dailyQuestsHTML() {
       <span class="qside">${q.c ? '<span class="pill ok">✓ Done</span>' : `${swaps > 0 ? `<button class="btn ghost dqsw" data-dqswap="${d}:${i}" aria-label="Swap for a different quest" title="Swap for a different quest (${swaps} left for this day)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg></button>` : ''}<button class="btn" data-qgo="${a.hp ? 'combat' : 'skill:' + q.s}" data-qact="${q.a}">Go</button>`}</span></div>`; }).join('');
   return `<div class="card dqweek"><div class="dqhead"><b>This week</b><small>${fulls} of 7 days done · new week in ${dl ? `${dl}d ` : ''}${hl}h</small></div>
       <div class="dqslots">${slots}</div><div class="dqrws">${marks}</div>
-      <small class="dqnote">Finish all of a day's quests to fill its day. Missed days stay open until Sunday ends.</small></div>
+      <small class="dqnote">Finish all of a day's quests to fill its day. Missed days stay open until Sunday ends. If two days ask for the same thing, both count up together.</small></div>
     <div class="dqdayhead"><b>${d === today ? 'Today' : DQ_DAYS[d] + (d === today - 1 ? ' (yesterday)' : '')}</b><small>${done} / ${list.length} done · ${D.full[d] ? `✓ ${PLAT}${DQ_DAY_PLAT} earned` : `all ${list.length}: ${PLAT}+${DQ_DAY_PLAT}`}</small></div>
     <div class="list">${cards || '<p class="note">No quests for this day.</p>'}</div>`;
 }
@@ -1341,7 +1343,7 @@ function rQuests() {
   if (!C) {
     const tiles = ACH_CATS.map(c => { const k = catInfo(c); if (!k.list.length) return ''; const done = k.got.length === k.list.length;
       return `<button class="achtile${done ? ' done' : ''}${k.list.some(a => S.achNew?.[a.id]) ? ' dot' : ''}" data-achcat="${c.id}">${catIcon(c)}<b>${c.name}</b><small>${k.got.length} / ${k.list.length}${done ? ' ✓' : ''}</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span><small class="atpts">${k.pts} / ${k.all} pts</small></button>`; }).join('');
-    $('p-quests').innerHTML = seg + head + `<p class="note" style="text-align:left;margin:-4px 0 12px">Achievement points count toward your rank in Rankings. Tap a category to see its achievements.</p><div class="achgrid">${tiles}</div>`;
+    $('p-quests').innerHTML = seg + head + `<p class="note" style="text-align:left;margin:-4px 0 12px">Achievement points count toward your rank in Rankings. Tap a category to see its achievements.</p>${Object.keys(S.achNew || {}).length ? '<button class="btn ghost seenall" data-seenall="ach">Clear all notifications</button>' : ''}<div class="achgrid">${tiles}</div>`;
     return;
   }
   const k = catInfo(C);
@@ -1649,6 +1651,9 @@ function onTap(e) {
   if (d.qpg) { qpGo(qpAt() + +d.qpg, true); return; }
   if (d.qsub) { questSub = d.qsub; dqView = null; rQuests(); return; }
   if (d.qmap != null) { const i = +d.qmap; if (i >= 0 && i <= curMap()) { mapView = i === curMap() ? null : i; rQuests(); } return; }
+  if (d.seenall) {   // 0.1.96: everything here has been seen
+    if (d.seenall === 'bag') { S.newItems = {}; gearUpgrades().forEach(id => (S.upSeen ||= {})[id] = 1); rBag(); } else { S.achNew = {}; S.jNew = 0; rQuests(); }
+    save(); rDots(); return; }
   if (d.dqday) { if (+d.dqday <= dqDay()) { dqView = +d.dqday; rQuests(); } return; }
   if (d.dqswap) { const [dd, i] = d.dqswap.split(':').map(Number); if (dqSwap(dd, i)) { save(); rQuests(); toast('Quest swapped'); } else toast('Nothing else to swap in yet'); return; }
   if (d.qtab) { if (d.qtab === 'ach' && questTab === 'ach') achCat = null; questTab = d.qtab; if (d.qtab === 'quests' && S.jNew) { S.jNew = 0; save(); } rQuests(); rDots(); return; }   // tapping Achievements again goes back to the categories

@@ -30,9 +30,10 @@ const untilMidnight = () => { const d = new Date(); d.setHours(24, 0, 0, 0); ret
 /* The Events page: today's daily reward as a slim banner, then the events */
 const SNOW = '<span class="snow" aria-hidden="true">' + Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${-i * .9}s;animation-duration:${6 + (i % 5)}s"></i>`).join('') + '</span>';
 function eventsHTML() {
-  const ds = dailyState(), next = DAILY[ds.due ? ds.day : (ds.day + 1) % 7];
-  const daily = `<div class="evdaily">${WEALTH}<div><b>Daily reward</b><small>${ds.due ? `Day ${ds.day + 1} is ready${ds.streak ? ` · ${ds.streak + 1} days in a row` : ''}` : `Day ${ds.day + 1} claimed · next in <span data-evtimer="midnight">${hms(untilMidnight())}</span>`}</small></div>
-    ${ds.due ? `<button class="btn" data-evdaily="1">Claim ${dailyGift(next)}</button>` : `<span class="evnext">Next: ${dailyGift(next)}</span>`}</div>`;
+  const ds = dailyState();
+  const daily = `<div class="evdaily"><div class="evdtop">${WEALTH}<div><b>Daily reward</b><small>${ds.due ? `Day ${ds.day + 1} is ready${ds.streak ? ` · ${ds.streak + 1} days in a row` : ''}` : `Day ${ds.day + 1} claimed · next in <span data-evtimer="midnight">${hms(untilMidnight())}</span>`}</small></div>
+    ${ds.due ? `<button class="btn" data-evdaily="1">Claim ${dailyGift(DAILY[ds.day])}</button>` : ''}</div>
+    <div class="ddays">${dailyTiles(ds)}</div><small>Come back every day to keep your streak. Coins grow with your Total level.</small></div>`;
   if (!yuleOn()) return daily + soon(CAL, 'More events are on the way', 'Limited-time events with special monsters, bonus XP and seasonal rewards will appear here.');
   const active = yuleActive(), ready = yuleReady();
   const ends = new Date(+YULE.to - 1).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
