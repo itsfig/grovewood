@@ -15,7 +15,7 @@ function fresh() {
     skills: Object.fromEntries(SKILLS.map(s => [s.id, { xp: 0 }])),
     inv: { axe_bronze: 1, sword_training: 1, shield_training: 1, }, // item id -> count
     load: {                                           // gear set per skill
-      logging:   { mainHand: 'axe_bronze', body: null, waist: null },
+      logging:   { mainHand: 'axe_bronze', head: null, body: null, waist: null },
       strength:  { mainHand: 'sword_training', offHand: 'shield_training', body: null, head: null },
       dexterity: { mainHand: null, body: null, head: null },
       spirit:    { mainHand: null, body: null, head: null },

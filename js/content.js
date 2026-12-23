@@ -30,7 +30,7 @@ function ladder(o) {   // o: { sk, cat, icon, noun, act (desc for doing it N tim
 }
 const made1 = id => st().targets[id] || 0;
 const had = id => S.everHad?.[id] ? 1 : 0;
-const RARE_GEAR = ['body_flannel', 'belt_utility', 'mine_overalls', 'mine_helmet', 'hammer_ornate', 'smith_apron', 'smith_goggles', 'chef_hat', 'chef_apron'];
+const RARE_GEAR = ['hat_trapper', 'body_flannel', 'belt_utility', 'mine_overalls', 'mine_helmet', 'hammer_ornate', 'smith_apron', 'smith_goggles', 'chef_hat', 'chef_apron'];
 const SET_PIECES = ['helm', 'gloves', 'boots', 'sword', 'shield', 'legs', 'plate'];
 const setWorn = k => SET_PIECES.filter(p => isEquipped(`${p}_${k}`)).length;
 const liveSkills = () => SKILLS.filter(s => s.actions && !s.soon);
@@ -39,7 +39,7 @@ const feat = (cat, id, icon, name, desc, goal, pts, progress, more) => ACHIEVEME
 
 ladder({ sk: 'logging', cat: 'logging', icon: 'logging', noun: 'logger', act: n => `Chop ${n} logs`, actIds: ['logs100', 'logs1k', 'logs10k', 'logs100k'], actNames: ['Splinters', 'Woodpile', 'Clear-cutter', 'Timber baron'], actPts: [5, 25, 100, 50], lvlIds: { 10: 'log10', 20: 'log20', 30: 'log30' } });
 feat('logging', 'log_yew', 'logging', 'Heart of the forest', 'Chop a Yew tree', 1, 25, () => made1('yew'));
-feat('logging', 'log_dress', 'logging', 'Dressed for the woods', 'Own the Lumberjack flannel and Utility belt', 2, 50, () => had('body_flannel') + had('belt_utility'));
+feat('logging', 'log_dress', 'logging', 'Dressed for the woods', 'Own the Trapper hat, Lumberjack flannel and Utility belt', 3, 50, () => had('hat_trapper') + had('body_flannel') + had('belt_utility'));
 ladder({ sk: 'mining', cat: 'mining', icon: 'mining', noun: 'miner', act: n => `Mine ${n} ores`, actIds: ['ore100', 'ore1k', 'ore10k', 'ore100k'], actNames: ['Pebbles', 'Deep digger', 'Mountain mover', 'Hollow hills'], actPts: [5, 25, 25, 50], lvlIds: { 10: 'mine10', 30: 'mine30' } });
 feat('mining', 'gem1', 'mining', 'Shiny!', 'Find your first uncut gem', 1, 10, () => GEM_LIST.some(g => S.everHad?.[g.id]) ? 1 : 0);
 feat('mining', 'gem_dia', 'mining', 'Diamond in the rough', 'Find an uncut diamond', 1, 50, () => had('gem_diamond'));
@@ -94,7 +94,7 @@ const C1 = { img: 'art/icons/helmet.webp' };
 feat('collection', 'gear5', null, 'Kitted out', 'Own 15 pieces of gear', 15, 10, gearOwned, C1);
 feat('collection', 'legend', null, 'Legendary', 'Own a Legendary item', 1, 25, () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]?.rarity === 'legendary').length, C1);
 [['bronze', 10, 'Bronze age'], ['iron', 15, 'Iron-clad'], ['steel', 25, 'Steel-clad'], ['mith', 35, 'Mithril guard'], ['ebony', 75, 'Ebony warden'], ['moon', 50, 'Moonlit'], ['ember', 100, 'Ember knight'], ['star', 150, 'Star knight']].forEach(([k, p, name]) => feat('collection', 'set_' + k, null, name, `Wear a full ${({ bronze: 'Bronze', iron: 'Iron', steel: 'Steel', mith: 'Mithril', ebony: 'Ebony', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' })[k]} set`, 7, p, () => setWorn(k), { img: `art/icons/armor-${k}-plate.webp` }));
-feat('collection', 'rare_all', null, 'The full collection', 'Own all 9 rare skill items', 9, 100, () => RARE_GEAR.filter(had).length, C1);
+feat('collection', 'rare_all', null, 'The full collection', 'Own all 10 rare skill items', 10, 100, () => RARE_GEAR.filter(had).length, C1);
 /* General */
 const T = { img: 'art/icons/trophy.webp' };
 [[25, 10, 'total25', 'Well rounded'], [50, 50, 'total50', 'Adventurer'], [100, 25, 'total100', 'Jack of all trades'], [200, 50, 'total200', 'Local hero'], [300, 50, 'total300', 'Pride of Grovewood'], [400, 100, 'total400', 'Living legend']].forEach(([g, p, id, name]) => feat('general', id, null, name, `Reach total level ${g}`, g, p, totalLvl, T));
@@ -312,6 +312,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99a', at: '2026-12-23', notes: [
+    'Logging has a new look: a redrawn character, new chopping animation art, and axes that match their icons.',
+    'The Trapper hat is back! It is a rare find while Logging (0.01% per log) and gives +10% success chance.',
+    'The Utility belt now shows on your character.',
+    'Dressed for the woods and The full collection now include the Trapper hat. If you already earned them, you keep them.'] },
   { v: '0.1.99', at: '2026-12-22', notes: [
     'NEW: tap a player in the Rankings to see their character and the Strength equipment they wear.',
     'Tap yourself in the Rankings to choose what others see: another skill\'s equipment, no equipment, or nothing at all. Tap a piece to hide just that one.',
@@ -964,6 +969,7 @@ const FLAVOR = {
   axe_moon: 'Forged under a full moon. Glows faintly, chops loudly.',
   axe_ember: 'Still warm from the forge. Please do not use it on the furniture.',
   body_flannel: 'Thick, warm and impossibly plaid. Instantly adds a beard to your personality.',
+  hat_trapper: 'Fur on the inside, plaid on the outside. The ear flaps muffle the sound of falling trees.',
   belt_utility: 'Loops for every tool you own, and a few you don\'t yet.',
   rat_tail: 'Long, pink and slightly too bendy. Try not to think about it.',
   bones: 'Big, sturdy bones. Something was very large once.',

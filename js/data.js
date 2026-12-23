@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.99';
+const GAME_VERSION = 'Alpha 0.1.99a';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -100,16 +100,17 @@ const ITEMS = {
   log_yew:    { name: 'Yew log',    type: 'resource', value: 60, desc: 'Rare yew wood for the finest bows.', look: { img: 'art/logging/log-yew.webp', bark: '#4a2f1c' } },
 
   /* Logging tools */
-  axe_bronze: { name: 'Bronze axe',      type: 'tool', slot: 'mainHand', skill: 'logging', req: 1,  cost: 25,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/tool-axe-bronze.webp', layer: 'art/hero/log-layer-bronze.webp', sprite: 'art/hero/log-bronze.webp', tool: 'axe', col: '#c8843e', edge: '#f0c08a' } },
-  axe_iron:   { name: 'Iron axe',        noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/tool-axe-iron.webp', layer: 'art/hero/log-layer-iron.webp', sprite: 'art/hero/log-iron.webp', tool: 'axe', col: '#7f8992', edge: '#d3d9de' } },
-  axe_steel:  { name: 'Steel axe',       noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/tool-axe-steel.webp', layer: 'art/hero/log-layer-steel.webp', sprite: 'art/hero/log-steel.webp', tool: 'axe', col: '#aebbc4', edge: '#ffffff' } },
-  axe_mith:   { name: 'Mithril axe',     noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 30, cost: 600,  mods: { acc: .15 }, stats: { atk: 9 },  look: { iconImg: 'art/icons/tool-axe-mith.webp', layer: 'art/hero/log-layer-mith.webp', sprite: 'art/hero/log-mith.webp', tool: 'axe', col: '#6f9bd6', edge: '#e4f0ff' } },   // 0.1.76
-  axe_moon:   { name: 'Moonsilver axe',  noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 50, cost: 1200, mods: { acc: .20 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/tool-axe-moon.webp', layer: 'art/hero/log-layer-moon.webp', sprite: 'art/hero/log-moon.webp', tool: 'axe', col: '#6fa9e6', edge: '#e2f1ff', glow: '#8cc4ff' } },
-  axe_ember:  { name: 'Emberforged axe', noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 60, cost: 5000, mods: { acc: .25 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/tool-axe-ember.webp', layer: 'art/hero/log-layer-ember.webp', sprite: 'art/hero/log-ember.webp', tool: 'axe', col: '#e0552b', edge: '#ffd27a', glow: '#ff8a3d' } },
+  axe_bronze: { name: 'Bronze axe',      type: 'tool', slot: 'mainHand', skill: 'logging', req: 1,  cost: 25,    mods: {},             stats: { atk: 2 },  look: { iconImg: 'art/icons/tool-axe-bronze.webp', layer: 'art/hero/log2-axe-bronze.webp', tool: 'axe', col: '#c8843e', edge: '#f0c08a' } },
+  axe_iron:   { name: 'Iron axe',        noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 10,  cost: 60,   mods: { acc: .05 }, stats: { atk: 4 },  look: { iconImg: 'art/icons/tool-axe-iron.webp', layer: 'art/hero/log2-axe-iron.webp', tool: 'axe', col: '#7f8992', edge: '#d3d9de' } },
+  axe_steel:  { name: 'Steel axe',       noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 20, cost: 300,  mods: { acc: .10 },  stats: { atk: 7 },  look: { iconImg: 'art/icons/tool-axe-steel.webp', layer: 'art/hero/log2-axe-steel.webp', tool: 'axe', col: '#aebbc4', edge: '#ffffff' } },
+  axe_mith:   { name: 'Mithril axe',     noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 30, cost: 600,  mods: { acc: .15 }, stats: { atk: 9 },  look: { iconImg: 'art/icons/tool-axe-mith.webp', layer: 'art/hero/log2-axe-mith.webp', tool: 'axe', col: '#6f9bd6', edge: '#e4f0ff' } },   // 0.1.76
+  axe_moon:   { name: 'Moonsilver axe',  noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 50, cost: 1200, mods: { acc: .20 }, stats: { atk: 11 }, look: { iconImg: 'art/icons/tool-axe-moon.webp', layer: 'art/hero/log2-axe-moon.webp', tool: 'axe', col: '#6fa9e6', edge: '#e2f1ff', glow: '#8cc4ff' } },
+  axe_ember:  { name: 'Emberforged axe', noBuy: true, type: 'tool', slot: 'mainHand', skill: 'logging', req: 60, cost: 5000, mods: { acc: .25 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/tool-axe-ember.webp', layer: 'art/hero/log2-axe-ember.webp', tool: 'axe', col: '#e0552b', edge: '#ffd27a', glow: '#ff8a3d' } },
 
   /* Logging outfit and belt */
-  body_flannel: { name: 'Lumberjack flannel', type: 'armor', slot: 'body',  skill: 'logging', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { xp: .1 },     stats: { def: 2 }, look: { iconImg: 'art/icons/flannel.webp', layer: 'art/hero/log-body-flannel.webp', shirt: 'plaid', pants: '#2f4a6b' } },
-  belt_utility: { name: 'Utility belt',       type: 'armor', slot: 'waist', skill: 'logging', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 1 }, look: { iconImg: 'art/icons/belt-utility.webp', belt: '#6b4423', buckle: '#d9a441' } },
+  body_flannel: { name: 'Lumberjack flannel', type: 'armor', slot: 'body',  skill: 'logging', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { xp: .1 },     stats: { def: 2 }, look: { iconImg: 'art/icons/flannel.webp', layer: 'art/hero/log2-body-flannel.webp', shirt: 'plaid', pants: '#2f4a6b' } },
+  hat_trapper:  { name: 'Trapper hat',        type: 'armor', slot: 'head',  skill: 'logging', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { acc: .1 },    stats: { def: 1 }, look: { iconImg: 'art/icons/trapper-hat.webp', layer: 'art/hero/log2-head-trapper.webp' } },   // 0.1.99a: back again
+  belt_utility: { name: 'Utility belt',       type: 'armor', slot: 'waist', skill: 'logging', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 1 }, look: { iconImg: 'art/icons/belt-utility.webp', layer: 'art/hero/log2-waist-belt.webp', belt: '#6b4423', buckle: '#d9a441' } },
 
   /* Monster drops */
   rat_tail:    { name: 'Rat tail',    type: 'resource', value: 3,  desc: 'A trophy from a giant rat. Worth a few coins.', look: { iconImg: 'art/icons/rat-tail.webp', icon: 'tail' } },
@@ -459,7 +460,7 @@ MONSTERS.forEach(m => { const st = STAGES.find(s => s.id === m.stage); if (st?.b
    A skill with an `actions` list is playable; one without shows "Soon".
    Each action: lvl needed, swings per drop, xp per drop, item dropped, look. */
 const SKILLS = [
-  { id: 'logging', gear: 'list', iconImg: 'art/icons/skill-logging.webp', name: 'Logging', gearName: 'Logging', verb: 'Chopping', heroBase: 'art/hero/log-base.webp', slots: ['mainHand', 'body', 'waist'], bareBody: true, scene: 'forest', fx: 'wood', d: 'Chop trees for logs, from Normal to Yew', c: '#3f7a4a',
+  { id: 'logging', gear: 'list', iconImg: 'art/icons/skill-logging.webp', name: 'Logging', gearName: 'Logging', verb: 'Chopping', heroBase: 'art/hero/log2-base.webp', heroRect: [98, 62.8, 144.5], slots: ['mainHand', 'head', 'body', 'waist'], bareBody: true, scene: 'forest', fx: 'wood', d: 'Chop trees for logs, from Normal to Yew', c: '#3f7a4a',
     actionsLabel: 'Trees', toolLabel: 'Axes',
     icon: '<g transform="rotate(35 16 16)"><rect x="14.5" y="3" width="3" height="27" rx="1.5" fill="#f3d9a8"/><path d="M17 3h4q7 0 7 6.5T21 16h-4z"/></g>',
     actions: [
