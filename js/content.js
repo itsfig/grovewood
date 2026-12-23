@@ -312,6 +312,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99f', at: '2026-12-23', notes: [
+    'Fixed: daily quests could need materials you were too low level to get, like cooking Bass before you can catch them. Now you only get quests you have every level for.',
+    'Any unfinished quests like that were changed for ones you can do. It does not use up your daily swap.'] },
   { v: '0.1.99e', at: '2026-12-23', notes: [
     'Queue all now puts a whole day of daily quests in one Task queue slot. Queue another day and it joins the same slot.',
     'NEW: Queued daily quests get their own materials! If a quest asks for Steel swords and you have no Steel bars, your character mines the Iron ore and Coal, makes the bars, then forges the swords. It works while you are away too.',

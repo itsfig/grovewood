@@ -81,6 +81,18 @@ function dqRng(seed) {
   for (let i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
   return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 }
+/* Everything that gives an item: gathering or making it, or the easiest monster if only monsters have it */
+function dqSources(it) {
+  const out = [], style = S.style && !SKILL[S.style]?.soon ? S.style : 'strength';
+  SKILLS.forEach(s => { if (s.actions && !s.soon && s.group !== 'combat') s.actions.forEach(a => { if (a.drop === it && !a.soon && !a.dev && !a.disabled) out.push({ sk: s.id, a }); }); });
+  if (!out.length) MONSTERS.filter(m => !m.dev && !m.soon && !m.disabled && !STAGES.find(t => t.id === m.stage)?.soon && (m.drop === it || (m.extra || []).some(x => x.id === it && x.p >= .25))).sort((x, y) => x.lvl - y.lvl).forEach(a => out.push({ sk: style, a }));
+  return out;
+}
+/* 0.1.99f: have you got the levels for it, and for everything it's made from? (Cooking bass needs the Fishing level to catch bass) */
+function dqCan(sk, a, seen = []) {
+  if (!a || a.soon || a.dev || a.disabled || !skillOpen(sk) || lvl(sk).L < (a.lvl || 1)) return false;
+  return Object.keys(a.inputs || {}).every(id => BAITS.includes(id) || (!seen.includes(id) && dqSources(id).some(x => dqCan(x.sk, x.a, [...seen, id]))));
+}
 /* What quests can ask for: the best few things you can do in each open skill (fighting: the style you use) */
 function dqPool() {
   const out = [];
@@ -88,7 +100,7 @@ function dqPool() {
     if (['jewel', 'faith'].includes(s.id)) continue;   // 0.1.92: they run on gems and bones, so 12 minutes' worth would be far too many
     if (!s.actions || s.soon || !skillOpen(s.id) || (s.group === 'combat' && s.id !== (S.style || 'strength'))) continue;
     const L = lvl(s.id).L;
-    const list = s.actions.filter(a => !a.soon && !a.dev && !a.disabled && (a.lvl || 1) <= L && !(a.stage && STAGES.find(t => t.id === a.stage)?.soon))
+    const list = s.actions.filter(a => !a.soon && !a.dev && !a.disabled && (a.lvl || 1) <= L && dqCan(s.id, a) && !(a.stage && STAGES.find(t => t.id === a.stage)?.soon))
       .sort((a, b) => (b.lvl || 1) - (a.lvl || 1));   // best first: quests pick from the top few
     if (list.length) out.push({ s: s.id, list });
   }
@@ -119,7 +131,19 @@ function dqEnsure() {
     for (let i = 0; i < DQ_PER_DAY; i++) { const q = dqMake(rand, list); if (q) list.push(q); }
     S.dq.days[d] = list; list.forEach(q => dqSeen(q.a)); made = true;
   }
+  dqFix();
   return S.dq;
+}
+/* 0.1.99f: quests from before that need a level you don't have (for the materials) are changed for ones you can do.
+   Finished ones stay, and so do ones you already have everything for. It doesn't use up the day's swap */
+function dqFix() {
+  let ticked = false;
+  for (const d in S.dq.days) S.dq.days[d].forEach((q, i, l) => {
+    const a = dqAct(q); if (q.c || !a || dqCan(q.s, a) || (a.inputs && lvl(q.s).L >= (a.lvl || 1) && canMake(a) >= q.n - q.p)) return;
+    if (!ticked) { dqTick(true); ticked = true; if (q.c) return; }
+    const n = dqMake(dqRng(`${S.dq.wk}|${d}|fix${i}|${S.uid || ''}`), l); if (n) { l[i] = n; dqSeen(n.a); }
+  });
+  if (ticked) for (const id in S.dq.seen) if (!Object.values(S.dq.days).some(l => l.some(q => q.a === id && !q.c))) delete S.dq.seen[id];
 }
 const dqFull = d => { const l = S.dq?.days?.[d]; return !!(l && l.length && l.every(q => q.c)); };
 /* Count what's been done since last time (time away too) and pay for finished quests */

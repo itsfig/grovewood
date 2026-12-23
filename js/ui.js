@@ -2873,13 +2873,6 @@ const dqEntry = q => (S.tq || []).find(e => e.dq && !e.dq.all && e.dq.w === S.dq
 const dqPack = d => (S.tq || []).find(e => e.dq?.all && e.dq.w === S.dq?.wk && (d == null || e.dq.ds.includes(+d)));   // the entry holding whole days
 const dqQueued = (d, q) => !!dqPack(d) || !!dqEntry(q)?.dq.ds.includes(+d);
 const restockOn = () => !!S.restockOwn && S.restock?.on !== false;
-/* Everything that gives an item: gathering or making it, or the easiest monster if only monsters have it */
-function dqSources(it) {
-  const out = [], style = S.style && !SKILL[S.style]?.soon ? S.style : 'strength';
-  SKILLS.forEach(s => { if (s.actions && !s.soon && !isCombat(s.id)) s.actions.forEach(a => { if (a.drop === it && !a.soon && !a.dev && !a.disabled) out.push({ sk: s.id, a }); }); });
-  if (!out.length) MONSTERS.filter(m => !m.dev && !m.soon && !m.disabled && !STAGES.find(t => t.id === m.stage)?.soon && (m.drop === it || (m.extra || []).some(x => x.id === it && x.p >= .25))).sort((x, y) => x.lvl - y.lvl).forEach(a => out.push({ sk: style, a }));
-  return out;
-}
 /* What to do next to get action a done n times: { sk, a } if it can go ahead, { sk, a, st } to get a missing material first
    (the most basic one, so ore before bars before swords), or { no: why not } */
 function dqWay(sk, a, n, seen = []) {
