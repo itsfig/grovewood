@@ -533,7 +533,7 @@ const dunState = () => S.dun ||= { room: 0, k: 0, hp: 0 };
 function dunSettle() { const d = dunState(); if (d.k < dunAt().n) return false; d.room = (d.room + 1) % DUN_ROOMS.length; d.k = 0; d.hp = 0; return true; }
 function dunReset() { S.dun = { room: 0, k: 0, hp: 0 }; }
 /* Beaten: counted for the room, and for the runs when it was the king (grant calls this) */
-function dunCount(n) { const d = dunState(), f = dunFoe().id; d.k += n; d.hp = 0; S.stats.targets[f] = (S.stats.targets[f] || 0) + n; if (f === 'eb_king') S.stats.targets.ebony = (S.stats.targets.ebony || 0) + n; }
+function dunCount(n) { const d = dunState(), f = dunFoe().id, was = d.k; d.k += n; d.hp = 0; if (was < dunAt().n && d.k >= dunAt().n) { const r = S.stats.dunRooms ||= {}; r[d.room] = (r[d.room] || 0) + 1; } S.stats.targets[f] = (S.stats.targets[f] || 0) + n; if (f === 'eb_king') S.stats.targets.ebony = (S.stats.targets.ebony || 0) + n; }
 /* A whole run on average: seconds, XP, and health lost */
 function dunRun(sk = S.act.skill) { const o = { t: 0, x: 0, lost: 0 }; for (const r of DUN_ROOMS) { const f = foeOf(r), t = killTime(f, sk) * r.n; o.t += t; o.x += f.xp * xpGapK(f, sk) * r.n; o.lost += Math.max(0, drainOf(f, sk)) * t; } return o; }
 /* Fight for a while without watching, and collect what it gave: { f: as fightFor, r: as grant }. The castle goes room by room;

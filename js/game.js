@@ -12,6 +12,9 @@ const IMPACT = .7;                          // point in the swing animation wher
 /* How many of `tries` attempts succeed at chance p (exact for small counts, close enough for big ones) */
 function rolls(tries, p) { if (p >= 1) return tries; if (tries <= 200) { let n = 0; for (let i = 0; i < tries; i++) if (Math.random() < p) n++; return n; } return Math.floor(tries * p + Math.random()); }
 
+function castleShut() {   // 0.1.101a: in the castle from before its story opened it
+  S.on = false; S.act.action = 'slime'; dunReset(); restart(); rScene(); rAll(); save(); toast(castleMsg());
+}
 function restart() { if (S.act.action === 'ebony') dunSettle(); start = performance.now(); done = 0; foe = null; mNext = start + monSpdMs(); downAt = 0; mAnim = 0; }
 const monSpdMs = () => isCombat(S.act.skill) ? action().spd * 1000 / devK() : 0;
 
@@ -331,6 +334,7 @@ function frame(now) {
   if (liveAt && wall - liveAt > 15000 && !document.hidden) { const left = S.hiddenAt || liveAt; S.hiddenAt = 0; resumeAway(left, 'woke from sleep'); requestAnimationFrame(frame); return; }   // the device was asleep (a closed lid) without the page being hidden
   liveAt = wall;
   const gap = lastNow ? (now - lastNow) / 1000 : 0; lastNow = now;
+  if (S.act.action === 'ebony' && !castleOpen()) castleShut();
   if (S.on && isCombat(S.act.skill)) {
     if (gap > 3) { bulkFight(gap); restart(); }   // the tab was hidden: work out the fight in one go
     else {

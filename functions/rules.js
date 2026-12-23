@@ -126,7 +126,7 @@ function rewards(prev, next, prizeOk) {
   const QUESTS = G('QUESTS'), LINES = G('QUEST_LINES'), ACH = G('ACHIEVEMENTS'), platOf = G('platOf'), STORY = G('PLAT_STORY');
   /* quests finished, and whole stories */
   const q0 = Math.max(0, prev.qstep || 0), q1 = Math.min(QUESTS.length, next.qstep || 0);
-  for (let i = q0; i < q1; i++) { r.coins += QUESTS[i]?.reward || 0; for (const v of Object.values(QUESTS[i]?.xp || {})) r.xp += v; }   // 0.1.92: quest XP too
+  for (let i = q0; i < q1; i++) { r.coins += QUESTS[i]?.reward || 0; for (const v of Object.values(QUESTS[i]?.xp || {})) r.xp += v; for (const [id, k] of Object.entries(QUESTS[i]?.prize || {})) r.coins += k * withSave(prev, () => vm.runInContext(`sellValue('${id}')`, c)); }   // 0.1.92: quest XP too
   for (const L of LINES) { const end = L.start + L.quests.length; if (q0 < end && q1 >= end) r.plat += STORY; }
   /* achievements newly collected: only ones the new save really meets */
   const got = ACH.filter(a => next.ach?.[a.id] && !prev.ach?.[a.id] && !a.hidden);

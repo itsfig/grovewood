@@ -137,6 +137,7 @@ const cookedFish = () => Object.keys(st().targets).filter(k => /^c_/.test(k) && 
 const piecesHave = list => list.filter(p => own(p + '_bronze') || made('f_' + p + '_bronze') > 0).length;
 const BRONZE_SET = ['helm', 'gloves', 'boots', 'sword', 'shield', 'legs', 'plate'];
 /* 0.1.92: for the Faith and Jewelcrafting stories */
+const roomDone = i => (st().dunRooms?.[i] > 0 ? 1 : 0);   // 0.1.101a: a room of the Ebony Castle cleared at least once
 const gotAll = ids => ids.reduce((t, id) => t + (st().got?.[id] || 0), 0);
 const BONE_IDS = ['small_bones', 'bones', 'big_bones', 'bone_shards', 'grave_dust', 'giant_bones', 'ectoplasm'];
 const wearingJewel = kind => Object.values(S.load || {}).some(l => Object.entries(l || {}).some(([slot, id]) => (!kind || slot === kind) && ITEMS[id]?.jewel));
@@ -264,6 +265,21 @@ const QUESTS = [
     name: 'Someone to blame', desc: 'Defeat 40 Goblins', hint: 'Goblins are on the Farm. Very rarely, one drops a Thief\'s mask.', go: 'combat', goal: 40, reward: 3000, progress: () => made('goblin') },
   { id: 'ts6', npc: 'wren', say: 'Hale asked where you were. Told him we were fishing. Caught nothing, I said. That part was true. You\'re better at this than I ever was.',
     name: 'Gone fishing', desc: 'Reach Pickpocketing level 15', hint: 'Keep stealing in Pickpocketing.', go: 'skill:pickpocketing', goal: 15, abs: true, reward: 9000, progress: () => lvl('pickpocketing').L },
+  /* 0.1.101a: The Black Gate: opens the Ebony Castle (opens: 'castle'). prize: an item given when the quest is finished */
+  { id: 'bg1', npc: 'hale', say: 'Look north. No, higher. There\'s smoke over the old castle, and every torch on the wall is lit. Nobody has lived up there for a hundred years. I need someone strong.',
+    name: 'Smoke on the mountain', desc: 'Reach Strength level 30', hint: 'Keep fighting. The Troll Hills and Haunted Marsh give the most XP around this level.', go: 'combat', goal: 30, abs: true, reward: 2500, progress: () => lvl('strength').L },
+  { id: 'bg2', npc: 'hale', say: 'It\'s a long climb, and I doubt they\'ll feed us at the top. Pack enough to come home again.',
+    name: 'Provisions', desc: 'Cook 50 pieces of food', hint: 'Cook anything in Cooking. The castle hits hard, so the better the food, the further you\'ll get.', go: 'skill:cooking', goal: 50, reward: 2500, progress: () => cooked() + cookedFish() },
+  { id: 'bg3', npc: 'marta', say: 'You\'re going up there with that? Give it here. No, take these and do it yourself. A dull blade on plate armor just makes noise.', gift: { whet_slate: 10, whet_diamond: 10 }, opens: 'castle',
+    name: 'A sharper edge', desc: 'Sharpen your weapon', hint: 'In a fight, tap Sharp at the bottom right, then Sharpen now. Marta gave you whetstones for Iron up to Moonsilver.', go: 'combat', goal: 1, reward: 2000, progress: () => st().sharpened || 0 },
+  { id: 'bg4', npc: 'hale', say: 'The gate is open. I don\'t like that. Gates like this one don\'t get left open by accident. After you.',
+    name: 'Knock knock', desc: 'Clear the first room of the Ebony Castle', hint: 'In Strength, tap Change area and pick the Ebony Castle under Dungeons. Beat all 3 knights at the Gatehouse Approach.', go: 'combat', goal: 1, abs: true, reward: 4000, progress: () => roomDone(0) },
+  { id: 'bg5', npc: 'ilse', say: 'Hale brought me one of their helmets. There was nobody in it. There never was. Something in that castle is making the armor walk. Go further in.',
+    name: 'Empty armor', desc: 'Clear rooms 2 and 3 of the Ebony Castle', hint: 'Fight on through the Inner Courtyard and the Guard Armory. If you\'re knocked out you start again from room 1, so bring more food.', go: 'combat', goal: 2, abs: true, reward: 5000, progress: () => roomDone(1) + roomDone(2) },
+  { id: 'bg6', npc: 'ilse', say: 'The old books name him. The Ebony King, who swore he would never leave his throne. It seems he kept his word. One more hall, and you\'ll hear him breathing.',
+    name: 'The Ebony King', desc: 'Clear room 4 of the Ebony Castle', hint: 'Clear the Grand Gallery. The Throne Room is behind its doors.', go: 'combat', goal: 1, abs: true, reward: 6000, progress: () => roomDone(3) },
+  { id: 'bg7', npc: 'hale', say: 'So that\'s him. Big fellow. I\'ll hold the door, you go and tell him his reign is over.',
+    name: 'Long live the king', desc: 'Defeat the Ebony King', hint: 'He waits in the Throne Room, the last room of the castle. He hits hard, so go in with plenty of food and a sharp blade.', go: 'combat', goal: 1, abs: true, reward: 15000, prize: { helm_ebony: 1 }, progress: () => made('eb_king') },
 ];
 /* Quest lines (stories): each is a run of steps in QUESTS, done one after another */
 const QUEST_LINES = [
@@ -274,6 +290,7 @@ const QUEST_LINES = [
   { id: 'faith1', name: 'The Quiet Shrine', kind: 'Main quests', pic: 'art/faith/bg-shrine.webp', place: 'The Shrine', quests: QUESTS.slice(37, 44), note: 'Unlocks Faith along the way.' },   // 0.1.92
   { id: 'jewel1', name: 'Stones That Shine', kind: 'Main quests', pic: 'art/jewel/bg-jewel.webp', place: 'The Jeweler\'s Bench', quests: QUESTS.slice(44, 52), note: 'Unlocks Jewelcrafting along the way.' },   // 0.1.92
   { id: 'thief1', name: 'Light Fingers', kind: 'Main quests', pic: 'art/pick/bg-market.webp', place: 'The Market Town', quests: QUESTS.slice(52, 58), note: 'Unlocks Pickpocketing along the way.' },   // 0.1.100
+  { id: 'castle1', name: 'The Black Gate', kind: 'Main quests', pic: 'art/dungeon/ebony-1.webp', place: 'The Ebony Castle', quests: QUESTS.slice(58, 65), note: 'Unlocks the Ebony Castle along the way.' },   // 0.1.101a
 ];
 QUEST_LINES.forEach((L, i) => { L.start = i ? QUEST_LINES[i - 1].start + QUEST_LINES[i - 1].quests.length : 0; });
 const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
@@ -290,14 +307,15 @@ const QUEST_MAPS = [
             home1: [[240, 300], [285, 420], [330, 495], [490, 505], [610, 470], [770, 420]],
             home2: [[770, 420], [700, 500], [560, 520], [520, 640], [600, 740], [760, 800]] },
     exit: [[760, 800], [850, 814], [930, 838], [1000, 833]] },   // 0.1.92: on to the next map, once every story here is done
-  /* 0.1.92: the second map (4:3 picture; positions are still out of 1000 across and 1000 down). The castle is for a later story */
-  { id: 'highlands', name: 'The Highlands', img: 'art/quests/map-highlands.webp', ratio: '1448/1086', lines: ['faith1', 'jewel1', 'thief1'],
-    pos: { faith1: [338, 735], jewel1: [420, 300], thief1: [675, 500] },
-    area: { faith1: [120, 560, 470, 440], jewel1: [260, 120, 430, 330], thief1: [330, 330, 500, 300] },
-    more: [740, 95],
+  /* 0.1.92: the second map (4:3 picture; positions are still out of 1000 across and 1000 down). */
+  { id: 'highlands', name: 'The Highlands', img: 'art/quests/map-highlands.webp', ratio: '1448/1086', lines: ['faith1', 'jewel1', 'thief1', 'castle1'],
+    pos: { faith1: [338, 735], jewel1: [420, 300], thief1: [675, 540], castle1: [812, 190] },
+    area: { faith1: [120, 560, 470, 440], jewel1: [260, 120, 430, 330], thief1: [330, 330, 500, 300], castle1: [690, 0, 310, 470] },
+    more: [735, 930],
     road: { faith1: [[0, 833], [90, 848], [180, 842], [262, 833], [311, 804], [360, 809], [354, 781], [385, 754], [338, 735]],
             jewel1: [[338, 735], [385, 754], [421, 732], [442, 708], [433, 681], [445, 657], [494, 636], [501, 612], [520, 570], [540, 490], [478, 350], [420, 300]],
-            thief1: [[420, 300], [478, 350], [510, 395], [540, 440], [600, 475], [675, 500]] } },
+            thief1: [[420, 300], [478, 350], [510, 395], [540, 440], [600, 490], [675, 540]],
+            castle1: [[675, 540], [700, 480], [732, 433], [767, 387], [839, 359], [822, 322], [860, 304], [822, 272], [855, 240], [812, 190]] } },
 ];
 QUEST_MAPS.forEach(M => { M.L = M.lines.map(id => QUEST_LINES.find(L => L.id === id)); });
 const mapDone = M => M.L.every(L => (S.qstep || 0) >= L.start + L.quests.length);
@@ -311,6 +329,10 @@ const QUEST_CHAIN = 'Getting Started';   // the first story (the guide for new p
 const SKILL_QUEST = {};
 const QUEST_OPEN = () => JF_LIVE || S.set?.dev ? QUESTS.length : QUEST_LINES.find(L => L.id === 'faith1').start;
 QUESTS.forEach((q, i) => (q.unlock || []).forEach(s => { SKILL_QUEST[s] = i; }));
+/* 0.1.101a: the Ebony Castle opens once this quest is finished */
+const CASTLE_QUEST = QUESTS.findIndex(q => q.opens === 'castle');
+const castleOpen = () => (S.qstep || 0) > CASTLE_QUEST || !!(S.set?.dev && S.devStoryOpen);
+const castleMsg = () => `${CASTLE.title} opens in the story “${lineOf(QUESTS[CASTLE_QUEST]).name}”`;
 /* 0.1.92: skills are listed in the order the story unlocks them (combat and skills still to come keep their places at the end) */
 { const at = s => s.group === 'combat' ? 1e6 : SKILL_QUEST[s.id] ?? (s.actions && !s.soon ? -1 : 1e5); SKILLS.sort((a, b) => at(a) - at(b)); }
 function skillOpen(id) {
@@ -334,6 +356,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.101a', at: '2026-12-23', notes: [
+    'NEW STORY: The Black Gate. The torches are lit at the old castle, and Captain Hale wants to know who lit them. It comes after Light Fingers on the Highlands map.',
+    'The Ebony Castle now opens during The Black Gate instead of at Strength level 30. Rooms you clear from now on count, and defeating the Ebony King finishes the story with 15,000 coins and an Ebony helmet.'] },
   { v: '0.1.101', at: '2026-12-23', notes: [
     'NEW: the first Dungeon! The Ebony Castle opens at Strength level 30 (40 is recommended). Find it in Strength, under Change area.',
     'Fight your way through 5 rooms of Ebony Knights to the Throne Room, where the Ebony King is waiting. Runs repeat by themselves, also while you\'re away. If you\'re knocked out you keep everything and start again from the first room, so bring food.',

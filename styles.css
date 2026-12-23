@@ -2582,3 +2582,4 @@ button.bslot{cursor:pointer}button.bslot:active{transform:scale(.97)}.bslot.lock
 .fh small{font-weight:500;opacity:.75}
 .plgrid.one{grid-template-columns:1fr}.plgrid.one .plcard b{min-height:0}
 
+.dnote b{display:inline!important}

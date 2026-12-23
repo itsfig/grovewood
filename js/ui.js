@@ -47,7 +47,7 @@ const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img 
 const isCombat = id => SKILL[id]?.group === 'combat';   // 0.1.90e: rings and amulets belong to no one skill
 /* Things that unlock in a skill between two levels (from, to] */
 function unlocks(sk, from, to) {
-  return [...SKILL[sk].actions.filter(a => !a.soon && !a.dev && a.lvl > from && a.lvl <= to).map(a => [a.lvl, a.title || a.name]),   // not "Coming soon" things: they can't be used yet
+  return [...SKILL[sk].actions.filter(a => !a.soon && !a.dev && !a.dun && a.lvl > from && a.lvl <= to).map(a => [a.lvl, a.name]),   // not "Coming soon" things: they can't be used yet
     ...Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && !ITEMS[id].soon && !ITEMS[id].disabled && !ITEMS[id].drop && !ITEMS[id].from && ITEMS[id].req > from && ITEMS[id].req <= to).map(id => [ITEMS[id].req, ITEMS[id].name])];
 }
 function nextUnlock(sk) {
@@ -81,7 +81,7 @@ let view = 'skills', vs = 'logging', skillTab = 'actions', confirmReset = false;
 const stageView = () => view === 'skill' || view === 'combat';
 const watching = () => stageView() && vs === S.act.skill;
 /* What you last did in a skill, if you can still do it */
-const lastFor = sk => { const a = SKILL[sk].actions?.find(x => x.id === S.last?.[sk]); return a && lvl(sk).L >= a.lvl ? a : null; };
+const lastFor = sk => { const a = SKILL[sk].actions?.find(x => x.id === S.last?.[sk]); return a && lvl(sk).L >= a.lvl && (!a.dun || castleOpen()) ? a : null; };
 /* 0.1.99u: in a fighting skill, while you aren't fighting, the scene follows the area picked under Change area:
    what you last fought if it lives there, else the area's first monster (also for areas you can't fight in yet) */
 const areaOf = () => STAGES.some(s => s.id === S.mstage && !s.soon) ? S.mstage : null;
@@ -671,7 +671,7 @@ const placeMons = s => s.dungeon ? DUN_FOES : MONSTERS.filter(m => m.stage === s
 const placeNeed = s => s.soon ? 0 : s.dungeon ? CASTLE.lvl : Math.min(...placeMons(s).map(m => m.lvl));
 function placeSub(s, L, two) {
   const n = placeMons(s).length;
-  if (s.dungeon) { const t = L < placeNeed(s) ? `Dungeon · Needs level ${placeNeed(s)}` : `Dungeon · ${DUN_ROOMS.length} rooms · Best at level ${CASTLE.best}`; if (!two) return t; return `<small>${t}</small><span class="plmons">${DUN_FOES.map(m => `<span class="plmon${L < placeNeed(s) ? ' dim' : ''}" title="${m.name}">${miniTarget(m.look)}</span>`).join('')}</span>`; }
+  if (s.dungeon) { const t = !castleOpen() ? 'Dungeon · Opens in the story The Black Gate' : L < placeNeed(s) ? `Dungeon · Needs level ${placeNeed(s)}` : `Dungeon · ${DUN_ROOMS.length} rooms · Best at level ${CASTLE.best}`; if (!two) return t; return `<small>${t}</small><span class="plmons">${DUN_FOES.map(m => `<span class="plmon${L < placeNeed(s) ? ' dim' : ''}" title="${m.name}">${miniTarget(m.look)}</span>`).join('')}</span>`; }
   const r = `Lv ${s.lv.replace('-', '–')}`, st = s.soon ? 'Coming soon' : L < placeNeed(s) ? `Needs level ${placeNeed(s)}` : `${n} monster${n === 1 ? '' : 's'}`;
   if (!two) return `${r} · ${st}`;
   /* In the pop-up: the monsters who live there, small, instead of a count. Ones you can't fight yet are dimmed */
@@ -680,14 +680,14 @@ function placeSub(s, L, two) {
 /* 0.1.101: the dungeon's own page: where you are, who's next, what they drop, and the Ebony gear found so far */
 const minTxt = s => s < 90 ? `${Math.round(s)}s` : `${Math.round(s / 60)}m`;
 function dunBoxHTML() {
-  const sk = SKILL[vs], L = lvl(vs).L, a = CASTLE, lock = L < a.lvl, on = S.on && S.act.skill === vs && S.act.action === a.id, d = dunState(), R = dunAt(), runs = S.stats.targets.ebony || 0, k = Math.min(d.k, R.n);
+  const sk = SKILL[vs], L = lvl(vs).L, a = CASTLE, story = !castleOpen(), lock = story || L < a.lvl, on = S.on && S.act.skill === vs && S.act.action === a.id, d = dunState(), R = dunAt(), runs = S.stats.targets.ebony || 0, k = Math.min(d.k, R.n);
   const run = dunRun(vs), xph = run.x / run.t * 3600 * (1 + (mods(vs).xp || 0)) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1), food = Math.max(0, run.lost);
-  const btn = lock ? `<button class="btn ghost lkbtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}Lv ${a.lvl}</button>` : on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause the dungeon">${PAUSE_IC}</button>` : `<button class="btn ibtn" data-act="${a.id}" aria-label="Enter the Ebony Castle">${PLAY_IC}</button>`;
+  const btn = lock ? `<button class="btn ghost lkbtn" disabled aria-label="${story ? 'Opens in the story' : `Unlocks at level ${a.lvl}`}">${LOCK}${story ? 'Story' : `Lv ${a.lvl}`}</button>` : on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause the dungeon">${PAUSE_IC}</button>` : `<button class="btn ibtn" data-act="${a.id}" aria-label="Enter the Ebony Castle">${PLAY_IC}</button>`;
   const steps = DUN_ROOMS.map((r, i) => `<span class="dstep${i < d.room ? ' done' : i === d.room ? ' here' : ''}" title="${r.name}"><i>${i < d.room ? '✓' : r.foe === 'eb_king' ? '♛' : i + 1}</i></span>`).join('');
-  return `<div class="card dcard${on ? ' cur' : ''}"><div class="dtop"><div class="ic">${miniTarget(R.look)}</div><div><small>Room ${d.room + 1} of ${DUN_ROOMS.length}</small><b>${R.name}</b><small>${foeOf(R).name}${R.n > 1 ? `s · ${k} of ${R.n} beaten` : ''}</small></div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add the Ebony Castle to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>
+  return `<div class="card dcard${on ? ' cur' : ''}" data-card="${a.id}"><div class="dtop"><div class="ic">${miniTarget(R.look)}</div><div><small>Room ${d.room + 1} of ${DUN_ROOMS.length}</small><b>${R.name}</b><small>${foeOf(R).name}${R.n > 1 ? `s · ${k} of ${R.n} beaten` : ''}</small></div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add the Ebony Castle to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>
     <div class="dsteps">${steps}</div>
     <div class="dfacts"><span><small>One run</small><b>~${minTxt(run.t)}</b></span><span><small>XP per hour</small><b>${fmt(xph)}</b></span><span><small>Food per run</small><b>${food > 0 ? `${fmt(food)} HP` : 'None'}</b></span><span><small>Runs finished</small><b>${fmt(runs)}</b></span></div>
-    <p class="dnote">${lock ? `Opens at ${sk.name} level ${a.lvl}. Best at level ${a.best}.` : `${L < a.best ? `Best at ${sk.name} level ${a.best}, so bring good armor and plenty of food. ` : ''}Runs repeat until you stop, also while you're away. If you're knocked out you keep everything and start again from room 1.`}</p></div>`;
+    <p class="dnote">${story ? `Opens in the story <b>The Black Gate</b>, once you've finished its quest <b>${QUESTS[CASTLE_QUEST].name}</b>. Best at ${sk.name} level ${a.best}.` : lock ? `Opens at ${sk.name} level ${a.lvl}. Best at level ${a.best}.` : `${L < a.best ? `Best at ${sk.name} level ${a.best}, so bring good armor and plenty of food. ` : ''}Runs repeat until you stop, also while you're away. If you're knocked out you keep everything and start again from room 1.`}</p></div>`;
 }
 function dunHTML() {
   const foe = f => { const gear = f.ebony; return `<div class="card tapcard" data-mon="${f.id}"><div class="ic">${miniTarget(f.look)}</div><div><b>${f.name}${INFO}</b><small><span class="xpp"><span><span>${fmt(f.hp)} HP</span><span>${fmt(Math.round(f.xp * xpGapK(f, vs)))} XP</span></span></span></small><small class="rate">Ebony gear: 1 in ${Math.round(1 / gear)}</small>
@@ -705,8 +705,8 @@ function openPlaces() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
   const sk = SKILL[vs] || SKILL.strength, L = lvl(sk.id).L, cur = STAGES.some(s => s.id === S.mstage) ? S.mstage : STAGES[0].id;
   const here = S.on && isCombat(S.act.skill) ? action().stage : null;
-  const card = s => { const lock = s.soon || L < placeNeed(s);
-    return `<button class="plcard${s.id === cur ? ' on' : ''}${lock ? ' lock' : ''}" data-place="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}><span class="plimg${s.bg ? '' : ' plq'}"${s.bg ? ` style="background-image:url(${s.bg})"` : ''}>${s.bg ? '' : '?'}</span>${s.id === here ? '<span class="pltag">Fighting</span>' : lock && !s.soon ? `<span class="pltag dim">Needs Lv ${placeNeed(s)}</span>` : ''}<b>${s.name}</b>${placeSub(s, L, 1)}</button>`; };
+  const card = s => { const story = s.dungeon && !castleOpen(), lock = s.soon || story || L < placeNeed(s);
+    return `<button class="plcard${s.id === cur ? ' on' : ''}${lock ? ' lock' : ''}" data-place="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}><span class="plimg${s.bg ? '' : ' plq'}"${s.bg ? ` style="background-image:url(${s.bg})"` : ''}>${s.bg ? '' : '?'}</span>${s.id === here ? '<span class="pltag">Fighting</span>' : lock && !s.soon ? `<span class="pltag dim">${story ? 'Story' : `Needs Lv ${placeNeed(s)}`}</span>` : ''}<b>${s.name}</b>${placeSub(s, L, 1)}</button>`; };
   $('sheetBody').innerHTML = `<div class="places"><div class="plhead"><b>Where to fight</b><button class="btn ghost" data-close="1">Close</button></div>
     <p class="plsec">Areas</p><div class="plgrid">${STAGES.filter(s => !s.dungeon).map(card).join('')}</div>
     <p class="plsec">Dungeons</p><div class="plgrid one">${STAGES.filter(s => s.dungeon).map(card).join('')}</div></div>`;
@@ -1132,6 +1132,7 @@ const nextPiece = list => 'f_' + (list.find(p => !own(p + '_bronze') && !made('f
 const QUEST_POINT = {
   g3: () => ({ hl: '#p-bag .btile' }), g4: () => ({ shop: 'pick_bronze' }), g6: () => ({ shop: 'hammer_bronze' }), a1: () => ({ shop: 'fish_net' }), hk1: () => ({ shop: 'knife_bronze' }),
   g9: () => ({ item: 'helm_bronze' }), a8: () => ({ item: BRONZE_SET.map(p => p + '_bronze').find(id => S.inv[id] > 0 && !isEquipped(id)) }),
+  bg3: () => ({ hl: '#whetBtn' }), bg4: () => ({ act: 'ebony' }), bg5: () => ({ act: 'ebony' }), bg6: () => ({ act: 'ebony' }), bg7: () => ({ act: 'ebony' }),   // 0.1.101a
   js6: () => ({ item: Object.keys(S.inv).find(id => S.inv[id] > 0 && ITEMS[id]?.slot === 'ring') }),
   g11: () => ({ act: 'chicken' }), g12: () => ({ act: 'c_chicken' }), a3: () => ({ act: bestAct('cooking', a => !['c_chicken', 'c_beef'].includes(a.id)) }),
   a6: () => ({ act: nextPiece(['gloves', 'boots', 'sword']) }), a7: () => ({ act: nextPiece(['shield', 'legs', 'plate']) }),
@@ -1179,7 +1180,7 @@ function questCard(q, i, st = 'cur') {
   const cur = st === 'cur', fin = st === 'done', ready = cur && qProg(q) >= q.goal, p = cur ? Math.min(q.goal, qProg(q)) : fin ? q.goal : 0;
   const L = lineOf(q);
   const n = NPCS[q.npc];
-  const rw = `${COIN}${fmt(q.reward)}` + Object.entries(q.xp || {}).map(([k, v]) => ` · ${fmt(v)} ${SKILL[k].name} XP`).join('');
+  const rw = `${COIN}${fmt(q.reward)}` + Object.entries(q.xp || {}).map(([k, v]) => ` · ${fmt(v)} ${SKILL[k].name} XP`).join('') + Object.keys(q.prize || {}).map(id => ` · ${ITEMS[id].name}`).join('');
   return `<div class="card quest qc${ready ? ' cur' : ''}${cur ? '' : ' q' + st}"${cur ? ` data-qcur="${q.id}"` : ''}>${n ? `<div class="qsay">${npcFace(q.npc)}<p><b>${n.name}</b>${st === 'next' ? `<span class="qwait1">Opens after step ${i}.</span>` : q.say}</p></div>` : ''}<div class="qbody"><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${fin ? `<span class="qdone">${q.desc}</span>` : q.desc}${cur && !ready ? ` <span class="qhint">· ${q.hint}</span>` : ''}</small>
     ${(!cur && !fin) || ready ? '' : `<span class="qprog"><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small></span>`}<small class="qrw">Rewards: ${rw}</small></div>
     <span class="qside">${fin ? '<span class="pill ok">✓ Completed</span>' : st === 'next' ? `<span class="qlk" aria-label="Locked">${LOCK}</span>` : guidedQuest(q) ? '' : `<button class="btn" data-qgo="${q.go}" data-qid="${q.id}">Go</button>`}</span></div>`;
@@ -1235,19 +1236,20 @@ let questWasReady = false, sellSure = null, sellSureAt = 0;   // sellSure: a rar
 /* Finished quests pay out right away and the next one starts; a pop-up says so */
 function checkQuest(quiet) {
   let last = null, n = 0, coins = 0;
-  const xpGot = {}, lv0 = {};
-  while (questReady() && n < QUESTS.length) { const q = curQuest(); coins += q.reward; S.coins += q.reward; for (const [k, v] of Object.entries(q.xp || {})) { S.skills[k] ||= { xp: 0 }; lv0[k] ??= lvl(k).L; S.skills[k].xp += v; xpGot[k] = (xpGot[k] || 0) + v; }   /* 0.1.92: some quests give skill XP */ S.qstep = (S.qstep || 0) + 1; S.jNew = (S.jNew || 0) + 1; last = q; n++; if (curQuest()) qProg(curQuest()); }   // the next quest starts counting now
+  const xpGot = {}, lv0 = {}, won = {};
+  while (questReady() && n < QUESTS.length) { const q = curQuest(); for (const [id, k] of Object.entries(q.prize || {})) { addItem(id, k, true); won[id] = (won[id] || 0) + k; } coins += q.reward; S.coins += q.reward; for (const [k, v] of Object.entries(q.xp || {})) { S.skills[k] ||= { xp: 0 }; lv0[k] ??= lvl(k).L; S.skills[k].xp += v; xpGot[k] = (xpGot[k] || 0) + v; }   /* 0.1.92: some quests give skill XP */ S.qstep = (S.qstep || 0) + 1; S.jNew = (S.jNew || 0) + 1; last = q; n++; if (curQuest()) qProg(curQuest()); }   // the next quest starts counting now
   if (!n) return;
   rDots();
   if (!quiet) for (const k in lv0) { const to = lvl(k).L; if (to > lv0[k]) setTimeout(() => { celebrate(k, lv0[k], to); rPanel(); }, 500); }   // 0.1.95
   const next = curQuest(), L = lineOf(last), ended = !next || lineOf(next) !== L;
   const opened = S.skAll ? [] : QUESTS.slice(S.qstep - n, S.qstep).flatMap(q => q.unlock || []);
-  let rw = `+${fmt(coins)} coins`; for (const k in xpGot) rw += ` · +${fmt(xpGot[k])} ${SKILL[k].name} XP`; if (ended) { S.plat = (S.plat || 0) + PLAT_STORY; rw += ` · ${PLAT}+${PLAT_STORY} Platinum`; }   // a whole story done: some Platinum too
+  let rw = `+${fmt(coins)} coins`; for (const k in xpGot) rw += ` · +${fmt(xpGot[k])} ${SKILL[k].name} XP`; for (const id in won) rw += ` · ${ITEMS[id].name}`; if (ended) { S.plat = (S.plat || 0) + PLAT_STORY; rw += ` · ${PLAT}+${PLAT_STORY} Platinum`; }   // a whole story done: some Platinum too
   if (!quiet) {
     if (ended && L.area) { const a = AREAS[L.area]; bigPop('Quest story complete', L.area === 'center' ? 'Homestead unlocked!' : `${a.name} unlocked!`, rw, TROPHY, L.area === 'center' ? 'Your land is ready. Tap to start building.' : `New land to build on. Tap to go there.`, 'home'); homeTab(); }
     else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, rw, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way
   }
   if (!quiet) opened.forEach(id => { sfx('achievement'); bigPop('New skill unlocked', SKILL[id].name, 'Tap to open it', skillIcon(SKILL[id]), SKILL[id].d, 'skill:' + id); });
+  if (!quiet && S.qstep > CASTLE_QUEST && S.qstep - n <= CASTLE_QUEST) { sfx('achievement'); bigPop('Dungeon unlocked', CASTLE.title, 'Tap to go there', `<span class="ic">${miniTarget(DUN_FOES[1].look)}</span>`, 'Five rooms, and the Ebony King in the last one', 'castle'); if ($('dunBox')) rSkill(); }   // 0.1.101a
   questGift(quiet);
   if (!quiet) setTimeout(() => npcSay(), 1200);
   rTop(); if (view === 'skills') rSkills(); if (view === 'quests') rQuests(); save();
@@ -1265,7 +1267,7 @@ function showPop() {
   const p = popQ.shift(); if (!p) { popOn = false; return; }
   popOn = true;
   let el = $('bigPop'); if (!el) { el = document.createElement('div'); el.id = 'bigPop'; el.className = 'bigpop'; document.body.append(el);
-    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g === 'dq' ? (questTab = 'quests', questSub = 'daily', go('quests')) : g === 'inbox' ? go('inbox') : g === 'achtab' ? (questTab = 'ach', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
+    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g === 'dq' ? (questTab = 'quests', questSub = 'daily', go('quests')) : g === 'inbox' ? go('inbox') : g === 'achtab' ? (questTab = 'ach', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : g === 'castle' ? goThere('act:strength:ebony') : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
   el.dataset.go = p.go || '';
   const ach = p.go?.startsWith('ach:'); if (ach) sfx('achievement');
   el.innerHTML = `<div class="ic">${p.icon}</div><div><small>${p.kind}</small><b>${p.name}</b>${ach && p.next ? `<span class="nx">${p.next}</span>` : ''}<span class="rw">${p.reward}</span>${!ach && p.next ? `<span class="nx">${p.next}</span>` : ''}</div>${p.go ? `<span class="btn popgo">${ach ? 'View' : 'Go'}</span>` : ''}`;
@@ -1581,6 +1583,7 @@ function startAction(sk, actId) {
   const a = SKILL[sk].actions.find(x => x.id === actId);
   if (a && a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; }
   if (a && a.soon) { toast(`${a.name} is coming soon`); return; }
+  if (a?.dun && !castleOpen()) { toast(castleMsg()); return; }
   if (a && a.disabled) { toast(`${a.name} is disabled for now`); return; }
   const miss = a && !a.hp && needTool(sk, a);
   if (miss) { toast(`You need a ${ITEMS[miss].name.toLowerCase()} for ${SKILL[sk].name}. ${ITEMS[miss].noBuy ? 'Forge one in Smithing' : 'Buy one in the Shop'}`); return; }
@@ -1697,7 +1700,8 @@ function onTap(e) {
   if (d.places) { openPlaces(); return; }
   if (d.place) { const s = STAGES.find(x => x.id === d.place); if (s?.soon) { toast(`${s.name} is coming soon`); return; } S.mstage = d.place; const m = firstIn(d.place), fighting = S.on && isCombat(S.act.skill), sk = isCombat(vs) ? vs : S.style || 'strength';
     areaPeek = !fighting && m && lvl(sk).L < m.lvl ? d.place : null;
-    if (!fighting && m && lvl(sk).L >= m.lvl) { S.last = { ...S.last, [sk]: m.id }; if (isCombat(S.act.skill)) { S.act.action = m.id; hits = 0; restart(); } }   // not fighting: start from the area's first monster (a paused fight too, so Play fights what you see)
+    if (s?.dungeon && !castleOpen()) areaPeek = !fighting ? d.place : null;   // a look from outside
+    else if (!fighting && m && lvl(sk).L >= m.lvl) { S.last = { ...S.last, [sk]: m.id }; if (isCombat(S.act.skill)) { S.act.action = m.id; hits = 0; restart(); } }   // not fighting: start from the area's first monster (a paused fight too, so Play fights what you see)
     save(); closeSheet(); rSkill(); if (!fighting && stageView()) { rScene(); rAll(); } return; }
   if (d.autoeat) { S.set.autoEat = d.autoeat === 'on'; save(); openFood(); rSegs(); return; }
   if (d.eatat) { S.set.eatAt = +d.eatat; save(); openFood(); rSegs(); return; }
@@ -1860,7 +1864,7 @@ function openMon(id) {
     <div class="stg monstats">${cells.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
     <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}${inDun ? `<div class="card drow rare">${rIcon('helm_ebony')}<div><b>Ebony gear</b><small>Any of the 11 pieces · Got ${fmt(EBONY_GEAR.reduce((t, x) => t + (got[x] || 0), 0))} from ${a.name}s</small></div><span class="dchance">${chance(a.ebony)}</span></div>` : ''}</div>
     ${inDun ? '' : '<p class="note">Counts start from version 0.0.88.</p>'}
-    ${lvl(sk).L >= (inDun ? CASTLE.lvl : a.lvl) ? (S.on && S.act.skill === sk && S.act.action === (inDun ? 'ebony' : id) ? `<button class="btn ghost wide" disabled>Fighting</button>` : `<button class="btn wide" data-act="${inDun ? 'ebony' : id}" data-close-after="1">${inDun ? 'Enter the castle' : 'Fight'}</button>`) : `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`}`;
+    ${lvl(sk).L >= (inDun ? CASTLE.lvl : a.lvl) ? (inDun && !castleOpen() ? '<button class="btn ghost wide" disabled>Opens in the story The Black Gate</button>' : S.on && S.act.skill === sk && S.act.action === (inDun ? 'ebony' : id) ? `<button class="btn ghost wide" disabled>Fighting</button>` : `<button class="btn wide" data-act="${inDun ? 'ebony' : id}" data-close-after="1">${inDun ? 'Enter the castle' : 'Fight'}</button>`) : `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`}`;
   $('sheet').hidden = false;
 }
 /* A tree, rock or fishing spot: what it is, what it takes, and what it gives */
@@ -2819,7 +2823,7 @@ function tqFlush() { const h = tqHead(); if (h && h.base != null) { h.done = tqG
 function tqStart(quiet) {
   const e = tqHead(); if (!e) return false;
   if (e.dq && !dqPlan(e, quiet)) return false;   // picks the next step
-  const a = tqAct(e.sk, e.id); if (!a || a.soon || a.disabled || lvl(e.sk).L < a.lvl || !skillOpen(e.sk)) return false;
+  const a = tqAct(e.sk, e.id); if (!a || a.soon || a.disabled || lvl(e.sk).L < a.lvl || !skillOpen(e.sk) || (a.dun && !castleOpen())) return false;
   if (a.inputs && canMake(a) < 1) return false;
   if (!a.hp && needTool(e.sk, a)) return false;
   if (tqDone(e)) return false;
@@ -2836,7 +2840,7 @@ let tqChain = false;
 /* The queue is empty: go back to what you were doing before it started, if it can still run */
 function tqBack(quiet) {
   const p = S.tqPrev; delete S.tqPrev; if (!p || tqList().length) return false;
-  const a = tqAct(p.skill, p.action); if (!a || a.soon || a.disabled || lvl(p.skill).L < a.lvl) return false;
+  const a = tqAct(p.skill, p.action); if (!a || a.soon || a.disabled || lvl(p.skill).L < a.lvl || (a.dun && !castleOpen())) return false;
   if (a.inputs && canMake(a) < 1) return false;
   if (!a.hp && needTool(p.skill, a)) return false;
   if (quiet) { if (a.tool) S.load[p.skill].mainHand = a.tool; S.act = { ...p }; S.last = { ...S.last, [p.skill]: p.action }; S.on = true; }

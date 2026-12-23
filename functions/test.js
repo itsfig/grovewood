@@ -109,6 +109,10 @@ const { rankFields } = require('./rank');
       ok('pickpocketing: coins stolen count toward what a player can earn', rate.value > base.value || rate.value * 3600 > 6000);
       ok('pickpocketing: 8 hours of stolen coins and XP pass', chk(pp, at(pp, s => { s.coins = (s.coins || 0) + 9000 * 8; s.skills.pickpocketing.xp += 35000 * 8; }), 8 * 3600).ok);
       ok('pickpocketing: a fortune in a minute does not', !chk(pp, at(pp, s => { s.coins = (s.coins || 0) + 5e6; }), 60).ok); }
+    /* 0.1.101a: The Black Gate */
+    { const Q = R.G('QUESTS'), i = Q.findIndex(q => q.id === 'bg7'), a = at(fresh, s => { s.qstep = i; }), b = at(a, s => { s.qstep = i + 1; s.coins = (s.coins || 0) + Q[i].reward; s.inv.helm_ebony = 1; });
+      ok('castle story: the last quest pays its coins and an Ebony helmet', Q[i].prize.helm_ebony === 1 && R.rewards(a, b, () => false).coins > Q[i].reward && chk(a, b, 60).ok);
+      ok('castle story: the castle opens after A sharper edge', Q[R.G('CASTLE_QUEST')].id === 'bg3'); }
     ok('jewelcrafting: high levels don\'t raise the steady limit', R.bestRates(jw(70, 0)).xp === R.bestRates(fresh).xp);
     const a = jw(70, 100), b = at(a, s => { s.inv.gem_diamond = 0; s.inv.bar_gold = 0; s.inv.jw_amulet_gold_diamond = 100; s.skills.jewel.xp += 100 * (cut.xp + amu.xp) * 2; });
     ok('jewelcrafting: cutting and setting 100 saved-up diamonds with 2x XP passes', chk(a, b, 100 * (cut.swings + amu.swings) * 1.1).ok);
