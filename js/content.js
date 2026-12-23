@@ -312,6 +312,8 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99t', at: '2026-12-23', notes: [
+    'The Zombie hand, Vampire\'s cape, Phantom wisp, Wraith cloak and Giant\'s beanstalk seed have new pictures and drop again, at a 1 in 10,000 chance.'] },
   { v: '0.1.99s', at: '2026-12-23', notes: [
     'New pictures for the Rat tail, Troll tusk, Torn cloth and Chef\'s hat.',
     'Trolls can now drop Troll tusks.',
