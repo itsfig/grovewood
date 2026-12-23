@@ -348,7 +348,15 @@ function npSync() {
   if (npPage() >= n) $('nowPager').scrollLeft = 0;
   npDots();
 }
+/* 0.1.92c: quest progress on the open Journal page, kept up to date as you work (only the bars and numbers change) */
+function rQuestLive() {
+  if (view !== 'quests' || questTab !== 'quests') return;
+  const set = (el, p, n) => { const i = el?.querySelector('.mini i'), t = el?.querySelector('.prog'), s = `${fmt(p)} / ${fmt(n)}`; if (!t || t.textContent === s) return; t.textContent = s; i.style.width = p / n * 100 + '%'; };
+  if (questSub === 'daily') { document.querySelectorAll('#p-quests [data-dqc]').forEach(el => { const [d, k] = el.dataset.dqc.split(':'), q = S.dq?.days?.[d]?.[k]; if (q && !q.c) set(el, q.p, q.n); }); return; }
+  const q = curQuest(), el = $('p-quests').querySelector('[data-qcur]'); if (q && el?.dataset.qcur === q.id) set(el, Math.min(q.goal, qProg(q)), q.goal);
+}
 function rQTrack() {
+  rQuestLive();
   const el = $('qTrack'), q = curQuest(), on = !!q && S.set.guide !== false;
   if (el.hidden === on) { el.hidden = !on; npSync(); }
   rAchTrack();
@@ -1042,6 +1050,7 @@ function platFound(n) { bigPop('Lucky find!', `${n > 1 ? n + ' ' : ''}Platinum${
 function checkAch(quiet) {
   checkQuest(quiet);
   if (typeof dqEnsure === 'function') { dqEnsure(); dqTick(quiet); }   // 0.1.81: daily quests
+  rQuestLive();
   const got = [];
   ACHIEVEMENTS.forEach(a => { if (S.ach[a.id] === 'done') S.ach[a.id] = 'claimed';   // older saves: unclaimed ones count as earned
     if (!S.ach[a.id] && !a.hidden && a.progress() >= a.goal) { S.ach[a.id] = 'claimed'; S.plat = (S.plat || 0) + platOf(a); (S.achNew ||= {})[a.id] = 1; got.push(a); } });
@@ -1117,7 +1126,7 @@ function questCard(q, i, st = 'cur') {
   const L = lineOf(q);
   const n = NPCS[q.npc];
   const rw = `${COIN}${fmt(q.reward)}` + Object.entries(q.xp || {}).map(([k, v]) => ` · ${fmt(v)} ${SKILL[k].name} XP`).join('');
-  return `<div class="card quest qc${ready ? ' cur' : ''}${cur ? '' : ' q' + st}"${cur ? ' data-qcur="1"' : ''}>${n ? `<div class="qsay">${npcFace(q.npc)}<p><b>${n.name}</b>${st === 'next' ? `<span class="qwait1">Opens after step ${i}.</span>` : q.say}</p></div>` : ''}<div class="qbody"><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${fin ? `<span class="qdone">${q.desc}</span>` : q.desc}${cur && !ready ? ` <span class="qhint">· ${q.hint}</span>` : ''}</small>
+  return `<div class="card quest qc${ready ? ' cur' : ''}${cur ? '' : ' q' + st}"${cur ? ` data-qcur="${q.id}"` : ''}>${n ? `<div class="qsay">${npcFace(q.npc)}<p><b>${n.name}</b>${st === 'next' ? `<span class="qwait1">Opens after step ${i}.</span>` : q.say}</p></div>` : ''}<div class="qbody"><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${fin ? `<span class="qdone">${q.desc}</span>` : q.desc}${cur && !ready ? ` <span class="qhint">· ${q.hint}</span>` : ''}</small>
     ${(!cur && !fin) || ready ? '' : `<span class="qprog"><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small></span>`}<small class="qrw">Rewards: ${rw}</small></div>
     <span class="qside">${fin ? '<span class="pill ok">✓ Completed</span>' : st === 'next' ? `<span class="qlk" aria-label="Locked">${LOCK}</span>` : `<button class="btn" data-qgo="${q.go}" data-qid="${q.id}">Go</button>`}</span></div>`;
 }
@@ -1291,7 +1300,7 @@ function dailyQuestsHTML() {
   const list = D.days[d] || [], swaps = DQ_SWAPS - (D.sw[d] || 0), done = list.filter(q => q.c).length;
   const cards = list.map((q, i) => { const a = dqAct(q), r = dqReward(q); if (!a) return '';
     const icon = a.hp ? `<div class="ic">${miniTarget(a.look)}</div>` : a.drop && ITEMS[a.drop] ? rIcon(a.drop) : `<div class="ic">${skillIcon(SKILL[q.s])}</div>`;
-    return `<div class="card dq${q.c ? ' got' : ''}">${icon}<div><b>${dqText(q)}</b><small class="dqrwd">Rewards: <span class="nw">${COIN}${fmt(r.coins)}</span> · <span class="nw">${fmt(r.xp)} ${SKILL[q.s].name} XP</span></small>${q.c ? '' : `<span class="qprog"><span class="mini"><i style="width:${q.p / q.n * 100}%"></i></span><small class="prog">${fmt(q.p)} / ${fmt(q.n)}</small></span>`}</div>
+    return `<div class="card dq${q.c ? ' got' : ''}" data-dqc="${d}:${i}">${icon}<div><b>${dqText(q)}</b><small class="dqrwd">Rewards: <span class="nw">${COIN}${fmt(r.coins)}</span> · <span class="nw">${fmt(r.xp)} ${SKILL[q.s].name} XP</span></small>${q.c ? '' : `<span class="qprog"><span class="mini"><i style="width:${q.p / q.n * 100}%"></i></span><small class="prog">${fmt(q.p)} / ${fmt(q.n)}</small></span>`}</div>
       <span class="qside">${q.c ? '<span class="pill ok">✓ Done</span>' : `${swaps > 0 ? `<button class="btn ghost dqsw" data-dqswap="${d}:${i}" aria-label="Swap for a different quest" title="Swap for a different quest (${swaps} left for this day)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg></button>` : ''}<button class="btn" data-qgo="${a.hp ? 'combat' : 'skill:' + q.s}" data-qact="${q.a}">Go</button>`}</span></div>`; }).join('');
   return `<div class="card dqweek"><div class="dqhead"><b>This week</b><small>${fulls} of 7 days done · new week in ${dl ? `${dl}d ` : ''}${hl}h</small></div>
       <div class="dqslots">${slots}</div><div class="dqrws">${marks}</div>

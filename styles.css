@@ -2414,3 +2414,4 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 @media (hover:hover) and (pointer:fine){.qarr{display:grid;place-items:center}}
 .qpager .qdone .qprog i,.qpager>.qdone .mini i{background:#6fbf4a}
 .qpager>.card.qdone{text-decoration:none;opacity:1}
+[data-qcur] .mini i,[data-dqc] .mini i{transition:width .3s}
