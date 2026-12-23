@@ -702,7 +702,7 @@ const byBest = (a, b) => eqScore(b) - eqScore(a);
 function eqBetter(sk, slot) {
   const cur = loadout(sk)[slot];
   if (slot === 'offHand' && ITEMS[loadout(sk).mainHand]?.twoHand) return null;
-  const own = eqAll(sk, slot).filter(id => S.inv[id] > 0 && meetsReq(id) && !bySpot(ITEMS[id]));
+  const own = eqAll(sk, slot).filter(id => S.inv[id] > 0 && meetsReq(id) && !bySpot(ITEMS[id]) && !(ITEMS[id].jewel && id !== cur && spareOf(id) < 1));   // a ring worn in another skill isn't free
   if (isCombat(sk) && slot === 'mainHand') {   // the best metal you own: your kind of weapon first, then one that keeps your hands as they are (so a shield stays on), then a sword
     const c = ITEMS[cur], like = id => (c?.wkind && ITEMS[id].wkind === c.wkind ? 4 : 0) + (!!ITEMS[id].twoHand === !!c?.twoHand ? 2 : 0) + (ITEMS[id].wkind === 'sword' ? 1 : 0);
     const w = own.sort((a, b) => metalRank(b) - metalRank(a) || like(b) - like(a))[0];
@@ -764,7 +764,7 @@ function eqGives(id, cur) {
   return t + (Math.abs(x) < 1e-9 ? '' : ` <span class="${x > 0 ? 'upv' : 'dnv'}">${x > 0 ? '▲' : '▼'} ${key ? Math.abs(x) : pct(Math.abs(x))}</span>`);
 }
 function eqPickHTML(sk, slot) {
-  const cur = loadout(sk)[slot] || null, all = eqAll(sk, slot), spot = all.some(id => bySpot(ITEMS[id])), auto = !spot && autoGearOn(), hand = slot === 'mainHand' || slot === 'offHand';
+  const cur = loadout(sk)[slot] || null, all = eqAll(sk, slot), spot = all.some(id => bySpot(ITEMS[id])), auto = !spot && autoGearOn() && !JEWEL_SLOTS.includes(slot), hand = slot === 'mainHand' || slot === 'offHand';
   const row = (id, cls, btn, sub = '') => `<div class="eqr ${cls}" data-item="${id}">${rIcon(id)}<div><b>${ITEMS[id].name}</b><small>${eqGives(id, spot ? null : cur)}</small>${sub}</div>${btn}</div>`;
   const own = all.filter(id => S.inv[id] > 0 && id !== cur).sort(byBest), best = [cur, ...own].filter(Boolean).sort(byBest)[0];
   const wk = isCombat(sk) && slot === 'mainHand' ? ITEMS[cur || best]?.wkind || 'sword' : null, both = slot === 'offHand' && ITEMS[loadout(sk).mainHand]?.twoHand ? ITEMS[loadout(sk).mainHand].name : '';   // the next weapon to aim for is the same kind; both: a weapon that needs both hands
@@ -826,6 +826,7 @@ function gearTap(e) {
   if (pk) { const id = pk.dataset.pick, m = sellMax(id); if (!m) return true; if (bagSell[id]) delete bagSell[id]; else { bagSell[id] = m; sellLast = id; } sellNewest(); $('sbN')?.blur(); rBag(true); return true; }
   const b = e.target.closest('button'); if (!b || b.disabled) return false; const d = b.dataset;
   if (d.eqopen) { openEquip(d.eqopen); return true; }
+  if (d.jwear) { const sk = S.act.skill; if (equip(d.jwear, sk)) { toast(`${ITEMS[d.jwear].name} is on for ${eqLabel(SKILL[sk])}`); eqChanged(sk); } rSheet(); return true; }
   if (d.eqslot) { eqSlot = d.eqslot; eqNew = []; rEquip(); $('sheetBody').scrollTop = 0; return true; }
   if (d.eqback) { eqSlot = null; eqNew = []; rEquip(); return true; }
   if (d.eqput) { if (equip(d.eqput, eqSk)) { eqSlot = null; eqNew = [ITEMS[d.eqput].slot]; eqChanged(eqSk); } rEquip(); return true; }
@@ -949,7 +950,8 @@ function sourcesOf(id) {
     if (it.slot && it.cost > 0 && !it.noBuy && !sh) out.push({ t: `Buy in ${SKILL[it.skill].gear ? SKILL[it.skill].toolLabel : `${SKILL[it.skill].gearName || SKILL[it.skill].name} gear`} for ${fmt(it.cost)} coins`, go: `gear:${it.skill}` });
     if (it.drop) out.push({ t: `Rare find while training ${SKILL[it.skill].name} (${+(it.drop * 100).toFixed(4)}% each ${({ Trees: 'log', Rocks: 'ore', Recipes: 'item made' })[SKILL[it.skill].actionsLabel] || 'action'})`, go: `skill:${it.skill}` });
     else if (it.from) { if (!out.length) out.push({ t: it.from }); }
-    else if (it.slot && !it.cost) out.push({ t: 'Starter gear you begin with' });
+    else if (it.insc) out.push({ t: `Faith: inscribe a ${ITEMS[id.split('~')[0]].name} with ${BLESS[it.insc.b].name}`, go: 'skill:faith' });
+    else if (it.slot && !it.cost && !it.jewel) out.push({ t: 'Starter gear you begin with' });
     if (sh && !sheetShop) out.push({ t: `Shop: ${fmt(sh.price)} coins ${sh.pack > 1 ? `per pack of ${sh.pack}` : 'each'}`, go: 'shop' });   // not shown while you're already in the Shop
   }
   if (!out.length) out.push({ t: `Coming ${LATER}` });
@@ -1914,6 +1916,15 @@ function rSheet() {
           ${own > 1 ? '<button class="qs" data-qs="keep1">All but 1</button>' : ''}<button class="qs" data-qs="all">All</button></div>
         ${own > 1 ? `<input type="range" id="qtyR" min="1" max="${own}" value="${q}" aria-label="Amount to sell">` : ''}
         <div class="srow"><button class="btn gold sellq" id="sellQ" data-sellq="${id}">${sellLabel(q, it.value)}</button>${lockBtn}</div></div>` : '');
+  } else if (it.jewel) {   // 0.1.99m: rings and amulets belong to no single skill
+    kind = it.slot === 'ring' ? 'Ring' : 'Amulet';
+    const cur = S.act.skill, on = Object.keys(S.load).filter(k => SKILL[k] && S.load[k]?.[it.slot] === id), spare = own ? spareOf(id) : 0, sv = sellValue(id), bits = sk => jewelText(id, sk, true);
+    chips = [`Skills: ${bits('mining')}`, bits('smithing') !== bits('mining') && `Crafting: ${bits('smithing')}`, `Fights: ${bits('strength')}`, it.insc && blessLine(it.insc)].filter(Boolean);
+    acts = (on.length ? `<p class="note" style="text-align:left;margin:0 0 8px;width:100%">Worn for ${andList(on.map(k => eqLabel(SKILL[k])))}.</p>` : '')
+      + (spare && !on.includes(cur) ? `<button class="btn gold" data-jwear="${id}">Wear for ${eqLabel(SKILL[cur])}</button>` : '')
+      + (own ? `<button class="btn ghost" data-eqopen="${on[0] || cur}">${on.length ? 'Open Equipment' : 'Pick another skill'}</button>` : '')
+      + (spare && !S.locked[id] && sv ? `<button class="btn" data-sellgear="${id}">Sell 1 · ${COIN}${fmt(sv)}</button>${spare > 1 ? `<button class="btn" data-sellspare="${id}">Sell ${fmt(spare)} · ${COIN}${fmt(sv * spare)}</button>` : ''}` : '')
+      + (own && S.locked[id] ? '<p class="note" style="text-align:left;margin:8px 0 0;width:100%">Locked. Unlock it to sell.</p>' : own && !spare ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">Take it off to sell it for ${fmt(sv)} coins.</p>` : '') + lockBtn;
   } else {
     const combat = isCombat(it.skill), sl = SLOTS.find(x => x.id === it.slot), ld = loadout(it.skill), eq = ld[it.slot] === id, meets = meetsReq(id);
     kind = `${sk.gearName || sk.name} ${it.slot === 'mainHand' ? (combat ? 'weapon' : 'tool') : sl.name.toLowerCase() + ' gear'}`;
@@ -3198,11 +3209,12 @@ function openAssist() {
    Checked every couple of seconds, so it doesn't matter how the gear arrived: made, found, bought, or a new level that lets you wear it */
 const AUTOGEAR_IC = '<img class="iimg" src="art/icons/armor-steel-plate.webp" alt="" draggable="false">';
 const autoGearOn = () => !!S.autoGearOwn && S.autoGear !== false;
-const autoGearNote = sk => { if (autoGearOn() && eqUps(sk).length) toast('Auto-Equip is on, so your best gear will go back on'); };
+const autoGearNote = sk => { if (autoGearOn() && eqUps(sk).some(id => !ITEMS[id].jewel)) toast('Auto-Equip is on, so your best gear will go back on'); };
 function autoGear() {
   if (!autoGearOn()) return;
   const got = [];
-  for (const s of eqSkills()) { const ids = eqUps(s.id).filter(id => equip(id)); if (ids.length) { got.push(...ids); if (S.act.skill === s.id) restart(); } }
+  for (const s of eqSkills()) { const ids = eqUps(s.id).filter(id => !ITEMS[id].jewel && equip(id));   // rings and amulets: which skill gets them is up to you
+    if (ids.length) { got.push(...ids); if (S.act.skill === s.id) restart(); } }
   if (!got.length) return;
   toast(got.length > 1 ? `Auto-Equip: ${got.length} pieces of better gear are on` : `Auto-Equip: ${ITEMS[got[0]].name} is on`);
   rScene(); rAll(); rDots(); checkQuest(); save();
@@ -3283,10 +3295,11 @@ document.addEventListener('click', e => {
    0.1.86: Jewelcrafting and Faith screens (Dev accounts only for now)
    ========================================================= */
 const bonusWord = { xp: 'XP', speed: 'speed', dbl: 'double drops', save: 'keep materials', acc: 'success', atk: 'Attack', def: 'Defense', luck: 'rare drops' };
-function jewelText(id, sk) {
+const blessLine = i => { const b = BLESS[i.b]; return `${b.name} ${blessTxt(b, i.v)} (Faith ${i.L})`; };
+function jewelText(id, sk, plain) {   // plain: without its inscribed blessing
   const it = ITEMS[id], jb = jewelBonus(it, sk), combat = isCombat(sk);
   const t = Object.entries(jb).map(([k, v]) => (k === 'atk' || k === 'def' || (k === 'acc' && combat)) ? `${k === 'acc' ? 'Accuracy' : bonusWord[k]} +${v}` : `+${pct(v)} ${bonusWord[k]}`);
-  if (it.insc) { const b = BLESS[it.insc.b]; t.push(`${b.name} ${blessTxt(b, it.insc.v)} (Faith ${it.insc.L})`); }
+  if (it.insc && !plain) t.push(blessLine(it.insc));
   return t.join(' · ');
 }
 const blessTxt = (b, v) => `+${+(v * 100).toFixed(1)}%`;

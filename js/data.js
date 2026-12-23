@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.99l';
+const GAME_VERSION = 'Alpha 0.1.99m';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -787,7 +787,7 @@ function inscItem(id) {
   if (!it?.jewel || !b || !(L >= 1)) return undefined;
   const m = JEWEL_METALS.find(x => x.k === it.jewel.metal);
   ITEMS[id] = { ...it, name: `${it.name} of ${b.name.replace(/'s /, "'s ")}`, insc: { b: bid, L, v: blessVal(b, L) * m.insc }, sell: it.sell, value: it.value,
-    desc: `${it.desc} Inscribed with ${b.name} at Faith ${L}: ${b.d.toLowerCase()}, always on.` };
+    desc: `${it.desc} Inscribed with ${b.name} at Faith ${L}: ${b.d[0].toLowerCase() + b.d.slice(1)}, always on.` };
   return ITEMS[id];
 }
 function regInsc(s) { for (const id of [...Object.keys(s?.inv || {}), ...Object.values(s?.load || {}).flatMap(l => Object.values(l || {}))]) if (typeof id === 'string' && id.includes('~')) inscItem(id); }

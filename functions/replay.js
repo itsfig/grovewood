@@ -38,7 +38,7 @@ function replay(start, to) {
   const c = ctx();
   c.__start = start; c.__to = to;
   return vm.runInContext(`(() => {
-    S = JSON.parse(__start); DEVSNAP = null; rep = null; awayNotes = []; for (const k in awayBuys) delete awayBuys[k];
+    S = JSON.parse(__start); if (typeof regInsc === 'function') regInsc(S); DEVSNAP = null; rep = null; awayNotes = []; for (const k in awayBuys) delete awayBuys[k];
     xpBoostOverride = null; wearOverride = null; upkPending = 0; afkGrant = false;
     offline({ to: __to, replay: true });
     return JSON.stringify(S);

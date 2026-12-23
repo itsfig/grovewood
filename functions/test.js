@@ -310,5 +310,9 @@ const { rankFields } = require('./rank');
     ok('look: a hidden piece is left out', !look({ ...s0, rkLook: { off: { strength: { head: 1 } } } }).s.head);
     ok('look: another skill, none, or hidden', look({ ...s0, rkLook: { k: 'logging' } }).s.mainHand === ax && JSON.stringify(look({ ...s0, rkLook: { k: 'none' } })) === '{"k":"none"}' && look({ ...s0, rkLook: { k: 'hide' } }).k === 'hide');
     ok('look: a made-up choice falls back to Strength', look({ ...s0, rkLook: { k: 'constructor' } }).k === 'strength' && look({}).k === 'strength'); }
+  { const vm = require('vm'), { ctx } = require('./rules');   // 0.1.99m: an inscribed ring survives opening the game, whichever skill wears it
+    const kept = sk => { const c = ctx(); c.__sk = sk; return vm.runInContext(`(() => { const id = 'jw_ring_gold_opal~scholar~7'; delete ITEMS[id]; const d = JSON.parse(JSON.stringify(fresh())); d.inv[id] = 1; d.load[__sk] = { ...d.load[__sk], ring: id }; const n = mergeSave(d); return n.inv[id] === 1 && n.load[__sk].ring === id; })()`, c); };
+    for (const sk of ['strength', 'logging', 'cooking', 'jewel', 'faith']) { let r = false; try { r = kept(sk); } catch (e) {} ok('load: an inscribed ring worn for ' + sk + ' is kept', r); }
+    let r = false; try { const c = ctx(); r = vm.runInContext(`(() => { const d = JSON.parse(JSON.stringify(fresh())); d.load.faith = { ring: 'gone_item' }; return mergeSave(d).load.faith.ring === null; })()`, c); } catch (e) {} ok('load: an unknown item worn for a skill without starting gear is dropped', r); }
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

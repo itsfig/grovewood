@@ -69,6 +69,7 @@ function migrate(d) {
 const need = L => Math.round(30 * L ** 2.25);            // XP from level L to L+1 (0.1.43: steeper, so each new tier is clearly worth more XP per hour)
 const needOld = L => Math.floor(40 * L ** 1.6);          // the curve before 0.1.43, to move saves over
 function mergeSave(d) {
+  if (typeof regInsc === 'function') regInsc(d);   // 0.1.99m: inscribed rings and amulets are made on demand, so they must exist before anything below drops items it doesn't know
   const f = fresh();
   const had = d.everHad || Object.fromEntries(Object.keys(d.inv || {}).filter(k => d.inv[k] > 0).map(k => [k, 1]));
   const n = { ...f, ...d, skills: { ...f.skills, ...d.skills }, inv: { ...f.inv, ...d.inv }, load: { ...f.load, ...d.load }, set: { ...f.set, ...d.set },
@@ -142,7 +143,7 @@ function mergeSave(d) {
   for (const sk in n.load) {
     const ld = n.load[sk] = { ...f.load[sk], ...n.load[sk] }, ok = new Set([...slotsOf(sk).map(s => s.id), 'ring', 'amulet']);
     for (const sl in ld) if (!ok.has(sl)) delete ld[sl];
-    for (const sl in ld) if (ld[sl] && !ITEMS[ld[sl]]) { ld[sl] = f.load[sk][sl] || null; if (ld[sl]) n.inv[ld[sl]] = Math.max(1, n.inv[ld[sl]] || 0); }
+    for (const sl in ld) if (ld[sl] && !ITEMS[ld[sl]]) { ld[sl] = f.load[sk]?.[sl] || null; if (ld[sl]) n.inv[ld[sl]] = Math.max(1, n.inv[ld[sl]] || 0); }
   }
   /* 0.0.45: the flannel and utility belt became rare drops, so take back the free ones */
   if (!d.mig?.rare45) {
