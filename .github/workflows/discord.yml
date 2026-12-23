@@ -1,0 +1,24 @@
+# Posts each update's patch notes to Discord. Needs one secret (Settings > Secrets and variables > Actions):
+#   DISCORD_UPDATES_WEBHOOK  the webhook address of the Discord channel. Without it, this does nothing.
+name: Discord update notes
+
+on:
+  push:
+    branches: [main]
+    paths: ['version.json']
+  workflow_dispatch:
+
+permissions: { contents: read }
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Post the patch notes
+        env:
+          DISCORD_UPDATES_WEBHOOK: ${{ secrets.DISCORD_UPDATES_WEBHOOK }}
+        run: node tools/discord-notes.js
