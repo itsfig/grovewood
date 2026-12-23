@@ -896,7 +896,7 @@ function usesOf(id) {
 }
 const cap1 = t => t[0].toUpperCase() + t.slice(1);
 /* What the materials with no use yet are planned for */
-const PLANNED = id => ({ slime_gel: 'Alchemy will use it for potions', cowhide: 'Crafting will turn it into leather gear', wolf_pelt: 'Crafting will turn it into leather gear',
+const PLANNED = id => ({ slime_gel: 'Alchemy will use it for potions', cowhide: 'Crafting will turn it into leather gear', wolf_pelt: 'Crafting will turn it into leather gear', bear_hide: 'Crafting will turn it into leather gear',
   bar_silver: 'Jewelcrafting will set gems in it', bar_gold: 'Jewelcrafting will set gems in it', troll_tusk: 'Jewelcrafting will carve it',
   bones: 'Faith will let you offer them for blessings', small_bones: 'Faith will let you offer them for blessings' })[id]
   || (/^fl_arrow_/.test(id) ? 'Dexterity (ranged combat) will use them as ammunition' : /^fl_.*(bow|short)$/.test(id) ? 'Dexterity (ranged combat) will use it as a weapon'
@@ -2643,8 +2643,8 @@ function retiredPop() {   // also after an account's save is loaded
   const r = S.retired; if (!r) return; delete S.retired; save();
   if (retiredPop.said === r.coins) return; retiredPop.said = r.coins;   // already told, for this device's copy
   const el = document.createElement('div'); el.className = 'fullpop rspop'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
-  el.innerHTML = `<div class="fpbox"><span class="fpic rsic"><img src="art/icons/gold.webp" alt="" style="width:40px;height:40px"></span><b>${r.why === 'later' ? 'Gear put away' : 'Gear retired'}</b>
-    <p>${r.why === 'later' ? 'Ranged and Magic gear can\'t be used until Dexterity and Spirit arrive in a future update' : 'Full metal armor sets and new weapons are here'}, so your ${andList(r.names)} ${r.names.length > 1 ? 'were' : 'was'} ${r.why === 'later' ? 'put away' : 'retired'}. You got ${r.names.length > 1 ? 'their' : 'its'} full price back: <b>${fmt(r.coins)} coins</b>.</p>
+  el.innerHTML = `<div class="fpbox"><span class="fpic rsic"><img src="art/icons/gold.webp" alt="" style="width:40px;height:40px"></span><b>${r.why === 'hide' ? 'Troll hide removed' : r.why === 'later' ? 'Gear put away' : 'Gear retired'}</b>
+    <p>${r.why === 'hide' ? `Troll hide is no longer in the game. You were paid for all of yours: <b>${fmt(r.coins)} coins</b>.</p>` : `${r.why === 'later' ? 'Ranged and Magic gear can\'t be used until Dexterity and Spirit arrive in a future update' : 'Full metal armor sets and new weapons are here'}, so your ${andList(r.names)} ${r.names.length > 1 ? 'were' : 'was'} ${r.why === 'later' ? 'put away' : 'retired'}. You got ${r.names.length > 1 ? 'their' : 'its'} full price back: <b>${fmt(r.coins)} coins</b>.</p>`}
     <div class="fpbtns"><button class="btn gold" data-rs="ok">OK</button></div></div>`;
   el.addEventListener('click', e => { if (e.target.closest('[data-rs]')) el.remove(); });
   document.body.append(el);

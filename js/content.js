@@ -312,6 +312,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99r', at: '2026-12-23', notes: [
+    'New pictures for bones, hides, claws, fangs, trophies, the Forge gloves and the Ornate hammer.',
+    'New drops: Wolves can drop Wolf hide and Bears can drop Bear hide. Crafting will use both later.',
+    'Troll hide is gone from the game. If you had any, you were paid its full value in coins.',
+    'Pets no longer drop for now. They will return with Taming, and any you already found are yours to keep.'] },
   { v: '0.1.99q', at: '2026-12-23', notes: ['Favor no longer shows in your Inventory or takes up a space there. You can always see it on the Faith screen.'] },
   { v: '0.1.99p', at: '2026-12-23', notes: [
     'NEW MINING ART: every rock and ore has a new custom look, and Silver, Gold, Mithril, Moonsilver, Ember and Starmetal each have their own cavern to mine in.'] },
@@ -1074,6 +1079,7 @@ const FLAVOR = {
   burnt_shark: 'Even the shark looks disappointed in you.',
   feather: 'Soft, white and a little bit ticklish.',
   cowhide: 'Thick, tough leather with spots. Smells strongly of field.',
+  bear_hide: 'Heavy, shaggy and still smells of honey.',
   wolf_pelt: 'Thick grey fur that still bristles when the wind howls.',
   ore_copper: 'Shiny orange flecks in plain rock. The start of something.',
   ore_tin: 'Dull and grey on its own. Mix it with copper and something special happens.',

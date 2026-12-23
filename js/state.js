@@ -39,7 +39,7 @@ function fresh() {
     last: {},                                        // what you last did in each skill (tree, rock, recipe...)
     rtab: {},
     rmetal: {},                                      // { all: material picked for the Weapons and Armor tabs }                                        // recipe tab each skill was left on
-    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, gear170: 1, hlv155: 1, tent155: 1, gift157: 1, gift170: 1, gift182: 1, quests158: 1, ach160: 1, q163: 1 },                              // one-time save fixes already done
+    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, gear170: 1, hlv155: 1, tent155: 1, gift157: 1, gift170: 1, gift182: 1, quests158: 1, ach160: 1, q163: 1, hide199: 1 },                              // one-time save fixes already done
     title: 'alpha',                                        // chosen title id, or '' for none                                      // last version whose patch notes were shown                                       // items protected from selling                                       // upgrades the player has already looked at (clears red dots)
     stats: { played: 0, away: 0, since: Date.now(), acts: {}, targets: {}, coins: 0, sold: 0 },   // for the Statistics page
   };
@@ -137,6 +137,12 @@ function mergeSave(d) {
     for (const sk in n.load) for (const sl in n.load[sk]) if (off(n.load[sk][sl])) n.load[sk][sl] = null;
     if (back) { n.coins = (n.coins || 0) + back; n.retired = { coins: (n.retired?.coins || 0) + back, names: [...(n.retired?.names || []), ...names], why: 'later' }; }
     n.mig = { ...n.mig, gear170: 1 };
+  }
+  /* 0.1.99r: Troll hide is gone from the game. Anyone holding some is paid what it sold for */
+  if (!n.mig?.hide199) {
+    const back = 35 * Math.max(0, Math.floor(n.inv.troll_hide || 0)); delete n.inv.troll_hide;
+    if (back) { n.coins = (n.coins || 0) + back; if (!n.retired) n.retired = { coins: back, names: ['Troll hide'], why: 'hide' }; }
+    n.mig = { ...n.mig, hide199: 1 };
   }
   /* Drop items that no longer exist (old logging outfits and hats) and put the starter gear back where they were worn */
   ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => Object.keys(n[k]).forEach(id => { if (!ITEMS[id]) delete n[k][id]; }));

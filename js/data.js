@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.99q';
+const GAME_VERSION = 'Alpha 0.1.99r';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -130,28 +130,28 @@ const ITEMS = {
 
   /* Monster drops */
   rat_tail:    { name: 'Rat tail',    type: 'resource', value: 3,  desc: 'A trophy from a giant rat. Worth a few coins.', look: { iconImg: 'art/icons/rat-tail.webp', icon: 'tail' } },
-  bones:       { name: 'Bones', pl: 'Bones', type: 'resource', value: 3, desc: 'Sturdy bones from bigger creatures. Offer them in Faith, or sell them for a few coins.', look: { iconImg: 'art/icons/bones.webp' } },
-  big_bones:   { name: 'Big bones', pl: 'Big bones', type: 'resource', value: 8, desc: 'Heavy bones from big beasts. Offer them in Faith.', look: { iconImg: 'art/icons/big-bones.webp' } },
-  giant_bones: { name: 'Giant bones', pl: 'Giant bones', type: 'resource', value: 20, desc: 'Bones as long as your arm. Faith prizes them.', look: { iconImg: 'art/icons/giant-bones.webp' } },
-  bone_shards: { name: 'Bone shards', pl: 'Bone shards', type: 'resource', value: 4, desc: 'Sharp splinters of bone. Fletching will turn them into arrowheads.', look: { iconImg: 'art/icons/bone-shards.webp' } },
-  grave_dust:  { name: 'Grave dust', pl: 'Grave dust', type: 'resource', value: 10, desc: 'Cold dust from the restless dead. Offer it in Faith.', look: { iconImg: 'art/icons/grave-dust.webp' } },
-  ectoplasm:   { name: 'Ectoplasm', pl: 'Ectoplasm', type: 'resource', value: 25, desc: 'Glowing residue left by spirits. Offer it in Faith.', look: { iconImg: 'art/icons/ectoplasm.webp' } },
-  wolf_fang:   { name: 'Wolf fang', type: 'resource', value: 15, desc: 'A sharp fang. Jewelcrafting will set it into charms.', look: { icon: 'tusk' } },
-  bear_claw:   { name: 'Bear claw', type: 'resource', value: 25, desc: 'A long, curved claw. Jewelcrafting will set it into charms.', look: { icon: 'tusk' } },
+  bones:       { name: 'Bones', pl: 'Bones', type: 'resource', value: 3, desc: 'Sturdy bones from bigger creatures. Offer them in Faith, or sell them for a few coins.', look: { iconImg: 'art/icons/new-bones.webp' } },
+  big_bones:   { name: 'Big bones', pl: 'Big bones', type: 'resource', value: 8, desc: 'Heavy bones from big beasts. Offer them in Faith.', look: { iconImg: 'art/icons/new-big-bones.webp' } },
+  giant_bones: { name: 'Giant bones', pl: 'Giant bones', type: 'resource', value: 20, desc: 'Bones as long as your arm. Faith prizes them.', look: { iconImg: 'art/icons/new-giant-bones.webp' } },
+  bone_shards: { name: 'Bone shards', pl: 'Bone shards', type: 'resource', value: 4, desc: 'Sharp splinters of bone. Fletching will turn them into arrowheads.', look: { iconImg: 'art/icons/new-bone-shards.webp' } },
+  grave_dust:  { name: 'Grave dust', pl: 'Grave dust', type: 'resource', value: 10, desc: 'Cold dust from the restless dead. Offer it in Faith.', look: { iconImg: 'art/icons/new-grave-dust.webp' } },
+  ectoplasm:   { name: 'Ectoplasm', pl: 'Ectoplasm', type: 'resource', value: 25, desc: 'Glowing residue left by spirits. Offer it in Faith.', look: { iconImg: 'art/icons/new-ectoplasm.webp' } },
+  wolf_fang:   { name: 'Wolf fang', type: 'resource', value: 15, desc: 'A sharp fang. Jewelcrafting will set it into charms.', look: { iconImg: 'art/icons/new-wolf-fang.webp' } },
+  bear_claw:   { name: 'Bear claw', type: 'resource', value: 25, desc: 'A long, curved claw. Jewelcrafting will set it into charms.', look: { iconImg: 'art/icons/new-bear-claw.webp' } },
   vampire_fang:{ name: 'Vampire fang', type: 'resource', value: 60, desc: 'Still faintly cold. Jewelcrafting will set it into charms.', look: { icon: 'tusk' } },
-  troll_hide:  { name: 'Troll hide', type: 'resource', value: 35, desc: 'Tough, knobbly hide. Crafting will turn it into leather gear.', look: { iconImg: 'art/icons/troll-hide.webp', icon: 'hide' } },
   rotten_cloth:{ name: 'Rotten cloth', type: 'resource', value: 6, desc: 'Grave-rotted rags. Worth a few coins.', look: { iconImg: 'art/icons/rotten-cloth.webp', icon: 'hide' } },
-  wolf_pup:    { name: 'Wolf pup', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare find (0.01% from Wolves). Taming will raise it into a companion.', look: { iconImg: 'art/icons/wolf-pup.webp' } },
-  bear_cub:    { name: 'Bear cub', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare find (0.01% from Bears). Taming will raise it into a companion.', look: { iconImg: 'art/icons/bear-cub.webp' } },
-  troll_whelp: { name: 'Troll whelp', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare find (0.01% from Trolls). Taming will raise it into a companion.', look: { iconImg: 'art/icons/troll-whelp.webp' } },
-  ogre_club:   { name: "Ogre's club", type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare trophy (0.01% from Ogres). Far too heavy to swing.', look: { iconImg: 'art/icons/ogre-club.webp' } },
+  /* The three pets don't drop for now (0.1.99r): they come back with Taming. Anyone who found one keeps it */
+  wolf_pup:    { name: 'Wolf pup', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A very rare find. Taming will raise it into a companion.', look: { iconImg: 'art/icons/wolf-pup.webp' } },
+  bear_cub:    { name: 'Bear cub', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A very rare find. Taming will raise it into a companion.', look: { iconImg: 'art/icons/bear-cub.webp' } },
+  troll_whelp: { name: 'Troll whelp', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A very rare find. Taming will raise it into a companion.', look: { iconImg: 'art/icons/troll-whelp.webp' } },
+  ogre_club:   { name: "Ogre's club", type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare trophy (0.01% from Ogres). Far too heavy to swing.', look: { iconImg: 'art/icons/new-ogre-club.webp' } },
   giant_seed:  { name: "Giant's beanstalk seed", pl: "Giant's beanstalk seeds", type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare find (0.01% from Giants). One day it might grow in your Homestead.', look: { icon: 'leaf' } },
-  old_skull:   { name: 'Old skull', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare trophy (0.01% from Skeletons). It grins at you.', look: { iconImg: 'art/icons/old-skull.webp' } },
+  old_skull:   { name: 'Old skull', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare trophy (0.01% from Skeletons). It grins at you.', look: { iconImg: 'art/icons/new-old-skull.webp' } },
   zombie_hand: { name: 'Zombie hand', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare trophy (0.01% from Zombies). It still twitches.', look: { iconImg: 'art/icons/zombie-hand.webp' } },
   vampire_cape:{ name: "Vampire's cape", type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare trophy (0.01% from Vampires). Spirit gear, coming later.', look: { iconImg: 'art/icons/vampire-cape.webp' } },
   phantom_wisp:{ name: 'Phantom wisp', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare find (0.01% from Phantoms). Spirit will make use of it.', look: { iconImg: 'art/icons/phantom-wisp.webp' } },
   wraith_cloak:{ name: 'Wraith cloak', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare trophy (0.01% from Wraiths). Spirit gear, coming later.', look: { iconImg: 'art/icons/wraith-cloak.webp' } },
-  small_bones: { name: 'Small bones', pl: 'Small bones', type: 'resource', value: 1,  desc: 'Left behind by small creatures. Offer them in Faith, or sell them for a coin each.', look: { iconImg: 'art/icons/small-bones.webp' } },
+  small_bones: { name: 'Small bones', pl: 'Small bones', type: 'resource', value: 1,  desc: 'Left behind by small creatures. Offer them in Faith, or sell them for a coin each.', look: { iconImg: 'art/icons/new-small-bones.webp' } },
   slime_gel:   { name: 'Slime juice', pl: 'Slime juice', type: 'resource', value: 8,  desc: 'Sticky, glowing slime juice. Alchemy will use it for potions.', look: { icon: 'gel', iconImg: 'art/icons/slime-juice.webp' } },
   raw_chicken:    { name: 'Raw chicken', pl: 'Raw chicken',    type: 'resource', value: 3, desc: 'Cook it to make Cooked chicken.', look: { iconImg: 'art/icons/raw-chicken.webp', icon: 'rawchicken' } },
   raw_beef:       { name: 'Raw beef', pl: 'Raw beef',       type: 'resource', value: 5, desc: 'Cook it to make Cooked beef (Cooking Lv 5).', look: { iconImg: 'art/icons/raw-beef.webp', icon: 'rawbeef' } },
@@ -211,8 +211,9 @@ const ITEMS = {
   whet_ember:   { name: 'Emberforge whetstone', pl: 'Emberforge whetstones', rarity: 'epic', type: 'resource', value: 375, whet: { metals: ['ember'], req: 60 }, desc: 'A stone still warm from the forge, for Emberforged weapons. Needs Strength level 60.', look: { iconImg: 'art/icons/whet-emberforge.webp', icon: 'ore' } },
   whet_star:    { name: 'Starforged whetstone', pl: 'Starforged whetstones', rarity: 'legendary', type: 'resource', value: 625, whet: { metals: ['star'], req: 70 }, desc: 'A stone that glitters like the night sky, for Starmetal weapons.', look: { iconImg: 'art/icons/whet-starforged.webp', icon: 'ore' } },
   feather:     { name: 'Feather',     type: 'resource', value: 2,  desc: 'A soft white feather. Fletching uses these to make arrows.', look: { iconImg: 'art/icons/feather.webp', icon: 'feather' } },
-  cowhide:     { name: 'Cowhide', pl: 'Cowhides',     type: 'resource', value: 12, desc: 'A sturdy hide. Crafting will turn it into leather gear.', look: { iconImg: 'art/icons/cowhide.webp', icon: 'hide' } },
-  wolf_pelt:   { name: 'Wolf pelt',   type: 'resource', value: 30, desc: 'A thick pelt. Crafting will turn it into leather gear.', look: { icon: 'pelt' } },
+  cowhide:     { name: 'Cowhide', pl: 'Cowhides',     type: 'resource', value: 12, desc: 'A sturdy hide. Crafting will turn it into leather gear.', look: { iconImg: 'art/icons/new-cowhide.webp', icon: 'hide' } },
+  wolf_pelt:   { name: 'Wolf hide',   type: 'resource', value: 15, desc: 'A thick, warm hide. Crafting will turn it into leather gear.', look: { iconImg: 'art/icons/new-wolf-hide.webp' } },
+  bear_hide:   { name: 'Bear hide',   type: 'resource', value: 25, desc: 'A heavy, shaggy hide. Crafting will turn it into leather gear.', look: { iconImg: 'art/icons/new-bear-hide.webp' } },
   /* Ores (Mining) */
   ore_copper: { name: 'Copper ore',     type: 'resource', value: 3,  desc: 'Soft reddish ore. Smelt it with tin to make bronze.',           look: { iconImg: 'art/icons/ore2-copper.webp', ore: '#c8743e' } },
   ore_tin:    { name: 'Tin ore',        type: 'resource', value: 3,  desc: 'Pale grey ore. Smelt it with copper to make bronze.',           look: { iconImg: 'art/icons/ore2-tin.webp', ore: '#c9ced2' } },
@@ -248,10 +249,10 @@ const ITEMS = {
 
   /* Smithing gear */
   hammer_bronze: { name: 'Bronze hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 25,   mods: {},             stats: { atk: 2 }, look: { iconImg: 'art/icons/hammer-bronze.webp', layer: 'art/hero/smith2-hammer.webp', tool: 'hammer', col: '#c8843e' } },
-  hammer_ornate: { name: 'Ornate hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 0, from: 'Dropped by dragons (0.1%). Dragons are coming later', sell: 2500, rarity: 'legendary', mods: { acc: .25, save: .25 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/hammer-ornate.webp', layer: 'art/hero/smith2-hammer-ornate.webp', tool: 'hammer', col: '#3a3a3e', glow: '#e0b040' } },
+  hammer_ornate: { name: 'Ornate hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 0, from: 'Dropped by dragons (0.1%). Dragons are coming later', sell: 2500, rarity: 'legendary', mods: { acc: .25, save: .25 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/new-hammer-ornate.webp', layer: 'art/hero/smith2-hammer-ornate.webp', tool: 'hammer', col: '#3a3a3e', glow: '#e0b040' } },
   smith_apron:   { name: 'Leather apron',    type: 'armor', slot: 'body', skill: 'smithing', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { xp: .1 },         stats: { def: 1 }, look: { iconImg: 'art/icons/forge-apron2.webp', layer: 'art/hero/smith2-body-apron.webp', shirt: '#c9b48a', pants: '#3b3226', apron: '#6b4a2e' } },
   smith_goggles: { name: 'Forge goggles',    type: 'armor', slot: 'head', skill: 'smithing', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 1 }, look: { iconImg: 'art/icons/forge-goggles2.webp', layer: 'art/hero/smith2-head-goggles.webp', hat: 'goggles' } },
-  smith_gloves:  { name: 'Forge gloves',     type: 'armor', slot: 'hands', skill: 'smithing', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { acc: .1 },     stats: { def: 1 }, look: { iconImg: 'art/icons/forge-gloves.webp', layer: 'art/hero/smith2-hands-gloves.webp' } },   // 0.1.99c
+  smith_gloves:  { name: 'Forge gloves',     type: 'armor', slot: 'hands', skill: 'smithing', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { acc: .1 },     stats: { def: 1 }, look: { iconImg: 'art/icons/new-forge-gloves.webp', layer: 'art/hero/smith2-hands-gloves.webp' } },   // 0.1.99c
   troll_tusk:  { name: 'Troll tusk',  type: 'resource', value: 80, desc: 'A heavy tusk. Jewelcrafting will carve it.', look: { icon: 'tusk' } },
 
   /* Cooking gear: rare drops only */
@@ -448,10 +449,10 @@ const MONSTERS = [
   { id: 'cow',     stage: 'farm', name: 'Cow',       lvl: 9,  hp: 45,  xp: 48,  evade: 16, hit: 6,  spd: 3.6, drop: 'raw_beef', extra: [{ id: 'bones', p: 1 }, { id: 'cowhide', p: 1 }, { id: 'smith_apron', p: .001 }], look: { monster: 'cow', sheet: 'art/monsters/cow.webp', box: [192, 77, 140], top: 116, hitFrame: 2 } },
   { id: 'goblin',  stage: 'farm', name: 'Goblin',    lvl: 12, hp: 70,  xp: 75,  evade: 28, hit: 5,  spd: 2.2, drop: 'bones', extra: [{ id: 'chef_hat', p: .001 }, { id: 'belt_utility', p: .001 }], look: { monster: 'goblin', sheet: 'art/monsters/goblin.webp', box: [196, 86, 130], top: 110, hitFrame: 2 } },
   /* 0.1.78: ten monsters from 15 to 50 (numbers: safe to idle a few levels after reaching them, each worth at least the one before) */
-  { id: 'wolf', stage: 'woods', name: 'Wolf', lvl: 15, hp: 90, xp: 100, evade: 38, hit: 6, spd: 1.6, drop: 'bones', extra: [{ id: 'raw_wolf', p: 1 }, { id: 'wolf_fang', p: .3 }, { id: 'wolf_pup', p: .0001 }, { id: 'hat_trapper', p: .001 }], look: { monster: 'wolf', sheet: 'art/monsters/wolf.webp', box: [176, 54, 165], top: 134, hitFrame: 3 } },
-  { id: 'bear', stage: 'woods', name: 'Bear', lvl: 19, hp: 155, xp: 150, evade: 41, hit: 14, spd: 3.0, drop: 'big_bones', extra: [{ id: 'raw_bear', p: 1 }, { id: 'raw_salmon', p: .25 }, { id: 'bear_claw', p: .3 }, { id: 'bear_cub', p: .0001 }, { id: 'body_flannel', p: .001 }], look: { monster: 'bear', sheet: 'art/monsters/bear.webp', box: [176, 35, 185], top: 101, hitFrame: 3 } },
+  { id: 'wolf', stage: 'woods', name: 'Wolf', lvl: 15, hp: 90, xp: 100, evade: 38, hit: 6, spd: 1.6, drop: 'bones', extra: [{ id: 'raw_wolf', p: 1 }, { id: 'wolf_fang', p: .3 }, { id: 'wolf_pelt', p: .5 }, { id: 'hat_trapper', p: .001 }], look: { monster: 'wolf', sheet: 'art/monsters/wolf.webp', box: [176, 54, 165], top: 134, hitFrame: 3 } },
+  { id: 'bear', stage: 'woods', name: 'Bear', lvl: 19, hp: 155, xp: 150, evade: 41, hit: 14, spd: 3.0, drop: 'big_bones', extra: [{ id: 'raw_bear', p: 1 }, { id: 'raw_salmon', p: .25 }, { id: 'bear_claw', p: .3 }, { id: 'bear_hide', p: .5 }, { id: 'body_flannel', p: .001 }], look: { monster: 'bear', sheet: 'art/monsters/bear.webp', box: [176, 35, 185], top: 101, hitFrame: 3 } },
   { id: 'ogre', stage: 'hills', name: 'Ogre', lvl: 23, hp: 250, xp: 215, evade: 43, hit: 19, spd: 3.2, drop: 'big_bones', extra: [{ id: 'coal', p: .5 }, { id: 'ore_iron', p: .5 }, { id: 'gem_sapphire', p: .02 }, { id: 'ogre_club', p: .0001 }, { id: 'mine_overalls', p: .001 }], look: { monster: 'ogre', sheet: 'art/monsters/ogre.webp', box: [188, 33, 188], top: 93, hitFrame: 4 } },
-  { id: 'troll', stage: 'hills', name: 'Troll', lvl: 27, hp: 210, xp: 195, evade: 62, hit: 18, spd: 2.6, drop: 'big_bones', extra: [{ id: 'troll_hide', p: .5 }, { id: 'ore_mith', p: .3 }, { id: 'gem_emerald', p: .02 }, { id: 'troll_whelp', p: .0001 }, { id: 'mine_helmet', p: .001 }], look: { monster: 'troll', sheet: 'art/monsters/troll.webp', box: [171, 31, 190], top: 85, hitFrame: 4 } },
+  { id: 'troll', stage: 'hills', name: 'Troll', lvl: 27, hp: 210, xp: 195, evade: 62, hit: 18, spd: 2.6, drop: 'big_bones', extra: [{ id: 'ore_mith', p: .3 }, { id: 'gem_emerald', p: .02 }, { id: 'mine_helmet', p: .001 }], look: { monster: 'troll', sheet: 'art/monsters/troll.webp', box: [171, 31, 190], top: 85, hitFrame: 4 } },
   { id: 'giant', stage: 'hills', name: 'Giant', lvl: 30, hp: 400, xp: 320, evade: 54, hit: 30, spd: 3.6, drop: 'giant_bones', extra: [{ id: 'gem_ruby', p: .02 }, { id: 'giant_seed', p: .0001 }, { id: 'smith_gloves', p: .001 }], look: { monster: 'giant', sheet: 'art/monsters/giant.webp', box: [194, 43, 176], top: 83, hitFrame: 4 } },
   { id: 'skeleton', stage: 'marsh', name: 'Skeleton', lvl: 32, hp: 165, xp: 150, evade: 72, hit: 14, spd: 1.6, drop: 'bones', extra: [{ id: 'fl_arrow_iron', p: .5, amt: [10, 20, 30, 25, 15] }, { id: 'bone_shards', p: .5 }, { id: 'old_skull', p: .0001 }, { id: 'smith_goggles', p: .001 }], look: { monster: 'skeleton', sheet: 'art/monsters/skeleton.webp', box: [183, 54, 165], top: 105, hitFrame: 3 } },
   { id: 'zombie', stage: 'marsh', name: 'Zombie', lvl: 37, hp: 395, xp: 300, evade: 66, hit: 32, spd: 3.2, drop: 'grave_dust', extra: [{ id: 'bones', p: .5 }, { id: 'rotten_cloth', p: .4 }, { id: 'zombie_hand', p: .0001 }], look: { monster: 'zombie', sheet: 'art/monsters/zombie.webp', box: [172, 54, 165], top: 99, hitFrame: 3 } },
