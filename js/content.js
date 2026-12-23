@@ -85,7 +85,7 @@ feat('homestead', 'h_upkeep', null, 'Landlord', 'Pay 10,000 coins of upkeep', 10
 const W = { img: 'art/icons/wealth.webp' }, P = { img: 'art/icons/platinum.webp' };
 [[1000, 10, 'coins1k', 'Pocket money'], [10000, 25, 'coins10k', 'Merchant'], [100000, 100, 'coins100k', 'Tycoon'], [1e6, 50, 'coins1m', 'Magnate'], [1e7, 100, 'coins10m', 'Golden touch']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Earn ${g >= 1e6 ? `${g / 1e6} million` : n1(g)} coins from selling`, g, p, () => st().coins, W));
 feat('wealth', 'hold1m', null, 'Wealthy', 'Have 1 million coins at once', 1e6, 50, () => S.coins, W);
-feat('wealth', 'rare_sold', null, 'One in ten thousand', 'Sell a rare skill item', 1, 25, () => st().rareSold || 0, W);
+feat('wealth', 'rare_sold', null, 'One in a thousand', 'Sell a rare skill item', 1, 25, () => st().rareSold || 0, W);
 feat('wealth', 'p_lucky', null, 'Lucky find', 'Find Platinum while skilling or fighting', 1, 10, () => st().plat || 0, P);
 feat('wealth', 'p_100', null, 'Platinum hoard', 'Have 100 Platinum', 100, 25, () => S.plat || 0, P);
 [[3, 10, 'd_3', 'Regular'], [7, 25, 'd_7', 'Faithful'], [30, 100, 'd_30', 'Devoted']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Claim the daily reward ${g} days in a row`, g, p, () => S.daily?.best || 0, W));
@@ -312,6 +312,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99j', at: '2026-12-23', notes: [
+    'Rare skilling gear now drops from monsters, at a 1 in 1,000 chance. It no longer drops while training its skill.',
+    'Who drops what: Giant rat, Chef\'s apron. Cow, Leather apron. Goblin, Chef\'s hat and Utility belt. Wolf, Trapper hat. Bear, Lumberjack flannel. Ogre, Miner\'s overalls. Troll, Mining helmet. Skeleton, Forge goggles. Giant, Forge gloves.',
+    'Because it is ten times more common now, rare skilling gear sells for 2,500 coins instead of 25,000.',
+    'Weapons now show 1H (one-handed) or 2H (two-handed) on their picture. A 2H weapon leaves no hand for a shield.',
+    'The Training sword and Training shield can be sold to free up space, and bought back in the Shop under Tools.'] },
   { v: '0.1.99i', at: '2026-12-23', notes: [
     'NEW: eight titles to earn from achievements, like Slayer, Treasure Hunter and Local Hero. See them all in your Profile, and show one beside your name in the Rankings.',
     'Faith: your total Favor Points are easier to see, and three blessing slots show which blessings are active, which slots are free and when the next one opens.',

@@ -2550,3 +2550,8 @@ button.bslot{cursor:pointer}button.bslot:active{transform:scale(.97)}.bslot.lock
 /* 0.1.99i: titles from achievements */
 .achttl .ttl{margin-left:3px;font-size:11.5px}.tlocked{margin:12px 0 0}.tlk{display:grid;gap:8px;padding:8px 0 2px}.tlk>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}.tlk .ttl{margin:0;opacity:.75}.tlk small{color:var(--mute)}.tlk em{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap}
 .fbrow small b{display:inline}.card.ach .achttl{display:block}
+
+/* 0.1.99j: 1H or 2H on a weapon's picture */
+.hnd{position:absolute;left:-6px;bottom:-6px;z-index:1;padding:0 5px;border-radius:7px;background:#1b130b;color:#cfe0f2;border:1.5px solid rgba(150,180,215,.6);font:700 10px/15px Fredoka,system-ui,sans-serif;font-style:normal;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.hnd.two{color:#ffc58a;border-color:rgba(232,140,70,.75)}.eqs .iw{position:relative}.eqs .iw>.hnd,.stile .sic>.hnd{display:block;width:auto;height:auto;left:-4px;bottom:-4px;top:auto;background:#1b130b}.eqr .ic,.shead .ic{position:relative}
+.hnd{width:auto!important;height:auto!important;min-width:0!important;filter:none}

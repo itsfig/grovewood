@@ -733,7 +733,7 @@ function eqHero(sk) {
 function eqTile(sk, slot) {
   const id = loadout(sk)[slot], nm = eqName(sk, slot), up = eqBetter(sk, slot), own = id && ITEMS[id];
   const ghost = !own && (eqAll(sk, slot).find(eqGet) || eqAll(sk, slot)[0]);   // an empty slot shows a faded picture of what goes there
-  return `<button class="eqs${own ? '' : ' e'}${eqNew.includes(slot) ? ' new' : ''}" data-eqslot="${slot}"${own ? ` style="--rc:${rar(id).c}"` : ''} aria-label="${nm}: ${own ? own.name : 'empty'}${up ? '. You own something better' : ''}" title="${own ? own.name : nm}"><span class="iw">${own ? itemIcon(id) : ghost ? itemIcon(ghost) : ''}</span>${own ? '' : `<small>${nm}</small>`}${up ? '<em aria-hidden="true">▲</em>' : ''}</button>`;
+  return `<button class="eqs${own ? '' : ' e'}${eqNew.includes(slot) ? ' new' : ''}" data-eqslot="${slot}"${own ? ` style="--rc:${rar(id).c}"` : ''} aria-label="${nm}: ${own ? own.name : 'empty'}${up ? '. You own something better' : ''}" title="${own ? own.name : nm}"><span class="iw">${own ? itemIcon(id) + handTag(id) : ghost ? itemIcon(ghost) : ''}</span>${own ? '' : `<small>${nm}</small>`}${up ? '<em aria-hidden="true">▲</em>' : ''}</button>`;
 }
 function eqStats(sk) {
   const m = mods(sk), P = v => `+${pct(v)}`;
@@ -863,7 +863,10 @@ const sorters = {
 const PLAT = '<img class="plat" src="art/icons/platinum.webp" alt="" draggable="false">';
 const COIN = '<img class="coin" src="art/icons/gold.webp" alt="" draggable="false">';
 const rar = id => RARITY[ITEMS[id].rarity] || RARITY.common;
-const rIcon = (id, cls = 'ic') => `<div class="${cls} rf" style="--rc:${rar(id).c}">${itemIcon(id)}</div>`;
+const rIcon = (id, cls = 'ic') => `<div class="${cls} rf" style="--rc:${rar(id).c}">${itemIcon(id)}${handTag(id)}</div>`;
+/* 0.1.99j: melee weapons say how many hands they need */
+const handTag = id => { const it = ITEMS[id]; return it?.type === 'weapon' && it.skill === 'strength' ? `<i class="hnd${it.twoHand ? ' two' : ''}" title="${it.twoHand ? 'Two-handed: no shield' : 'One-handed: leaves a hand for a shield'}">${it.twoHand ? '2H' : '1H'}</i>` : ''; };
+const handTxt = it => it.type === 'weapon' && it.skill === 'strength' && (it.twoHand ? 'Two-handed (2H)' : 'One-handed (1H)');
 const PLAY_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.7-6.8a1 1 0 0 0 0-1.8L9.5 4.3A1 1 0 0 0 8 5.2z"/></svg>';
 const PAUSE_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>';
 const HEART = '<svg class="hrt" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.2 1.6-2 3.2-3.2 5.3-3.2 3.7 0 5.7 3.9 4.3 7.2C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>';
@@ -1915,7 +1918,7 @@ function rSheet() {
     const combat = isCombat(it.skill), sl = SLOTS.find(x => x.id === it.slot), ld = loadout(it.skill), eq = ld[it.slot] === id, meets = meetsReq(id);
     kind = `${sk.gearName || sk.name} ${it.slot === 'mainHand' ? (combat ? 'weapon' : 'tool') : sl.name.toLowerCase() + ' gear'}`;
     const m = modsText(it.mods || {});
-    chips = [it.twoHand && 'Two-handed', combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `Attack speed ${it.spd}s`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.def && `Defense +${it.stats.def} (${+(it.stats.def * .25).toFixed(2)}% damage reduction)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, !own && !(it.drop || it.from) && it.cost ? `Costs ${fmt(it.cost)} coins` : ''].filter(Boolean);
+    chips = [handTxt(it), combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `Attack speed ${it.spd}s`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.def && `Defense +${it.stats.def} (${+(it.stats.def * .25).toFixed(2)}% damage reduction)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, !own && !(it.drop || it.from) && it.cost ? `Costs ${fmt(it.cost)} coins` : ''].filter(Boolean);
     const sv = sellValue(id);
     const spare = own ? spareOf(id) : 0;
     const sellBtn = own && spare && !S.locked[id] && sv ? `<button class="btn" data-sellgear="${id}">Sell 1 · ${COIN}${fmt(sv)}</button>${spare > 1 ? `<button class="btn" data-sellspare="${id}">Sell ${fmt(spare)} ${eq ? 'spare' : ''} · ${COIN}${fmt(sv * spare)}</button>` : ''}` : '';
@@ -2287,7 +2290,7 @@ function shopBuy(id, packs) {
   if (!addItem(id, n * e.pack)) return;   // inventory full: nothing bought
   const paid = shopCost(e, n); S.coins -= paid;
   if (e.daily) { if ((S.shopDay || {}).day !== dayKey()) S.shopDay = { day: dayKey() }; S.shopDay[id] = (S.shopDay[id] || 0) + n * e.pack; }
-  if (e.tool) { const it = ITEMS[id]; if (!bySpot(it) && !(S.inv[S.load[it.skill]?.mainHand] > 0)) S.load[it.skill] = { ...S.load[it.skill], mainHand: id }; restart?.(); }   // a tool goes straight into your hand
+  if (e.tool) { const it = ITEMS[id]; const sl = it.slot || 'mainHand', ld = S.load[it.skill]; if (!bySpot(it) && !(S.inv[ld?.[sl]] > 0) && !(sl === 'offHand' && ITEMS[ld?.mainHand]?.twoHand)) S.load[it.skill] = { ...ld, [sl]: id }; restart?.(); }   // a tool goes straight into your hand
   toast(`Bought ${fmt(n * e.pack)} ${plural(id, n * e.pack)} for ${fmt(paid)} coins${bulkOff(e, n * e.pack) ? ` (${bulkOff(e, n * e.pack) * 100}% off)` : ''}`);
   save(); rTop(); rShop(); if (view === 'bag') rBag(true);
 }
@@ -2295,7 +2298,7 @@ let shopQuery = '';
 const shopListHTML = (list, tile) => `<h3 class="shoph">Supplies</h3>${list.some(e => !e.tool) ? `<div class="stiles">${list.filter(e => !e.tool).map(tile).join('')}</div>` : `<p class="empty">Nothing in the Shop matches "${shopQuery.replace(/</g, '&lt;')}".</p>`}${list.some(e => e.tool) ? `<h3 class="shoph">Tools</h3><div class="stiles">${list.filter(e => e.tool).map(tile).join('')}</div>` : ''}`;
 function rShop(listOnly) {
   const tile = e => { const own = S.inv[e.id] || 0;
-    return `<button class="stile" data-shopitem="${e.id}"><span class="sic">${e.img ? `<img class="iimg" src="${e.img}" alt="" draggable="false">` : itemIcon(e.id)}${own ? `<span class="icn">${short(own)}</span>` : ''}</span>
+    return `<button class="stile" data-shopitem="${e.id}"><span class="sic">${e.img ? `<img class="iimg" src="${e.img}" alt="" draggable="false">` : itemIcon(e.id)}${handTag(e.id)}${own ? `<span class="icn">${short(own)}</span>` : ''}</span>
       <b>${ITEMS[e.id].name}</b><small>${COIN}${fmt(e.price)}${e.pack > 1 ? ` · pack of ${e.pack}` : ''}</small>
       ${e.daily ? `<em>${fmt(Math.max(0, shopLeft(e)))} left today</em>` : ''}${e.tool && S.inv[e.id] > 0 ? '<span class="btn ghost sbtn">Owned</span>' : e.tool && !meetsReq(e.id) ? `<span class="btn ghost sbtn">${SKILL[ITEMS[e.id].skill].name} Lv ${ITEMS[e.id].req}</span>` : `<span class="btn ${S.coins >= e.price ? 'gold' : 'broke'} sbtn">Buy</span>`}</button>`; };
   const q = shopQuery.trim().toLowerCase(), list = SHOP.filter(e => !q || ITEMS[e.id].name.toLowerCase().includes(q));
@@ -2643,7 +2646,7 @@ function itemTip(id) {
   const it = ITEMS[id]; if (!it) return '';
   const r = rar(id), v = sellValue(id), own = S.inv[id] || 0, combat = it.slot && isCombat(it.skill), m = modsText(it.mods || {});
   /* gear shows what counts for its own skill: Attack and Defense only matter in fights, a tool's bonus only while training */
-  const st = it.slot ? [it.twoHand && 'Two-handed', combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `Attack speed ${it.spd}s`, combat && it.stats?.def && `Defense +${it.stats.def}`, m !== 'No bonus' && m, it.req > 1 && `Needs ${SKILL[it.skill]?.name || ''} Lv ${it.req}`].filter(Boolean).join(' · ') : '';
+  const st = it.slot ? [handTxt(it), combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `Attack speed ${it.spd}s`, combat && it.stats?.def && `Defense +${it.stats.def}`, m !== 'No bonus' && m, it.req > 1 && `Needs ${SKILL[it.skill]?.name || ''} Lv ${it.req}`].filter(Boolean).join(' · ') : '';
   return `<b>${it.name}</b><span class="ttr" style="color:${r.c}">${r.name}</span>
     ${st ? `<small>${st}</small>` : ''}${usageOf(id).slice(0, combat ? 0 : 2).map(u => `<small>${u}</small>`).join('')}${combat && (it.disabled || SKILL[it.skill].soon) ? `<small>${usageOf(id)[0]}</small>` : ''}
     <span class="ttf"><span class="ttv">${v ? `${COIN}${fmt(v)} each` : 'Can\'t be sold'}</span><span>You have ${fmt(own)}</span></span>`;
