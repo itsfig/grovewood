@@ -1274,7 +1274,7 @@ function storyLinesHTML() {
   const done = QUEST_MAPS[mapIdx()].L.filter(L => (S.qstep || 0) >= L.start + L.quests.length).reverse();   // newest first (0.1.84a)
   if (!done.length) return '';
   return '<h2 class="kind">Completed stories</h2>' + done.map(L => {
-    const rows = L.quests.map((q, k) => `<div class="card quest got"><div class="qnum">Step ${k + 1}</div><div><b>${q.name}</b><small class="qdone">${q.desc}</small></div><span class="pill ok">✓ Done</span></div>`).join('');
+    const rows = L.quests.map((q, k) => `<div class="card quest got"><div class="qnum">Step ${k + 1}</div><div><b>${q.name}</b><small class="qdone">${q.desc}</small></div><span class="pill ok">✓ Completed</span></div>`).join('');
     return `<details class="fold qcomplete" data-fold="qd:${L.id}" data-line="${L.id}"${S.qdClosed?.[L.id] === false ? ' open' : ''}><summary><span class="qlno">${QUEST_LINES.indexOf(L) + 1}</span><span class="fname">${L.name}</span><span class="qstory">✓ Quest story complete</span></summary><div class="list">${rows}</div></details>`;
   }).join('');
 }

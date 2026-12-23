@@ -312,6 +312,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.92b', notes: ['Steps in your completed stories now say “Completed” too.'] },
   { v: '0.1.92a', notes: ['Finished steps on the quest card now show a full progress bar, a line through the goal and “Completed”.'] },
   { v: '0.1.92', notes: [
     'Two new skills are here: Faith and Jewelcrafting!',
