@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.99o';
+const GAME_VERSION = 'Alpha 0.1.99p';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -214,16 +214,16 @@ const ITEMS = {
   cowhide:     { name: 'Cowhide', pl: 'Cowhides',     type: 'resource', value: 12, desc: 'A sturdy hide. Crafting will turn it into leather gear.', look: { iconImg: 'art/icons/cowhide.webp', icon: 'hide' } },
   wolf_pelt:   { name: 'Wolf pelt',   type: 'resource', value: 30, desc: 'A thick pelt. Crafting will turn it into leather gear.', look: { icon: 'pelt' } },
   /* Ores (Mining) */
-  ore_copper: { name: 'Copper ore',     type: 'resource', value: 3,  desc: 'Soft reddish ore. Smelt it with tin to make bronze.',           look: { iconImg: 'art/icons/ore-copper.webp', ore: '#c8743e' } },
-  ore_tin:    { name: 'Tin ore',        type: 'resource', value: 3,  desc: 'Pale grey ore. Smelt it with copper to make bronze.',           look: { iconImg: 'art/icons/ore-tin.webp', ore: '#c9ced2' } },
-  ore_iron:   { name: 'Iron ore',       type: 'resource', value: 8,  desc: 'Dark, heavy ore. Smelts into iron, or steel with coal.',        look: { iconImg: 'art/icons/ore-iron.webp', ore: '#8a5a4a' } },
-  coal:       { name: 'Coal', pl: 'Coal',           type: 'resource', value: 10, desc: 'Burns hot. Needed for steel and the rarer metals.',             look: { iconImg: 'art/icons/ore-coal.webp', ore: '#2a2a2a' } },
-  ore_silver: { name: 'Silver ore',     type: 'resource', value: 18, desc: 'Bright ore. Smelt it into bars for Jewelcrafting.',               look: { iconImg: 'art/icons/ore-silver.webp', ore: '#e8eef2' } },
-  ore_mith:   { name: 'Mithril ore',    type: 'resource', value: 20, desc: 'Cool blue ore, light as a feather. Smelts into mithril with coal.', look: { iconImg: 'art/icons/ore-mith.webp', ore: '#7fa9e0' } },
-  ore_moon:   { name: 'Moonsilver ore', type: 'resource', value: 35, desc: 'Glows faintly blue. Smelts into moonsilver with plenty of coal.', look: { iconImg: 'art/icons/ore-moon.webp', ore: '#7fb8f0' } },
-  ore_ember:  { name: 'Ember ore',      type: 'resource', value: 70, desc: 'Warm to the touch. The hottest forges can turn it into emberforged metal.', look: { iconImg: 'art/icons/ore-ember.webp', ore: '#f06a2a' } },
-  ore_gold:   { name: 'Gold ore',       type: 'resource', value: 25, desc: 'Soft, heavy and gleaming. Smelt it into bars for Jewelcrafting.', look: { iconImg: 'art/icons/ore-gold.webp', ore: '#e8b428' } },
-  ore_star:   { name: 'Starmetal ore',  type: 'resource', value: 120, desc: 'Fallen from the night sky, still faintly humming.', look: { iconImg: 'art/icons/ore-star.webp', ore: '#7864e6' } },
+  ore_copper: { name: 'Copper ore',     type: 'resource', value: 3,  desc: 'Soft reddish ore. Smelt it with tin to make bronze.',           look: { iconImg: 'art/icons/ore2-copper.webp', ore: '#c8743e' } },
+  ore_tin:    { name: 'Tin ore',        type: 'resource', value: 3,  desc: 'Pale grey ore. Smelt it with copper to make bronze.',           look: { iconImg: 'art/icons/ore2-tin.webp', ore: '#c9ced2' } },
+  ore_iron:   { name: 'Iron ore',       type: 'resource', value: 8,  desc: 'Dark, heavy ore. Smelts into iron, or steel with coal.',        look: { iconImg: 'art/icons/ore2-iron.webp', ore: '#8a5a4a' } },
+  coal:       { name: 'Coal', pl: 'Coal',           type: 'resource', value: 10, desc: 'Burns hot. Needed for steel and the rarer metals.',             look: { iconImg: 'art/icons/ore2-coal.webp', ore: '#2a2a2a' } },
+  ore_silver: { name: 'Silver ore',     type: 'resource', value: 18, desc: 'Bright ore. Smelt it into bars for Jewelcrafting.',               look: { iconImg: 'art/icons/ore2-silver.webp', ore: '#e8eef2' } },
+  ore_mith:   { name: 'Mithril ore',    type: 'resource', value: 20, desc: 'Cool blue ore, light as a feather. Smelts into mithril with coal.', look: { iconImg: 'art/icons/ore2-mith.webp', ore: '#7fa9e0' } },
+  ore_moon:   { name: 'Moonsilver ore', type: 'resource', value: 35, desc: 'Glows faintly blue. Smelts into moonsilver with plenty of coal.', look: { iconImg: 'art/icons/ore2-moon.webp', ore: '#7fb8f0' } },
+  ore_ember:  { name: 'Ember ore',      type: 'resource', value: 70, desc: 'Warm to the touch. The hottest forges can turn it into emberforged metal.', look: { iconImg: 'art/icons/ore2-ember.webp', ore: '#f06a2a' } },
+  ore_gold:   { name: 'Gold ore',       type: 'resource', value: 25, desc: 'Soft, heavy and gleaming. Smelt it into bars for Jewelcrafting.', look: { iconImg: 'art/icons/ore2-gold.webp', ore: '#e8b428' } },
+  ore_star:   { name: 'Starmetal ore',  type: 'resource', value: 120, desc: 'Fallen from the night sky, still faintly humming.', look: { iconImg: 'art/icons/ore2-star.webp', ore: '#7864e6' } },
 
   /* Bars (Smithing) */
   bar_bronze: { name: 'Bronze bar',     type: 'resource', value: 10,  desc: 'Forge it into bronze swords and tools.',     look: { iconImg: 'art/icons/item-bar-bronze.webp', bar: '#c8843e' } },
@@ -389,16 +389,16 @@ FORGE_METALS.forEach(m => {
 
 /* MINING rocks: like trees, each swing chips away until ore drops */
 const ROCKS = [
-  { id: 'copper', name: 'Copper rock',     lvl: 1,  base: .60, max: .90, swings: 3, xp: 10,  drop: 'ore_copper', look: { img: 'art/mining/rock-copper.webp', bg: 'art/mining/bg-mine.webp', rock: '#c8743e' } },
-  { id: 'tin',    name: 'Tin rock',        lvl: 1,  base: .60, max: .90, swings: 3, xp: 10,  drop: 'ore_tin',    look: { img: 'art/mining/rock-tin.webp', bg: 'art/mining/bg-mine.webp', rock: '#c9ced2' } },
-  { id: 'iron',   name: 'Iron rock',       lvl: 10, base: .50, max: .80, swings: 4, xp: 25,  drop: 'ore_iron',   look: { img: 'art/mining/rock-iron.webp', bg: 'art/mining/bg-mine.webp', rock: '#8a5a4a' } },
-  { id: 'coal',   name: 'Coal seam',       lvl: 20, base: .45, max: .75, swings: 4, xp: 30,  drop: 'coal',       look: { img: 'art/mining/rock-coal.webp', bg: 'art/mining/bg-mine.webp', rock: '#1f1f1f' } },
-  { id: 'mith',   name: 'Mithril rock',    lvl: 30, base: .40, max: .70, swings: 5, xp: 45,  drop: 'ore_mith',   look: { img: 'art/mining/rock-mith.webp', bg: 'art/mining/bg-mine.webp', rock: '#7fa9e0' } },
-  { id: 'silver', soon: true, name: 'Silver rock',     lvl: 30, base: .40, max: .70, swings: 5, xp: 45,  drop: 'ore_silver', look: { img: 'art/mining/rock-silver.webp', bg: 'art/mining/bg-mine.webp', rock: '#e8eef2' } },
-  { id: 'gold', soon: true, name: 'Gold rock', lvl: 40, base: .20, max: .50, swings: 8, xp: 60, drop: 'ore_gold',  look: { img: 'art/mining/rock-gold.webp', bg: 'art/mining/bg-mine.webp', rock: '#f2c23a', glow: true } },
-  { id: 'moon',   name: 'Moonsilver vein', lvl: 50, base: .30, max: .60, swings: 6, xp: 80,  drop: 'ore_moon',   look: { img: 'art/mining/rock-moon.webp', bg: 'art/mining/bg-mine.webp', rock: '#7fb8f0', glow: true } },
-  { id: 'ember',  name: 'Ember vein',      lvl: 60, base: .20, max: .50, swings: 8, xp: 150, drop: 'ore_ember',  look: { img: 'art/mining/rock-ember.webp', bg: 'art/mining/bg-mine.webp', rock: '#f06a2a', glow: true } },
-  { id: 'star',   name: 'Starmetal vein',  lvl: 70, base: .20, max: .50, swings: 8, xp: 220, drop: 'ore_star',   look: { img: 'art/mining/rock-star.webp', bg: 'art/mining/bg-mine.webp', rock: '#9b8cff', glow: true } },
+  { id: 'copper', name: 'Copper rock',     lvl: 1,  base: .60, max: .90, swings: 3, xp: 10,  drop: 'ore_copper', look: { img: 'art/mining/rock2-copper.webp', bg: 'art/mining/bg2-mine.webp', rock: '#c8743e' } },
+  { id: 'tin',    name: 'Tin rock',        lvl: 1,  base: .60, max: .90, swings: 3, xp: 10,  drop: 'ore_tin',    look: { img: 'art/mining/rock2-tin.webp', bg: 'art/mining/bg2-mine.webp', rock: '#c9ced2' } },
+  { id: 'iron',   name: 'Iron rock',       lvl: 10, base: .50, max: .80, swings: 4, xp: 25,  drop: 'ore_iron',   look: { img: 'art/mining/rock2-iron.webp', bg: 'art/mining/bg2-mine.webp', rock: '#8a5a4a' } },
+  { id: 'coal',   name: 'Coal seam',       lvl: 20, base: .45, max: .75, swings: 4, xp: 30,  drop: 'coal',       look: { img: 'art/mining/rock2-coal.webp', bg: 'art/mining/bg2-mine.webp', rock: '#1f1f1f' } },
+  { id: 'mith',   name: 'Mithril rock',    lvl: 30, base: .40, max: .70, swings: 5, xp: 45,  drop: 'ore_mith',   look: { img: 'art/mining/rock2-mith.webp', bg: 'art/mining/bg2-mith.webp', rock: '#7fa9e0' } },
+  { id: 'silver', soon: true, name: 'Silver rock',     lvl: 30, base: .40, max: .70, swings: 5, xp: 45,  drop: 'ore_silver', look: { img: 'art/mining/rock2-silver.webp', bg: 'art/mining/bg2-silver.webp', rock: '#e8eef2' } },
+  { id: 'gold', soon: true, name: 'Gold rock', lvl: 40, base: .20, max: .50, swings: 8, xp: 60, drop: 'ore_gold',  look: { img: 'art/mining/rock2-gold.webp', bg: 'art/mining/bg2-gold.webp', rock: '#f2c23a', glow: true } },
+  { id: 'moon',   name: 'Moonsilver vein', lvl: 50, base: .30, max: .60, swings: 6, xp: 80,  drop: 'ore_moon',   look: { img: 'art/mining/rock2-moon.webp', bg: 'art/mining/bg2-moon.webp', rock: '#7fb8f0', glow: true } },
+  { id: 'ember',  name: 'Ember vein',      lvl: 60, base: .20, max: .50, swings: 8, xp: 150, drop: 'ore_ember',  look: { img: 'art/mining/rock2-ember.webp', bg: 'art/mining/bg2-ember.webp', rock: '#f06a2a', glow: true } },
+  { id: 'star',   name: 'Starmetal vein',  lvl: 70, base: .20, max: .50, swings: 8, xp: 220, drop: 'ore_star',   look: { img: 'art/mining/rock2-star.webp', bg: 'art/mining/bg2-star.webp', rock: '#9b8cff', glow: true } },
 ];
 
 /* SMITHING recipes. inputs are used up each time one is made; the character stops when they run out.

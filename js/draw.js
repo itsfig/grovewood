@@ -194,7 +194,7 @@ const monImg = (k, id) => { const [x, y, s] = k.box; return `<ellipse cx="${x + 
 /* Whatever an action targets: a tree or a monster */
 /* Mining rock: a boulder with veins of ore in its colour */
 function rockSVG(k) {
-  if (k.img) return `<image href="${k.img}" x="196" y="98" width="128" height="110" preserveAspectRatio="xMidYMax meet"/>`;   // hand-painted rock
+  if (k.img) return `<image href="${k.img}" x="194" y="98" width="140" height="112" preserveAspectRatio="xMidYMax meet"/>`;
   const c = k.rock, g = k.glow ? `style="filter:drop-shadow(0 0 3px ${c})"` : '';
   return `<path d="M216 204q-10-44 8-70q14-24 40-22q28 4 34 34q8 32-4 58z" fill="#7a7468"/><path d="M224 140q14-24 40-22q20 4 28 20q-24-14-46-6q-14 4-22 8z" fill="#8e887b"/>
     <path d="M262 160q14 8 24 0q-4 20-20 22q-14-2-18-12z" fill="#5f5a50"/>

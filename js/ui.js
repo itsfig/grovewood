@@ -3306,7 +3306,7 @@ function jewelText(id, sk, plain) {   // plain: without its inscribed blessing
 const blessTxt = (b, v) => `+${+(v * 100).toFixed(1)}%`;
 const blessLeft = () => { const c = blessCost(); return c ? (S.inv.favor || 0) / c : Infinity; };
 /* a picture for each blessing: what it helps with */
-const BLESS_IC = { scholar: 'journal', woodsman: 'skill-logging', miner: 'skill-mining', angler: 'skill-fishing', ironskin: 'wep-steel-shield', steady: 'skill-smithing', fury: 'skill-strength', wind: 'cooked-chicken', hearth: 'skill-cooking', keen: 'skill-dexterity', harvest: 'ore-gold', fortune: 'platinum' };
+const BLESS_IC = { scholar: 'journal', woodsman: 'skill-logging', miner: 'skill-mining', angler: 'skill-fishing', ironskin: 'wep-steel-shield', steady: 'skill-smithing', fury: 'skill-strength', wind: 'cooked-chicken', hearth: 'skill-cooking', keen: 'skill-dexterity', harvest: 'ore2-gold', fortune: 'platinum' };
 const blessIc = id => `<img src="art/icons/${BLESS_IC[id] || 'skill-faith'}.webp" alt="" draggable="false">`;
 const favLine = () => { const c = blessCost() * 60; return c ? `Blessings use ${fmt(c)} a minute · lasts about ${dur(blessLeft())}` : 'Offer bones or pray to earn more'; };
 /* The three places for blessings: in use, free, or opening at a Faith level */
