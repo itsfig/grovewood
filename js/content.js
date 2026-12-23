@@ -143,11 +143,11 @@ const QUESTS = [
   { id: 'g4', npc: 'bram', say: 'The hills are full of copper and tin. You\'ll want a pickaxe, not that axe.',
     name: 'A pick of your own', desc: 'Buy a Bronze pickaxe', hint: 'Open the Shop and buy a Bronze pickaxe from Tools. It costs 25 coins.', go: 'shop', goal: 1, reward: 25, abs: true, progress: () => own('pick_bronze') ? 1 : 0 },
   { id: 'g5', npc: 'bram', say: 'Copper and tin, both. Marta at the forge will know what to do with them.', unlock: ['smithing'],
-    name: 'Dig in', desc: 'Mine 10 ores', hint: 'Open Mining and mine Copper and Tin. You need both to make bronze.', go: 'skill:mining', goal: 10, reward: 50, progress: () => st().acts.mining || 0 },
+    name: 'Dig in', desc: 'Mine 5 Copper ore and 5 Tin ore', hint: 'Open Mining and mine both Copper and Tin. Extra of one doesn\'t count for the other.', go: 'skill:mining', goal: 10, abs: true, reward: 50, progress: () => Math.min(5, made('copper')) + Math.min(5, made('tin')) },
   { id: 'g6', npc: 'marta', say: 'Bram sent you? Fine. You\'ll need your own hammer. Mine stays with me.',
     name: 'Hammer time', desc: 'Buy a Bronze hammer', hint: 'Open the Shop and buy a Bronze hammer from Tools. It costs 25 coins.', go: 'shop', goal: 1, reward: 25, abs: true, progress: () => own('hammer_bronze') ? 1 : 0 },
-  { id: 'g7', npc: 'marta', say: 'One copper, one tin, a lot of heat. Make me three bars.',
-    name: 'Hot metal', desc: 'Make 3 Bronze bars', hint: 'In Smithing, open Bars and make Bronze bars. Each one takes 1 Copper and 1 Tin ore.', go: 'skill:smithing', goal: 3, reward: 75, progress: () => made('r_bronze') },
+  { id: 'g7', npc: 'marta', say: 'One copper, one tin, a lot of heat. Make me five bars.',
+    name: 'Hot metal', desc: 'Make 5 Bronze bars', hint: 'In Smithing, open Bars and make Bronze bars. Each one takes 1 Copper and 1 Tin ore.', go: 'skill:smithing', goal: 5, reward: 75, progress: () => made('r_bronze') },
   { id: 'g8', npc: 'marta', say: 'Now turn a bar into something useful. A helmet. You\'ll thank me soon.',
     name: 'Something to wear', desc: 'Make a Bronze helmet', hint: 'In Smithing, open Armor and make a Bronze helmet from 1 Bronze bar. It needs Smithing level 2.', go: 'skill:smithing', goal: 1, reward: 75, abs: true, progress: () => own('helm_bronze') || made('f_helm_bronze') ? 1 : 0 },
   { id: 'g9', npc: 'hale', say: 'Goblins in the fields again. Put that helmet on and come to the farm.', unlock: ['strength'],
@@ -182,7 +182,7 @@ const QUESTS = [
   { id: 'a9', npc: 'hale', say: 'Armor won\'t swing the sword for you. Train on the farm until you\'re ready.',
     name: 'Toughen up', desc: 'Reach Strength level 10', hint: 'Keep fighting on the Farm. Tougher monsters give more XP.', go: 'combat', goal: 10, reward: 300, abs: true, progress: () => lvl('strength').L },
   { id: 'a10', npc: 'hale', say: 'They\'re at the fences. Drive them back to the woods.',
-    name: 'Goblin trouble', desc: 'Defeat 5 Goblins', hint: 'Goblins are on the Farm at Strength level 10. Bring cooked food.', go: 'combat', goal: 5, reward: 500, progress: () => made('goblin') },
+    name: 'Goblin trouble', desc: 'Defeat 30 Goblins', hint: 'Goblins are on the Farm at Strength level 10. Bring plenty of cooked food.', go: 'combat', goal: 30, reward: 500, progress: () => made('goblin') },
   /* A Place to Call Home: finishing it opens the Homestead */
   { id: 'hs1', npc: 'bram', say: 'The village wants to thank you. There\'s a clearing past the old oaks. It\'s yours, once it\'s cleared.',
     name: 'Clearing the land', desc: 'Chop 50 logs', hint: 'Chop any trees in Logging. Every log counts.', go: 'skill:logging', goal: 50, reward: 150, progress: () => st().acts.logging || 0 },
@@ -312,6 +312,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.95b', notes: [
+    'Fixed: in Safari, the sound could stop for good after you left the browser and came back. Now a tap brings it back.',
+    'Dig in now asks for 5 Copper ore and 5 Tin ore, so you always have what you need for bronze.',
+    'Hot metal now asks for 5 Bronze bars.',
+    'Goblin trouble is now a real challenge to end Arming Up: defeat 30 Goblins. Bring plenty of food!',
+    'The Quest guide now shows new players the active skill button, which jumps straight back to what you’re training.'] },
   { v: '0.1.95a', notes: ['During the first story, the Quest guide now shows the way everywhere, so the quest cards have no Go button. They come back in the second story, or if you turn the Quest guide off in Settings.'] },
   { v: '0.1.95', notes: [
     'A smoother start for new players: the Quest guide now stays on screen while characters are talking, so you always know what to tap next.',

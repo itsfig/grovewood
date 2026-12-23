@@ -72,13 +72,11 @@ const GUIDES = {
   },
   g4: () => own('pick_bronze') ? null : gBuy('pick_bronze', 'Mining needs a pickaxe. The Shop sells a Bronze pickaxe for 25 coins.'),
   g5: () => {
-    const why = 'Bronze bars need Copper and Tin ore. Mine 10 ores to finish this step.';
-    if (doing('mining')) {
-      const tinTime = S.act.action === 'copper' && (S.inv.ore_copper || 0) >= 5 && !(S.inv.ore_tin > 0);
-      if (!tinTime) return gPerfect('Tap the picture just as the golden ring closes for +50% XP. It works in every skill, and gives +50% damage in fights.');
-      return tinTime ? gToSkill('mining', 'You have plenty of Copper. Bronze needs Tin too.', () => ({ sel: '#p-trees [data-act=tin]', say: `Tap ${PLAY} on Tin rock`, why: 'A Bronze bar takes 1 Copper and 1 Tin, so get some of each.' })) : null;
-    }
-    return gToSkill('mining', why, () => ({ sel: '#p-trees [data-act=copper]', say: `Tap ${PLAY} on Copper rock`, why: 'Start with Copper. After 5 Copper, switch to Tin.' }));
+    const cu = made('copper') >= 5, tin = made('tin') >= 5; if (cu && tin) return null;
+    const need = cu && !tin ? 'tin' : 'copper', name = need === 'tin' ? 'Tin' : 'Copper';
+    const why = cu || tin ? `That's enough ${cu ? 'Copper' : 'Tin'}! Now mine 5 ${name}. Bronze needs both.` : 'Bronze is made from Copper and Tin. Mine 5 of each to finish this step.';
+    if (doing('mining', need) || (doing('mining', 'tin') && !tin)) return gPerfect('Tap the picture just as the golden ring closes for +50% XP. It works in every skill, and gives +50% damage in fights.');
+    return gToSkill('mining', why, () => ({ sel: `#p-trees [data-act=${need}]`, say: `Tap ${PLAY} on ${name} rock`, why: cu || tin ? why : 'Start with 5 Copper. After that, 5 Tin.' }));
   },
   g6: () => own('hammer_bronze') ? null : gBuy('hammer_bronze', 'Smithing needs a hammer. The Shop sells a Bronze hammer for 25 coins.'),
   g7: () => {
@@ -124,6 +122,15 @@ const GUIDES = {
   hk1: () => own('knife_bronze') ? null : gBuy('knife_bronze', 'Fletching needs a knife. The Shop sells one for 25 coins.'),
 };
 
+/* 0.1.95b, once: the first button in the menu goes back to what you're training. Shown the first time you're looking at
+   something else while your character works, from the 4th quest on; it goes away when you tap it (or any other tab) */
+function gActive() {
+  if (gSeen('nowTab') || (S.qstep || 0) < 3 || !S.on || sheetUp()) return null;
+  const fight = isCombat(S.act.skill); if (fight ? view === 'combat' : view === 'skill' && vs === S.act.skill) return null;
+  return { sel: '#nowTab', say: 'This is your active skill', why: `You're still ${SKILL[S.act.skill].verb.toLowerCase()} while you look around. Tap this button any time to jump straight back.`, key: 'nowTab' };
+}
+document.querySelector('.tabs').addEventListener('click', () => { if (gNow?.key === 'nowTab') gMark('nowTab'); }, true);
+
 /* ---------- drawing it ---------- */
 const guideBox = document.createElement('div');
 guideBox.id = 'guide'; guideBox.hidden = true;
@@ -135,7 +142,7 @@ let gNow = null, gKey = '', gSeenKey = '', gShownAt = 0, gLast = 0, gMiss = 0;
 function guideTarget() {
   if (S.set.guide === false) return null;
   const q = curQuest(); if (!q || !GUIDES[q.id]) return null;
-  let t; try { t = GUIDES[q.id](); } catch (e) { return null; }
+  let t; try { t = (lineOf(q).id === 'main1' && gActive()) || GUIDES[q.id](); } catch (e) { return null; }
   if (!t) return null;
   if (t.once && gSeen(t.once)) return null;
   let el = t.el || document.querySelector(t.sel);

@@ -1997,8 +1997,9 @@ function audioCtx() {
 /* Throw away a stuck context and make a new one (the song in memory works in any context, so it carries on where it was) */
 function rebuildAudio() {
   const pos = songPos(); stopSong();
-  try { actx && actx.close(); } catch (e) {}
-  actx = null; gainNode = null; mOff = pos;
+  try { const p = actx && actx.close(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  actx = null; gainNode = null; master = null; aliveNode = null; mOff = pos; stuck = backStale = false; ducked = false; clearTimeout(duckT); if (!document.hidden) quiet = false;
+  try { if ('audioSession' in navigator) { const w = navigator.audioSession.type; navigator.audioSession.type = 'auto'; navigator.audioSession.type = w; } } catch (e) {}   // have the iPhone take the game's sound on again
   audioCtx(); if (actx && !document.hidden) actx.resume().catch(() => {}); playMusic();
 }
 /* Download and unpack a song (once; the offline cache keeps the file) */
@@ -2107,10 +2108,26 @@ function playMusic() {
   if (synthTest()) { if (mSrc) { try { mSrc.stop(); } catch (e) {} mSrc = null; } synthOn(); return; }
   startSong();
 }
+/* 0.1.95b: after the browser has been in the background, the iPhone can leave the game's sound dead while still calling it
+   "running", so nothing ever came back until the page was refreshed. So don't take its word for it:
+   - coming back, check that the sound's own clock is really moving; if it isn't, it's rebuilt on the next tap
+   - in Safari and other iPhone and iPad browsers (not the Home Screen app), even the clock can't be trusted, so the first tap
+     after coming back always gets fresh sound, with the song carrying on from where it was */
+let backStale = false, leftAt = 0;
+const iosTab = () => { const u = navigator.userAgent; return (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches; };
+function audioCheck() {
+  const c = actx; if (!c || document.hidden || (!S.set.music && !S.set.sfx)) return;
+  const t = c.currentTime;
+  setTimeout(() => { if (c === actx && !document.hidden && !(c.state === 'running' && c.currentTime > t)) stuck = true; }, 400);
+}
+function audioBack() {
+  if (leftAt && Date.now() - leftAt > 800 && actx && iosTab()) backStale = true;
+  leftAt = 0; setTimeout(audioCheck, 1000); setTimeout(audioCheck, 4500);
+}
 /* Every tap: make sure audio is alive (this is the only moment phones allow starting it) */
-function audioTap() {
+function audioTap(e) {
   if (!S.set.music && !S.set.sfx) return;
-  if (stuck) { stuck = false; rebuildAudio(); }
+  if (stuck || (backStale && e?.type === 'click')) rebuildAudio();   // only a real tap may start new sound (a scroll may not)
   const c = audioCtx();
   if (c && c.state !== 'running') {
     c.resume().catch(() => {});
@@ -2176,14 +2193,14 @@ function leaving() {
   quietNow(); pauseSoon();
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) leaving();
-  else { clearTimeout(hideT); resumeMusic(); }
+  if (document.hidden) { leftAt = Date.now(); leaving(); }
+  else { clearTimeout(hideT); resumeMusic(); audioBack(); }
 });
 /* 0.1.88b: the iPhone only says the app is hidden after the swipe away has finished, so on phones and tablets
    the music also goes quiet as soon as the game loses focus, which happens as the swipe starts */
 if (matchMedia('(pointer: coarse)').matches) addEventListener('blur', leaving);
 addEventListener('pagehide', leaving);   // 0.1.89j: one more signal that the game is closing
-addEventListener('pageshow', resumeMusic);
+addEventListener('pageshow', e => { resumeMusic(); if (e.persisted) { leftAt ||= 1; audioBack(); } });
 addEventListener('focus', resumeMusic);
 
 /* ---------- level-up celebration ---------- */
