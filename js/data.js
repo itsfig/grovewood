@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.99u';
+const GAME_VERSION = 'Alpha 0.1.99v';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -138,7 +138,7 @@ const ITEMS = {
   ectoplasm:   { name: 'Ectoplasm', pl: 'Ectoplasm', type: 'resource', value: 25, desc: 'Glowing residue left by spirits. Offer it in Faith.', look: { iconImg: 'art/icons/new-ectoplasm.webp' } },
   wolf_fang:   { name: 'Wolf fang', type: 'resource', value: 15, desc: 'A sharp fang. Alchemy will use it.', look: { iconImg: 'art/icons/new-wolf-fang.webp' } },
   bear_claw:   { name: 'Bear claw', type: 'resource', value: 25, desc: 'A long, curved claw. Alchemy will use it.', look: { iconImg: 'art/icons/new-bear-claw.webp' } },
-  vampire_fang:{ name: 'Vampire fang', type: 'resource', value: 60, desc: 'Still faintly cold. Alchemy will use it.', look: { icon: 'tusk' } },
+  vampire_fang:{ name: 'Vampire fang', type: 'resource', value: 60, desc: 'Still faintly cold. Alchemy will use it.', look: { iconImg: 'art/icons/new-vampire-fang.webp' } },
   rotten_cloth:{ name: 'Torn cloth', pl: 'Torn cloth', type: 'resource', value: 6, desc: 'Ragged but still useful. Crafting will use it.', look: { iconImg: 'art/icons/new-torn-cloth.webp' } },   // called Rotten cloth before 0.1.99s
   /* The three pets don't drop for now (0.1.99r): they come back with Taming. Anyone who found one keeps it */
   wolf_pup:    { name: 'Wolf pup', type: 'resource', found: true, rarity: 'legendary', value: 2500, desc: 'A very rare find. Taming will raise it into a companion.', look: { iconImg: 'art/icons/wolf-pup.webp' } },
@@ -439,15 +439,17 @@ FORGED.forEach(([id, pc, m]) => RECIPES.push({ id: 'f_' + id, group: pc.weapon ?
    Painted monsters: look.attack and look.death are 5-frame sheets (512 x 512 frames, facing left);
    box is [x, y, size] of a frame in the scene, top is the head height for the health bar,
    hitFrame is the attack frame (counting from 0) where the hit lands (default 2).
+   fit is [left, top, right] of the monster standing still inside its 512 frame (feet at 468): its shadow, health bar,
+   the camera and its small picture use it (0.1.99v). Without it they go by the whole frame.
    A beaten monster comes back after RESPAWN seconds. */
 const MONSTERS = [
-  { id: 'slime',   stage: 'farm', name: 'Slime',     lvl: 1,  hp: 10,  xp: 12,  evade: 10, hit: 3,  spd: 3.0, drop: 'slime_gel', look: { monster: 'slime', sheet: 'art/monsters/slime.webp', box: [200, 95, 120], top: 158, hitFrame: 3 } },
+  { id: 'slime',   stage: 'farm', name: 'Slime',     lvl: 1,  hp: 10,  xp: 12,  evade: 10, hit: 3,  spd: 3.0, drop: 'slime_gel', look: { monster: 'slime', sheet: 'art/monsters/slime2.webp', box: [173, 57.3, 161], fit: [157, 322, 355], top: 158, hitFrame: 3 } },
   /* Dev testing only (shows while the Dev Menu is unlocked): a big gold slime with lots of health */
-  { id: 'superslime', dev: true, stage: 'farm', name: 'Super Slime', lvl: 1, hp: 2500, xp: 12, evade: 10, hit: 3, spd: 3.0, drop: 'slime_gel', look: { monster: 'slime', sheet: 'art/monsters/slime.webp', box: [188, 75, 140], top: 150, hitFrame: 3, tint: 'hue-rotate(-42deg) saturate(1.5) brightness(1.18)' } },
-  { id: 'chicken', stage: 'farm', name: 'Chicken',   lvl: 3,  hp: 18,  xp: 20,  evade: 14, hit: 3,  spd: 2.6, drop: 'raw_chicken', extra: [{ id: 'feather', p: 1, amt: [40, 25, 17, 11, 7] }, { id: 'small_bones', p: 1 }], look: { monster: 'chicken', sheet: 'art/monsters/chicken.webp', box: [198, 127, 85], top: 157, hitFrame: 3 } },
-  { id: 'rat',     stage: 'farm', name: 'Giant rat', lvl: 6,  hp: 28,  xp: 32,  evade: 18, hit: 4,  spd: 3.0, drop: 'small_bones', extra: [{ id: 'rat_tail', p: .5 }, { id: 'chef_apron', p: .001 }], look: { monster: 'rat', sheet: 'art/monsters/rat.webp', box: [196, 95, 120], top: 154 } },
-  { id: 'cow',     stage: 'farm', name: 'Cow',       lvl: 9,  hp: 45,  xp: 48,  evade: 16, hit: 6,  spd: 3.6, drop: 'raw_beef', extra: [{ id: 'bones', p: 1 }, { id: 'cowhide', p: 1 }, { id: 'smith_apron', p: .001 }], look: { monster: 'cow', sheet: 'art/monsters/cow.webp', box: [192, 77, 140], top: 116, hitFrame: 2 } },
-  { id: 'goblin',  stage: 'farm', name: 'Goblin',    lvl: 12, hp: 70,  xp: 75,  evade: 28, hit: 5,  spd: 2.2, drop: 'bones', extra: [{ id: 'chef_hat', p: .001 }, { id: 'belt_utility', p: .001 }], look: { monster: 'goblin', sheet: 'art/monsters/goblin.webp', box: [196, 86, 130], top: 110, hitFrame: 2 } },
+  { id: 'superslime', dev: true, stage: 'farm', name: 'Super Slime', lvl: 1, hp: 2500, xp: 12, evade: 10, hit: 3, spd: 3.0, drop: 'slime_gel', look: { monster: 'slime', sheet: 'art/monsters/slime2.webp', box: [156, 31.7, 189], fit: [157, 322, 355], top: 150, hitFrame: 3, tint: 'hue-rotate(-42deg) saturate(1.5) brightness(1.18)' } },
+  { id: 'chicken', stage: 'farm', name: 'Chicken',   lvl: 3,  hp: 18,  xp: 20,  evade: 14, hit: 3,  spd: 2.6, drop: 'raw_chicken', extra: [{ id: 'feather', p: 1, amt: [40, 25, 17, 11, 7] }, { id: 'small_bones', p: 1 }], look: { monster: 'chicken', sheet: 'art/monsters/chicken2.webp', box: [161, 62.8, 155], fit: [180, 283, 350], top: 148, hitFrame: 2 } },
+  { id: 'rat',     stage: 'farm', name: 'Giant rat', lvl: 6,  hp: 28,  xp: 32,  evade: 18, hit: 4,  spd: 3.0, drop: 'small_bones', extra: [{ id: 'rat_tail', p: .5 }, { id: 'chef_apron', p: .001 }], look: { monster: 'rat', sheet: 'art/monsters/rat2.webp', box: [182, 53.7, 165], fit: [83, 313, 391], top: 154, hitFrame: 2 } },
+  { id: 'cow',     stage: 'farm', name: 'Cow',       lvl: 9,  hp: 45,  xp: 48,  evade: 16, hit: 6,  spd: 3.6, drop: 'raw_beef', extra: [{ id: 'bones', p: 1 }, { id: 'cowhide', p: 1 }, { id: 'smith_apron', p: .001 }], look: { monster: 'cow', sheet: 'art/monsters/cow2.webp', box: [190, 45.5, 174], fit: [57, 206, 426], top: 116, hitFrame: 2 } },
+  { id: 'goblin',  stage: 'farm', name: 'Goblin',    lvl: 12, hp: 70,  xp: 75,  evade: 28, hit: 5,  spd: 2.2, drop: 'bones', extra: [{ id: 'chef_hat', p: .001 }, { id: 'belt_utility', p: .001 }], look: { monster: 'goblin', sheet: 'art/monsters/goblin2.webp', box: [181, 47.3, 172], fit: [101, 188, 355], top: 110, hitFrame: 2 } },
   /* 0.1.78: ten monsters from 15 to 50 (numbers: safe to idle a few levels after reaching them, each worth at least the one before) */
   { id: 'wolf', stage: 'woods', name: 'Wolf', lvl: 15, hp: 90, xp: 100, evade: 38, hit: 6, spd: 1.6, drop: 'bones', extra: [{ id: 'raw_wolf', p: 1 }, { id: 'wolf_fang', p: .3 }, { id: 'wolf_pelt', p: .5 }, { id: 'hat_trapper', p: .001 }], look: { monster: 'wolf', sheet: 'art/monsters/wolf.webp', box: [176, 54, 165], top: 134, hitFrame: 3 } },
   { id: 'bear', stage: 'woods', name: 'Bear', lvl: 19, hp: 155, xp: 150, evade: 41, hit: 14, spd: 3.0, drop: 'big_bones', extra: [{ id: 'raw_bear', p: 1 }, { id: 'raw_salmon', p: .25 }, { id: 'bear_claw', p: .3 }, { id: 'bear_hide', p: .5 }, { id: 'body_flannel', p: .001 }], look: { monster: 'bear', sheet: 'art/monsters/bear.webp', box: [176, 35, 185], top: 101, hitFrame: 3 } },

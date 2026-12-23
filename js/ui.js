@@ -120,7 +120,7 @@ function fitView() {
   const fit = stageView() && sc.clientHeight > 0, ar = fit ? sc.clientWidth / sc.clientHeight : 1.5;
   const w = Math.max(240, Math.min(720, 240 * ar));                 // the painting is 720 x 240
   /* Where the action is: from the character (x 107) to the far edge of the monster, tree, rock or anvil */
-  const k = stageView() ? shown()?.look : null, far = k?.monster ? (k.box ? k.box[0] + k.box[2] : 310) : k?.anvil ? ANV.x + ANV.w : k?.pan ? 234 : k?.whittle ? 233 : k?.basin ? BASIN.x + BASIN.w : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
+  const k = stageView() ? shown()?.look : null, far = k?.monster ? monFar(k) : k?.anvil ? ANV.x + ANV.w : k?.pan ? 234 : k?.whittle ? 233 : k?.basin ? BASIN.x + BASIN.w : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
     A = (107 + far) / 2;
   const c = A;   // every view centres on the character and their target together
   VB.x = Math.max(-180, Math.min(540 - w, c - w / 2)); VB.w = w; VB.y = 0; VB.h = 240;
@@ -143,9 +143,9 @@ const sceneRO = new ResizeObserver(() => { fitView(); placeMhp(); });
 function placeMhp() {
   const a = shown(), k = a?.look; if (!k?.monster) return;
   const svg = $('scene').querySelector('svg'), m = svg?.getScreenCTM(); if (!m) return;
-  const [bx, , bs] = k.box || [210, 0, 100], top = k.top || MONSTER_TOP[k.monster];
+  const top = k.top || MONSTER_TOP[k.monster], mid = monMid(k), half = k.fit ? (k.fit[2] - k.fit[0]) / 512 * k.box[2] * .625 : (k.box?.[2] || 100) * .32;   // half as wide as its health bar's measure
   const sr = $('scene').getBoundingClientRect(), pt = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(m); };
-  const c = pt(bx + bs * .52, top - 6), l = pt(bx + bs * .2, top), r = pt(bx + bs * .84, top);
+  const c = pt(mid, top - 6), l = pt(mid - half, top), r = pt(mid + half, top);
   const el = $('mhp');
   el.style.left = (c.x - sr.left) + 'px'; el.style.top = (c.y - sr.top) + 'px';
   const bw = Math.max(46, Math.min(84, (r.x - l.x) * .55)); el.style.width = bw + 'px';
@@ -247,7 +247,7 @@ const ANV_TOP = () => ({ x: ANV_SPOT.x, y: ((ANV_SPOT.y - 24) / 240 * 100) + '%'
 /* a float's x for something centred at scene x */
 const fxAt = x => px(x);
 const LAND = () => ({ x: 218, y: '73%' });   // a log or ore landing by the tree or rock
-function monTop(a) { const k = a.look, [bx, , bs] = k.box || [210, 0, 100]; return { x: bx + bs * .52, y: (((k.top || MONSTER_TOP[k.monster] || 150) - 24) / 240 * 100) + '%' }; }
+function monTop(a) { const k = a.look; return { x: monMid(k), y: (((k.top || MONSTER_TOP[k.monster] || 150) - 24) / 240 * 100) + '%' }; }
 /* 0.1.70o: scene pictures are drawn whole. decoding="sync": the phone finishes unpacking a picture before drawing the scene,
    instead of drawing without it (iPhones didn't always come back to add it) */
 const wholePic = h => h.replace(/<image /g, '<image decoding="sync" ');
