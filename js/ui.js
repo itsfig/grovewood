@@ -1113,13 +1113,13 @@ function hlSoon(sel) {
 function questGo(go) { if (go === 'bag') go = 'bag'; if (go.startsWith('skill:')) openSkill(go.slice(6)); else go === 'combat' ? (S.style = S.style || 'strength', openSkill(S.style)) : window.go(go); }
 /* One quest step. st: 'done', 'cur' or 'next' (still locked) */
 function questCard(q, i, st = 'cur') {
-  const cur = st === 'cur', ready = cur && qProg(q) >= q.goal, p = cur ? Math.min(q.goal, qProg(q)) : 0;
+  const cur = st === 'cur', fin = st === 'done', ready = cur && qProg(q) >= q.goal, p = cur ? Math.min(q.goal, qProg(q)) : fin ? q.goal : 0;
   const L = lineOf(q);
   const n = NPCS[q.npc];
   const rw = `${COIN}${fmt(q.reward)}` + Object.entries(q.xp || {}).map(([k, v]) => ` · ${fmt(v)} ${SKILL[k].name} XP`).join('');
-  return `<div class="card quest qc${ready ? ' cur' : ''}${cur ? '' : ' q' + st}"${cur ? ' data-qcur="1"' : ''}>${n ? `<div class="qsay">${npcFace(q.npc)}<p><b>${n.name}</b>${st === 'next' ? `<span class="qwait1">Opens after step ${i}.</span>` : q.say}</p></div>` : ''}<div class="qbody"><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${q.desc}${cur && !ready ? ` <span class="qhint">· ${q.hint}</span>` : ''}</small>
-    ${!cur || ready ? '' : `<span class="qprog"><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small></span>`}<small class="qrw">Rewards: ${rw}</small></div>
-    <span class="qside">${st === 'done' ? '<span class="pill ok">✓ Done</span>' : st === 'next' ? `<span class="qlk" aria-label="Locked">${LOCK}</span>` : `<button class="btn" data-qgo="${q.go}" data-qid="${q.id}">Go</button>`}</span></div>`;
+  return `<div class="card quest qc${ready ? ' cur' : ''}${cur ? '' : ' q' + st}"${cur ? ' data-qcur="1"' : ''}>${n ? `<div class="qsay">${npcFace(q.npc)}<p><b>${n.name}</b>${st === 'next' ? `<span class="qwait1">Opens after step ${i}.</span>` : q.say}</p></div>` : ''}<div class="qbody"><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${fin ? `<span class="qdone">${q.desc}</span>` : q.desc}${cur && !ready ? ` <span class="qhint">· ${q.hint}</span>` : ''}</small>
+    ${(!cur && !fin) || ready ? '' : `<span class="qprog"><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small></span>`}<small class="qrw">Rewards: ${rw}</small></div>
+    <span class="qside">${fin ? '<span class="pill ok">✓ Completed</span>' : st === 'next' ? `<span class="qlk" aria-label="Locked">${LOCK}</span>` : `<button class="btn" data-qgo="${q.go}" data-qid="${q.id}">Go</button>`}</span></div>`;
 }
 /* 0.1.92: the story you're on, one step per page: swipe (or tap a dot) to look back or ahead. It opens on the current step */
 let qPeek = null;   // { at: S.qstep when you swiped, k: the step on screen }
@@ -1132,7 +1132,7 @@ function questPagerHTML() {
 }
 const qpAt = () => { const p = $('qPager'); if (!p || !p.clientWidth) return -1; const c = p.scrollLeft + p.clientWidth / 2; return [...p.children].findIndex(x => x.offsetLeft - p.offsetLeft + x.offsetWidth >= c); };
 function qpMark(k) { [...$('qDots').children].forEach((d, i) => d.setAttribute('aria-current', i === k)); document.querySelectorAll('.qarr').forEach(b => b.disabled = +b.dataset.qpg < 0 ? k <= 0 : k >= $('qDots').children.length - 1); }
-function qpGo(k, smooth) { const p = $('qPager'), c = p?.children[k]; if (c) p.scrollTo({ left: c.offsetLeft - p.offsetLeft, behavior: smooth ? 'smooth' : 'instant' }); }
+function qpGo(k, smooth) { const p = $('qPager'), c = p?.children[k]; if (c) p.scrollTo({ left: c.offsetLeft - p.children[0].offsetLeft, behavior: smooth ? 'smooth' : 'instant' }); }
 function qpInit() {
   const p = $('qPager'); if (!p) return;
   const q = curQuest(), now = (S.qstep || 0) - lineOf(q).start, k = qPeek && qPeek.at === S.qstep ? qPeek.k : now;

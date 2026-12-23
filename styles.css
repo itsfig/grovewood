@@ -2397,7 +2397,7 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .pmk.pmnow{z-index:1}
 
 /* 0.1.92: the current story, one step per page */
-.qpager{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;border-radius:18px}
+.qpager{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;margin:0 -2px;padding:0 2px;scroll-padding:0 2px}
 .qpager::-webkit-scrollbar{display:none}
 .qpager>.card{flex:0 0 100%;min-width:0;margin:0;scroll-snap-align:start;scroll-snap-stop:always;align-content:start}
 .qpager .quest.qc .qbody .qrw{display:flex!important;margin-top:4px}
@@ -2412,3 +2412,5 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .qarr{display:none;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:rgba(255,255,255,.07);color:var(--gold);font-size:20px;line-height:1}
 .qarr:disabled{opacity:.3}
 @media (hover:hover) and (pointer:fine){.qarr{display:grid;place-items:center}}
+.qpager .qdone .qprog i,.qpager>.qdone .mini i{background:#6fbf4a}
+.qpager>.card.qdone{text-decoration:none;opacity:1}
