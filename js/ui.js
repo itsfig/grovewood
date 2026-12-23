@@ -60,7 +60,7 @@ function nextUnlock(sk) {
 const canUpgrade = (sk, slot) => Object.keys(ITEMS).some(id => { const it = ITEMS[id];
   return it.skill === sk && !it.soon && !it.noBuy && (!slot || it.slot === slot) && !(S.inv[id] > 0) && !S.seenUp[id] && it.cost > 0 && lvl(sk).L >= it.req && S.coins >= it.cost; });
 function rDots() {
-  for (const id in S.newItems) if (!(S.inv[id] > 0) || !ITEMS[id]) delete S.newItems[id];   // gone before you looked (used up, sold, or an item that no longer exists): nothing to see
+  for (const id in S.newItems) if (!(S.inv[id] > 0) || !ITEMS[id] || ITEMS[id].offBag) delete S.newItems[id];   // gone before you looked (used up, sold, or an item that no longer exists): nothing to see
   const any = combat => SKILLS.some(s => s.actions && !s.soon && (s.group === 'combat') === combat && canUpgrade(s.id));
   { const t = document.querySelector('.tabs [data-tab=skills]'), u = any(false) || any(true); t.classList.toggle('dot', u); }   // combat lives on the Skills screen now
   document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.keys(S.newItems).length > 0 || gearUpgrades().some(id => !S.upSeen?.[id]));   // new items, or better gear you haven't looked at yet
@@ -1016,7 +1016,7 @@ function bagFull(id) {
 }
 setInterval(() => { if (bagFullShown && bagUsed() < bagCap()) bagFullShown = false; }, 2000);   // room again: next time it fills, say so again
 function rBag(live) {
-  const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]);
+  const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id] && !ITEMS[id].offBag);
   let tab = S.bagTab || 'res'; if (!BAG_TABS.some(t => t.id === tab)) tab = 'res';
   const q = bagQuery.trim().toLowerCase();
   /* A search looks through every tab */

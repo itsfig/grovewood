@@ -312,6 +312,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99q', at: '2026-12-23', notes: ['Favor no longer shows in your Inventory or takes up a space there. You can always see it on the Faith screen.'] },
   { v: '0.1.99p', at: '2026-12-23', notes: [
     'NEW MINING ART: every rock and ore has a new custom look, and Silver, Gold, Mithril, Moonsilver, Ember and Starmetal each have their own cavern to mine in.'] },
   { v: '0.1.99o', at: '2026-12-23', notes: [

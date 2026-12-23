@@ -329,7 +329,7 @@ function sellGear(id) {
   const v = sellValue(id); S.inv[id] -= 1; S.coins += v; S.stats.coins += v; S.stats.sold += 1; if (ITEMS[id].sell) S.stats.rareSold = (S.stats.rareSold || 0) + 1; return true;
 }
 function gotNew(id) {
-  if (!S.everHad[id]) { S.everHad[id] = 1; S.newItems[id] = 1; }
+  if (!S.everHad[id]) { S.everHad[id] = 1; if (!ITEMS[id]?.offBag) S.newItems[id] = 1; }
   if (!(S.autoGearOwn && S.autoGear !== false) && betterGear(id) && typeof toast === 'function') toast(`${ITEMS[id].name} is better than what you're using. Equip it from your Inventory`);
 }
 /* Gear upgrades: outside combat you choose what to wear in the Bag, and the game points out anything better you own */
@@ -360,7 +360,7 @@ function betterGear(id) {
 const gearUpgrades = () => Object.keys(S.inv).filter(betterGear);
 /* Bag space: each different item takes one space; more of something you already have always fits */
 const bagCap = () => S.bagCap || BAG_CAP;
-const bagUsed = () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]).length;
+const bagUsed = () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id] && !ITEMS[id].offBag).length;   // offBag: kept with your items but not shown there and takes no space (Favor)
 /* Away (the game closed): everything you earned is kept, even past your space; once back you can go over but get nothing new until there's room */
 let afkGrant = false;
 function addItem(id, n, force) {   // force: always fits (rare finds are never lost to a full Bag)
