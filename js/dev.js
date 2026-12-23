@@ -168,7 +168,7 @@ async function devHardReload() {
 function debugInfo() {
   let L = [], size = 0; try { L = JSON.parse(localStorage.getItem('gw_awaylog') || '[]'); size = (localStorage.getItem(KEY) || '').length; } catch (e) {}
   const c = typeof CLOUD !== 'undefined' ? CLOUD : {}, t = x => x ? new Date(x).toLocaleString() : 'never';
-  return [`Grovewood ${GAME_VERSION}`, `Time: ${new Date().toLocaleString()}`,
+  return [`IdleGlade ${GAME_VERSION}`, `Time: ${new Date().toLocaleString()}`,
     `Device: ${navigator.userAgent}`, `Scene: ${vs} ${$('scene').className} · ${[...$('scene').querySelectorAll('image')].filter(t => t.getAttribute('href')).map(t => `${t.getAttribute('href').split('/').pop().slice(0, 28)}=${t._artOk ? 'ok' : t._artBad ? 'failed' : 'waiting'}`).join(', ')}`, `Screen: ${innerWidth}x${innerHeight} @${devicePixelRatio}x · heights ${JSON.stringify(fitHeight.read || {})} · menu ${Math.round(document.querySelector('.tabs')?.getBoundingClientRect().height || 0)}px, bottom inset ${(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px)'; document.body.append(d); const h = d.offsetHeight; d.remove(); return h; })()}px · ${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'installed app' : 'browser'} · text ${document.body.dataset.text}`,
     `Account: ${c.user ? `signed in${c.name ? ` as ${c.name}` : ''} (${c.user.uid.slice(0, 8)}…)${c.admin ? ' · admin' : ''}` : 'not signed in'} · this copy ${typeof SID !== 'undefined' ? SID : '?'}`,
     `Sync: ${c.sync || '?'} · last saved to account ${t(c.last)}${c.err ? ` · error: ${c.err}` : ''}${(() => { let d = c.nameDiag; try { d ||= localStorage.getItem('gw_namediag'); } catch (x) {} return d ? ` · name: ${d}` : ''; })()}${(() => { let d = c.rankDiag; try { d ||= localStorage.getItem('gw_rankdiag'); } catch (x) {} return d ? ` · rank save: ${d}` : ''; })()} · rankings ${c.rankErr ? `not saving (${c.rankErr})` : 'ok'} · weekly/monthly ${c.perErr ? `not saving (${c.perErr})` : 'ok'}`,
@@ -187,7 +187,7 @@ function devRefresh() { restart(); rScene(); rAll(); rDots(); save(); rDev(); }
 
 $('dev').addEventListener('click', e => {
   if (e.target.id === 'dev') { closeDev(); return; }
-  if (e.target.closest('[data-dev=awcopy]')) { const t = [...document.querySelectorAll('.awlog div')].map(d => d.innerText).join('\n'); navigator.clipboard?.writeText(`Grovewood ${GAME_VERSION}\n${t}`).then(() => toast('Copied'), () => toast('Couldn\'t copy')); return; }
+  if (e.target.closest('[data-dev=awcopy]')) { const t = [...document.querySelectorAll('.awlog div')].map(d => d.innerText).join('\n'); navigator.clipboard?.writeText(`IdleGlade ${GAME_VERSION}\n${t}`).then(() => toast('Copied'), () => toast('Couldn\'t copy')); return; }
   const b = e.target.closest('[data-dev]'); if (!b || b === document.body) return;   // only the panel's controls (the page itself carries data-dev)
   const [a, v] = b.dataset.dev.split(':');
   if (a === 'close') { closeDev(); return; }
@@ -250,7 +250,7 @@ $('dev').addEventListener('click', e => {
   /* Fill to the limit leaves out what you're gathering now, so its next drop shows the pop-up */
   if (a === 'fill') { const skip = [action().drop, ...(action().extra || []).map(e => e.id)], free = Object.keys(ITEMS).filter(id => ITEMS[id].type === 'resource' && !(S.inv[id] > 0) && !skip.includes(id)); free.slice(0, Math.max(0, bagCap() - bagUsed())).forEach(id => addItem(id, 1, true)); bagFullShown = false; toast(`Inventory filled: ${bagUsed()} / ${bagCap()}. Gather something new to see the pop-up`); }
   if (a === 'slots') { const n = Math.round((bagCap() - BAG_CAP) / SLOT_UP.add), k = +v === 0 ? 0 : Math.max(0, n + +v); S.bagCap = BAG_CAP + k * SLOT_UP.add; if (view === 'bag') rBag(); if (view === 'shop') rShop(); }
-  if (a === 'rspop') { closeDev(); setTimeout(() => restoredPop(`The Grovewood team restored your progress to how it was before ${GAME_VERSION.split(' ').pop()}.`), 250); return; }   // shows it only: nothing is restored
+  if (a === 'rspop') { closeDev(); setTimeout(() => restoredPop(`The IdleGlade team restored your progress to how it was before ${GAME_VERSION.split(' ').pop()}.`), 250); return; }   // shows it only: nothing is restored
   if (a === 'fullpop') { closeDev(); bagFullShown = false; setTimeout(() => bagFull('feather'), 250); return; }   // shows it only
   if (a === 'rare') { closeDev(); const r = Object.keys(ITEMS).filter(id => ITEMS[id].drop || ITEMS[id].rarity === 'legendary'); setTimeout(() => rareFound(r[Math.floor(Math.random() * r.length)] || 'body_flannel'), 250); return; }   // shows it only: nothing is added
   if (a === 'hfinish') { const n = Object.keys(S.hbuild || {}).length; if (!n) { toast('Nothing is being built'); return; } for (const k in S.hbuild) S.hbuild[k].end = Date.now() - 1; finishBuilds(); toast(`Finished ${n} build${n > 1 ? 's' : ''}`); return; }

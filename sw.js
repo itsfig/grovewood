@@ -1,4 +1,4 @@
-/* Grovewood's offline cache (service worker).
+/* IdleGlade's offline cache (service worker).
    - The page itself: always asks the site first (skipping the browser's own copy), so an update shows up right away;
      with no signal, the last page you played opens instead.
    - Game code and styles (addresses ending ?v=version): kept once per version. A new version is a new address,
@@ -82,8 +82,8 @@ async function fresh(req, e) {
    Tapping one opens the game (or brings it to the front if it's already open). */
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Grovewood', {
-    body: d.body || '', tag: d.tag || 'grovewood', renotify: !!d.tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || './' },
+  e.waitUntil(self.registration.showNotification(d.title || 'IdleGlade', {
+    body: d.body || '', tag: d.tag || 'grovewood', renotify: !!d.tag, icon: 'icons/ig-192.png', badge: 'icons/ig-192.png', data: { url: d.url || './' },
   }));
 });
 self.addEventListener('notificationclick', e => {

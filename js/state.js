@@ -222,7 +222,7 @@ function tabSleep() {
   if (tabAsleep) return; tabAsleep = true; S.on = false;
   try { awayLog('Paused: the game was opened in another tab or window'); } catch (e) {}
   const d = document.createElement('div'); d.className = 'tabsleep';
-  d.innerHTML = `<div class="tsbox"><b>Grovewood is open somewhere else</b><p>It was opened in another tab or window on this device, so this one has paused. Your progress is safe in the newer one.</p><button class="btn gold" type="button">Play here instead</button></div>`;
+  d.innerHTML = `<div class="tsbox"><b>IdleGlade is open somewhere else</b><p>It was opened in another tab or window on this device, so this one has paused. Your progress is safe in the newer one.</p><button class="btn gold" type="button">Play here instead</button></div>`;
   d.querySelector('button').onclick = () => location.reload();
   document.body.append(d);
 }

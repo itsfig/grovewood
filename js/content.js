@@ -312,6 +312,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.93', notes: [
+    'Grovewood is now IdleGlade! Same game, same characters, same progress. Only the name has changed.',
+    'New logo and app icon. If the game is on your Home Screen, the old icon stays until you remove it and add it again. If you play without an account, create one first so your progress is saved online.',
+    'On phones, the top of the screen has been rearranged so everything fits.'] },
   { v: '0.1.92c', notes: ['Your progress on the Journal’s quest card and Daily Quests now updates while you watch.'] },
   { v: '0.1.92b', notes: ['Steps in your completed stories now say “Completed” too.'] },
   { v: '0.1.92a', notes: ['Finished steps on the quest card now show a full progress bar, a line through the goal and “Completed”.'] },

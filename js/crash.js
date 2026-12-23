@@ -30,7 +30,7 @@ function crashBar(msg, where) {
   if (crashShown || !msg) return;
   if (/^Script error\.?$|ResizeObserver loop|Load failed|NetworkError|Failed to fetch|AbortError|without an in-progress transaction|database connection is closing|IDBDatabase|indexedDB/i.test(msg)) return;   // noise from other sites, the network or the browser (iOS closes Firebase's sign-in storage while the app sleeps; it retries on its own)
   crashShown = true;
-  const det = [`Grovewood ${typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : '?'}`, `Error: ${msg}`, where ? `At: ${where}` : '', `Screen: ${innerWidth}x${innerHeight} @${devicePixelRatio}x · ${matchMedia('(display-mode: standalone)').matches ? 'installed app' : 'browser'}`, `Device: ${navigator.userAgent}`, `Time: ${new Date().toISOString()}`].filter(Boolean).join('\n');
+  const det = [`IdleGlade ${typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : '?'}`, `Error: ${msg}`, where ? `At: ${where}` : '', `Screen: ${innerWidth}x${innerHeight} @${devicePixelRatio}x · ${matchMedia('(display-mode: standalone)').matches ? 'installed app' : 'browser'}`, `Device: ${navigator.userAgent}`, `Time: ${new Date().toISOString()}`].filter(Boolean).join('\n');
   const el = document.createElement('div'); el.className = 'crashbar'; el.setAttribute('role', 'alert');
   el.innerHTML = `<b>Something went wrong</b><span>Your progress is saved. Reloading usually fixes it. If it keeps happening, copy the details and send them to us on Discord.</span>
     <div class="cbb"><button class="btn gold" data-cb="reload">Reload</button><button class="btn ghost" data-cb="copy">Copy details</button><button class="btn ghost" data-cb="x">Close</button></div>`;

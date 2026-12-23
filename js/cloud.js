@@ -90,7 +90,7 @@ function restoredPop(msg) {
 const adminRestored = d => { const t = d.restoredAt?.toMillis?.() || 0; return t > (S.restoredSeen || 0); };
 function takeRestore(cs, d) {
   cs.restoredSeen = d.restoredAt.toMillis(); cs.seen = Date.now(); useCloud(cs, d);   // no away catch-up on top of a restore S.restoredSeen = cs.restoredSeen; _localSave(); CLOUD.dirty = false; setSync('saved');
-  restoredPop(`The Grovewood team restored your progress to how it was before ${d.ver || 'an update'}.`);
+  restoredPop(`The IdleGlade team restored your progress to how it was before ${d.ver || 'an update'}.`);
 }
 async function adminFind(q) {
   q = q.trim(); if (!q) throw new Error('Type a player name or account ID');
@@ -126,7 +126,7 @@ function takeRkReset(d) {
 function bannedScreen() {
   if (document.querySelector('.banned')) return; CLOUD.banned = true;
   const d = document.createElement('div'); d.className = 'tabsleep banned';
-  d.innerHTML = `<div class="tsbox"><b>This account has been banned</b><p>It can't be used to play Grovewood or appear in the Rankings. If you think this is a mistake, contact us on Discord.</p><button class="btn ghost" type="button">Sign out</button></div>`;
+  d.innerHTML = `<div class="tsbox"><b>This account has been banned</b><p>It can't be used to play IdleGlade or appear in the Rankings. If you think this is a mistake, contact us on Discord.</p><button class="btn ghost" type="button">Sign out</button></div>`;
   d.querySelector('button').onclick = async () => { try { await fbAuth.signOut(); } catch (e) {} location.reload(); };
   document.body.append(d);
 }
@@ -203,7 +203,7 @@ const accountHTML = () => accountBody() + '<p class="privlink"><a href="privacy.
 function accountBody() {
   const head = '<h2>Account</h2>';
   if (CLOUD.state === 'loading') return head + '<div class="set col"><span><b>Connecting…</b></span></div>';
-  if (CLOUD.state === 'off' || CLOUD.state === 'blocked') return head + `<div class="set col"><span><b>Accounts aren't available here</b><small>${CLOUD.state === 'blocked' ? 'This preview can\'t connect to accounts. ' : ''}Your progress saves in this browser only. Use the save code under Save data in Settings to move it.${SITE_URL ? ` To save to an account, play on the ${GAME_NAME} site.` : ''}</small></span>${SITE_URL ? `<a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the Grovewood site</a>` : ''}</div>`;
+  if (CLOUD.state === 'off' || CLOUD.state === 'blocked') return head + `<div class="set col"><span><b>Accounts aren't available here</b><small>${CLOUD.state === 'blocked' ? 'This preview can\'t connect to accounts. ' : ''}Your progress saves in this browser only. Use the save code under Save data in Settings to move it.${SITE_URL ? ` To save to an account, play on the ${GAME_NAME} site.` : ''}</small></span>${SITE_URL ? `<a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the IdleGlade site</a>` : ''}</div>`;
   const err = CLOUD.err ? `<p class="acerr" role="alert">${esc(CLOUD.err)}</p>` : '';
   if (CLOUD.state === 'in') {
     const u = CLOUD.user, ago = CLOUD.last ? (Date.now() - CLOUD.last < 60e3 ? 'just now' : `${dur((Date.now() - CLOUD.last) / 1000)} ago`) : 'not yet';
@@ -652,7 +652,7 @@ async function pushOn(quiet) {
   if (!CLOUD.vapid) await serverHello();
   if (!CLOUD.vapid) { if (!quiet) toast("Notifications aren't ready yet. Try again later"); return; }
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') { toast(perm === 'denied' ? 'Notifications are blocked. Allow them for Grovewood in your device settings' : 'Notifications stay off'); rSettings(); return; }
+  if (perm !== 'granted') { toast(perm === 'denied' ? 'Notifications are blocked. Allow them for IdleGlade in your device settings' : 'Notifications stay off'); rSettings(); return; }
   try {
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
@@ -726,9 +726,9 @@ function pushSync() { if (pushKey() && pushCan() === 'ok' && Notification.permis
 function pushHTML() {
   const can = pushCan(), on = !!pushKey() && can === 'ok' && Notification.permission === 'granted';
   if (!CLOUD.user) return `<div class="set col"><span><b>Notifications</b><small>Sign in to get a notification when your adventurer stops, a building finishes and more.</small></span></div>`;
-  if (can === 'homescreen') return `<div class="set col"><span><b>Notifications</b><small>On iPhone and iPad, add Grovewood to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and turn notifications on here.</small></span></div>`;
+  if (can === 'homescreen') return `<div class="set col"><span><b>Notifications</b><small>On iPhone and iPad, add IdleGlade to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and turn notifications on here.</small></span></div>`;
   if (can === 'no') return `<div class="set col"><span><b>Notifications</b><small>This browser can't show notifications.</small></span></div>`;
-  if (!on) return `<button class="set" data-push="on"><span><b>Turn on notifications</b><small>${Notification.permission === 'denied' ? 'Blocked: allow notifications for Grovewood in your device or browser settings first' : 'Get told when your adventurer stops, a building finishes and more'}</small></span><span class="chev">›</span></button>`;
+  if (!on) return `<button class="set" data-push="on"><span><b>Turn on notifications</b><small>${Notification.permission === 'denied' ? 'Blocked: allow notifications for IdleGlade in your device or browser settings first' : 'Get told when your adventurer stops, a building finishes and more'}</small></span><span class="chev">›</span></button>`;
   const pn = S.set.pn || {};
   return PUSH_TYPES.map(([k, t, d]) => `<button class="set" role="switch" aria-checked="${pn[k] !== false}" data-pn="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`).join('')
     + `<button class="set" data-push="test"><span><b>Send a test notification</b><small>To check it reaches this device. Close or leave the game first if your phone hides notifications from open apps</small></span><span class="chev">›</span></button>`

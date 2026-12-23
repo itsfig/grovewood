@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Grovewood</title>
+<title>IdleGlade</title>
 <meta name="claude:search" content="A mobile idle fantasy RPG with hand-painted animation. Your character keeps working while you're away: chop trees, mine ore, smith bars and gear, cook food and fight monsters, and watch your gear change how they look. Follow quest stories to claim and build your own Homestead, collect rare Platinum, and climb the Rankings.">
 <meta name="description" content="A mobile idle fantasy RPG with hand-painted animation. Your character keeps working while you're away: chop trees, mine ore, smith bars and gear, cook food and fight monsters, and watch your gear change how they look. Follow quest stories to claim and build your own Homestead, collect rare Platinum, and climb the Rankings.">
-<meta property="og:title" content="Grovewood">
+<meta property="og:title" content="IdleGlade">
 <meta property="og:description" content="A mobile idle fantasy RPG with hand-painted animation. Your character keeps working while you're away: chop trees, mine ore, smith bars and gear, cook food and fight monsters, and watch your gear change how they look. Follow quest stories to claim and build your own Homestead, collect rare Platinum, and climb the Rankings.">
-<meta property="og:image" content="icons/icon-512.png">
+<meta property="og:image" content="icons/ig-512.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/ig-180.png">
+<link rel="icon" type="image/png" href="icons/ig-192.png">
 <meta name="theme-color" content="#2e1d10">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Grovewood">
+<meta name="apple-mobile-web-app-title" content="IdleGlade">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="styles.css?v=0.1.92c">
+<link rel="stylesheet" href="styles.css?v=0.1.93">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Cinzel+Decorative:wght@900&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
 </head>
 <body data-view="skills">
-<div id="turnPhone" aria-live="polite"><div class="tpbox"><svg viewBox="0 0 120 80" aria-hidden="true"><g class="tpph"><rect x="44" y="10" width="32" height="60" rx="7" fill="none" stroke="currentColor" stroke-width="4"/><rect x="54" y="15" width="12" height="3" rx="1.5" fill="currentColor"/></g><path class="tparr" d="M26 26a24 24 0 0 0-2 28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M18 48l6 8 7-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path class="tparr" d="M94 54a24 24 0 0 0 2-28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M102 32l-6-8-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your phone upright</b><small>Grovewood plays in portrait on phones. You keep earning while it's sideways.</small></div></div>
+<div id="turnPhone" aria-live="polite"><div class="tpbox"><svg viewBox="0 0 120 80" aria-hidden="true"><g class="tpph"><rect x="44" y="10" width="32" height="60" rx="7" fill="none" stroke="currentColor" stroke-width="4"/><rect x="54" y="15" width="12" height="3" rx="1.5" fill="currentColor"/></g><path class="tparr" d="M26 26a24 24 0 0 0-2 28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M18 48l6 8 7-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path class="tparr" d="M94 54a24 24 0 0 0 2-28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M102 32l-6-8-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your phone upright</b><small>IdleGlade plays in portrait on phones. You keep earning while it's sideways.</small></div></div>
 <!-- Loading screen: shown while an update saves and loads (the address has ?v= after an update) -->
-<div class="splash" id="splash" hidden><div class="spin"><img src="art/logging/tree-yew.webp" alt="" class="sptree"><div class="sptitle">Grovewood</div>
+<div class="splash" id="splash" hidden><div class="spin"><img src="art/brand/logo-v1.webp" alt="IdleGlade" class="splogo">
   <div class="spbar"><i id="spFill"></i></div><small id="spMsg">Loading the grove…</small></div></div>
 <script>
 (function () {
@@ -38,7 +38,7 @@
 <div class="app">
 
 <header class="top">
-  <div class="titlebox"><div class="brand" id="brand">Grovewood</div><span class="subrow"><button class="verlink" id="verLink" aria-label="What's new in this version"></button><button class="boostpill" id="boostPill" hidden aria-label="Double XP: open Events"></button><button class="devpill" id="devPill">DEV MENU</button></span></div>
+  <div class="titlebox"><div class="brand" id="brand"><img src="art/brand/logo-v1.webp" alt="IdleGlade" width="900" height="355" draggable="false"></div><span class="subrow"><button class="verlink" id="verLink" aria-label="What's new in this version"></button><button class="boostpill" id="boostPill" hidden aria-label="Double XP: open Events"></button><button class="devpill" id="devPill">DEV MENU</button></span></div>
   <div class="chips">
     <span class="chip coin" id="moneyChip" role="button" tabindex="0" aria-label="Wealth: your coins and Platinum"><img class="coin" src="art/icons/gold.webp" alt="" width="18" height="18"><b id="coins">0</b><i class="csep"></i><span class="pl" title="Platinum"><img class="plat" src="art/icons/platinum.webp" alt="" width="18" height="18"><b id="plat">0</b></span></span>
     <span class="chip lvchip" id="lvlChip">Total Level <b id="lvl">1</b></span>
@@ -124,20 +124,20 @@
 <div class="salepop" id="salePop" hidden role="status"></div>
 <div class="modal" id="modal" hidden><div class="box"><h2>Welcome back</h2><div id="away"></div><button class="btn gold" id="ok">Collect</button></div></div>
 
-<script src="js/crash.js?v=0.1.92c"></script>
-<script src="js/data.js?v=0.1.92c"></script>
-<script src="js/state.js?v=0.1.92c"></script>
-<script src="js/content.js?v=0.1.92c"></script>
-<script src="js/draw.js?v=0.1.92c"></script>
-<script src="js/ui.js?v=0.1.92c"></script>
-<script src="js/guide.js?v=0.1.92c"></script>
-<script src="js/home.js?v=0.1.92c"></script>
-<script src="js/daily.js?v=0.1.92c"></script>
-<script src="js/events.js?v=0.1.92c"></script>
-<script src="js/dev.js?v=0.1.92c"></script>
-<script src="js/game.js?v=0.1.92c"></script>
-<script src="js/firebase-config.js?v=0.1.92c"></script>
-<script src="js/cloud.js?v=0.1.92c"></script>
-<script src="js/update.js?v=0.1.92c"></script>
+<script src="js/crash.js?v=0.1.93"></script>
+<script src="js/data.js?v=0.1.93"></script>
+<script src="js/state.js?v=0.1.93"></script>
+<script src="js/content.js?v=0.1.93"></script>
+<script src="js/draw.js?v=0.1.93"></script>
+<script src="js/ui.js?v=0.1.93"></script>
+<script src="js/guide.js?v=0.1.93"></script>
+<script src="js/home.js?v=0.1.93"></script>
+<script src="js/daily.js?v=0.1.93"></script>
+<script src="js/events.js?v=0.1.93"></script>
+<script src="js/dev.js?v=0.1.93"></script>
+<script src="js/game.js?v=0.1.93"></script>
+<script src="js/firebase-config.js?v=0.1.93"></script>
+<script src="js/cloud.js?v=0.1.93"></script>
+<script src="js/update.js?v=0.1.93"></script>
 </body>
 </html>

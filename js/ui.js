@@ -1447,7 +1447,11 @@ function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHo
 /* The look: the gold-rimmed design (body.calm) is the game's look. ?look=off in the address shows the plain older one, to compare.
    The "Experimental look" switch in Settings stays (greyed out) for future designs to try. */
 /* The name on screen and in the browser tab come from GAME_NAME */
-function applyName() { $('brand').textContent = GAME_NAME; if (!/claude/.test(location.hostname)) document.title = GAME_NAME; document.querySelector('meta[name=apple-mobile-web-app-title]')?.setAttribute('content', GAME_NAME); }
+const LOGO = 'art/brand/logo-v1.webp';
+function applyName() {
+  if (!$('brand').querySelector('img')) $('brand').innerHTML = `<img src="${LOGO}" alt="${GAME_NAME}" width="900" height="355" draggable="false">`;   // (the claude.ai preview's page still has the old name written in it)
+  const sp = document.querySelector('#splash .sptitle'); if (sp) { document.querySelector('#splash .sptree')?.remove(); sp.outerHTML = `<img src="${LOGO}" alt="${GAME_NAME}" class="splogo">`; }
+  if (!/claude/.test(location.hostname)) document.title = GAME_NAME; document.querySelector('meta[name=apple-mobile-web-app-title]')?.setAttribute('content', GAME_NAME); }
 applyName();
 function setLook() {
   if (S.set.autoBack === undefined) S.set.autoBack = true;   // on unless turned off
@@ -2864,7 +2868,7 @@ function gift157() {
     const show = () => {
       if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup')) return setTimeout(show, 1500);   // after the Welcome back and other pop-ups
       sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
-      $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/task-queue.webp" alt=""></span><div><b>A gift for you</b><small>Thanks for playing Grovewood</small></div><button class="btn ghost" data-close="1">Close</button></div>
+      $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/task-queue.webp" alt=""></span><div><b>A gift for you</b><small>Thanks for playing IdleGlade</small></div><button class="btn ghost" data-close="1">Close</button></div>
         <p class="sdesc" style="font-size:17px">${PLAT}<b>100 Platinum</b> has been added to your account, so you can try the new <b>Task queue</b>: line up tasks one after another and your character works through them, even while you're away.</p>
         <button class="btn gold sellq" data-tqshop="1">See the Task queue in the Shop</button>`;
       $('sheet').hidden = false;
@@ -2903,7 +2907,7 @@ function gift182() {
     if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup, #daily:not([hidden])')) return setTimeout(show, 1500);
     sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
     $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/platinum.webp" alt=""></span><div><b>Thank you, Alpha tester!</b><small>A gift for you</small></div><button class="btn ghost" data-close="1">Close</button></div>
-      <p class="sdesc" style="font-size:17px">${PLAT}<b>2,000 Platinum</b> has been added to your account. Shop prices just changed, and this is our way of saying thanks for helping test Grovewood. Upgrades you already own stay yours.</p>
+      <p class="sdesc" style="font-size:17px">${PLAT}<b>2,000 Platinum</b> has been added to your account. Shop prices just changed, and this is our way of saying thanks for helping test IdleGlade. Upgrades you already own stay yours.</p>
       <button class="btn gold sellq" data-close="1">Thanks!</button>`;
     $('sheet').hidden = false;
   };
