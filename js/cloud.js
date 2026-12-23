@@ -90,7 +90,11 @@ function restoredPop(msg) {
 }
 const adminRestored = d => { const t = d.restoredAt?.toMillis?.() || 0; return t > (S.restoredSeen || 0); };
 function takeRestore(cs, d) {
-  cs.restoredSeen = d.restoredAt.toMillis(); cs.seen = Date.now(); useCloud(cs, d);   // no away catch-up on top of a restore S.restoredSeen = cs.restoredSeen; _localSave(); CLOUD.dirty = false; setSync('saved');
+  const t = d.restoredAt.toMillis();
+  /* 0.1.98a: the account's save has been played on since that restore, so it isn't news: this device just hadn't heard of it
+     (a new phone, or the move to IdleGlade.com). Load it like any other save, with the time away counted */
+  if ((cs.restoredSeen || 0) >= t) { useCloud(cs, d); return; }
+  cs.restoredSeen = t; cs.seen = Date.now(); useCloud(cs, d);   // no away catch-up on top of a restore
   restoredPop(`The IdleGlade team restored your progress to how it was before ${d.ver || 'an update'}.`);
 }
 async function adminFind(q) {
