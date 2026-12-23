@@ -312,6 +312,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99i', at: '2026-12-23', notes: [
+    'NEW: eight titles to earn from achievements, like Slayer, Treasure Hunter and Local Hero. See them all in your Profile, and show one beside your name in the Rankings.',
+    'Faith: your total Favor Points are easier to see, and three blessing slots show which blessings are active, which slots are free and when the next one opens.',
+    'Task queue: each day of daily quests you queue takes its own slot again, and shows all of that day\'s quests.',
+    'Settings: the sound options are in a clearer order, and text size is now Smaller, Default or Larger. Default suits your screen, so text is a little bigger on tablets if you never picked a size.',
+    'Discord is linked at the bottom of Settings.'] },
   { v: '0.1.99h', at: '2026-12-23', notes: [
     'New players now get a welcome screen before the game starts, with a way to sign in for anyone who already has an account.',
     'NEW: an About page. Find it at the bottom of Settings.',

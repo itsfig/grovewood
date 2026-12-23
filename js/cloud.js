@@ -311,6 +311,7 @@ function openProfile(tab) {
   const body = {
     profile: `<h3 class="sth">Title</h3><p class="phint">Shown beside your name in Rankings</p>
       <div class="tchips" role="radiogroup" aria-label="Title">${titles.map(x => `<button class="chip2" role="radio" aria-pressed="${(S.title || '') === x.id}" aria-checked="${(S.title || '') === x.id}" data-title="${x.id || 'none'}">${x.c ? `<span class="ttl" style="--tc:${x.c}">${x.name}</span>` : x.name}</button>`).join('')}</div>
+      ${lockedTitles()}
       <h3 class="sth">Account</h3>${accountHTML().replace('<h2>Account</h2>', '')}`,
     combat: c.combat,
     records: statsHTML(),
@@ -319,12 +320,18 @@ function openProfile(tab) {
   $('sheetBody').innerHTML = `<i data-profile data-acctsheet hidden></i>
     <div class="phead"><span class="pav big">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span>
       <div><b>${esc(nm)}${t ? ` <span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''}</b><small>Total level ${totalLvl()} · ${dur(S.stats.played || 0)} played</small><small class="psync ${signed ? CLOUD.sync : 'local'}">${sync}</small></div>
-      <a class="btn ghost pfb" href="${FEEDBACK_URL}" target="_blank" rel="noopener" aria-label="Send feedback on Discord"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm3 5v2h10V9zm0 4v2h7v-2z"/></svg><span>Feedback</span></a><button class="btn ghost pclose" data-close="1" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
+      ${S.set.dev ? `<button class="btn pfb" type="button" data-opendev="1" aria-label="Dev Menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a2 2 0 0 0 3.2 3.2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span>Dev Menu</span></button>` : ''}<button class="btn ghost pclose" data-close="1" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
     <div class="seg ptabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-ptab="${k}" aria-selected="${profTab === k}">${n}</button>`).join('')}</div>
     <div class="pbody">${body}</div>`;
   $('sheet').hidden = false;
   if (!tab) $('sheetBody').scrollTop = y;   // a refresh keeps your place
 }
+/* Titles still to earn, each with the achievement that gives it */
+function lockedTitles() {
+  const l = TITLES.filter(t => t.ach && !t.has()).map(t => ({ t, a: ACHIEVEMENTS.find(a => a.id === t.ach) })).filter(x => x.a); if (!l.length) return '';
+  return `<details class="fold tlocked"${lockedTitles.open ? ' open' : ''}><summary><span class="fname">Titles to earn (${l.length})</span></summary><div class="tlk">${l.map(({ t, a }) => { const p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt; return `<div><span class="ttl" style="--tc:${t.c}">${t.name}</span><small>${a.desc}</small><em>${f(p)} / ${f(a.goal)}</em></div>`; }).join('')}</div></details>`;
+}
+document.addEventListener('toggle', e => { if (e.target.classList?.contains('tlocked')) lockedTitles.open = e.target.open; }, true);
 function openAccount() { openProfile('account'); }
 /* One gentle nudge on the Skills screen, after a few quest steps, until you sign up or say Not now */
 function acctPromptHTML() {
@@ -414,10 +421,13 @@ function joinedAt() {
   return a ? Math.round(a) : 0;
 }
 /* With the server on, the game only sets your name and title; the server writes the numbers */
+/* The title on a Rankings row: picked by the player, or (tt) earned with an achievement and put there by the server */
+const rowTitle = d => TITLES.find(x => x.id === (d.title || d.tt));
+const myTitle = () => TITLES.find(t => t.id === S.title && t.has()) ? S.title : '';
 const rankLite = d => CLOUD.fnSeen ? { name: d.name, title: d.title, updated: d.updated } : d;
 function rankDoc(name) {
   const t = TITLES.find(x => x.id === S.title && x.has()), tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), tl = totalLvl();
-  const d = { name, title: t ? t.id : '', tl, tx, score: tl * 1e9 + Math.min(tx, 999999999), gold: wealth(), ap: achPoints(), updated: firebase.firestore.FieldValue.serverTimestamp() };
+  const d = { name, title: t && !t.ach ? t.id : '', tl, tx, score: tl * 1e9 + Math.min(tx, 999999999), gold: wealth(), ap: achPoints(), updated: firebase.firestore.FieldValue.serverTimestamp() };
   LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0);
   /* This week's and month's XP gained, in the same save as the totals */
   for (const k of ['week', 'month']) { const id = perNow(k), g = gained(k); d[k === 'week' ? 'wk' : 'mo'] = id; d['g_' + id] = g.x; d['l_' + id] = g.l; }
@@ -514,7 +524,7 @@ rRankings = function () {
   const c = rankCache[b.id], me = CLOUD.user?.uid, x0 = document.querySelector('#p-rankings .cats')?.scrollLeft || 0;
   if ((!c || Date.now() - c.t > 60e3) && rankBusy !== b.id && CLOUD.state !== 'loading') loadBoard(b);
   const medal = i => i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : `<span class="medal">#${i + 1}</span>`;
-  const ttl = d => { const t = TITLES.find(x => x.id === d.title); return t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''; };
+  const ttl = d => { const t = rowTitle(d); return t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''; };
   const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}" ${mine ? '' : ` role="button" tabindex="0" data-rkp="${d.id}" aria-label="See ${esc(d.name || 'Adventurer')}'s stats"`}>${i == null ? '<span class="medal">You</span>' : medal(i)}<span class="who"><b>${esc(d.name || 'Adventurer')}</b>${ttl(d)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span><small>${b.sub ? b.sub(d) : '&nbsp;'}</small></span></div>`;
   let body;
   if (c?.err) body = `<p class="note">The Rankings couldn't load. Check your connection.</p><button class="btn ghost" data-rkreload="1">Try again</button>`;
@@ -523,13 +533,13 @@ rRankings = function () {
   else {
     /* You: always your live numbers, slotted into your real place (what Firebase has for you can be a minute behind) */
     let rows = c.rows;
-    if (me && CLOUD.name) { const mine = { id: me, ...(rows.find(d => d.id === me) || { name: CLOUD.name, title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '' }), ...b.mine() };
+    if (me && CLOUD.name) { const mine = { id: me, ...(rows.find(d => d.id === me) || { name: CLOUD.name }), title: myTitle(), tt: '', ...b.mine() };
       const key = d => b.field === 'score' ? (d.tl || 0) * 1e9 + Math.min(d.tx || 0, 999999999) : d[b.field] || 0;
       rows = [...rows.filter(d => d.id !== me), ...(!per || key(mine) > 0 ? [mine] : [])].sort((x, y) => key(y) - key(x)).slice(0, 50); }
     body = rows.map((d, i) => row(d, i, d.id === me)).join('');
     /* You, pinned above #1: your place and how far it is to the next one up */
     if (me && CLOUD.name) {
-      const i = rows.findIndex(d => d.id === me), mine = i >= 0 ? rows[i] : { name: CLOUD.name, title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', ...b.mine() };
+      const i = rows.findIndex(d => d.id === me), mine = i >= 0 ? rows[i] : { name: CLOUD.name, title: myTitle(), ...b.mine() };
       const up = i > 0 ? rows[i - 1] : i < 0 && rows.length >= 50 ? rows[rows.length - 1] : null, to = i > 0 ? i : 50;
       let gap = '';
       if (i === 0) gap = 'You\'re #1!';
@@ -565,7 +575,7 @@ async function loadBoard(b) {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-rkreload]')) { rankCache = {}; rRankings(); } });
 /* Tap a player: everything the Rankings know about them */
-function myRankDoc() { const tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), d = { name: CLOUD.name || 'You', title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', tl: totalLvl(), tx, gold: wealth(), ap: achPoints(), qd: S.qstep || 0, jn: joinedAt(), eq: rankLook(S) }; LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0); return d; }
+function myRankDoc() { const tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), d = { name: CLOUD.name || 'You', title: myTitle(), tl: totalLvl(), tx, gold: wealth(), ap: achPoints(), qd: S.qstep || 0, jn: joinedAt(), eq: rankLook(S) }; LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0); return d; }
 /* 0.1.99: the player's character with the gear they show (see rankLook in state.js) */
 function lookHTML(d, mine) {
   let L = null; try { L = JSON.parse(d.eq || ''); } catch (e) {}
@@ -597,7 +607,7 @@ document.addEventListener('click', e => {
 function openPlayer(id) {
   const me = CLOUD.user?.uid, d = id === 'me' || id === me ? myRankDoc() : Object.values(rankCache).flatMap(c => c.rows || []).find(r => r.id === id); if (!d) return;
   sheetId = null; monId = null; nodeId = null;
-  const t = TITLES.find(x => x.id === d.title), stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+  const t = rowTitle(d), stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
   const skills = [...LIVE_SKILLS()].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => { const x = d['x_' + s.id] || 0;
     return `<div class="card prow">${skillIcon(s)}<div><b>${s.name}</b><small>${fmt(x)} XP</small></div><span class="plv">Lv ${lvlFrom(x).L}</span></div>`; }).join('');
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic pav">${esc((d.name || 'A')[0].toUpperCase())}</span><div><b>${esc(d.name || 'Adventurer')}</b><small>${t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : 'Player'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
@@ -726,11 +736,7 @@ function pushEst() {
     const a = action(); if (!S.on || !a) return r;
     const sk = S.act.skill, per = (x, s) => x.hp ? killTime(x, s) : swingsFor(x, s) * swingT(s);
     if (typeof tqRunning === 'function' && tqRunning()) {
-      let t = 0;
-      for (const e of tqList()) {
-        t += tqTime(e).t;
-      }
-      r.queue = t;
+      r.queue = tqAllSecs();
     } else if (a.inputs && !(S.assistOwn && S.assist?.on !== false)) {
       const n = canMake(a), low = Object.keys(a.inputs).find(id => Math.floor((S.inv[id] || 0) / a.inputs[id]) === n);
       r.out = n * per(a, sk); r.item = ITEMS[low]?.name || '';

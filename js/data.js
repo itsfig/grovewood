@@ -33,16 +33,29 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.99h';
+const GAME_VERSION = 'Alpha 0.1.99i';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
    Shown in Rankings for now; later on profiles, chat and guilds.
-   has() says who can pick it: Founder is only for the developer, Alpha Tester for everyone playing the alpha. */
+   has() says who can pick it: Founder is only for the developer, Alpha Tester for everyone playing the alpha.
+   ach: earned with that achievement (0.1.99i). Those are put on the Rankings by the server (as tt), once it has checked the achievement */
 const TITLES = [
   { id: 'founder', name: 'Developer',      c: '#c98a14', has: () => !!S.set.dev || (typeof CLOUD !== 'undefined' && !!CLOUD.admin) },   // the developer: Dev Menu, or an account marked admin in Firebase
   { id: 'alpha',   name: 'Alpha Tester', c: '#2f7fd0', has: () => true },
+  { id: 'hero',    name: 'Local Hero',      c: '#3f8a4a', ach: 'total200' },
+  { id: 'legend',  name: 'Living Legend',   c: '#7a4fc0', ach: 'total400' },
+  { id: 'slayer',  name: 'Slayer',          c: '#b0382e', ach: 'kill1k' },
+  { id: 'hunter',  name: 'Treasure Hunter', c: '#b8661a', ach: 'legend' },
+  { id: 'tycoon',  name: 'Tycoon',          c: '#8f7414', ach: 'coins100k' },
+  { id: 'forged',  name: 'Forgeborn',       c: '#c04a1c', ach: 'plate_ember_f' },
+  { id: 'builder', name: 'Master Builder',  c: '#7d5a3a', ach: 'h_max' },
+  { id: 'devoted', name: 'Devoted',         c: '#2c8088', ach: 'd_30' },
 ];
+TITLES.forEach(t => { if (t.ach) t.has = () => !!S.ach?.[t.ach]; });
+const titleOfAch = id => TITLES.find(t => t.ach === id);
+/* The earned title a save shows, if it really has it (used by the server; unmet: achievements it didn't accept) */
+const earnedTitle = (s, unmet) => { const t = TITLES.find(x => x.ach && x.id === s?.title); return t && s.ach?.[t.ach] && !(unmet || []).includes(t.ach) ? t.id : ''; };
 
 /* Rare gear: an item with `drop` (a chance per action) can drop while training its skill. Not sold in the gear shop. */
 const rareDrops = sk => Object.keys(ITEMS).filter(id => ITEMS[id].drop && ITEMS[id].skill === sk);

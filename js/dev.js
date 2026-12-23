@@ -1,8 +1,8 @@
 let devHb = 'woodshed', devHl = 10;   // the Homestead tools' building and level, kept while the menu redraws
 /* =========================================================
    DEVELOPER PANEL (for testing; players won't find it)
-   Only for admin accounts (marked admin in Firebase): the DEV MENU button shows beside the title whenever one
-   is signed in, on any device. Everyone else never sees it.
+   Only for admin accounts (marked admin in Firebase): the Dev Menu button is in their Profile, on any device
+   they sign in on. Everyone else never sees it.
    ========================================================= */
 
 let devSpeed = 1, devXp = 1, devAt = 0;
@@ -14,7 +14,8 @@ function devPill() {
   document.body.toggleAttribute('data-devmode', !!DEVSNAP);
   $('devPill').textContent = (DEVSNAP ? 'DEV MODE ON' : 'DEV MENU') + (tags.length ? ' · ' + tags.join(' · ') : '');
 }
-$('devPill').addEventListener('click', openDev);
+$('devPill').addEventListener('click', openDev);   // 0.1.99i: only shows as a reminder while Dev Mode is on; the way in is the Dev Menu button in the Profile
+document.addEventListener('click', e => { if (e.target.closest('[data-opendev]') && S.set.dev) { closeSheet(); openDev(); } });
 
 const devSkills = () => SKILLS.filter(s => s.actions);   // includes locked ones like Dexterity and Spirit, so their levels can be tested
 let devTab = (() => { try { return localStorage.getItem('gw_devtab') || 'tools'; } catch (e) { return 'tools'; } })();   // Dev Menu tab (remembered): test tools, or your account

@@ -177,7 +177,8 @@ exports.saveGame = onCall(async req => {
     if (rank?.name && !held) {
       const out = rankFields(next, rank, au.rk, prev?.rkReset, now, ap ? ap.ap : d.ap, prevS, (x?.rates.xp || 0) * 2 * 11 * 3600);   // one time away: 11 hours at most, with 2x XP
       let eq; try { eq = rules.G('rankLook')(next); } catch (e) { logger.error('look not worked out', { uid, e: String(e && e.stack || e).slice(0, 300) }); }   // 0.1.99: the character shown in the Rankings (text, so a piece taken off is gone)
-      rk = out.base; tx.set(rref, { ...out.fields, ...(eq ? { eq } : {}), updated: TS() }, { merge: true });
+      let tt = ''; try { tt = rules.G('earnedTitle')(next, ap?.unmet); } catch (e) {}   // 0.1.99i: a title earned with an achievement
+      rk = out.base; tx.set(rref, { ...out.fields, tt, ...(eq ? { eq } : {}), updated: TS() }, { merge: true });
     }
     tx.set(aref, { left: r.left, at: now, rk, held, ...(ap && (ap.unmet.length || au.unmet?.length) ? { unmet: ap.unmet } : {}), ...(once && once.text !== au.once ? { once: once.text } : {}) }, { merge: true });
     return { ok: true, now, ranked: held || !!rank?.name, held, mail: au.mailAt || 0 };

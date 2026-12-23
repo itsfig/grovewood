@@ -147,12 +147,17 @@ function placeMhp() {
 }
 /* Battery saver and text size live on the page itself */
 /* Text size: Small (the old Normal), Large, Larger. Desktop starts on Large until the player picks one; the old Small became Small too */
-const textSize = () => { const t = S.set.text === 'small' ? 'normal' : S.set.text; return t || (matchMedia('(min-width:1024px) and (min-height:600px)').matches ? 'large' : 'normal'); };
+/* Text size (0.1.99i): Default follows the screen (bigger on tablets and computers than on phones, where the bigger size leaves too
+   little room). Smaller and Larger are one step either way. S.set.text is only kept when it isn't the default */
+const bigScreen = matchMedia('(min-width:600px) and (min-height:600px)'), textDef = () => bigScreen.matches ? 'large' : 'normal';
+const textSteps = () => bigScreen.matches ? ['normal', 'large', 'larger'] : ['tiny', 'normal', 'large'];
+const textSize = () => { const t = S.set.text === 'small' ? 'normal' : S.set.text; return t || textDef(); };
+const textPick = () => { const o = ['tiny', 'normal', 'large', 'larger'], d = o.indexOf(textSize()) - o.indexOf(textDef()); return d < 0 ? 0 : d ? 2 : 1; };
 function applyLook() {
   document.body.toggleAttribute('data-low', !!S.set.low);
   document.body.toggleAttribute('data-noscene', S.set.scene === false);   // Scenery setting off
   document.body.dataset.text = textSize();
-  setLook();   // Experimental look setting
+  setLook();
   if (typeof stackBox === 'function') applyStack();   // landscape layout (after loading a save too)
 }
 /* Day and night follow the player's clock */
@@ -1061,7 +1066,7 @@ function checkAch(quiet) {
     if (got.length > 3) {   // a lot at once (after an update adds new ones): one pop-up for all of them
       const pts = got.reduce((t, a) => t + a.pts, 0), pl = got.reduce((t, a) => t + platOf(a), 0);
       bigPop('Achievements unlocked', `${got.length} achievements`, `+${fmt(pts)} achievement points · ${PLAT}+${fmt(pl)} Platinum`, picIcon('art/icons/trophy.webp'), 'You\'d already done these. See them in the Journal.', 'achtab');
-    } else got.forEach(a => bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points · ${PLAT}+${platOf(a)} Platinum`, achIcon(a), a.desc, 'ach:' + a.id));
+    } else got.forEach(a => bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points · ${PLAT}+${platOf(a)} Platinum`, achIcon(a), titleOfAch(a.id) ? `New title: ${titleOfAch(a.id).name}. Pick it in your Profile` : a.desc, 'ach:' + a.id));
   }
   rDots(); if (view === 'quests') rQuests();
 }
@@ -1352,7 +1357,7 @@ function rQuests() {
   const pct = a => Math.min(1, a.progress() / a.goal);
   const rows = [...k.list].sort((a, b) => (!!S.achNew?.[b.id] - !!S.achNew?.[a.id]) || (!!S.ach[a.id] - !!S.ach[b.id]) || pct(b) - pct(a)).map(a => {   // just earned at the top
     const has = !!S.ach[a.id], p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
-    return `<div class="card ach${has ? ' got' : ''}${S.achNew?.[a.id] ? ' anew' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}${S.achNew?.[a.id] ? '<span class="newtag">NEW</span>' : ''}</b><small>${a.desc}</small>${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small>${has ? '' : `<button class="achpin${S.achPin === a.id ? ' on' : ''}" data-achpin="${a.id}" aria-label="${S.achPin === a.id ? 'Unpin' : 'Pin'} ${a.name}">${S.achPin === a.id ? 'Pinned' : 'Pin'}</button>`}</span></div>`;
+    return `<div class="card ach${has ? ' got' : ''}${S.achNew?.[a.id] ? ' anew' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}${S.achNew?.[a.id] ? '<span class="newtag">NEW</span>' : ''}</b><small>${a.desc}</small>${titleOfAch(a.id) ? `<small class="achttl">Title: <span class="ttl" style="--tc:${titleOfAch(a.id).c}">${titleOfAch(a.id).name}</span></small>` : ''}${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small>${has ? '' : `<button class="achpin${S.achPin === a.id ? ' on' : ''}" data-achpin="${a.id}" aria-label="${S.achPin === a.id ? 'Unpin' : 'Pin'} ${a.name}">${S.achPin === a.id ? 'Pinned' : 'Pin'}</button>`}</span></div>`;
   }).join('');
   $('p-quests').innerHTML = seg + `<button class="achback" data-achcat="">‹ All achievements</button>
     <div class="achcathead">${catIcon(C)}<div><b>${C.name}</b><small>${k.got.length} / ${k.list.length} earned · ${k.pts} / ${k.all} pts</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span></div></div>
@@ -1397,18 +1402,19 @@ function rSettings() {
   const sw = (k, t, d) => `<button class="set" role="switch" aria-checked="${!!S.set[k]}" data-set="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`;
   const slider = (id, t, v) => `<label class="set"><span><b>${t}</b><small>${Math.round(v * 100)}%</small></span><input type="range" id="${id}" min="0" max="100" value="${Math.round(v * 100)}" aria-label="${t}"></label>`;
   const grp = (t, body) => `<section class="sgw"><h3 class="sgh">${t}</h3><div class="sgrp">${body}</div></section>`;
-  const song = S.set.song || 'whimsical', txt = textSize();
+  const song = S.set.song || 'whimsical', txt = textPick();
   const signed = typeof CLOUD !== 'undefined' && CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Signed in') : 'Guest adventurer';
   $('p-settings').innerHTML = `<h2>Settings</h2>
   <button class="set profrow" data-prof="profile"><span class="pav">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span><span><b>${esc(nm)}</b><small>${signed ? 'Title, account and combat stats' : 'Sign in to save your progress'}</small></span><span class="chev">›</span></button>
   <div class="sgrid">
-  ${grp('Sound', `<button class="set" role="switch" aria-checked="${!!S.set.music}" data-set="music"><span><b>Music</b></span><span class="sw"></span></button>${slider('vol', 'Music volume', S.set.vol ?? .5)}
+  ${grp('Sound', `${'audioSession' in navigator ? sw('loud', 'Play sound in silent mode', 'Off: the game is quiet when your iPhone is on silent, and plays alongside your own music') : ''}
+    <button class="set" role="switch" aria-checked="${!!S.set.music}" data-set="music"><span><b>Music</b></span><span class="sw"></span></button>${slider('vol', 'Music volume', S.set.vol ?? .5)}
+    ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Sound effects volume', S.set.sfxVol ?? .7)}
     <div class="set col"><span><b>Songs</b><small>By Fig. More songs are on the way</small></span>
       <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${SONGS.map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
-      <span class="sglbl">Combat B/G</span><small class="sgstage">Each place to fight has its own song</small>${STAGES.filter(s => s.song).map(s => `<span class="sgrow"><span>${s.name}</span><em>${s.song.name}</em></span>`).join('')}</div>
-    ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${'audioSession' in navigator ? sw('loud', 'Play sound in silent mode', 'Off: the game is quiet when your iPhone is on silent, and plays alongside your own music') : ''}${slider('sfxVol', 'Effects volume', S.set.sfxVol ?? .7)}`)}
-  ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${[['normal', 'Small'], ['large', 'Large'], ['larger', 'Larger']].map(([k, t]) => `<button data-text="${k}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
-    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}${`<button class="set off" role="switch" aria-checked="false" aria-disabled="true" disabled><span><b>Experimental look</b><small>Nothing to try right now. New designs we're testing will show up here</small></span><span class="sw"></span></button>`}`)}
+      <span class="sglbl">Combat B/G</span><small class="sgstage">Each place to fight has its own song</small>${STAGES.filter(s => s.song).map(s => `<span class="sgrow"><span>${s.name}</span><em>${s.song.name}</em></span>`).join('')}</div>`)}
+  ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${['Smaller', 'Default', 'Larger'].map((t, k) => `<button data-text="${textSteps()[k]}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
+    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}`)}
   ${grp('Notifications', typeof pushHTML === 'function' ? pushHTML() : '')}
   ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting Started') + sw('perfect', 'Perfect hits', 'A ring closes in on what you\'re working on: tap the scene (or press Space) as it closes for +50% XP, or +50% damage in fights') + sw('story', 'Story speech cards', 'When a quest starts, the person giving it says their line in a card. Their line is always in the Journal too') + `<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device (no passwords or save data) to paste in a message to the developer.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>`)}
   ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
@@ -1454,7 +1460,7 @@ function rGuilds() {
 }
 function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHome, shop: rShop, bag: rBag, quests: rQuests, rankings: rRankings, inbox: () => rInbox(), guilds: rGuilds, settings: rSettings })[view](); }
 /* The look: the gold-rimmed design (body.calm) is the game's look. ?look=off in the address shows the plain older one, to compare.
-   The "Experimental look" switch in Settings stays (greyed out) for future designs to try. */
+ */
 /* The name on screen and in the browser tab come from GAME_NAME */
 const LOGO = 'art/brand/logo-v1.webp';
 function applyName() {
@@ -1545,7 +1551,7 @@ const phonePortrait = matchMedia('(orientation:portrait) and (max-width:1023px),
 /* Desktop (wide screens): the skill and quest bars sit side by side, and the banner starts expanded.
    Expanded or not is remembered separately for desktop, so a phone's choice doesn't change it */
 const deskBanner = matchMedia('(min-width:1024px) and (min-height:600px)');
-deskBanner.addEventListener('change', () => { if (!S.set.text) applyLook(); });   // default text size follows the screen until the player picks one
+bigScreen.addEventListener('change', () => { if (!S.set.text) applyLook(); if (view === 'settings') rSettings(); });   // default text size follows the screen until the player picks one
 const bigKey = () => deskBanner.matches ? 'bigBannerDesk' : 'bigBanner';
 const isBig = () => deskBanner.matches ? S.set.bigBannerDesk !== false : !!S.set.bigBanner;
 deskBanner.addEventListener('change', () => { setCompact(); $('nowPager').scrollLeft = 0; npDots(); requestAnimationFrame(fitView); });
@@ -1687,8 +1693,8 @@ function onTap(e) {
   if (d.song) { S.set.song = d.song; setSong(); rSettings(); save(); return; }
   if (d.prof) { openProfile(d.prof); return; }
   if (d.ptab) { openProfile(d.ptab); return; }
-  if (d.title) { S.title = d.title === 'none' ? '' : d.title; profUp() ? openProfile() : rSettings(); save(); if (typeof pushRank === 'function') pushRank().catch(() => {}); toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
-  if (d.text) { S.set.text = d.text; applyLook(); rSettings(); save(); return; }
+  if (d.title) { S.title = d.title === 'none' ? '' : d.title; profUp() ? openProfile() : rSettings(); save(); if (typeof pushRank === 'function') { pushRank().catch(() => {}); CLOUD.dirty = true; cloudPush(); }   /* the server puts earned titles on the Rankings with the save */ toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
+  if (d.text) { if (d.text === textDef()) delete S.set.text; else S.set.text = d.text; applyLook(); rSettings(); save(); return; }
   if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'landSide') applyStack(); if (d.set === 'music') audioOn(); if (d.set === 'loud') audioSessionSet(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
   if (d.reset) {
     if (typeof CLOUD !== 'undefined' && CLOUD.state === 'in' && !CLOUD.admin) return;   // 0.1.70i: only guests can start over from here, so nobody wipes their account by accident
@@ -2726,7 +2732,9 @@ const tqLeft = e => { const n = Math.max(0, tqTgt(e) - tqGot(e)); return n && e.
 const tqOver = e => e.dq ? !dqTodo(e).length : tqDone(e);   // nothing left at all (tqDone: this step is done)
 const tqDone = e => !!e && (e.mode === 'lvl' ? lvl(e.sk).L >= e.target : tqLeft(e) <= 0);
 const tqVerb = (sk, a) => a.hp ? 'Defeat' : ({ logging: 'Chop', mining: 'Mine', fishing: 'Catch' })[sk] || (a.inputs ? 'Make' : 'Do');   // fishing first: some fish use bait, which counts as a material
-const tqName = e => { if (e.dq?.all) return 'Daily quests'; const a = tqAct(e.sk, e.id); return a ? a.name : e.id; };
+const DAY_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const dqDayName = e => { const D = e.dq; return D.ds.length > 1 ? 'Daily quests' : S.dq?.wk === D.w && D.ds[0] === dqDay() ? 'Today\'s quests' : `${DAY_FULL[D.ds[0]]}'s quests`; };
+const tqName = e => { if (e.dq?.all) return dqDayName(e); const a = tqAct(e.sk, e.id); return a ? a.name : e.id; };
 const tqGoalTxt = e => { const a = tqAct(e.sk, e.id); if (!a) return ''; return e.mode === 'lvl' ? `Until ${SKILL[e.sk].name} level ${e.target}` : `${tqVerb(e.sk, a)} ${fmt(tqTgt(e))}`; };
 const tqTag = e => !e.dq ? '' : `<i class="tqdq">${e.dq.all ? (n => `${n} quest${n === 1 ? '' : 's'} left`)(dqTodo(e).length) : dqDays(e) > 1 ? `${dqDays(e)} daily quests` : 'Daily quest'}</i>`;
 /* What a daily quest step is doing, in words: "Forge 80 Steel swords", or "Mine Coal for 80 Steel swords" */
@@ -2782,7 +2790,7 @@ function tqFinish(quiet, drop) {
   const h0 = tqHead(); if (h0 && tqDone(h0) && !h0.st) S.stats.tqDone = (S.stats.tqDone || 0) + 1;   // finished, not skipped
   S.tqRun = false;
   if (h0?.dq && !drop && !tqOver(h0)) {   // daily quests: the next step, in the same slot
-    if (tqGo(quiet)) { if (!quiet) toast(`Daily quests: ${tqSay(h0)}`); rTq(); return true; }
+    if (tqGo(quiet)) { if (!quiet) toast(`${tqName(h0)}: ${tqSay(h0)}`); rTq(); return true; }
     dqLeft(h0, quiet);
   }
   tqList().shift();
@@ -2806,6 +2814,7 @@ function tqResume() {
 function tqPause(msg) { tqFlush(); save(); rTq(); if (msg) toast(msg); }
 function tqCheck() {
   if (typeof S === 'undefined' || !S) return;
+  if (dqSplit()) { save(); rTq(); }
   if (S.tq?.some((e, i) => e.dq && (i || !S.tqRun) && tqOver(e))) { S.tq = S.tq.filter((e, i) => !(e.dq && (i || !S.tqRun) && tqOver(e))); save(); rTq(); if (view === 'quests') rQuests(); }   // waiting daily quests that are done already
   if (!S.tqRun) return;
   const h = tqHead();
@@ -2871,7 +2880,7 @@ function tqPut(sk, id, top) {
 }
 /* ---------- daily quests in the queue (0.1.98; one slot for a whole day, and getting the materials first: 0.1.99e) ---------- */
 const dqEntry = q => (S.tq || []).find(e => e.dq && !e.dq.all && e.dq.w === S.dq?.wk && dqKey(e).a === q.a && e.dq.s === q.s);
-const dqPack = d => (S.tq || []).find(e => e.dq?.all && e.dq.w === S.dq?.wk && (d == null || e.dq.ds.includes(+d)));   // the entry holding whole days
+const dqPack = d => (S.tq || []).find(e => e.dq?.all && e.dq.w === S.dq?.wk && e.dq.ds.includes(+d));   // the entry holding that whole day
 const dqQueued = (d, q) => !!dqPack(d) || !!dqEntry(q)?.dq.ds.includes(+d);
 const restockOn = () => !!S.restockOwn && S.restock?.on !== false;
 /* What to do next to get action a done n times: { sk, a } if it can go ahead, { sk, a, st } to get a missing material first
@@ -2963,17 +2972,23 @@ function dqQueue(d, i) {
   const w = dqQuestWay(q);
   if (dqPut(d, q) === 'ok') dqPutDone(w.no ? `Queued: ${dqText(q)}. Right now ${w.no}, so sort that out before its turn or it's skipped` : w.st ? `Queued: ${dqText(q)}. Missing materials come first` : `Queued: ${dqText(q)}`);
 }
-/* The whole day in one slot. Quests of that day already waiting on their own move into it, and another day joins the same slot */
+/* 0.1.99i: each day has its own slot. In 0.1.99e to h, every day joined the same one: give each its own again, as far as there's room */
+function dqSplit() {
+  const L = tqList(), i = L.findIndex(e => e.dq?.all && e.dq.ds.length > 1); if (i < 0) return false;
+  const e = L[i], room = Math.max(0, tqCap() + 1 - L.length), out = e.dq.ds.splice(1, room).map(d => ({ sk: e.sk, id: e.id, mode: 'n', target: e.target, done: 0, dq: { ...e.dq, no: { ...e.dq.no }, ds: [d] } }));
+  if (!out.length) return false;
+  L.splice(i + 1, 0, ...out); return true;
+}
+/* The whole day in one slot. Quests of that day already waiting on their own move into it */
 function dqQueueAll(d) {
   d = +d; const list = (S.dq?.days?.[d] || []).filter(q => !q.c && dqAct(q)); if (!list.length) return;
   if (dqPack(d)) { tqSig = ''; openTq(); return; }
   if (!tqCap()) { openTqAdd(list[0].s, list[0].a); return; }
   const bad = list.map(dqStop).filter(Boolean); if (bad.length === list.length) { toast(`None of these can start yet: ${bad[0]}`); return; }
-  const L = tqList(), mine = e => e.dq && !e.dq.all && e.dq.w === S.dq.wk && dqKey(e).ds.every(x => x === d), had = dqPack(), at = L.findIndex(mine), run = tqRunning();
-  if (!had && at < 0 && !tqRoom()) { openTqAdd(list[0].s, list[0].a); return; }
+  const L = tqList(), mine = e => e.dq && !e.dq.all && e.dq.w === S.dq.wk && dqKey(e).ds.every(x => x === d), at = L.findIndex(mine), run = tqRunning();
+  if (at < 0 && !tqRoom()) { openTqAdd(list[0].s, list[0].a); return; }
   if (run && mine(L[0])) tqFlush();
-  if (had) had.dq.ds.push(d);
-  else { const q = dqSort(list)[0]; L.splice(at < 0 ? L.length : at, 0, { sk: q.s, id: q.a, mode: 'n', target: q.n, done: 0, dq: { w: S.dq.wk, ds: [d], all: 1 } }); }
+  { const q = dqSort(list)[0]; L.splice(at < 0 ? L.length : at, 0, { sk: q.s, id: q.a, mode: 'n', target: q.n, done: 0, dq: { w: S.dq.wk, ds: [d], all: 1 } }); }
   S.tq = L.filter(e => !mine(e));
   if (run && !S.tqRun) tqGo();
   dqPutDone(`${list.length} daily quest${list.length === 1 ? '' : 's'} queued in one slot${bad.length ? ` · ${bad.length} can't start yet: ${bad[0]}` : ''}`);
@@ -2998,9 +3013,14 @@ function tqTime(e) {
   return { t: Math.min(t, can * one), out: can * one < t };
 }
 const tqDur = t => t < 60 ? 'less than a minute' : dur(t);
-const tqEta = e => { const { t, out } = tqTime(e); if (!(t > 0)) return ''; return out ? `Materials run out in about ${tqDur(t)}` : `About ${tqDur(t)} left${e.dq && (e.st || dqTodo(e).some(q => dqQuestWay(q).st)) ? ', getting materials included' : ''}`; };
+const tqEta = e => { const { t, out } = tqTime(e); if (!(t > 0)) return ''; return out ? `Materials run out in about ${tqDur(t)}` : `About ${tqDur(t)} left${e.dq && (e.st || dqTodo(e).some(q => dqQuestWay(q).st)) ? ', materials included' : ''}`; };
 const tqRowEta = e => { const { t, out } = tqTime(e); return out ? (t > 0 ? `About ${tqDur(t)}, until materials run out` : 'No materials yet') : t > 0 ? `About ${tqDur(t)}` : ''; };
-const tqAll = () => { const l = tqList(), t = l.reduce((k, e) => k + tqTime(e).t, 0); return l.length > 1 && t > 60 ? ` · about ${dur(t)} in all` : ''; };
+/* The whole queue, in seconds. A quest that's on two queued days counts once, since doing it counts for both */
+function tqAllSecs() {
+  const l = tqList(), days = l.filter(e => e.dq?.all && e.dq.w === S.dq?.wk);
+  return l.filter(e => !days.includes(e)).reduce((k, e) => k + tqTime(e).t, 0) + (days.length ? tqTime({ ...days[0], dq: { ...days[0].dq, ds: days.flatMap(e => e.dq.ds) } }).t : 0);
+}
+const tqAll = () => { const l = tqList(), t = tqAllSecs(); return l.length > 1 && t > 60 ? ` · about ${dur(t)} in all` : ''; };
 const tqWait = e => e.dq?.all ? dqSort(dqTodo(e)).slice(0, 2).map(dqText).join(', ') + (dqTodo(e).length > 2 ? ` and ${dqTodo(e).length - 2} more` : '') : `${tqGoalTxt(e)}${tqGot(e) ? ` · ${tqProg(e)}` : ''}`;
 /* Managing the queue: the current task (running or paused, with a big play/pause button), then the rest in order */
 function openTq() {
@@ -3268,21 +3288,37 @@ function jewelText(id, sk) {
 }
 const blessTxt = (b, v) => `+${+(v * 100).toFixed(1)}%`;
 const blessLeft = () => { const c = blessCost(); return c ? (S.inv.favor || 0) / c : Infinity; };
-function faithPanelHTML() {
-  const L = lvl('faith').L, on = S.bless?.on || [], slots = blessSlots(L), fav = Math.floor(S.inv.favor || 0), cost = blessCost() * 60, prayed = S.bless?.prayed === dayKey();
-  /* 0.1.90d: Pray, Inscribe and Blessings side by side; Blessings opens its list in a pop-up */
-  return `<div class="card fpanel"><div class="fphead"><div><b>Favor ${fmt(fav)}</b><small>${cost ? `Using ${fmt(cost)}/min · lasts ~${dur(blessLeft())}` : 'No blessings running'}</small></div>
-      <div class="fpbtns three"><button class="btn ${prayed ? 'ghost' : 'gold'}" data-pray="1"${prayed ? ' disabled' : ''}>${prayed ? 'Prayed today' : 'Pray'}</button><button class="btn ghost" data-inscribe="1">Inscribe</button><button class="btn ghost" data-blessings="1">Blessings <span class="fbn">${on.length}/${slots}</span></button></div></div>
-    <small class="fpnote">Blessings: ${on.length} of ${slots} slot${slots > 1 ? 's' : ''} in use${slots < 3 ? ` · another at Faith ${slots === 1 ? 40 : 70}` : ''}</small></div>`;
+/* a picture for each blessing: what it helps with */
+const BLESS_IC = { scholar: 'journal', woodsman: 'skill-logging', miner: 'skill-mining', angler: 'skill-fishing', ironskin: 'wep-steel-shield', steady: 'skill-smithing', fury: 'skill-strength', wind: 'cooked-chicken', hearth: 'skill-cooking', keen: 'skill-dexterity', harvest: 'ore-gold', fortune: 'platinum' };
+const blessIc = id => `<img src="art/icons/${BLESS_IC[id] || 'skill-faith'}.webp" alt="" draggable="false">`;
+const favLine = () => { const c = blessCost() * 60; return c ? `Blessings use ${fmt(c)} a minute · lasts about ${dur(blessLeft())}` : 'Offer bones or pray to earn more'; };
+/* The three places for blessings: in use, free, or opening at a Faith level */
+function blessSlotsHTML() {
+  const L = lvl('faith').L, on = S.bless?.on || [], n = blessSlots(L);
+  return `<div class="bslots">${[0, 1, 2].map(i => { const b = BLESS[on[i]];
+    return b ? `<button class="bslot on" data-blessings="1" aria-label="${b.name} is active. Change blessings">${blessIc(b.id)}<b>${b.name}</b><small>${blessTxt(b, blessVal(b, L))} · ${b.d}</small></button>`
+      : i < n ? '<button class="bslot free" data-blessings="1" aria-label="Free blessing slot. Choose a blessing"><i>+</i><b>Free slot</b><small>Tap to choose</small></button>'
+      : `<div class="bslot lock"><i>${LOCK}</i><b>Locked</b><small>Faith level ${[1, 40, 70][i]}</small></div>`; }).join('')}</div>`;
 }
+function faithPanelHTML() {
+  const fav = Math.floor(S.inv.favor || 0), prayed = S.bless?.prayed === dayKey();
+  /* 0.1.90d: Pray, Inscribe and Blessings side by side; Blessings opens its list in a pop-up */
+  return `<div class="card fpanel"><div class="favhead"><img src="art/icons/skill-faith.webp" alt="" draggable="false"><div><small>Total Favor Points</small><b data-favn>${fmt(fav)}</b><small data-favs>${favLine()}</small></div></div>
+    <h4 class="bsh">Active blessings</h4>${blessSlotsHTML()}
+    <div class="fpbtns three"><button class="btn ${prayed ? 'ghost' : 'gold'}" data-pray="1"${prayed ? ' disabled' : ''}>${prayed ? 'Prayed today' : 'Pray'}</button><button class="btn ghost" data-inscribe="1">Inscribe</button><button class="btn ghost" data-blessings="1">Blessings</button></div></div>`;
+}
+/* Favor goes down while blessings run: keep the number (and the slots, when it runs out) right */
+setInterval(() => { try { const n = document.querySelector('[data-favn]'); if (!n || document.hidden || !n.getClientRects().length) return;
+  const t = fmt(Math.floor(S.inv.favor || 0)), l = favLine(), s = document.querySelector('[data-favs]'); if (n.textContent !== t) n.textContent = t; if (s.textContent !== l) s.textContent = l;
+  if (document.querySelectorAll('.fpanel .bslot.on').length !== (S.bless?.on || []).length) rSkill(); } catch (e) {} }, 1000);
 let blessOpen = false;
 function openBlessings() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false; blessOpen = true;
   const L = lvl('faith').L, on = S.bless?.on || [], slots = blessSlots(L), fav = Math.floor(S.inv.favor || 0);
   const rows = BLESSINGS.map(b => { const lock = L < b.lvl, act = on.includes(b.id), v = blessVal(b, L);
-    return `<div class="card fbrow${act ? ' cur' : ''}${lock ? ' locked' : ''}"><div><b>${b.name}</b><small>${b.d} · ${lock ? `Faith ${b.lvl}` : `<b class="fbv">${blessTxt(b, v)}</b> now`} · ${b.cost} Favor/min</small></div>
+    return `<div class="card fbrow${act ? ' cur' : ''}${lock ? ' locked' : ''}"><span class="fbic">${blessIc(b.id)}</span><div><b>${b.name}</b><small>${b.d} · ${lock ? `Faith ${b.lvl}` : `<b class="fbv">${blessTxt(b, v)}</b> now`} · ${b.cost} Favor/min</small></div>
       ${lock ? `<span class="pill">Lv ${b.lvl}</span>` : `<button class="btn ${act ? 'ghost' : 'gold'}" data-bless="${b.id}"${!act && on.length >= slots ? ' disabled' : ''}>${act ? 'Stop' : 'Bless'}</button>`}</div>`; }).join('');
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${skillIcon(SKILL.faith)}</span><div><b>Blessings</b><small>${on.length} of ${slots} in use · ${fmt(fav)} Favor</small></div><button class="btn ghost" data-close="1">Close</button></div><div class="list">${rows}</div>`;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${skillIcon(SKILL.faith)}</span><div><b>Blessings</b><small>${fmt(fav)} Favor Points</small></div><button class="btn ghost" data-close="1">Close</button></div><div class="bpips" aria-label="${on.length} of ${slots} slots in use">${[0, 1, 2].map(i => `<i class="${i < on.length ? 'on' : i < slots ? '' : 'lock'}"></i>`).join('')}<small>${on.length >= slots ? 'All your slots are in use. Stop one to change it' : `${slots - on.length} free slot${slots - on.length > 1 ? 's' : ''}`}</small></div><div class="list">${rows}</div>`;
   $('sheet').hidden = false;
 }
 let inscPick = null;

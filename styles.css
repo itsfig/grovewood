@@ -398,7 +398,7 @@ body[data-text=large] main,body[data-text=large] .sbox{zoom:1.15}
 
 /* Developer panel */
 .devpill{display:none;margin-left:8px;background:#c0392b;color:#fff;font-size:12px;font-weight:700;border-radius:99px;padding:4px 10px;min-height:0;white-space:nowrap;position:relative;flex:none}.devpill::after{content:"";position:absolute;inset:-8px -2px}
-body[data-dev] .devpill{display:inline-block}
+body[data-devmode] .devpill{display:inline-block}
 .top{justify-content:flex-start}.top .chips{margin-left:auto}
 .brand{cursor:default;user-select:none;-webkit-user-select:none}
 .devbox h3{font-size:15px;font-weight:600;margin:16px 0 8px}.devbox .dim{color:var(--mute);font-weight:400}
@@ -1029,8 +1029,8 @@ body[data-devmode] .devpill{animation:dvpulse 2s ease-in-out infinite}
 
 /* Total Level at the top is just a label now */
 .chip.lvchip{cursor:default;pointer-events:none}
-/* Feedback (Discord) lives in the Profile, left of Close */
-.btn.pfb{display:inline-flex;align-items:center;gap:6px;color:#fff;background:#5865f2;border-color:#5865f2;text-decoration:none}
+/* The Dev Menu button (developers only) is in the Profile, left of Close */
+.btn.pfb{display:inline-flex;align-items:center;gap:6px;color:#fff;background:#c0392b;border-color:#c0392b}
 @media (max-width:480px){.btn.pfb span{display:none}.btn.pfb{padding:0 12px}}
 .phead .btn{flex:none}
 
@@ -1947,7 +1947,8 @@ body[data-text=larger] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(sa
 }
 @media (min-width:1024px) and (min-height:600px){body[data-stack][data-stage] main{max-width:1140px}}   /* list under the scene: same 1100 width as other pages */
 /* Bigger text zooms the page, so shrink the width limit to match: pages stay 1100 wide on screen at every text size */
-body{--tz:1}body[data-text=large]{--tz:1.15}body[data-text=larger]{--tz:1.3}
+body[data-text=tiny] main,body[data-text=tiny] .sbox{zoom:.9}body[data-text=tiny] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / .9)}
+body{--tz:1}body[data-text=tiny]{--tz:.9}body[data-text=large]{--tz:1.15}body[data-text=larger]{--tz:1.3}
 @media (min-width:1024px) and (min-height:600px){
   body:not([data-stage]) main{padding-inline:max(20px,calc((100% - 1100px / var(--tz)) / 2))}
   body[data-stack][data-stage] main{max-width:calc(1100px / var(--tz) + 40px)}
@@ -2535,3 +2536,17 @@ button.pmk:not(:disabled):active{transform:translate(-50%,-22px) scale(.96)}
 /* a phone held sideways: the picture beside the text, so everything fits */
 @media (max-height:560px) and (min-width:560px){.welcard{width:min(100%,860px);display:grid;grid-template-columns:40% 1fr;grid-template-rows:1fr auto;align-content:center}.welpic{grid-row:1/3;height:100%;min-height:260px;border-radius:20px 0 0 20px}.welpic::after{display:none}.wellogo{width:74%}.weltxt{padding:14px 18px 0;align-self:center}.weltxt h2{font-size:21px}.weltxt p{margin-bottom:8px;font-size:15px}.welrow{font-size:14px;padding:7px 10px;margin-bottom:6px;line-height:1.3}.welrow img{width:28px;height:28px}.welbtns{padding:8px 18px 12px;grid-template-columns:1fr 1fr}.welbtns .btn,.welbtns .btn.ghost{min-height:44px;font-size:15px;padding:0 6px}.welbtns small{grid-column:1/-1;line-height:1.4}}
 @media (prefers-reduced-motion:reduce){.welfr,.turns .welsc.b,.turns .welsc.c{animation:none}}
+
+/* 0.1.99i: Faith panel: Favor Points and the blessing slots */
+.favhead{display:flex;align-items:center;gap:12px}.favhead img{width:52px;height:52px;object-fit:contain;flex:none}.favhead small{display:block;color:var(--mute);line-height:1.35}.favhead b{display:block;font-size:30px;line-height:1.1;color:var(--gold);font-variant-numeric:tabular-nums}
+.bsh{margin:12px 0 6px;font-size:14px;color:var(--mute);font-weight:600}
+.bslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.bslot{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:122px;padding:12px 6px 10px;border-radius:16px;border:1.5px dashed rgba(232,184,74,.4);background:rgba(0,0,0,.2);color:var(--ink);font:inherit;text-align:center;line-height:1.25}
+.bslot img{width:44px;height:44px;object-fit:contain}.bslot b{font-size:13.5px;overflow-wrap:anywhere}.bslot small{font-size:12px;color:var(--mute)}.bslot>i{display:grid;place-items:center;width:44px;height:44px;font-style:normal;font-size:28px;color:var(--gold)}
+.bslot.on{border:1.5px solid var(--gold);background:radial-gradient(circle at 50% 28%,rgba(255,214,110,.3),rgba(0,0,0,.18) 72%);box-shadow:0 0 14px rgba(232,184,74,.28)}.bslot.on small{color:#f0d9a0}
+button.bslot{cursor:pointer}button.bslot:active{transform:scale(.97)}.bslot.lock{border-style:solid;border-color:var(--line);opacity:.6}.bslot.lock>i{color:var(--mute);font-size:0}.bslot.lock>i svg{width:22px;height:22px}
+.fbrow{grid-template-columns:auto minmax(0,1fr) auto!important}.fbrow:not(:has(.fbic)){grid-template-columns:minmax(0,1fr) auto!important}.fbic img{display:block;width:36px;height:36px;object-fit:contain}
+.bpips{display:flex;align-items:center;gap:7px;margin:0 2px 12px}.bpips i{width:16px;height:16px;border-radius:50%;border:2px solid var(--gold);box-sizing:border-box}.bpips i.on{background:var(--gold);box-shadow:0 0 8px rgba(232,184,74,.7)}.bpips i.lock{border-color:var(--line);opacity:.6}.bpips small{margin-left:5px;color:var(--mute)}
+/* 0.1.99i: titles from achievements */
+.achttl .ttl{margin-left:3px;font-size:11.5px}.tlocked{margin:12px 0 0}.tlk{display:grid;gap:8px;padding:8px 0 2px}.tlk>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}.tlk .ttl{margin:0;opacity:.75}.tlk small{color:var(--mute)}.tlk em{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap}
+.fbrow small b{display:inline}.card.ach .achttl{display:block}

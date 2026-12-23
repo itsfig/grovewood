@@ -299,6 +299,9 @@ const { rankFields } = require('./rank');
   store.get('saves/' + p1).save = game0({ mail: { ['p' + KEY(6)]: 1 } }); ok('inbox: a claimed gift can\'t be claimed again', (await ask(p1, { op: 'claim', id: 'p' + KEY(6) })).had === true);
   await ask(me, { op: 'unsend', id: 'b' + KEY(3) }); ok('inbox: a message to everyone can be taken back', (await ask('newbie1', { op: 'list' })).news.length === 0);
   put('bans/' + p2, {}); ok('inbox: a banned player can\'t use it', (await ask(p2, { op: 'list' })).err === 'permission-denied');
+  { const T = require('./rules').G('earnedTitle'), list = require('./rules').G('TITLES').filter(t => t.ach), A = require('./rules').G('ACHIEVEMENTS');
+    ok('titles: every earned title has a real achievement', list.length > 0 && list.every(t => A.some(a => a.id === t.ach)));
+    ok('titles: shown when earned, not without the achievement or when it was refused', T({ title: 'slayer', ach: { kill1k: 'claimed' } }, []) === 'slayer' && T({ title: 'slayer', ach: {} }, []) === '' && T({ title: 'slayer', ach: { kill1k: 'claimed' } }, ['kill1k']) === '' && T({ title: 'founder', ach: {} }) === '' && T({}) === ''); }
   { const R = require('./rules'), I = R.G('ITEMS'), look = s => JSON.parse(R.G('rankLook')(s)), pick = (sk, slot) => Object.keys(I).filter(i => I[i].skill === sk && I[i].slot === slot && !I[i].jewel)[0];
     const w = pick('strength', 'mainHand'), h = pick('strength', 'head'), ax = pick('logging', 'mainHand'), ring = Object.keys(I).find(i => I[i].jewel && I[i].slot === 'ring');
     const s0 = { load: { strength: { mainHand: w, head: h, ring: ring + '~x~1', body: 'nope', legs: '__proto__' }, logging: { mainHand: ax } }, inv: { [w]: 1, [h]: 1, [ax]: 1, [ring + '~x~1']: 1, nope: 1 } };
