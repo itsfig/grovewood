@@ -56,3 +56,69 @@ if ('serviceWorker' in navigator && /github\.io$|(^|\.)idleglade\.com$|^localhos
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 
+/* ---------- THE MOVE TO IDLEGLADE.COM (0.1.93b) ----------
+   Saves on a device belong to the web address, so the old address can't just send people over: guests would start again.
+   The old address shows a screen instead: signed-in players are saved one last time and sign in at the new address;
+   guests can make an account first, or take their save along in the link (#save=..., which is never sent to any server). */
+const NEW_SITE = 'https://idleglade.com/';
+const movedHere = () => (window.GAME_MOVED && /github\.io$/.test(location.hostname)) || (/^localhost$/.test(location.hostname) && /[?&]moved=1/.test(location.search));
+function movedScreen() {
+  let box = null, last = '', done = false; const t0 = Date.now();
+  const close = () => { box?.remove(); box = null; last = ''; };
+  const put = (key, html) => { if (last === key && box) return; close(); last = key; box = document.createElement('div'); box.className = 'tabsleep moved'; box.setAttribute('role', 'dialog');
+    box.innerHTML = `<div class="tsbox"><img src="${LOGO}" alt="IdleGlade">${html}</div>`; box.addEventListener('click', act); document.body.append(box); };
+  const freeze = () => { done = true; S.on = false; tabAsleep = true; };   // this copy stops here, so it can't save over the new address later
+  async function act(e) {
+    const k = e.target.closest('[data-mv]')?.dataset.mv; if (!k) return;
+    if (k === 'signup') { close(); movedScreen.wait = Date.now() + 3000; openProfile('profile'); acctAction('signup'); }
+    if (k === 'take') { save(); const u = NEW_SITE + '#save=' + encodeURIComponent(saveCode()); freeze(); location.href = u; }
+    if (k === 'copy') { try { await navigator.clipboard.writeText(saveCode()); e.target.textContent = 'Copied ✓'; } catch (er) { prompt('Copy your save code:', saveCode()); } }
+    if (k === 'go') location.href = NEW_SITE;
+  }
+  const install = '<p class="mvnote">On your Home Screen? Open IdleGlade.com, add it to your Home Screen, then remove this old one.</p>';
+  async function tick() {
+    if (done) return;
+    if (CLOUD.pending) { close(); return; }   // choosing between two saves: let that finish first
+    if (CLOUD.state === 'in') {
+      if (movedScreen.busy) return; movedScreen.busy = true;
+      put('saving', '<b>We\'ve moved!</b><p>Saving your progress to your account…</p>');
+      try { save(); CLOUD.dirty = true; await Promise.race([cloudPush(), new Promise(r => setTimeout(r, 12000))]); } catch (er) {}
+      movedScreen.busy = false;
+      if (CLOUD.sync === 'error' || CLOUD.dirty) { put('fail', '<b>We\'ve moved!</b><p>Your progress couldn\'t be saved to your account yet. Check your connection. Trying again…</p>'); return; }
+      const google = (CLOUD.user?.providerData || []).some(p => p?.providerId === 'google.com'), who = CLOUD.user?.email || '';
+      put('in', `<b>We've moved!</b><p>The game now lives at <strong>IdleGlade.com</strong>. Everything is saved to your account.</p><p>Sign in there ${google ? 'with Google' : 'with your email and password'}${who ? ` (${updEsc(who)})` : ''} and carry on.</p><button class="btn gold" type="button" data-mv="go">Go to IdleGlade.com</button>${install}`);
+      freeze(); return;
+    }
+    if (CLOUD.state === 'loading' && Date.now() - t0 < 10000) return;
+    if (fresh0(S) && !(S.qstep > 0)) { done = true; location.replace(NEW_SITE); return; }   // nothing to bring
+    if (!$('sheet').hidden || Date.now() < (movedScreen.wait || 0)) return;   // making an account
+    put('out-' + CLOUD.state, `<b>We've moved!</b><p>The game now lives at <strong>IdleGlade.com</strong>. You're playing without an account, so bring your progress with you:</p>
+      ${CLOUD.state === 'out' ? '<button class="btn gold" type="button" data-mv="signup">Create a free account</button><small>Best choice, and needed for the Home Screen app. Then sign in at IdleGlade.com.</small>' : ''}
+      <button class="btn${CLOUD.state === 'out' ? ' ghost' : ' gold'}" type="button" data-mv="take">Bring my progress in the link</button><small>Opens IdleGlade.com in this browser with your save.</small>
+      <button class="linkbtn" type="button" data-mv="copy">Copy my save code instead</button>`);
+  }
+  tick(); setInterval(tick, 1000);
+}
+if (movedHere()) movedScreen();
+
+/* The new address: a save brought over in the link. Only offered to someone who isn't signed in, and only after they say yes */
+async function takeSaveLink() {
+  const m = /^#save=(.+)$/.exec(location.hash); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  let d = null; try { d = readCode(decodeURIComponent(m[1])); } catch (e) {}
+  const plain = v => typeof v === 'string' ? !/[<>"`]/.test(v) : v && typeof v === 'object' ? Object.entries(v).every(([k, x]) => plain(k) && plain(x)) : true;   // a real save has no web code in it
+  if (!d || !plain(d)) { toast("That link's progress couldn't be read. Go back and copy your save code instead"); return; }
+  for (let i = 0; i < 40 && CLOUD.state === 'loading'; i++) await new Promise(r => setTimeout(r, 250));
+  if (CLOUD.state === 'in') { toast('You\'re signed in, so your account\'s progress is used'); return; }
+  const tl = s => SKILLS.reduce((t, k) => t + lvlFrom(s.skills?.[k.id]?.xp || 0).L, 0), has = !fresh0(S);
+  const el = document.createElement('div'); el.className = 'tabsleep moved'; el.setAttribute('role', 'dialog');
+  el.innerHTML = `<div class="tsbox"><img src="${LOGO}" alt="IdleGlade"><b>Welcome to the new home!</b><p>Bring your progress here? Total Level <strong>${fmt(tl(d))}</strong> · <strong>${fmt(Math.floor(d.coins || 0))}</strong> coins</p>${has ? `<p class="mvnote">This replaces the progress already on this device here (Total Level ${fmt(tl(S))}).</p>` : ''}
+    <button class="btn gold" type="button" data-mv="yes">Bring my progress</button><button class="btn ghost" type="button" data-mv="no">Not now</button></div>`;
+  el.addEventListener('click', e => {
+    const k = e.target.closest('[data-mv]')?.dataset.mv; if (!k) return; el.remove(); if (k !== 'yes') return;
+    S = d; S.set.dev = false; hits = 0; vs = S.act.skill; if (typeof regInsc === 'function') regInsc(S); if (S.seen) offline();
+    save(); restart(); applyLook(); rScene(); rAll(); toast('Welcome! Your progress is here');
+  });
+  document.body.append(el);
+}
+takeSaveLink();

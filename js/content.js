@@ -312,6 +312,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.93b', notes: ['Getting ready for our new home at IdleGlade.com.'] },
   { v: '0.1.93a', notes: ['If part of the game doesn’t download, it now tries again by itself instead of showing an error.'] },
   { v: '0.1.93', notes: [
     'Grovewood is now IdleGlade! Same game, same characters, same progress. Only the name has changed.',

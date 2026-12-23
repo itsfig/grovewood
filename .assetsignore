@@ -1,0 +1,12 @@
+.git
+.github
+.gitignore
+.assetsignore
+.firebaserc
+.wrangler
+node_modules
+functions
+tests
+firebase.json
+wrangler.jsonc
+README.md
