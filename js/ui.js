@@ -1168,9 +1168,11 @@ function npcSay(force) {
   S.qSaid = q.id; save();
   if (view === 'quests' && questTab === 'quests') return;   // the Journal already shows their line on the quest card
   document.querySelector('.npcsay')?.remove();
+  const guided = lineOf(q).id === 'main1' && S.set.guide !== false;   // 0.1.95: in the first story the Quest guide shows the way, so there's no Go button to skip it
   const n = NPCS[q.npc], el = document.createElement('div'); el.className = 'npcsay'; el.setAttribute('role', 'dialog');
-  el.innerHTML = `<img class="npcimg" src="${n.img}" alt="" draggable="false"><div class="npcbox"><small>${n.name}</small><p>${q.say}</p><span class="npcq"><b>${q.name}</b> · ${q.desc}</span><span class="npcbtns"><button class="btn ghost" data-sdis="1">Dismiss</button>${q.go ? '<button class="btn gold" data-sgo="1">Go</button>' : ''}</span></div>`;
-  el.addEventListener('click', e => { const go = e.target.closest('[data-sgo]'); el.classList.add('out'); setTimeout(() => el.remove(), 250); if (go) questGoHl(q); });   /* 0.1.92: Go takes you there and points at it */
+  el.innerHTML = `<img class="npcimg" src="${n.img}" alt="" draggable="false"><div class="npcbox"><small>${n.name}</small><p>${q.say}</p><span class="npcq"><b>${q.name}</b> · ${q.desc}</span><span class="npcbtns">${guided ? '<button class="btn gold" data-sdis="1">Got it</button>' : `<button class="btn ghost" data-sdis="1">Dismiss</button>${q.go ? '<button class="btn gold" data-sgo="1">Go</button>' : ''}`}</span></div>`;
+  el.addEventListener('click', e => { const go = e.target.closest('[data-sgo]'); el.classList.add('out'); setTimeout(() => el.remove(), 250); if (go) questGoHl(q); });
+  if (guided) { const off = e => { if (!el.isConnected) return removeEventListener('pointerdown', off, true); if (!el.contains(e.target)) { removeEventListener('pointerdown', off, true); el.classList.add('out'); setTimeout(() => el.remove(), 250); } }; setTimeout(() => addEventListener('pointerdown', off, true), 400); }   // tapping what the guide points at closes it too   /* 0.1.92: Go takes you there and points at it */
   document.body.append(el);
 }
 if (S.set && S.set.story == null) S.set.story = true;
@@ -1179,10 +1181,11 @@ let questWasReady = false, sellSure = null, sellSureAt = 0;   // sellSure: a rar
 /* Finished quests pay out right away and the next one starts; a pop-up says so */
 function checkQuest(quiet) {
   let last = null, n = 0, coins = 0;
-  const xpGot = {};
-  while (questReady() && n < QUESTS.length) { const q = curQuest(); coins += q.reward; S.coins += q.reward; for (const [k, v] of Object.entries(q.xp || {})) { S.skills[k] ||= { xp: 0 }; S.skills[k].xp += v; xpGot[k] = (xpGot[k] || 0) + v; }   /* 0.1.92: some quests give skill XP */ S.qstep = (S.qstep || 0) + 1; S.jNew = (S.jNew || 0) + 1; last = q; n++; if (curQuest()) qProg(curQuest()); }   // the next quest starts counting now
+  const xpGot = {}, lv0 = {};
+  while (questReady() && n < QUESTS.length) { const q = curQuest(); coins += q.reward; S.coins += q.reward; for (const [k, v] of Object.entries(q.xp || {})) { S.skills[k] ||= { xp: 0 }; lv0[k] ??= lvl(k).L; S.skills[k].xp += v; xpGot[k] = (xpGot[k] || 0) + v; }   /* 0.1.92: some quests give skill XP */ S.qstep = (S.qstep || 0) + 1; S.jNew = (S.jNew || 0) + 1; last = q; n++; if (curQuest()) qProg(curQuest()); }   // the next quest starts counting now
   if (!n) return;
   rDots();
+  if (!quiet) for (const k in lv0) { const to = lvl(k).L; if (to > lv0[k]) setTimeout(() => { celebrate(k, lv0[k], to); rPanel(); }, 500); }   // 0.1.95
   const next = curQuest(), L = lineOf(last), ended = !next || lineOf(next) !== L;
   const opened = S.skAll ? [] : QUESTS.slice(S.qstep - n, S.qstep).flatMap(q => q.unlock || []);
   let rw = `+${fmt(coins)} coins`; for (const k in xpGot) rw += ` · +${fmt(xpGot[k])} ${SKILL[k].name} XP`; if (ended) { S.plat = (S.plat || 0) + PLAT_STORY; rw += ` · ${PLAT}+${PLAT_STORY} Platinum`; }   // a whole story done: some Platinum too

@@ -153,9 +153,9 @@ const QUESTS = [
   { id: 'g9', npc: 'hale', say: 'Goblins in the fields again. Put that helmet on and come to the farm.', unlock: ['strength'],
     name: 'Suit up', desc: 'Equip your Bronze helmet', hint: 'Open your Inventory, tap the Bronze helmet on the Gear tab, then tap Equip.', go: 'bag', goal: 1, reward: 50, abs: true, progress: () => isEquipped('helm_bronze') ? 1 : 0 },
   { id: 'g10', npc: 'hale', say: 'Start small. The slimes are slow, sticky and mostly harmless.',
-    name: 'Into the fray', desc: 'Defeat 3 Slimes', hint: 'Tap Strength on the Skills screen, then fight a Slime on the Farm.', go: 'combat', goal: 3, reward: 50, progress: () => made('slime') },
+    name: 'Into the fray', desc: 'Defeat 3 Slimes', hint: 'Tap Strength on the Skills screen, then fight a Slime on the Farm.', go: 'combat', goal: 3, reward: 50, xp: { strength: 150 }, progress: () => made('slime') },
   { id: 'g11', npc: 'hale', say: 'The goblins scattered the hens. Round some up. The village has to eat.', unlock: ['cooking'],
-    name: 'Farm fresh', desc: 'Collect 5 Raw chicken', hint: 'Chickens unlock at Strength level 3. Each one drops Raw chicken.', go: 'combat', goal: 5, reward: 75, progress: () => (S.stats.loot?.chicken?.raw_chicken || 0) },
+    name: 'Farm fresh', desc: 'Collect 5 Raw chicken', hint: 'Chickens unlock at Strength level 3. Each one drops Raw chicken.', go: 'combat', goal: 5, reward: 75, xp: { strength: 950 }, progress: () => (S.stats.loot?.chicken?.raw_chicken || 0) },
   { id: 'g12', npc: 'bram', say: 'Raw chicken won\'t do anyone good. Get it over a fire. Some will burn. Everyone\'s does.',
     name: 'Campfire cook', desc: 'Cook 5 Raw chicken', hint: 'Open Cooking and cook your Raw chicken. Some may burn at first.', go: 'skill:cooking', goal: 5, reward: 100, progress: cooked },
   { id: 'g13', npc: 'hale', say: 'Rats bite harder. Bring food: you\'ll eat it when you\'re hurt. Come back in one piece and you\'re one of us.', unlock: ['fishing'],
@@ -312,6 +312,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.95', notes: [
+    'A smoother start for new players: the Quest guide now stays on screen while characters are talking, so you always know what to tap next.',
+    'The Quest guide now teaches Perfect hits early on, first while chopping and again in your first fight.',
+    'Two early quests now give Strength XP: Into the fray (+150) and Farm fresh (+950). Chickens and Giant rats unlock right when the story needs them.',
+    'Leveling up from a quest reward now gets its own celebration.',
+    'Fixed the Quest guide saying Bronze bars can fail. They never do.'] },
   { v: '0.1.94', notes: [
     'We’ve moved to IdleGlade.com! Sign in there with the same account and everything is waiting for you.',
     'Playing without an account? Open the game at the old address and it will help you bring your progress along.',

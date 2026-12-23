@@ -591,7 +591,7 @@ function perfFrame(now) {
   perfEl.style.setProperty('--k', k.toFixed(3));
   perfEl.classList.toggle('open', now >= t.t - PERF_EARLY && !perf.locked && !perf.armed);
   perfEl.classList.toggle('armed', perf.armed); perfEl.classList.toggle('locked', perf.locked);
-  if (!perfHinted && !S.perfHint) { perfHinted = true; S.perfHint = 1; save(); setTimeout(() => toast('New: tap as the ring closes for a Perfect hit. +50% XP, or +50% damage in fights'), 400); }
+  if (!perfHinted && !S.perfHint) { perfHinted = true; S.perfHint = 1; save(); if (!(S.set.guide !== false && curQuest()?.id === 'g1')) setTimeout(() => toast('New: tap as the ring closes for a Perfect hit. +50% XP, or +50% damage in fights'), 400); }
 }
 function perfTap(e) {
   const t = perfTarget(); if (!t) return;

@@ -63,6 +63,10 @@ const { rankFields } = require('./rank');
     ok('release: Silver and Gold are open on the server', ['silver', 'gold'].every(id => !R.G('SKILL').mining.actions.find(a => a.id === id).soon) && ['r_silver', 'r_gold'].every(id => !R.G('SKILL').smithing.actions.find(a => a.id === id).soon));
     const r = require('./rank').rankFields(at(fresh, s => { s.skills.jewel = { xp: 5000 }; s.skills.faith = { xp: 700 }; }), null, null, null, Date.now(), 0).fields;
     ok('release: the Rankings get Faith and Jewelcrafting XP', r.x_jewel === 5000 && r.x_faith === 700); }
+  /* 0.1.95: the first fights' Strength XP, enough for the next monster */
+  { const Q = R.G('QUESTS'), i = Q.findIndex(q => q.id === 'g10'), a = at(fresh, s => { s.qstep = i; }), b = at(a, s => { s.qstep = i + 2; }), rw = R.rewards(a, b, () => true), xpTo = R.G('xpTo');
+    ok('quest XP: the first fights pay 150 and 950 Strength XP', rw.xp === 1100);
+    ok('quest XP: 3 Slimes reach Strength 3, then 5 Chickens reach Strength 5', 30 + 150 >= xpTo(3) && 30 + 150 + 105 + 950 >= xpTo(5)); }
   /* 0.1.92: the Jewelcrafting story's XP reward */
   { const Q = R.G('QUESTS'), i = Q.findIndex(q => q.id === 'js2'), a = at(fresh, s => { s.qstep = i; }), b = at(a, s => { s.qstep = i + 1; s.coins = (s.coins || 0) + Q[i].reward; s.skills.jewel = { xp: 1000 }; });
     const rw = R.rewards(a, b, () => true);

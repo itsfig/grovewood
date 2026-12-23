@@ -20,7 +20,7 @@ function gToSkill(id, why, then) {
 }
 /* Buying something in the Shop (on narrow phones the Shop is in the More menu) */
 function gBuy(id, why) {
-  if (sheetUp()) return gInSheet(`[data-buy=${id}]`, 'Tap Buy', why);
+  if (sheetUp()) return document.querySelector(`#sheet [data-buy=${id}]`) ? gInSheet(`[data-buy=${id}]`, 'Tap Buy', why) : gClose();
   if (view === 'shop') return { sel: `#p-shop [data-shopitem=${id}]`, say: `Tap ${ITEMS[id].name}`, why };
   const tab = document.querySelector('.tabs [data-tab=shop]');
   if (tab && tab.getClientRects().length && getComputedStyle(tab).display !== 'none') return gTab('shop', 'Tap Shop', why);
@@ -40,21 +40,26 @@ function gFight(id, say, why) {
       : { sel: '#p-trees [data-places]', say: 'Tap Change area', why: `The ${m.name} lives in ${pl}.` }; }
   if (lvl(S.style).L < m.lvl) return fighting()
     ? { sel: `#p-trees [data-mon=${id}]`, say: `${m.name}s unlock at ${st.name} level ${m.lvl}`, why: `Keep fighting to level up. You're level ${lvl(S.style).L} now.`, soft: true }
-    : { sel: '#p-trees [data-act=slime]', say: 'Tap Fight on Slime', why: `${m.name}s unlock at ${st.name} level ${m.lvl}. Slimes are the easiest way to level up until then.` };
+    : { sel: '#p-trees [data-act=slime]', say: `Tap ${PLAY} on Slime`, why: `${m.name}s unlock at ${st.name} level ${m.lvl}. Slimes are the easiest way to level up until then.` };
   return { sel: `#p-trees [data-act=${id}]`, say, why };
 }
 /* Inside a pop-up: point at a button in it, or at Close */
 const gInSheet = (sel, say, why) => document.querySelector('#sheet ' + sel) ? { sel: '#sheet ' + sel, say, why } : { sel: '#sheet [data-close]', say: 'Tap Close', why: "This one can't be sold. Pick something else from your Inventory." };
 const sheetUp = () => !$('sheet').hidden;
+const gClose = () => ({ sel: '#sheet [data-close]', say: 'Tap Close', why: 'Then carry on with your quest.' });   // 0.1.95: some other window is open
 /* Any pop-up that's showing (the guide steps aside for all of them, not just a few) */
-const gCover = () => [...document.querySelectorAll('#sheet, #modal, #dev, .modal, .tabsleep, .fullpop, .npcsay')].find(c => !c.hidden && c.getClientRects().length > 0 && getComputedStyle(c).visibility !== 'hidden');
+const gCover = () => [...document.querySelectorAll('#sheet, #modal, #dev, .modal, .tabsleep, .fullpop')].find(c => !c.hidden && c.getClientRects().length > 0 && getComputedStyle(c).visibility !== 'hidden');
 
+/* 0.1.95: Perfect hits. Shown from the first logs until you land one (and again with your first ores if you haven't) */
+const gPerfect = why => S.set.perfect !== false && S.set.scene !== false && !(S.stats.perfect > 0) && view === 'skill' && vs === S.act.skill && S.on
+  ? { sel: '#scene', say: 'Try a Perfect hit!', why, soft: true } : null;
+const PLAY = '\u25B6\uFE0E';   // the green play button (shown as text, not an emoji)
 const GUIDES = {
   g1: () => {
-    if (doing('logging') && gSeen('chop')) return null;
+    if (doing('logging') && gSeen('chop')) return gPerfect('A golden ring closes in on the tree. Tap the picture just as it closes for +50% XP. Too early doesn\'t count, so wait for the glow.');
     return gToSkill('logging', 'Your first quest: chop 10 logs. Logging is on the Skills screen.', () => doing('logging')
       ? { sel: '#scene', say: "You're chopping!", why: `Your character keeps going on their own, even while you're away. ${typeof deskBanner !== 'undefined' && deskBanner.matches ? 'Your quest progress is in the bar at the top right' : 'Swipe the bar at the top to see your quest progress'}: 10 logs finishes this step.`, soft: true, once: 'chop' }
-      : { sel: '#p-trees [data-act=normal]', say: 'Tap Start on Normal tree', why: 'Your character will chop on their own. Logs sell for coins and are used for crafting later.' });
+      : { sel: '#p-trees [data-act=normal]', say: `Tap ${PLAY} on Normal tree`, why: 'Your character will chop on their own. Logs sell for coins and are used for crafting later.' });
   },
   g2: () => gTab('bag', 'Tap Inventory', 'Everything you gather goes into your Inventory. Let\'s take a look at your logs.'),
   g3: () => {
@@ -70,9 +75,10 @@ const GUIDES = {
     const why = 'Bronze bars need Copper and Tin ore. Mine 10 ores to finish this step.';
     if (doing('mining')) {
       const tinTime = S.act.action === 'copper' && (S.inv.ore_copper || 0) >= 5 && !(S.inv.ore_tin > 0);
-      return tinTime ? gToSkill('mining', 'You have plenty of Copper. Bronze needs Tin too.', () => ({ sel: '#p-trees [data-act=tin]', say: 'Tap Start on Tin rock', why: 'A Bronze bar takes 1 Copper and 1 Tin, so get some of each.' })) : null;
+      if (!tinTime) return gPerfect('Tap the picture just as the golden ring closes for +50% XP. It works in every skill, and gives +50% damage in fights.');
+      return tinTime ? gToSkill('mining', 'You have plenty of Copper. Bronze needs Tin too.', () => ({ sel: '#p-trees [data-act=tin]', say: `Tap ${PLAY} on Tin rock`, why: 'A Bronze bar takes 1 Copper and 1 Tin, so get some of each.' })) : null;
     }
-    return gToSkill('mining', why, () => ({ sel: '#p-trees [data-act=copper]', say: 'Tap Start on Copper rock', why: 'Start with Copper. After 5 Copper, switch to Tin.' }));
+    return gToSkill('mining', why, () => ({ sel: '#p-trees [data-act=copper]', say: `Tap ${PLAY} on Copper rock`, why: 'Start with Copper. After 5 Copper, switch to Tin.' }));
   },
   g6: () => own('hammer_bronze') ? null : gBuy('hammer_bronze', 'Smithing needs a hammer. The Shop sells a Bronze hammer for 25 coins.'),
   g7: () => {
@@ -81,7 +87,7 @@ const GUIDES = {
     return gToSkill('smithing', 'Now turn your ores into Bronze bars. Bars are forged into armor and weapons.', () => {
       if (!document.querySelector('#p-trees [data-item=bar_bronze]')) return { sel: '#p-trees [data-rtab=Bars]', say: 'Tap Bars', why: 'Bars are made first. Weapons, Armor and Tools are made from bars.' };
       if (canMake(SKILL.smithing.actions.find(a => a.id === 'r_bronze')) < 1) return { sel: '#p-trees [data-item=bar_bronze]', say: 'You need 1 Copper and 1 Tin ore', why: 'Go back to Mining and get some of each first.', soft: true };
-      return { sel: '#p-trees [data-act=r_bronze]', say: 'Tap Make on Bronze bar', why: 'Smelting can fail at first. A fail uses up the ores, so keep a few spare.' };
+      return { sel: '#p-trees [data-act=r_bronze]', say: `Tap ${PLAY} on Bronze bar`, why: 'Each bar takes 1 Copper and 1 Tin. Bronze bars never fail.' };
     });
   },
   g8: () => {
@@ -90,7 +96,7 @@ const GUIDES = {
     if (lvl('smithing').L < a.lvl) return doing('smithing', 'r_bronze') ? { sel: '#scene', say: `Bronze helmets need Smithing level ${a.lvl}`, why: 'Keep making Bronze bars to level up. You\'ll need a bar for the helmet anyway.', soft: true } : GUIDES.g7();
     if (!(S.inv.bar_bronze > 0)) return GUIDES.g7();
     return gToSkill('smithing', 'Bars are forged into armor. Let\'s make a Bronze helmet.', () => document.querySelector('#p-trees [data-act=f_helm_bronze]')
-      ? { sel: '#p-trees [data-act=f_helm_bronze]', say: 'Tap Make on Bronze helmet', why: 'It takes 1 Bronze bar. Armor protects you in fights.' }
+      ? { sel: '#p-trees [data-act=f_helm_bronze]', say: `Tap ${PLAY} on Bronze helmet`, why: 'It takes 1 Bronze bar. Armor protects you in fights.' }
       : { sel: '#p-trees [data-rtab=Armor]', say: 'Tap Armor', why: 'Helmets, shields and plate are made here.' });
   },
   g9: () => {
@@ -103,16 +109,16 @@ const GUIDES = {
     if (card) return { el: card, say: 'Tap your Bronze helmet', why: 'Tap any gear to see its stats and equip it.' };
     return { sel: '#p-bag [data-btab=gear]', say: 'Tap Gear', why: 'Armor, weapons and tools are on the Gear tab.' };
   },
-  g10: () => doing(S.style, 'slime') ? null : gFight('slime', 'Tap Fight on Slime', 'Slimes are the easiest monster. Your character fights on their own and heals between fights.'),
-  g11: () => doing(S.style, 'chicken') ? null : gFight('chicken', 'Tap Fight on Chicken', 'Chickens drop Raw chicken. You\'ll cook it into food that heals you. Collect 5.'),
+  g10: () => doing(S.style, 'slime') ? (view === 'combat' && S.set.perfect !== false && S.set.scene !== false && !gSeen('perfFight') ? { sel: '#scene', say: 'Perfect hits work in fights too', why: 'Tap the picture just as the golden ring closes on the Slime: +50% damage.', soft: true, once: 'perfFight' } : null) : gFight('slime', `Tap ${PLAY} on Slime`, 'Slimes are the easiest monster. Your character fights on their own and heals between fights.'),
+  g11: () => doing(S.style, 'chicken') ? null : gFight('chicken', `Tap ${PLAY} on Chicken`, 'Chickens drop Raw chicken. You\'ll cook it into food that heals you. Collect 5.'),
   g12: () => {
     if (doing('cooking')) return null;
-    if (!(S.inv.raw_chicken > 0 || S.inv.raw_beef > 0)) return doing(S.style, 'chicken') ? null : gFight('chicken', 'Tap Fight on Chicken', 'You need Raw chicken to cook. Chickens drop it every time.');
-    return gToSkill('cooking', 'Cooked food heals you during fights. Let\'s cook your Raw chicken.', () => ({ sel: `#p-trees [data-act=${S.inv.raw_chicken > 0 ? 'c_chicken' : 'c_beef'}]`, say: 'Tap Make', why: 'Some food may burn at first. You get better at it as Cooking levels up. Cook 5 to finish.' }));
+    if (!(S.inv.raw_chicken > 0 || S.inv.raw_beef > 0)) return doing(S.style, 'chicken') ? null : gFight('chicken', `Tap ${PLAY} on Chicken`, 'You need Raw chicken to cook. Chickens drop it every time.');
+    return gToSkill('cooking', 'Cooked food heals you during fights. Let\'s cook your Raw chicken.', () => ({ sel: `#p-trees [data-act=${S.inv.raw_chicken > 0 ? 'c_chicken' : 'c_beef'}]`, say: `Tap ${PLAY} to cook it`, why: 'Some food may burn at first. You get better at it as Cooking levels up. Cook 5 to finish.' }));
   },
   g13: () => {
     if (doing(S.style, 'rat')) return view === 'combat' && !gSeen('food') ? { sel: '#foodBtn', say: 'This is your food', why: 'You eat automatically below 20% health. Tap it any time to pick which food or turn auto-eat off.', once: 'food' } : null;
-    return gFight('rat', 'Tap Fight on Giant rat', 'Rats hit harder than Slimes, but your cooked food is eaten automatically when your health gets low.');
+    return gFight('rat', `Tap ${PLAY} on Giant rat`, 'Rats hit harder than Slimes, but your cooked food is eaten automatically when your health gets low.');
   },
   a1: () => own('fish_net') ? null : gBuy('fish_net', 'Fishing needs a net. The Shop sells one for 25 coins.'),
   hk1: () => own('knife_bronze') ? null : gBuy('knife_bronze', 'Fletching needs a knife. The Shop sells one for 25 coins.'),
@@ -132,7 +138,8 @@ function guideTarget() {
   let t; try { t = GUIDES[q.id](); } catch (e) { return null; }
   if (!t) return null;
   if (t.once && gSeen(t.once)) return null;
-  const el = t.el || document.querySelector(t.sel);
+  let el = t.el || document.querySelector(t.sel);
+  if (sheetUp() && !t.soft && !$('sheet').contains(el)) { t = gClose(); el = document.querySelector(t.sel); }   // the next step is behind a window: close it first
   if (!el || !el.isConnected) return null;
   /* hidden behind a pop-up */
   const cover = gCover();
@@ -203,6 +210,9 @@ function guideFrame(ts) {
   const y = above ? Math.max(topMin, r.top - th - gap) : r.bottom + gap;
   gSet(gTip, { left: x + 'px', top: y + 'px' });
   gTip.classList.toggle('below', !above);
+  /* 0.1.95: beside a speech card, the ring stays; the bubble waits if it would sit on top of the card */
+  const card = document.querySelector('.npcsay:not(.out)')?.getBoundingClientRect(), hit = !!card && x < card.right && x + tw > card.left && y < card.bottom && y + th > card.top;
+  gSet(gTip, { visibility: hit ? 'hidden' : 'visible' });
   gSet(gArr, { left: Math.max(14, Math.min(tw - 14, cx - x)) + 'px' });
   requestAnimationFrame(guideFrame);
 }
@@ -232,5 +242,5 @@ function gVisible(el, r) {
 }
 gScroll.addEventListener('click', () => gScroll._el?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
 /* "once" notes go away for good at the next tap */
-addEventListener('pointerdown', () => { if (gNow?.once && performance.now() - gShownAt > 600) gMark(gNow.once); }, true);
+addEventListener('pointerdown', () => { if (gNow?.once && gTip.style.visibility !== 'hidden' && !document.querySelector('.npcsay') && performance.now() - gShownAt > 600) gMark(gNow.once); }, true);
 requestAnimationFrame(guideFrame);
