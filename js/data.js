@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.99b';
+const GAME_VERSION = 'Alpha 0.1.99c';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -231,10 +231,11 @@ const ITEMS = {
   mine_helmet:   { name: 'Mining helmet',    type: 'armor', slot: 'head', skill: 'mining', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 2 }, look: { iconImg: 'art/icons/mining-helmet2.webp', layer: 'art/hero/mine2-head-helmet.webp', hat: 'minehelm' } },
 
   /* Smithing gear */
-  hammer_bronze: { name: 'Bronze hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 25,   mods: {},             stats: { atk: 2 }, look: { iconImg: 'art/icons/hammer-bronze.webp', full: 'art/hero/smith-hammer-bronze.webp', tool: 'hammer', col: '#c8843e' } },
-  hammer_ornate: { name: 'Ornate hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 0, from: 'Dropped by dragons (0.01%). Dragons are coming later', sell: 25000, rarity: 'legendary', mods: { acc: .25, save: .25 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/hammer-ornate.webp', full: 'art/hero/smith-hammer-ornate.webp', tool: 'hammer', col: '#3a3a3e', glow: '#e0b040' } },
-  smith_apron:   { name: 'Leather apron',    type: 'armor', slot: 'body', skill: 'smithing', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { xp: .1 },         stats: { def: 1 }, look: { iconImg: 'art/icons/apron.webp', layer: 'art/hero/smith-body-apron.webp', shirt: '#c9b48a', pants: '#3b3226', apron: '#6b4a2e' } },
-  smith_goggles: { name: 'Forge goggles',    type: 'armor', slot: 'head', skill: 'smithing', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 1 }, look: { iconImg: 'art/icons/goggles.webp', layer: 'art/hero/smith-head-goggles.webp', hat: 'goggles' } },
+  hammer_bronze: { name: 'Bronze hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 25,   mods: {},             stats: { atk: 2 }, look: { iconImg: 'art/icons/hammer-bronze.webp', layer: 'art/hero/smith2-hammer.webp', tool: 'hammer', col: '#c8843e' } },
+  hammer_ornate: { name: 'Ornate hammer',    type: 'tool', slot: 'mainHand', skill: 'smithing', req: 1,  cost: 0, from: 'Dropped by dragons (0.01%). Dragons are coming later', sell: 25000, rarity: 'legendary', mods: { acc: .25, save: .25 }, stats: { atk: 16 }, look: { iconImg: 'art/icons/hammer-ornate.webp', layer: 'art/hero/smith2-hammer-ornate.webp', tool: 'hammer', col: '#3a3a3e', glow: '#e0b040' } },
+  smith_apron:   { name: 'Leather apron',    type: 'armor', slot: 'body', skill: 'smithing', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { xp: .1 },         stats: { def: 1 }, look: { iconImg: 'art/icons/forge-apron2.webp', layer: 'art/hero/smith2-body-apron.webp', shirt: '#c9b48a', pants: '#3b3226', apron: '#6b4a2e' } },
+  smith_goggles: { name: 'Forge goggles',    type: 'armor', slot: 'head', skill: 'smithing', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { speed: .15 }, stats: { def: 1 }, look: { iconImg: 'art/icons/forge-goggles2.webp', layer: 'art/hero/smith2-head-goggles.webp', hat: 'goggles' } },
+  smith_gloves:  { name: 'Forge gloves',     type: 'armor', slot: 'hands', skill: 'smithing', req: 1, cost: 0, drop: .0001, sell: 25000, rarity: 'legendary', mods: { acc: .1 },     stats: { def: 1 }, look: { iconImg: 'art/icons/forge-gloves.webp', layer: 'art/hero/smith2-hands-gloves.webp' } },   // 0.1.99c
   troll_tusk:  { name: 'Troll tusk',  type: 'resource', value: 80, desc: 'A heavy tusk. Jewelcrafting will carve it.', look: { icon: 'tusk' } },
 
   /* Cooking gear: rare drops only */
@@ -497,7 +498,7 @@ const SKILLS = [
     icon: '<path d="M6 26L25 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M28 4l-2.5 9-6.5-6.5z"/><path d="M5 27l1.5-7 3.5 3.5zM5 27l7-1.5-3.5-3.5z"/>' },
   { id: 'mining', gear: 'list', iconImg: 'art/icons/skill-mining.webp', name: 'Mining', gearName: 'Mining', verb: 'Mining', heroBase: 'art/hero/log2-base.webp', heroRect: [98, 62.8, 144.5], bareBody: true, scene: 'cave', indoor: true, fx: 'stone', actionsLabel: 'Rocks', toolLabel: 'Pickaxes', actions: ROCKS, d: 'Mine ores and coal to smelt into bars', c: '#6b7280',
     icon: '<path d="M4 12Q16 1 28 12Q16 6 4 12z"/><rect x="14.5" y="8" width="3" height="21" rx="1.5" fill="#f3d9a8"/>' },
-  { id: 'smithing', gear: 'none', iconImg: 'art/icons/skill-smithing.webp', name: 'Smithing', gearName: 'Smithing', verb: 'Smithing', bareBody: true, scene: 'forge', indoor: true, fx: 'sparks', actionsLabel: 'Recipes', toolLabel: 'Hammers', actions: RECIPES, groupOrder: ['Bars', 'Weapons', 'Armor', 'Tools'], d: 'Smelt bars and forge tools, weapons and armor', c: '#9a3b2f',
+  { id: 'smithing', gear: 'none', iconImg: 'art/icons/skill-smithing.webp', name: 'Smithing', gearName: 'Smithing', verb: 'Smithing', heroBase: 'art/hero/log2-base.webp', heroRect: [98, 62.8, 144.5], slots: ['mainHand', 'head', 'body', 'hands'], bareBody: true, scene: 'forge', indoor: true, fx: 'sparks', actionsLabel: 'Recipes', toolLabel: 'Hammers', actions: RECIPES, groupOrder: ['Bars', 'Weapons', 'Armor', 'Tools'], d: 'Smelt bars and forge tools, weapons and armor', c: '#9a3b2f',
     icon: '<path d="M3 8h20q5 0 6 5h-9v4h-3l2 6h5v4H8v-4h5l2-6h-3v-4H6q-3 0-3-5z"/>' },
   { id: 'fishing', iconImg: 'art/icons/skill-fishing.webp', gear: 'list', name: 'Fishing', gearName: 'Fishing', verb: 'Fishing', scene: 'river', fx: 'splash', actionsLabel: 'Fishing spots', toolLabel: 'Fishing tools', slots: ['mainHand'], d: 'Catch fish to cook into healing food', c: '#2f7fb0',
     actions: [

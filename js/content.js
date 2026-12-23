@@ -30,7 +30,7 @@ function ladder(o) {   // o: { sk, cat, icon, noun, act (desc for doing it N tim
 }
 const made1 = id => st().targets[id] || 0;
 const had = id => S.everHad?.[id] ? 1 : 0;
-const RARE_GEAR = ['hat_trapper', 'body_flannel', 'belt_utility', 'mine_overalls', 'mine_helmet', 'hammer_ornate', 'smith_apron', 'smith_goggles', 'chef_hat', 'chef_apron'];
+const RARE_GEAR = ['hat_trapper', 'body_flannel', 'belt_utility', 'mine_overalls', 'mine_helmet', 'hammer_ornate', 'smith_apron', 'smith_goggles', 'smith_gloves', 'chef_hat', 'chef_apron'];
 const SET_PIECES = ['helm', 'gloves', 'boots', 'sword', 'shield', 'legs', 'plate'];
 const setWorn = k => SET_PIECES.filter(p => isEquipped(`${p}_${k}`)).length;
 const liveSkills = () => SKILLS.filter(s => s.actions && !s.soon);
@@ -94,7 +94,7 @@ const C1 = { img: 'art/icons/mining-helmet2.webp' };
 feat('collection', 'gear5', null, 'Kitted out', 'Own 15 pieces of gear', 15, 10, gearOwned, C1);
 feat('collection', 'legend', null, 'Legendary', 'Own a Legendary item', 1, 25, () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]?.rarity === 'legendary').length, C1);
 [['bronze', 10, 'Bronze age'], ['iron', 15, 'Iron-clad'], ['steel', 25, 'Steel-clad'], ['mith', 35, 'Mithril guard'], ['ebony', 75, 'Ebony warden'], ['moon', 50, 'Moonlit'], ['ember', 100, 'Ember knight'], ['star', 150, 'Star knight']].forEach(([k, p, name]) => feat('collection', 'set_' + k, null, name, `Wear a full ${({ bronze: 'Bronze', iron: 'Iron', steel: 'Steel', mith: 'Mithril', ebony: 'Ebony', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' })[k]} set`, 7, p, () => setWorn(k), { img: `art/icons/armor-${k}-plate.webp` }));
-feat('collection', 'rare_all', null, 'The full collection', 'Own all 10 rare skill items', 10, 100, () => RARE_GEAR.filter(had).length, C1);
+feat('collection', 'rare_all', null, 'The full collection', 'Own all 11 rare skill items', 11, 100, () => RARE_GEAR.filter(had).length, C1);
 /* General */
 const T = { img: 'art/icons/trophy.webp' };
 [[25, 10, 'total25', 'Well rounded'], [50, 50, 'total50', 'Adventurer'], [100, 25, 'total100', 'Jack of all trades'], [200, 50, 'total200', 'Local hero'], [300, 50, 'total300', 'Pride of Grovewood'], [400, 100, 'total400', 'Living legend']].forEach(([g, p, id, name]) => feat('general', id, null, name, `Reach total level ${g}`, g, p, totalLvl, T));
@@ -312,6 +312,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99c', at: '2026-12-23', notes: [
+    'Smithing has a new look: the redrawn character, new hammers, and a new Leather apron and Forge goggles with new icons.',
+    'NEW: Forge gloves! A rare find while Smithing (0.01% per item made) that gives +10% success chance. They have their own spot in your Equipment.',
+    'The full collection now includes the Forge gloves. If you already earned it, you keep it.'] },
   { v: '0.1.99b', at: '2026-12-23', notes: [
     'Mining has a new look too: the redrawn character, new pickaxes that match their icons, and a new Mining helmet and Miner\'s overalls with new icons.'] },
   { v: '0.1.99a', at: '2026-12-23', notes: [
@@ -1045,6 +1049,7 @@ const FLAVOR = {
   hammer_bronze: 'Simple, reliable and very good at going "clang".',
   hammer_ornate: 'Too pretty to hit things with. Hits things beautifully anyway.',
   smith_apron: 'Scorched, stained and full of stories.',
+  smith_gloves: 'Hot metal, cool hands. Well, slightly less hot hands.',
   smith_goggles: 'Keeps the sparks out of your eyes and makes you look very serious.',
   troll_tusk: 'Huge, yellowed and still slightly damp. Trolls do not brush.',
   chef_hat: 'Tall, white and full of confidence. You feel like a better cook already.',

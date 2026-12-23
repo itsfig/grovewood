@@ -718,7 +718,7 @@ function openEquip(sk, slot = null) {
 }
 function rEquip() { $('sheetBody').innerHTML = `<div class="eqm">${eqSlot ? eqPickHTML(eqSk, eqSlot) : eqMainHTML(eqSk)}</div>`; }
 /* Where the character's middle is in each skill's art (measured), so they stand in the center of the pop-up; 62 leaves room above their hair */
-const EQ_MID = { logging: 164, mining: 164, strength: 165, smithing: 168, fletching: 173, fishing: 178, cooking: 157 };   // Fishing and Cooking lean a little to keep the rod and the knees off the slots
+const EQ_MID = { logging: 164, mining: 164, strength: 165, smithing: 164, fletching: 173, fishing: 178, cooking: 157 };   // Fishing and Cooking lean a little to keep the rod and the knees off the slots
 /* The character as they look in this skill, standing still */
 function eqHero(sk) {
   const bare = !SKILL[sk].heroBase && !ITEMS[loadout(sk).mainHand]?.look?.full;   // these skills' art comes with the tool in hand: without one, they stand empty-handed

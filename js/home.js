@@ -431,7 +431,7 @@ setInterval(() => {
   document.querySelectorAll('[data-hbar]').forEach(el => { const [a, z] = el.dataset.hbar.split(':').map(Number); el.style.width = Math.min(100, (Date.now() - a) / (z - a) * 100) + '%'; });
 }, 1000);
 /* The builder: your character's smithing swing (5 frames), standing to the left of the building */
-const BLD = { src: 'art/hero/smith-hammer-bronze.webp', size: 62, swing: 760, swings: 3 };
+const BLD = { src: 'art/hero/builder2.webp', size: 62, swing: 760, swings: 3 };
 const builderSVG = () => `<svg id="hBuilder" x="${-BS / 2 - 30}" y="${12 - BLD.size * 470 / 512}" width="${BLD.size}" height="${BLD.size}" viewBox="0 0 512 512"><image href="${BLD.src}" width="2560" height="512"/></svg>`;
 function builderRun(done) {
   const t0 = performance.now(), total = BLD.swing * BLD.swings; let lastHit = -1;

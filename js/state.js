@@ -20,7 +20,7 @@ function fresh() {
       dexterity: { mainHand: null, body: null, head: null },
       spirit:    { mainHand: null, body: null, head: null },
       mining:    { mainHand: null, body: null, head: null },     // 0.1.58: the pickaxe is bought in Getting Started
-      smithing:  { mainHand: null, body: null, head: null },   // the hammer, knife and fishing net are bought in the Shop (0.1.55p)
+      smithing:  { mainHand: null, body: null, head: null, hands: null },   // the hammer, knife and fishing net are bought in the Shop (0.1.55p)
       fishing:   { mainHand: null },
       fletching: { mainHand: null },
     },
