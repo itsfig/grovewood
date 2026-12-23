@@ -57,6 +57,12 @@ const { rankFields } = require('./rank');
   ok('rules: a new player gaining 2M XP in a minute is turned down', !checkSave(fresh, big, 60, null, Date.now(), lim(fresh, big)).ok);
   ok('rules: ...which the general limits would have let through', checkSave(fresh, big, 60, null, Date.now(), null).ok);
   /* 0.1.81: daily quests */
+  /* 0.1.92: Faith and Jewelcrafting are out for everyone */
+  { const live = R.G('liveSkills')().map(s => s.id);
+    ok('release: the server counts Faith and Jewelcrafting as live skills', live.includes('faith') && live.includes('jewel'));
+    ok('release: Silver and Gold are open on the server', ['silver', 'gold'].every(id => !R.G('SKILL').mining.actions.find(a => a.id === id).soon) && ['r_silver', 'r_gold'].every(id => !R.G('SKILL').smithing.actions.find(a => a.id === id).soon));
+    const r = require('./rank').rankFields(at(fresh, s => { s.skills.jewel = { xp: 5000 }; s.skills.faith = { xp: 700 }; }), null, null, null, Date.now(), 0).fields;
+    ok('release: the Rankings get Faith and Jewelcrafting XP', r.x_jewel === 5000 && r.x_faith === 700); }
   /* 0.1.92: the Jewelcrafting story's XP reward */
   { const Q = R.G('QUESTS'), i = Q.findIndex(q => q.id === 'js2'), a = at(fresh, s => { s.qstep = i; }), b = at(a, s => { s.qstep = i + 1; s.coins = (s.coins || 0) + Q[i].reward; s.skills.jewel = { xp: 1000 }; });
     const rw = R.rewards(a, b, () => true);

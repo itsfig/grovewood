@@ -353,7 +353,7 @@ function rQTrack() {
   if (el.hidden === on) { el.hidden = !on; npSync(); }
   rAchTrack();
   if (!on) return;
-  const p = Math.min(q.goal, qProg(q)), num = q.abs ? `Lv ${p} / ${q.goal}` : `${fmt(p)} / ${fmt(q.goal)}`;
+  const p = Math.min(q.goal, qProg(q)), num = q.abs && /level/.test(q.desc) ? `Lv ${p} / ${q.goal}` : `${fmt(p)} / ${fmt(q.goal)}`;
   const L = lineOf(q), qi = L.quests.indexOf(q);
   $('qtName').textContent = q.desc; $('qtFill').style.width = (p / q.goal * 100) + '%';
   $('qtSub').textContent = `${L.name} · Step ${qi + 1} of ${L.quests.length} · ${q.name}`; $('qtHint').textContent = q.hint;
@@ -925,7 +925,6 @@ function sourcesOf(id) {
   }));
   const gem = GEM_LIST.find(g => g.id === id);
   if (gem) out.push({ t: `Mining: a rare find in any rock${gem.high > gem.low ? ', more often in higher-level ones' : ''}`, go: 'skill:mining' });
-  if (/^gem_cut_/.test(id)) out.push({ t: `Jewelcrafting: cut from an uncut gem, coming ${LATER}` });
   const later = it.soon || (it.slot && SKILL[it.skill]?.soon), sh = typeof shopEntry === 'function' && shopEntry(id);
   if (later && it.slot) out.push({ t: `Coming ${LATER}` });
   else {
@@ -1112,13 +1111,34 @@ function hlSoon(sel) {
   })();
 }
 function questGo(go) { if (go === 'bag') go = 'bag'; if (go.startsWith('skill:')) openSkill(go.slice(6)); else go === 'combat' ? (S.style = S.style || 'strength', openSkill(S.style)) : window.go(go); }
-function questCard(q, i, small) {
-  const ready = qProg(q) >= q.goal, p = Math.min(q.goal, qProg(q));
+/* One quest step. st: 'done', 'cur' or 'next' (still locked) */
+function questCard(q, i, st = 'cur') {
+  const cur = st === 'cur', ready = cur && qProg(q) >= q.goal, p = cur ? Math.min(q.goal, qProg(q)) : 0;
   const L = lineOf(q);
   const n = NPCS[q.npc];
-  return `<div class="card quest qc${ready ? ' cur' : ''}">${n ? `<div class="qsay">${npcFace(q.npc)}<p><b>${n.name}</b>${q.say}</p></div>` : ''}<div class="qbody"><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${q.desc}${ready ? '' : ` <span class="qhint">· ${q.hint}</span>`}</small>
-    ${ready ? '' : `<span class="qprog"><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small></span>`}<small class="qrw">Rewards: ${COIN}${fmt(q.reward)}</small></div>
-    <span class="qside"><button class="btn" data-qgo="${q.go}" data-qid="${q.id}">Go</button></span></div>`;
+  const rw = `${COIN}${fmt(q.reward)}` + Object.entries(q.xp || {}).map(([k, v]) => ` · ${fmt(v)} ${SKILL[k].name} XP`).join('');
+  return `<div class="card quest qc${ready ? ' cur' : ''}${cur ? '' : ' q' + st}"${cur ? ' data-qcur="1"' : ''}>${n ? `<div class="qsay">${npcFace(q.npc)}<p><b>${n.name}</b>${st === 'next' ? `<span class="qwait1">Opens after step ${i}.</span>` : q.say}</p></div>` : ''}<div class="qbody"><small class="qchain">${L.name} · Step ${i + 1} of ${L.quests.length}</small><b>${q.name}</b><small>${q.desc}${cur && !ready ? ` <span class="qhint">· ${q.hint}</span>` : ''}</small>
+    ${!cur || ready ? '' : `<span class="qprog"><span class="mini"><i style="width:${p / q.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(q.goal)}</small></span>`}<small class="qrw">Rewards: ${rw}</small></div>
+    <span class="qside">${st === 'done' ? '<span class="pill ok">✓ Done</span>' : st === 'next' ? `<span class="qlk" aria-label="Locked">${LOCK}</span>` : `<button class="btn" data-qgo="${q.go}" data-qid="${q.id}">Go</button>`}</span></div>`;
+}
+/* 0.1.92: the story you're on, one step per page: swipe (or tap a dot) to look back or ahead. It opens on the current step */
+let qPeek = null;   // { at: S.qstep when you swiped, k: the step on screen }
+function questPagerHTML() {
+  const q = curQuest(); if (!q) return '';
+  const L = lineOf(q), now = (S.qstep || 0) - L.start, n = L.quests.length;
+  const note = L.unlocks ? `Finish this story to unlock ${L.unlocks}.` : L.note || '';
+  return `<div class="qpager" id="qPager" role="group" aria-label="${L.name}: swipe for the other steps">${L.quests.map((x, k) => questCard(x, k, k < now ? 'done' : k > now ? 'next' : 'cur')).join('')}</div>
+    <div class="qdotrow"><button type="button" class="qarr" data-qpg="-1" aria-label="Step before">‹</button><div class="qdots" id="qDots">${L.quests.map((x, k) => `<button type="button" class="${k < now ? 'd' : k === now ? 'c' : ''}" data-qdot="${k}" aria-label="Step ${k + 1}${k < now ? ', done' : k === now ? ', current' : ', locked'}"></button>`).join('')}</div><button type="button" class="qarr" data-qpg="1" aria-label="Next step">›</button></div>${note ? `<p class="note qunlock">${note}</p>` : ''}`;
+}
+const qpAt = () => { const p = $('qPager'); if (!p || !p.clientWidth) return -1; const c = p.scrollLeft + p.clientWidth / 2; return [...p.children].findIndex(x => x.offsetLeft - p.offsetLeft + x.offsetWidth >= c); };
+function qpMark(k) { [...$('qDots').children].forEach((d, i) => d.setAttribute('aria-current', i === k)); document.querySelectorAll('.qarr').forEach(b => b.disabled = +b.dataset.qpg < 0 ? k <= 0 : k >= $('qDots').children.length - 1); }
+function qpGo(k, smooth) { const p = $('qPager'), c = p?.children[k]; if (c) p.scrollTo({ left: c.offsetLeft - p.offsetLeft, behavior: smooth ? 'smooth' : 'instant' }); }
+function qpInit() {
+  const p = $('qPager'); if (!p) return;
+  const q = curQuest(), now = (S.qstep || 0) - lineOf(q).start, k = qPeek && qPeek.at === S.qstep ? qPeek.k : now;
+  qpGo(k); qpMark(k);
+  requestAnimationFrame(() => { if ($('qPager') !== p) return; if (qpAt() !== k) qpGo(k);   // it may have been drawn before its page was showing
+    p.addEventListener('scroll', () => { const i = qpAt(); if (i < 0) return; qPeek = { at: S.qstep, k: i }; qpMark(i); }, { passive: true }); });
 }
 const npcFace = id => { const [x, y, s] = NPCS[id].face || [72, 4, 152]; return `<span class="npcf"><img src="${NPCS[id].img}" alt="${NPCS[id].name}" draggable="false" style="width:${25600 / s}%;height:auto;max-width:none;object-fit:fill;margin:${-y / s * 100}% 0 0 ${-x / s * 100}%"></span>`; };
 /* The person who gives the quest says their line once, when it starts: a card above the tabs, tap to close */
@@ -1209,6 +1229,7 @@ function paintedMapHTML(M, mi) {
       ${open && !done ? '<span class="pmhere">You are here</span>' : ''}<span class="pmc" style="--p:${done ? 1 : step / n}"><span>${done ? '✓' : open ? `${step}/${n}` : '?'}</span></span>
       <span class="pml"><b>${open ? `${QUEST_LINES.indexOf(L) + 1}. ${L.name}` : 'Next story'}</b><small>${sub}</small></span></button>`);
   });
+  if (M.exit && !last && mapDone(M)) roads.push(M.exit.map(p => p.join(',')).join(' '));
   if (M.L.every(L => q >= L.start) && M.more) marks.push(`<span class="pmmore" style="${pct(M.more)}">${last ? 'More stories coming soon' : `Next map: ${QUEST_MAPS[mi + 1].name}`}</span>`);
   return `<div class="smap pmap"${M.ratio ? ` style="aspect-ratio:${M.ratio}"` : ''}><img src="${M.img}" alt="" draggable="false"><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
     ${roads.map(r => `<polyline class="pmroad0" points="${r}"/><polyline class="pmroad" points="${r}"/>`).join('')}</svg>${fog.join('')}${marks.join('')}</div>`;
@@ -1248,16 +1269,13 @@ function storyMapHTML() {
   if (M.img) return head + paintedMapHTML(M, mi);
   return head + `<div class="smap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quest map">${trees}<path class="smpath" d="${path}"/>${out}${hero}</svg></div>`;
 }
+/* Under the map: only the stories you've finished (the one you're on is in the card at the top) */
 function storyLinesHTML() {
-  return QUEST_MAPS[mapIdx()].L.slice().reverse().map(L => {   // newest story first (0.1.84a)
-    const no = `<span class="qlno">${QUEST_LINES.indexOf(L) + 1}</span>`;
-    const step = Math.max(0, Math.min((S.qstep || 0) - L.start, L.quests.length)), done = step >= L.quests.length;
-    if ((S.qstep || 0) < L.start) return `<details class="fold qwait"><summary>${no}<span class="fname">${L.name}</span><span class="achcount">🔒 After ${QUEST_LINES[QUEST_LINES.indexOf(L) - 1].name}</span></summary></details>`;
-    const open = done ? S.qdClosed?.[L.id] === false : !S.qClosed?.[L.id];
-    const rows = (L.unlocks && !done ? `<p class="note qunlock">Finish this story to unlock ${L.unlocks}.</p>` : L.note && !done ? `<p class="note qunlock">${L.note}</p>` : '') + (done ? '' : questCard(L.quests[step], step))
-      + L.quests.slice(step + 1).map((q, k) => `<div class="card quest locked"><div class="qnum">Step ${step + k + 2}</div><div><b>${q.name}</b><small>${q.desc}</small></div><span class="gv">${COIN}${fmt(q.reward)}</span></div>`).join('')
-      + L.quests.slice(0, step).map((q, k) => `<div class="card quest got"><div class="qnum">Step ${k + 1}</div><div><b>${q.name}</b><small class="qdone">${q.desc}</small></div><span class="pill ok">✓ Done</span></div>`).join('');
-    return `<details class="fold${done ? ' qcomplete' : ''}" data-fold="${done ? 'qd' : 'q'}:${L.id}" data-line="${L.id}"${open ? ' open' : ''}><summary>${no}<span class="fname">${L.name}</span>${done ? '<span class="qstory">✓ Quest story complete</span>' : `<span class="achcount">${step} / ${L.quests.length}</span>`}</summary><div class="list">${rows}</div></details>`;
+  const done = QUEST_MAPS[mapIdx()].L.filter(L => (S.qstep || 0) >= L.start + L.quests.length).reverse();   // newest first (0.1.84a)
+  if (!done.length) return '';
+  return '<h2 class="kind">Completed stories</h2>' + done.map(L => {
+    const rows = L.quests.map((q, k) => `<div class="card quest got"><div class="qnum">Step ${k + 1}</div><div><b>${q.name}</b><small class="qdone">${q.desc}</small></div><span class="pill ok">✓ Done</span></div>`).join('');
+    return `<details class="fold qcomplete" data-fold="qd:${L.id}" data-line="${L.id}"${S.qdClosed?.[L.id] === false ? ' open' : ''}><summary><span class="qlno">${QUEST_LINES.indexOf(L) + 1}</span><span class="fname">${L.name}</span><span class="qstory">✓ Quest story complete</span></summary><div class="list">${rows}</div></details>`;
   }).join('');
 }
 /* Daily Quests: the week's card on top, then one day's 7 quests (today unless you pick another day) */
@@ -1295,8 +1313,8 @@ function rQuests() {
   if (questTab === 'quests') {
     const sub = `<div class="seg qsub" role="tablist"><button data-qsub="story" aria-selected="${questSub === 'story'}">Story Quests</button><button data-qsub="daily" aria-selected="${questSub === 'daily'}">Daily Quests</button></div>`;
     if (questSub === 'daily') { $('p-quests').innerHTML = seg + sub + dailyQuestsHTML(); return; }
-    const L = lineOf(curQuest() || QUESTS[QUESTS.length - 1]), cq = curQuest();
-    $('p-quests').innerHTML = seg + sub + (cq ? questCard(cq, (S.qstep || 0) - L.start) : '') + storyMapHTML() + `<h2 class="kind">Stories on this map</h2>` + storyLinesHTML();
+    $('p-quests').innerHTML = seg + sub + questPagerHTML() + storyMapHTML() + storyLinesHTML();
+    qpInit();
     return;
   }
   /* Achievements: a tile per category (how many earned, a bar, points); tap one to see its achievements */
@@ -1596,7 +1614,7 @@ function pressedBtn(e) {
 function onTap(e) {
   if (e.target.id === 'sheet') { closeSheet(); return; }
   if (gearTap(e)) return;
-  const ql = e.target.closest('[data-qline]'); if (ql) { const f = document.querySelector(`details[data-line="${ql.dataset.qline}"]`); if (f) { f.open = true; f.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
+  const ql = e.target.closest('[data-qline]'); if (ql) { const f = document.querySelector(`details[data-line="${ql.dataset.qline}"]`); if (f) { f.open = true; f.scrollIntoView({ block: 'start', behavior: 'smooth' }); } else if ($('qPager')) { const L = QUEST_LINES.find(x => x.id === ql.dataset.qline); qpGo((S.qstep || 0) - L.start, true); $('qPager').scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }   // the story you're on: its card at the top
   const b = pressedBtn(e);
   if (b?.classList.contains('btile')) { openSheet(b.dataset.item); return; }   // a Bag tile
   if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const node = e.target.closest('[data-node]'); if (node && !e.target.closest('[data-item]:not([data-node])')) { openNode(node.dataset.node); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
@@ -1609,6 +1627,8 @@ function onTap(e) {
   if (d.pickfood) { S.set.food = d.pickfood; save(); openFood(); rSegs(); return; }
 
   if (d.notes) { openNotes(); return; }
+  if (d.qdot != null) { qpGo(+d.qdot, true); return; }
+  if (d.qpg) { qpGo(qpAt() + +d.qpg, true); return; }
   if (d.qsub) { questSub = d.qsub; dqView = null; rQuests(); return; }
   if (d.qmap != null) { const i = +d.qmap; if (i >= 0 && i <= curMap()) { mapView = i === curMap() ? null : i; rQuests(); } return; }
   if (d.dqday) { if (+d.dqday <= dqDay()) { dqView = +d.dqday; rQuests(); } return; }

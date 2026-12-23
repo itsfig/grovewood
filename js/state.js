@@ -630,3 +630,4 @@ function inscribe(id, bid) {
   S.inv.favor -= m.inscCost; S.inv[id] -= 1; S.inv[nid] = (S.inv[nid] || 0) + 1; if (typeof gotNew === 'function') gotNew(nid); S.stats.insc = (S.stats.insc || 0) + 1;
   return nid;
 }
+if (JF_LIVE) devJewelFaith(true);   // 0.1.92: before anything that lists the live skills

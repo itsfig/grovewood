@@ -82,6 +82,7 @@ function dqRng(seed) {
 function dqPool() {
   const out = [];
   for (const s of SKILLS) {
+    if (['jewel', 'faith'].includes(s.id)) continue;   // 0.1.92: they run on gems and bones, so 12 minutes' worth would be far too many
     if (!s.actions || s.soon || !skillOpen(s.id) || (s.group === 'combat' && s.id !== (S.style || 'strength'))) continue;
     const L = lvl(s.id).L;
     const list = s.actions.filter(a => !a.soon && !a.dev && !a.disabled && (a.lvl || 1) <= L && !(a.stage && STAGES.find(t => t.id === a.stage)?.soon))

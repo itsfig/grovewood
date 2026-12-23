@@ -2395,3 +2395,20 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .hb.qhl{outline:none;animation:none;position:static}.hb.qhl>rect:first-child{stroke:#ffd77a;stroke-width:4;rx:10;animation:qhlb 1.1s ease-in-out infinite}
 @keyframes qhlb{50%{stroke-opacity:.35}}
 .pmk.pmnow{z-index:1}
+
+/* 0.1.92: the current story, one step per page */
+.qpager{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;border-radius:18px}
+.qpager::-webkit-scrollbar{display:none}
+.qpager>.card{flex:0 0 100%;min-width:0;margin:0;scroll-snap-align:start;scroll-snap-stop:always;align-content:start}
+.qpager .quest.qc .qbody .qrw{display:flex!important;margin-top:4px}
+.qpager>.qnext .qbody,.qpager>.qnext .npcf{opacity:.6}.qpager .qwait1{color:var(--mute)}
+.qpager .qlk{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.05);color:var(--mute)}.qpager .qlk svg{width:20px;height:20px}
+.qdotrow{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0 4px;min-height:24px}
+.qdots{display:flex;gap:7px;align-items:center}
+.qdots button{position:relative;width:7px;height:7px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(244,234,214,.28);transition:width .2s,background .2s}
+.qdots button::after{content:"";position:absolute;inset:-12px -4px}
+.qdots .d{background:#6fbf4a}.qdots .c{background:var(--gold)}
+.qdots button[aria-current=true]{width:18px;border-radius:4px}
+.qarr{display:none;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:rgba(255,255,255,.07);color:var(--gold);font-size:20px;line-height:1}
+.qarr:disabled{opacity:.3}
+@media (hover:hover) and (pointer:fine){.qarr{display:grid;place-items:center}}

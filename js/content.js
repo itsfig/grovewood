@@ -219,7 +219,7 @@ const QUESTS = [
   { id: 'fs3', npc: 'ilse', say: 'The basin remembers every offering. Keep coming. It grows easier.',
     name: 'Kept faith', desc: 'Reach Faith level 5', hint: 'Keep offering bones in Faith.', go: 'skill:faith', goal: 5, abs: true, reward: 300, progress: () => lvl('faith').L },
   { id: 'fs4', npc: 'ilse', say: 'Come once a day, even with empty hands. A prayer costs nothing and it is always heard.',
-    name: 'Daily prayer', desc: 'Pray at the Shrine', hint: 'In Faith, tap Pray. You can pray once a day for some Favor and Faith XP.', go: 'skill:faith', goal: 1, reward: 200, progress: () => st().prayers || 0 },
+    name: 'Daily prayer', desc: 'Pray at the Shrine', hint: 'In Faith, tap Pray. You can pray once a day for some Favor and Faith XP.', go: 'skill:faith', goal: 1, abs: true, reward: 200, progress: () => (st().prayers || S.bless?.prayed ? 1 : 0) },
   { id: 'fs5', npc: 'ilse', say: 'Favor isn\'t for keeping. Spend it. Ask for a blessing, and the light answers.',
     name: 'Ask and receive', desc: 'Turn on a blessing', hint: 'In Faith, tap Blessings and bless one. It uses Favor while it runs.', go: 'skill:faith', goal: 1, abs: true, reward: 250, progress: () => (S.bless?.on?.length ? 1 : 0) },
   { id: 'fs6', npc: 'hale', say: 'A blessed blade, she says. Show me. The wolves are back.',
@@ -236,7 +236,7 @@ const QUESTS = [
   { id: 'js4', npc: 'marta', say: 'Silver pours quicker than bronze and forgives less. Watch the colour, not the clock.',
     name: 'Pouring silver', desc: 'Make 10 Silver bars', hint: 'In Smithing, open Bars and make Silver bars.', go: 'skill:smithing', goal: 10, reward: 300, progress: () => made('r_silver') },
   { id: 'js5', npc: 'corin', say: 'Now set the stone. A ring first: small, and every mistake shows.',
-    name: 'Set in silver', desc: 'Make a Silver opal ring', hint: 'In Jewelcrafting, open Jewelry, then Silver, and make a Silver opal ring.', go: 'skill:jewel', goal: 1, reward: 400, progress: () => made('jc_ring_silver_opal') },
+    name: 'Set in silver', desc: 'Make a Silver opal ring', hint: 'In Jewelcrafting, open Jewelry, then Silver, and make a Silver opal ring.', go: 'skill:jewel', goal: 1, abs: true, reward: 400, progress: () => made('jc_ring_silver_opal') },
   { id: 'js6', npc: 'corin', say: 'Rings are for wearing, not for counting. Put it on.',
     name: 'A good fit', desc: 'Wear a ring', hint: 'Open Equipment and put a ring in the Ring slot of any skill.', go: 'bag', goal: 1, abs: true, reward: 200, progress: () => (wearingJewel('ring') ? 1 : 0) },
   { id: 'js7', npc: 'ilse', say: 'Bring your jewelry to me. Favor fades, but a blessing pressed into silver stays.',
@@ -266,15 +266,16 @@ const QUEST_MAPS = [
     /* the road between one story and the next (points along the painted paths, out of 1000) */
     road: { main2: [[215, 790], [300, 700], [345, 600], [330, 495], [280, 420], [240, 300]],
             home1: [[240, 300], [285, 420], [330, 495], [490, 505], [610, 470], [770, 420]],
-            home2: [[770, 420], [700, 500], [560, 520], [520, 640], [600, 740], [760, 800]] } },
+            home2: [[770, 420], [700, 500], [560, 520], [520, 640], [600, 740], [760, 800]] },
+    exit: [[760, 800], [850, 814], [930, 838], [1000, 833]] },   // 0.1.92: on to the next map, once every story here is done
   /* 0.1.92: the second map (4:3 picture; positions are still out of 1000 across and 1000 down). The market town is
      for Pickpocketing and the castle for later stories */
   { id: 'highlands', name: 'The Highlands', img: 'art/quests/map-highlands.webp', ratio: '1448/1086', lines: ['faith1', 'jewel1'],
     pos: { faith1: [338, 735], jewel1: [420, 300] },
     area: { faith1: [120, 560, 470, 440], jewel1: [260, 120, 430, 330] },
-    more: [700, 300],
-    road: { faith1: [[300, 1000], [280, 860], [330, 800], [385, 760], [338, 735]],
-            jewel1: [[338, 735], [430, 690], [470, 610], [520, 560], [540, 480], [480, 440], [440, 370], [420, 300]] } },
+    more: [730, 690],
+    road: { faith1: [[0, 833], [90, 848], [180, 842], [262, 833], [311, 804], [360, 809], [354, 781], [385, 754], [338, 735]],
+            jewel1: [[338, 735], [385, 754], [421, 732], [442, 708], [433, 681], [445, 657], [494, 636], [501, 612], [520, 570], [540, 490], [478, 350], [420, 300]] } },
 ];
 QUEST_MAPS.forEach(M => { M.L = M.lines.map(id => QUEST_LINES.find(L => L.id === id)); });
 const mapDone = M => M.L.every(L => (S.qstep || 0) >= L.start + L.quests.length);
@@ -288,8 +289,10 @@ const QUEST_CHAIN = 'Getting Started';   // the first story (the guide for new p
 const SKILL_QUEST = {};
 const QUEST_OPEN = () => JF_LIVE || S.set?.dev ? QUESTS.length : QUEST_LINES.find(L => L.id === 'faith1').start;
 QUESTS.forEach((q, i) => (q.unlock || []).forEach(s => { SKILL_QUEST[s] = i; }));
+/* 0.1.92: skills are listed in the order the story unlocks them (combat and skills still to come keep their places at the end) */
+{ const at = s => s.group === 'combat' ? 1e6 : SKILL_QUEST[s.id] ?? (s.actions && !s.soon ? -1 : 1e5); SKILLS.sort((a, b) => at(a) - at(b)); }
 function skillOpen(id) {
-  if (!JF_LIVE && S.set?.dev && ['faith', 'jewel'].includes(id) && !S.devStoryLock) return true;   // Dev accounts can use them before their stories
+  if (S.set?.dev && S.devStoryOpen && ['faith', 'jewel'].includes(id)) return true;   // a Dev Menu switch, off by default
   if (S.skAll && !['faith', 'jewel'].includes(id)) return true;   // 0.1.92: even the oldest saves open Faith and Jewelcrafting through their stories
   const k = SKILL[id]?.group === 'combat' ? 'strength' : id, i = SKILL_QUEST[k];
   return i == null || (S.qstep || 0) > i;
@@ -309,6 +312,14 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.92', notes: [
+    'Two new skills are here: Faith and Jewelcrafting!',
+    'Faith: offer bones for Faith XP and Favor, pray once a day, and spend Favor on blessings that help you while they run.',
+    'Jewelcrafting: cut the gems you find while mining and set them in silver and gold rings and amulets. Every skill now has a Ring and an Amulet slot. You can also inscribe a blessing into your jewelry.',
+    'Silver (level 30) and Gold (level 40) are open in Mining and Smithing.',
+    'Two new main stories unlock them: The Quiet Shrine and Stones That Shine. They follow Into the Hills, on a new map, The Highlands, with two new characters: Sister Ilse and Corin the Jeweler.',
+    'In the Journal, swipe your current quest to look back or ahead through its story. Under the map you now see only the stories you have finished.',
+    'The Skills screen lists skills in the order you unlock them.'] },
   { v: '0.1.91e', notes: ['Quest speech cards now have Go and Dismiss buttons. Go takes you to the right place and points at what to do. The Go buttons in the Journal and on the current quest do the same.', 'Fixed a box with thin lines around your current story on the story map, and its name jumping to the side when tapped.', 'More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91d', notes: ['More behind-the-scenes work on upcoming skills.'] },
   { v: '0.1.91c', notes: ['More behind-the-scenes work on upcoming skills.'] },

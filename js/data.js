@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'Grovewood';
-const GAME_VERSION = 'Alpha 0.1.91e';
+const GAME_VERSION = 'Alpha 0.1.92';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -73,8 +73,8 @@ const SLOTS = [
 /* Slots each skill shows; a skill can list its own (Logging has a belt instead of a hat) */
 /* SKILLS[].gear: 'none' for skills that make things (Smithing, Cooking, Fletching): their screen has no list tab, just the Equipment button.
    What each skill can wear is its own `slots`, or these three. The Equipment pop-up (js/ui.js) shows them all */
-/* 0.1.92: set true to release Faith, Jewelcrafting and their stories to everyone (until then Dev accounts only) */
-const JF_LIVE = false;
+/* 0.1.92: Faith, Jewelcrafting, Silver, Gold and their stories are out for everyone */
+const JF_LIVE = true;
 var JEWEL_DEV = false;   // 0.1.86: Rings and Amulets show for Dev accounts only (set by devJewelFaith)
 const slotsOf = sk => [...(SKILL[sk]?.slots || ['mainHand', 'body', 'head']), ...(JEWEL_DEV ? ['amulet', 'ring'] : [])].map(id => SLOTS.find(s => s.id === id));   // 0.1.86: Ring and Amulet (Dev for now)
 
@@ -113,12 +113,12 @@ const ITEMS = {
 
   /* Monster drops */
   rat_tail:    { name: 'Rat tail',    type: 'resource', value: 3,  desc: 'A trophy from a giant rat. Worth a few coins.', look: { iconImg: 'art/icons/rat-tail.webp', icon: 'tail' } },
-  bones:       { name: 'Bones', pl: 'Bones', type: 'resource', value: 3, desc: 'Sturdy bones from bigger creatures. Worth a few coins, and useful later.', look: { iconImg: 'art/icons/bones.webp' } },
-  big_bones:   { name: 'Big bones', pl: 'Big bones', type: 'resource', value: 8, desc: 'Heavy bones from big beasts. Faith will put them to use.', look: { iconImg: 'art/icons/big-bones.webp' } },
-  giant_bones: { name: 'Giant bones', pl: 'Giant bones', type: 'resource', value: 20, desc: 'Bones as long as your arm. Faith will prize them.', look: { iconImg: 'art/icons/giant-bones.webp' } },
+  bones:       { name: 'Bones', pl: 'Bones', type: 'resource', value: 3, desc: 'Sturdy bones from bigger creatures. Offer them in Faith, or sell them for a few coins.', look: { iconImg: 'art/icons/bones.webp' } },
+  big_bones:   { name: 'Big bones', pl: 'Big bones', type: 'resource', value: 8, desc: 'Heavy bones from big beasts. Offer them in Faith.', look: { iconImg: 'art/icons/big-bones.webp' } },
+  giant_bones: { name: 'Giant bones', pl: 'Giant bones', type: 'resource', value: 20, desc: 'Bones as long as your arm. Faith prizes them.', look: { iconImg: 'art/icons/giant-bones.webp' } },
   bone_shards: { name: 'Bone shards', pl: 'Bone shards', type: 'resource', value: 4, desc: 'Sharp splinters of bone. Fletching will turn them into arrowheads.', look: { iconImg: 'art/icons/bone-shards.webp' } },
-  grave_dust:  { name: 'Grave dust', pl: 'Grave dust', type: 'resource', value: 10, desc: 'Cold dust from the restless dead. Faith will use it.', look: { iconImg: 'art/icons/grave-dust.webp' } },
-  ectoplasm:   { name: 'Ectoplasm', pl: 'Ectoplasm', type: 'resource', value: 25, desc: 'Glowing residue left by spirits. Faith will use it.', look: { iconImg: 'art/icons/ectoplasm.webp' } },
+  grave_dust:  { name: 'Grave dust', pl: 'Grave dust', type: 'resource', value: 10, desc: 'Cold dust from the restless dead. Offer it in Faith.', look: { iconImg: 'art/icons/grave-dust.webp' } },
+  ectoplasm:   { name: 'Ectoplasm', pl: 'Ectoplasm', type: 'resource', value: 25, desc: 'Glowing residue left by spirits. Offer it in Faith.', look: { iconImg: 'art/icons/ectoplasm.webp' } },
   wolf_fang:   { name: 'Wolf fang', type: 'resource', value: 15, desc: 'A sharp fang. Jewelcrafting will set it into charms.', look: { icon: 'tusk' } },
   bear_claw:   { name: 'Bear claw', type: 'resource', value: 25, desc: 'A long, curved claw. Jewelcrafting will set it into charms.', look: { icon: 'tusk' } },
   vampire_fang:{ name: 'Vampire fang', type: 'resource', value: 60, desc: 'Still faintly cold. Jewelcrafting will set it into charms.', look: { icon: 'tusk' } },
@@ -134,7 +134,7 @@ const ITEMS = {
   vampire_cape:{ name: "Vampire's cape", type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare trophy (0.01% from Vampires). Spirit gear, coming later.', look: { iconImg: 'art/icons/vampire-cape.webp' } },
   phantom_wisp:{ name: 'Phantom wisp', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare find (0.01% from Phantoms). Spirit will make use of it.', look: { iconImg: 'art/icons/phantom-wisp.webp' } },
   wraith_cloak:{ name: 'Wraith cloak', type: 'resource', rarity: 'legendary', value: 2500, desc: 'A rare trophy (0.01% from Wraiths). Spirit gear, coming later.', look: { iconImg: 'art/icons/wraith-cloak.webp' } },
-  small_bones: { name: 'Small bones', pl: 'Small bones', type: 'resource', value: 1,  desc: 'Left behind by small creatures. Worth a coin each, and useful later.', look: { iconImg: 'art/icons/small-bones.webp' } },
+  small_bones: { name: 'Small bones', pl: 'Small bones', type: 'resource', value: 1,  desc: 'Left behind by small creatures. Offer them in Faith, or sell them for a coin each.', look: { iconImg: 'art/icons/small-bones.webp' } },
   slime_gel:   { name: 'Slime juice', pl: 'Slime juice', type: 'resource', value: 8,  desc: 'Sticky, glowing slime juice. Alchemy will use it for potions.', look: { icon: 'gel', iconImg: 'art/icons/slime-juice.webp' } },
   raw_chicken:    { name: 'Raw chicken', pl: 'Raw chicken',    type: 'resource', value: 3, desc: 'Cook it to make Cooked chicken.', look: { iconImg: 'art/icons/raw-chicken.webp', icon: 'rawchicken' } },
   raw_beef:       { name: 'Raw beef', pl: 'Raw beef',       type: 'resource', value: 5, desc: 'Cook it to make Cooked beef (Cooking Lv 5).', look: { iconImg: 'art/icons/raw-beef.webp', icon: 'rawbeef' } },
@@ -201,11 +201,11 @@ const ITEMS = {
   ore_tin:    { name: 'Tin ore',        type: 'resource', value: 3,  desc: 'Pale grey ore. Smelt it with copper to make bronze.',           look: { iconImg: 'art/icons/ore-tin.webp', ore: '#c9ced2' } },
   ore_iron:   { name: 'Iron ore',       type: 'resource', value: 8,  desc: 'Dark, heavy ore. Smelts into iron, or steel with coal.',        look: { iconImg: 'art/icons/ore-iron.webp', ore: '#8a5a4a' } },
   coal:       { name: 'Coal', pl: 'Coal',           type: 'resource', value: 10, desc: 'Burns hot. Needed for steel and the rarer metals.',             look: { iconImg: 'art/icons/ore-coal.webp', ore: '#2a2a2a' } },
-  ore_silver: { name: 'Silver ore',     type: 'resource', value: 18, desc: 'Bright ore. Jewelcrafting will prize its bars.',               look: { iconImg: 'art/icons/ore-silver.webp', ore: '#e8eef2' } },
+  ore_silver: { name: 'Silver ore',     type: 'resource', value: 18, desc: 'Bright ore. Smelt it into bars for Jewelcrafting.',               look: { iconImg: 'art/icons/ore-silver.webp', ore: '#e8eef2' } },
   ore_mith:   { name: 'Mithril ore',    type: 'resource', value: 20, desc: 'Cool blue ore, light as a feather. Smelts into mithril with coal.', look: { iconImg: 'art/icons/ore-mith.webp', ore: '#7fa9e0' } },
   ore_moon:   { name: 'Moonsilver ore', type: 'resource', value: 35, desc: 'Glows faintly blue. Smelts into moonsilver with plenty of coal.', look: { iconImg: 'art/icons/ore-moon.webp', ore: '#7fb8f0' } },
   ore_ember:  { name: 'Ember ore',      type: 'resource', value: 70, desc: 'Warm to the touch. The hottest forges can turn it into emberforged metal.', look: { iconImg: 'art/icons/ore-ember.webp', ore: '#f06a2a' } },
-  ore_gold:   { name: 'Gold ore',       type: 'resource', value: 25, desc: 'Soft, heavy and gleaming. Jewelcrafting will prize its bars.', look: { iconImg: 'art/icons/ore-gold.webp', ore: '#e8b428' } },
+  ore_gold:   { name: 'Gold ore',       type: 'resource', value: 25, desc: 'Soft, heavy and gleaming. Smelt it into bars for Jewelcrafting.', look: { iconImg: 'art/icons/ore-gold.webp', ore: '#e8b428' } },
   ore_star:   { name: 'Starmetal ore',  type: 'resource', value: 120, desc: 'Fallen from the night sky, still faintly humming.', look: { iconImg: 'art/icons/ore-star.webp', ore: '#7864e6' } },
 
   /* Bars (Smithing) */
@@ -213,10 +213,10 @@ const ITEMS = {
   bar_iron:   { name: 'Iron bar',       type: 'resource', value: 20,  desc: 'Forge it into iron axes, pickaxes, swords and armor.', look: { iconImg: 'art/icons/item-bar-iron.webp', bar: '#8c959e' } },
   bar_steel:  { name: 'Steel bar',      type: 'resource', value: 40,  desc: 'Strong, light metal for steel gear.',         look: { iconImg: 'art/icons/item-bar-steel.webp', bar: '#c4ced6' } },
   bar_mith:   { name: 'Mithril bar',    type: 'resource', value: 60,  desc: 'Light, tough metal for mithril gear.',        look: { iconImg: 'art/icons/item-bar-mith.webp', bar: '#7fa9e0' } },
-  bar_silver: { name: 'Silver bar',     type: 'resource', value: 45,  desc: 'Jewelcrafting will set gems in it.',          look: { iconImg: 'art/icons/item-bar-silver.webp', bar: '#eef3f6' } },
+  bar_silver: { name: 'Silver bar',     type: 'resource', value: 45,  desc: 'Jewelcrafting sets gems in it.',          look: { iconImg: 'art/icons/item-bar-silver.webp', bar: '#eef3f6' } },
   bar_moon:   { name: 'Moonsilver bar', type: 'resource', value: 100, desc: 'Forge it into moonsilver tools.',             look: { iconImg: 'art/icons/item-bar-moon.webp', bar: '#7fb8f0' } },
   bar_ember:  { name: 'Emberforged bar', type: 'resource', value: 200, desc: 'Hot-forged metal, second only to starmetal.',             look: { iconImg: 'art/icons/item-bar-ember.webp', bar: '#f06a2a' } },
-  bar_gold:   { name: 'Gold bar',       type: 'resource', value: 60, desc: 'Jewelcrafting will set gems in it.', look: { iconImg: 'art/icons/item-bar-gold.webp', bar: '#e8b428' } },
+  bar_gold:   { name: 'Gold bar',       type: 'resource', value: 60, desc: 'Jewelcrafting sets gems in it.', look: { iconImg: 'art/icons/item-bar-gold.webp', bar: '#e8b428' } },
   bar_star:   { name: 'Starmetal bar',  type: 'resource', value: 300, desc: 'A bar of starmetal, forged into the finest weapons and armor there are.', look: { iconImg: 'art/icons/item-bar-star.webp', bar: '#7864e6' } },
 
   /* Mining gear */
@@ -314,8 +314,8 @@ const GEM_LIST = [
 /* 0.1.63: mining finds uncut gems; cut gems (gem_cut_*) will come from Jewelcrafting and can't be got yet */
 GEM_LIST.forEach(g => {
   const k = g.id.slice(4), lc = g.name.toLowerCase();
-  ITEMS[g.id] = { name: `Uncut ${lc}`, pl: g.id === 'gem_ruby' ? 'Uncut rubies' : `Uncut ${lc}s`, type: 'resource', value: g.value, rarity: g.rarity, desc: `A rough ${lc}, a rare find while mining. Jewelcrafting will cut it later; for now it sells for ${g.value} coins.`, look: { gem: g.c, gem2: g.c2, iconImg: `art/icons/item-gem-${k}-uncut.webp` } };
-  ITEMS['gem_cut_' + k] = { name: g.name, ...(g.id === 'gem_ruby' ? { pl: 'Rubies' } : {}), type: 'resource', value: g.value * 2, rarity: g.rarity, desc: `A cut and polished ${lc}. Jewelcrafting will make these from uncut gems.`, look: { gem: g.c, gem2: g.c2, iconImg: `art/icons/item-gem-${k}.webp` } };
+  ITEMS[g.id] = { name: `Uncut ${lc}`, pl: g.id === 'gem_ruby' ? 'Uncut rubies' : `Uncut ${lc}s`, type: 'resource', value: g.value, rarity: g.rarity, desc: `A rough ${lc}, a rare find while mining. Cut it in Jewelcrafting, or sell it for ${g.value} coins.`, look: { gem: g.c, gem2: g.c2, iconImg: `art/icons/item-gem-${k}-uncut.webp` } };
+  ITEMS['gem_cut_' + k] = { name: g.name, ...(g.id === 'gem_ruby' ? { pl: 'Rubies' } : {}), type: 'resource', value: g.value * 2, rarity: g.rarity, desc: `A cut and polished ${lc}. Cut from an uncut gem in Jewelcrafting, ready to set in a ring or amulet.`, look: { gem: g.c, gem2: g.c2, iconImg: `art/icons/item-gem-${k}.webp` } };
 });
 /* ---------- Strength gear forged in Smithing: 5 metals x 11 pieces ----------
    Weapons each play differently (see WEAPONS). Two-handed ones leave no hand for a shield.
@@ -772,3 +772,4 @@ function inscItem(id) {
   return ITEMS[id];
 }
 function regInsc(s) { for (const id of [...Object.keys(s?.inv || {}), ...Object.values(s?.load || {}).flatMap(l => Object.values(l || {}))]) if (typeof id === 'string' && id.includes('~')) inscItem(id); }
+if (JF_LIVE) { SKILL.jewel.actions = JEWEL_ACTIONS; SKILL.faith.actions = FAITH_ACTIONS; }   // 0.1.92: here too, so the server's Rankings count them
