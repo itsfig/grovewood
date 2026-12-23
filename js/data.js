@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.101a';
+const GAME_VERSION = 'Alpha 0.1.101b';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -792,7 +792,8 @@ for (const m of JEWEL_METALS) GEM_LIST.forEach(g => { for (const piece of ['ring
 } });
 /* Faith: offer a bone, get Faith XP and Favor (an item: qty = Favor per bone) */
 ITEMS.favor = { name: 'Favor', type: 'resource', value: 0, noSell: true, offBag: true, desc: 'Earned by offering bones at the Shrine. Keeps blessings running and pays for inscriptions.', look: { iconImg: 'art/icons/skill-faith.webp' } };
-const FAITH_BONES = [['small_bones', 1, 4, 1], ['bones', 1, 12, 3], ['big_bones', 15, 36, 9], ['bone_shards', 25, 20, 5], ['grave_dust', 30, 50, 12], ['giant_bones', 35, 90, 22], ['ectoplasm', 45, 120, 30]];
+/* [item, level, XP, Favor]. 0.1.101b: 10x the XP it was (Small bones 15x): bones only come one or two at a time from fights, so level 10 took over 1,100 of them. Now about 25 Small bones and 105 Bones */
+const FAITH_BONES = [['small_bones', 1, 60, 1], ['bones', 5, 120, 3], ['big_bones', 15, 360, 9], ['bone_shards', 25, 200, 5], ['grave_dust', 30, 500, 12], ['giant_bones', 35, 900, 22], ['ectoplasm', 45, 1200, 30]];
 const FAITH_ACTIONS = FAITH_BONES.filter(([id]) => ITEMS[id]).map(([id, lvl, xp, fav]) => ({ id: 'fa_' + id, group: 'Offerings', name: 'Offer ' + (ITEMS[id].pl || ITEMS[id].name + 's').toLowerCase(), lvl, base: 1, max: 1, swings: 2, xp, drop: 'favor', qty: fav, inputs: { [id]: 1 }, look: { basin: 'art/faith/basin.webp', bg: FAITH_BG } }));
 /* Blessings: a at the level they unlock, b at Faith 80 (straight line between); cost: Favor per minute while active.
    kind: what it boosts (see faithFx in js/state.js) */

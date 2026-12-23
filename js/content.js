@@ -223,10 +223,10 @@ const QUESTS = [
   /* 0.1.92: The Quiet Shrine: Faith opens */
   { id: 'fs1', npc: 'hale', say: 'Bones keep turning up in the Woods. Old ones, laid out careful. Somebody used to look after them. Bring me some and we\'ll find out who.', unlock: ['faith'],
     name: 'Old bones', desc: 'Collect 20 bones from fights', hint: 'Monsters drop bones when you defeat them. Chickens and Rats drop Small bones; bigger monsters drop bigger ones.', go: 'combat', goal: 20, reward: 800, progress: () => gotAll(BONE_IDS) },
-  { id: 'fs2', npc: 'ilse', say: 'You carried bones all the way up to a shrine? Then you already know what to do with them. Offer them. The basin is listening.',
-    name: 'An offering', desc: 'Offer 10 bones', hint: 'Open Faith and offer any bones. Each one gives Faith XP and Favor.', go: 'skill:faith', goal: 10, reward: 800, progress: () => st().acts.faith || 0 },
+  { id: 'fs2', npc: 'ilse', say: 'You carried bones all the way up to a shrine? Then you already know what to do with them. Start with these small ones. The basin is listening.', gift: { small_bones: 25 },
+    name: 'An offering', desc: 'Offer 10 bones', hint: 'Open Faith and offer the Small bones Ilse gave you. Each one gives Faith XP and Favor. Bigger bones need a higher Faith level.', go: 'skill:faith', goal: 10, reward: 800, progress: () => st().acts.faith || 0 },
   { id: 'fs3', npc: 'ilse', say: 'The basin remembers every offering. Keep coming. It grows easier.',
-    name: 'Kept faith', desc: 'Reach Faith level 5', hint: 'Keep offering bones in Faith.', go: 'skill:faith', goal: 5, abs: true, reward: 1000, progress: () => lvl('faith').L },
+    name: 'Kept faith', desc: 'Reach Faith level 5', hint: 'Keep offering Small bones in Faith. Chickens and Giant rats on the Farm drop them.', go: 'skill:faith', goal: 5, abs: true, reward: 1000, progress: () => lvl('faith').L },
   { id: 'fs4', npc: 'ilse', say: 'Come once a day, even with empty hands. A prayer costs nothing and it is always heard.',
     name: 'Daily prayer', desc: 'Pray at the Shrine', hint: 'In Faith, tap Pray. You can pray once a day for some Favor and Faith XP.', go: 'skill:faith', goal: 1, abs: true, reward: 500, progress: () => (st().prayers || S.bless?.prayed ? 1 : 0) },
   { id: 'fs5', npc: 'ilse', say: 'Favor isn\'t for keeping. Spend it. Ask for a blessing, and the light answers.',
@@ -234,10 +234,10 @@ const QUESTS = [
   { id: 'fs6', npc: 'hale', say: 'A blessed blade, she says. Show me. The wolves are back.',
     name: 'Blessed blade', desc: 'Defeat 15 Wolves', hint: 'Wolves are in the Whispering Woods. A blessing like Iron Skin helps.', go: 'combat', goal: 15, reward: 2500, progress: () => made('wolf') },
   { id: 'fs7', npc: 'ilse', say: 'Listen. The bells haven\'t rung like that in years. The shrine is awake again, and it knows your name.',
-    name: 'The shrine wakes', desc: 'Reach Faith level 10', hint: 'Keep offering bones in Faith.', go: 'skill:faith', goal: 10, abs: true, reward: 4000, progress: () => lvl('faith').L },
+    name: 'The shrine wakes', desc: 'Reach Faith level 10', hint: 'Offer Bones in Faith: they give twice the XP of Small bones. Wolves, Goblins and Cows drop them.', go: 'skill:faith', goal: 10, abs: true, reward: 4000, progress: () => lvl('faith').L },
   /* 0.1.92: Stones That Shine: Jewelcrafting opens */
-  { id: 'js1', npc: 'marta', say: 'Those odd stones rattling around in your ore sacks? Don\'t you dare sell them. Find a few more and I\'ll send you to Corin, up by the mine.', unlock: ['jewel'],
-    name: 'Odd stones', desc: 'Find 3 uncut gems while mining', hint: 'Mining sometimes turns up an uncut gem with the ore. Higher rocks are slower but find them just as often.', go: 'skill:mining', goal: 3, reward: 1000, progress: () => gotAll(GEM_LIST.map(g => g.id)) },
+  { id: 'js1', npc: 'marta', say: 'Those odd stones rattling around in your ore sacks? Don\'t you dare sell them. Find me one more and I\'ll send you to Corin, up by the mine.', unlock: ['jewel'],
+    name: 'Odd stones', desc: 'Find an uncut gem while mining', hint: 'Mining sometimes turns up an uncut gem with the ore. Higher rocks are slower but find them just as often.', go: 'skill:mining', goal: 1, reward: 1000, progress: () => gotAll(GEM_LIST.map(g => g.id)) },
   { id: 'js2', npc: 'corin', say: 'Marta says you\'ve got a good eye. Here, practise on these. Cut it, don\'t crack it. Slow taps.', gift: { gem_opal: 3 }, xp: { jewel: 1000 },
     name: 'Slow taps', desc: 'Cut 3 Opals', hint: 'Open Jewelcrafting and cut the Uncut opals Corin gave you.', go: 'skill:jewel', goal: 3, reward: 1500, progress: () => made('jc_cut_opal') },
   { id: 'js3', npc: 'corin', say: 'Gems want silver around them. There\'s a silver seam deep in the mine. You\'ll need a strong arm.',
@@ -356,6 +356,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.101b', at: '2026-12-23', notes: [
+    'Faith levels up about 10 times faster: every kind of bone gives far more XP, and so does the daily prayer.',
+    'Bones now need Faith level 5. Start with Small bones, from Chickens and Giant rats.',
+    'The Quiet Shrine: Sister Ilse gives you 25 Small bones to begin with.',
+    'Stones That Shine: you only need to find 1 uncut gem instead of 3 to meet Corin.'] },
   { v: '0.1.101a', at: '2026-12-23', notes: [
     'NEW STORY: The Black Gate. The torches are lit at the old castle, and Captain Hale wants to know who lit them. It comes after Light Fingers on the Highlands map.',
     'The Ebony Castle now opens during The Black Gate instead of at Strength level 30. Rooms you clear from now on count, and defeating the Ebony King finishes the story with 15,000 coins and an Ebony helmet.'] },

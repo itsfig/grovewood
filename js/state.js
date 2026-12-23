@@ -670,7 +670,7 @@ function blessTick(sec, quiet) {
 /* Once a day: a short prayer for some Favor and a little Faith XP */
 function pray() {
   const today = dayKey(); if (S.bless?.prayed === today) return null;
-  const L = lvl('faith').L, fav = 240 + L * 10, xp = 50 + L * 20;
+  const L = lvl('faith').L, fav = 240 + L * 10, xp = 200 + L * 100;   // 0.1.101b: more XP, like the bones
   S.bless.prayed = today; S.inv.favor = (S.inv.favor || 0) + fav; S.skills.faith.xp += xp; S.stats.prayers = (S.stats.prayers || 0) + 1;
   return { fav, xp };
 }
