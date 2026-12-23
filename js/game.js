@@ -69,7 +69,9 @@ function hurtFx() {
   ['hero', 'phpTxt'].forEach(id => { const el = id === 'hero' ? $('hero') : $('phpTxt').parentElement; el.classList.remove('hurt'); el.getBoundingClientRect(); el.classList.add('hurt'); });
 }
 function knockedOut(a, quiet) {
+  const dq = typeof tqRunning === 'function' && tqRunning() && !!tqHead().dq;
   S.on = false; S.hp = 0; restart(); rScene(); rAll(); save();
+  if (dq && dqKo()) { rAll(); save(); return; }   // 0.1.99e: daily quests in the queue carry on with the next one
   if (typeof assistFallback === 'function' && assistFallback(quiet, `You were knocked out by the ${a.name}.`)) { rAll(); save(); return; }
   if (!quiet) toast(`Knocked out by the ${a.name}. Rest to heal, then try again with better gear or an easier monster.`);
 }
@@ -359,10 +361,11 @@ function offlineRun() {
   /* 0.1.57: the away time is worked through task by task. A task with a goal (from the Task queue) stops when it's met
      and the next queued one starts; crafting that runs out of materials moves on too */
   let left = away, n = 0, died = false;
-  while (left > 1 && S.on && n++ < 60) {
+  while (left > 1 && S.on && n++ < 400) {   // daily quests can take many short steps (0.1.99e)
     const g = typeof tqGoal === 'function' ? tqGoal() : null;
     const r = isCombat(S.act.skill) ? offlineFight(left, g, away) : offlineSeg(left, g, away);
     left -= Math.max(1, r.used); died = r.died;
+    if (died && g?.dq && dqKo(true)) { died = false; continue; }   // daily quests: on to the next one
     if (died) { if (typeof assistFallback === 'function' && assistFallback(true, `Knocked out by the ${action().name}.`)) { died = false; continue; } break; }   // the AFK Assistant gathers for the rest of the time
     if (g && tqDone(g)) { if (!tqFinish(true) && !tqBack(true) && !(typeof assistFallback === 'function' && assistFallback(true, 'Your Task queue finished.', true))) { S.on = false; break; } continue; }
     if (!S.on) {
@@ -446,6 +449,11 @@ function report(o) {
   rAway();
 }
 const heartIc = c => `<svg viewBox="0 0 24 24" width="26" height="26" fill="${c}"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>`;
+/* The same thing done more than once (topping up materials) shows as one line */
+function chainSum(l) {
+  const by = {}; for (const c of l) { const x = by[c.a.id]; if (!x) by[c.a.id] = { ...c }; else { x.done += c.done; x.xp += c.xp; if (c.up) { x.from = x.up ? x.from : c.from; x.up = c.up; } } }
+  return Object.values(by);
+}
 function rAway() {
   const R = rep, a = R.a, sk = R.sk, fight = !!a.hp, recipe = !!a.inputs;
   const what = fight ? `fighting the ${a.name}` : recipe && !a.tool ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
@@ -470,7 +478,7 @@ function rAway() {
     bagUsed() >= bagCap() && `<div class="awbad"><span class="ic">${BAG_IC}</span><span><b>Inventory ${bagUsed() > bagCap() ? `over by ${bagUsed() - bagCap()}` : 'full'}</b> (${bagUsed()} / ${bagCap()}). You kept everything, but new kinds of items can't be picked up until you sell some or buy more space.</span></div>`,
   ].filter(Boolean).join('');
   $('away').innerHTML = `<p class="awaysub">Away for <b>${dur(R.sec)}</b> · your character kept ${what}.</p>
-    ${R.chain ? `<div class="awchain"><b>Your Task queue while you were away</b>${R.chain.map(c => `<span>${skillIcon(c.sk)}<i>${c.a.name}</i><small>×${fmt(c.done)} · +${fmt(c.xp)} XP${c.up ? ` · Lv ${c.from} → ${c.up}` : ''}</small></span>`).join('')}<span class="awnow">Then: ${a.name}</span></div>` : ''}
+    ${R.chain ? `<div class="awchain"><b>Your Task queue while you were away</b>${chainSum(R.chain).map(c => `<span>${skillIcon(c.sk)}<i>${c.a.name}</i><small>×${fmt(c.done)} · +${fmt(c.xp)} XP${c.up ? ` · Lv ${c.from} → ${c.up}` : ''}</small></span>`).join('')}<span class="awnow">Then: ${a.name}</span></div>` : ''}
     ${lvCard}
     ${got.length || eaten.length || R.plat ? `<div class="awloot">${R.plat ? `<span class="awt plat" title="Platinum">${PLAT}<b>+${fmt(R.plat)}</b></span>` : ''}${got.map(([id, n]) => tile(id, n)).join('')}${eaten.map(([id, n]) => tile(id, n, true)).join('')}</div>` : ''}
     ${worth ? `<p class="awworth">${COIN}Worth ${fmt(worth)} coins</p>` : ''}

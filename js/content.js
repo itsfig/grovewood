@@ -312,6 +312,13 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99e', at: '2026-12-23', notes: [
+    'Queue all now puts a whole day of daily quests in one Task queue slot. Queue another day and it joins the same slot.',
+    'NEW: Queued daily quests get their own materials! If a quest asks for Steel swords and you have no Steel bars, your character mines the Iron ore and Coal, makes the bars, then forges the swords. It works while you are away too.',
+    'The Task queue shows how each daily quest is doing and about how long is left.',
+    'If you are knocked out during a queued daily quest, your character moves on to the next one.',
+    'Bait is still only bought for you with Auto-Restock.',
+    'Fixed: tiny skill pictures in the Welcome back report.'] },
   { v: '0.1.99d', at: '2026-12-23', notes: [
     'Fixed: the Gold rock in Mining looked like an Ember vein. It now has its own look, with gold running through it.'] },
   { v: '0.1.99c', at: '2026-12-23', notes: [

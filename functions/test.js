@@ -216,6 +216,9 @@ const { rankFields } = require('./rank');
     const built = JSON.parse(replay(JSON.stringify({ ...s, hbuild: { forge: { to: (s.home?.forge || 0) + 1, end: recs[0].to - 60e3, coins: 10 } } }), recs[0].to));
     ok('replay: a build finishing while away keeps the time away', built.stats.away - s.stats.away > 15 && built.stats.away === plain.stats.away && built.home.forge === (s.home?.forge || 0) + 1); }
   const r = recs[0], e = JSON.parse(r.end); e.skills.strength.xp += 50000;
+  { const d = require('./fixtures/away_daily.json'), o = JSON.parse(replay(d.start, d.to)), st = JSON.parse(d.start);
+    ok('replay: a whole day of daily quests in one queue slot matches', differences(JSON.parse(d.end), o).length === 0);
+    ok('replay: queued daily quests get their materials first and finish', st.tq.length === 1 && !st.inv.bar_steel && o.tq.length === 0 && (o.stats.targets.f_sword_steel || 0) - (st.stats.targets.f_sword_steel || 0) === 80 && Object.values(o.inv).every(n => n >= 0)); }
   ok('replay: a catch-up with extra XP added is spotted', differences(e, JSON.parse(replay(r.start, r.to))).length > 0); }
 /* 0.1.70c: limits kept in Firestore */
 (async () => {

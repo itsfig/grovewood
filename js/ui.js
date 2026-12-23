@@ -1309,12 +1309,12 @@ function dailyQuestsHTML() {
     const icon = a.hp ? `<div class="ic">${miniTarget(a.look)}</div>` : a.drop && ITEMS[a.drop] ? rIcon(a.drop) : `<div class="ic">${skillIcon(SKILL[q.s])}</div>`;
     return `<div class="card dq${q.c ? ' got' : ''}" data-dqc="${d}:${i}">${icon}<div><b>${dqText(q)}</b><small class="dqrwd">Rewards: <span class="nw">${COIN}${fmt(r.coins)}</span> · <span class="nw">${fmt(r.xp)} ${SKILL[q.s].name} XP</span></small>${q.c ? '' : `<span class="qprog"><span class="mini"><i style="width:${q.p / q.n * 100}%"></i></span><small class="prog">${fmt(q.p)} / ${fmt(q.n)}</small></span>`}</div>
       <span class="qside">${q.c ? '<span class="pill ok">✓ Done</span>' : `${swaps > 0 ? `<button class="btn ghost dqsw" data-dqswap="${d}:${i}" aria-label="Swap for a different quest" title="Swap for a different quest (${swaps} left for this day)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg></button>` : ''}<button class="btn ghost dqsw dqqb${dqQueued(d, q) ? ' in' : ''}" data-dqq="${d}:${i}" aria-label="${dqQueued(d, q) ? 'In your Task queue' : 'Add to your Task queue'}" title="${dqQueued(d, q) ? 'In your Task queue' : 'Add to your Task queue'}">${dqQueued(d, q) ? '✓' : TQ_ADD_IC}</button><button class="btn" data-qgo="${a.hp ? 'combat' : 'skill:' + q.s}" data-qact="${q.a}">Go</button>`}</span></div>`; }).join('');
-  const toQ = list.filter(q => !q.c && !dqQueued(d, q)).length;
+  const toQ = list.filter(q => !q.c).length, inQ = !!dqPack(d);
   return `<div class="card dqweek"><div class="dqhead"><b>This week</b><small>${fulls} of 7 days done · new week in ${dl ? `${dl}d ` : ''}${hl}h</small></div>
       <div class="dqslots">${slots}</div><div class="dqrws">${marks}</div>
       <small class="dqnote">Finish all of a day's quests to fill its day. Missed days stay open until Sunday ends. If two days ask for the same thing, both count up together.</small></div>
     <div class="dqdayhead"><b>${d === today ? 'Today' : DQ_DAYS[d] + (d === today - 1 ? ' (yesterday)' : '')}</b><small>${done} / ${list.length} done · ${D.full[d] ? `✓ ${PLAT}${DQ_DAY_PLAT} earned` : `all ${list.length}: ${PLAT}+${DQ_DAY_PLAT}`}</small></div>
-    ${toQ > 1 ? `<button class="btn ghost dqall" data-dqqall="${d}">${TQ_ADD_IC}Queue all ${toQ}</button>` : ''}<div class="list">${cards || '<p class="note">No quests for this day.</p>'}</div>`;
+    ${toQ > 1 || (toQ && inQ) ? `<button class="btn ghost dqall${inQ ? ' in' : ''}" data-dqqall="${d}">${inQ ? '✓ All in your Task queue' : `${TQ_ADD_IC}Queue all ${toQ}`}</button>${inQ ? '' : '<small class="dqalln">Takes one queue slot. Missing materials are gathered or made first.</small>'}` : ''}<div class="list">${cards || '<p class="note">No quests for this day.</p>'}</div>`;
 }
 /* Daily quests just paid: one pop-up for all of them */
 function dqPaid(paid, plat) {
@@ -1658,7 +1658,7 @@ function onTap(e) {
   if (d.dqday) { if (+d.dqday <= dqDay()) { dqView = +d.dqday; rQuests(); } return; }
   if (d.dqq) { const [dd, i] = d.dqq.split(':').map(Number); dqQueue(dd, i); return; }
   if (d.dqqall) { dqQueueAll(+d.dqqall); return; }
-  if (d.dqswap) { const [dd, i] = d.dqswap.split(':').map(Number); if (dqSwap(dd, i)) { S.tq?.forEach(e => { if (e.dq) e.dq.ds = e.dq.ds.filter(x => S.dq.days?.[x]?.some(q => q.a === e.id && q.s === e.sk)); }); save(); rQuests(); toast('Quest swapped'); } else toast('Nothing else to swap in yet'); return; }
+  if (d.dqswap) { const [dd, i] = d.dqswap.split(':').map(Number); if (dqSwap(dd, i)) { S.tq?.forEach(e => { if (e.dq && !dqKey(e).all) e.dq.ds = e.dq.ds.filter(x => S.dq.days?.[x]?.some(q => q.a === e.dq.a && q.s === e.dq.s)); }); save(); rQuests(); toast('Quest swapped'); } else toast('Nothing else to swap in yet'); return; }
   if (d.qtab) { if (d.qtab === 'ach' && questTab === 'ach') achCat = null; questTab = d.qtab; if (d.qtab === 'quests' && S.jNew) { S.jNew = 0; save(); } rQuests(); rDots(); return; }   // tapping Achievements again goes back to the categories
   if (d.achcat !== undefined) { achCat = d.achcat || null; rQuests(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; return; }
   if (d.qgo && d.qid) { const q = QUESTS.find(x => x.id === d.qid); if (q) { questGoHl(q); return; } }
@@ -2701,19 +2701,42 @@ const tqAct = (sk, id) => SKILL[sk]?.actions?.find(a => a.id === id);
 const tqHead = () => tqList()[0] || null;
 const tqRunning = () => !!S.tqRun && !!tqHead() && S.on && S.act.skill === tqHead().sk && S.act.action === tqHead().id;
 const tqGoal = () => tqRunning() ? tqHead() : null;
-/* 0.1.98: a daily quest in the queue: { ..., dq: { w: its week, ds: [its days] } }. It has no count of its own: its progress is the
-   quest's, so anything done elsewhere counts too. The same thing on two days shares one spot. A swapped quest or a new week ends it */
-const tqDq = e => (S.dq?.wk === e.dq.w ? e.dq.ds.map(d => S.dq.days?.[d]?.find(q => q.a === e.id && q.s === e.sk)).filter(q => q && !q.c) : []);
+/* Daily quests in the queue (0.1.98, 0.1.99e). An entry with dq is one quest, { w: its week, ds: [its days], a, s: the quest's action and skill },
+   or a whole day's quests in one slot, { w, ds, all: 1 }. Neither has a count of its own: the progress is the quests', so anything done
+   elsewhere counts too. sk and id are the step being worked on now (see dqPlan): a quest itself, or getting materials for it.
+   Then st = { it: the item, n: how many to have }. dq.q and dq.qs: the quest this step is for. dq.no: quests given up on (knocked out) */
+const dqKey = e => { if (!e.dq.all && !e.dq.a) { e.dq.a = e.id; e.dq.s = e.sk; } return e.dq; };   // queued before 0.1.99e
 const dqNow = q => Math.min(q.n, q.p + (S.dq.seen?.[q.a] != null ? Math.max(0, (S.stats.targets[q.a] || 0) - S.dq.seen[q.a]) : 0));   // counting what the quest hasn't been told about yet
-const tqDqTop = e => tqDq(e).map(q => ({ n: q.n, got: dqNow(q) })).sort((a, b) => (b.n - b.got) - (a.n - a.got))[0] || { n: e.target, got: e.target };   // the one with the most left
-const tqTgt = e => e.dq ? tqDqTop(e).n : e.target;
-const tqGot = e => e.dq ? tqDqTop(e).got : (e.done || 0) + (e.base != null && S.tqRun && e === tqHead() ? Math.max(0, (S.stats.targets[e.id] || 0) - e.base) : 0);
-const tqLeft = e => Math.max(0, tqTgt(e) - tqGot(e));
+const dqRest = q => q.c ? 0 : Math.max(0, q.n - dqNow(q));
+/* The entry's quests (the same thing on two days counts once: the one with the most left) */
+function dqList(e) {
+  const D = dqKey(e), by = {}; if (S.dq?.wk !== D.w) return [];
+  for (const d of D.ds) for (const q of S.dq.days?.[d] || []) if (dqAct(q) && (D.all || (q.a === D.a && q.s === D.s)) && (!by[q.a] || dqRest(q) > dqRest(by[q.a]))) by[q.a] = q;
+  return Object.values(by);
+}
+const dqTodo = e => dqList(e).filter(q => dqRest(q) > 0);
+const dqCur = e => { const D = dqKey(e); return dqList(e).find(q => q.a === (D.q || D.a)); };
+const dqDays = e => dqKey(e).ds.length;
+/* A step that gets materials: how many of the item one go gives, on average */
+const dropPer = (a, it) => (a.drop === it ? a.qty || 1 : 0) + (a.extra || []).reduce((t, x) => t + (x.id === it ? x.p * (x.amt ? x.amt.reduce((k, w, i) => k + w * (i + 1), 0) / x.amt.reduce((k, w) => k + w, 0) : 1) : 0), 0);
+const tqTgt = e => !e.dq ? e.target : e.st ? e.st.n : dqCur(e)?.n ?? e.target;
+const tqGot = e => e.dq ? (e.st ? Math.min(e.st.n, S.inv[e.st.it] || 0) : (q => q ? q.n - dqRest(q) : e.target)(dqCur(e))) : (e.done || 0) + (e.base != null && S.tqRun && e === tqHead() ? Math.max(0, (S.stats.targets[e.id] || 0) - e.base) : 0);
+const tqLeft = e => { const n = Math.max(0, tqTgt(e) - tqGot(e)); return n && e.st ? Math.ceil(n / Math.max(.01, dropPer(tqAct(e.sk, e.id) || {}, e.st.it))) : n; };   // in goes (chops, bars, kills)
+const tqOver = e => e.dq ? !dqTodo(e).length : tqDone(e);   // nothing left at all (tqDone: this step is done)
 const tqDone = e => !!e && (e.mode === 'lvl' ? lvl(e.sk).L >= e.target : tqLeft(e) <= 0);
 const tqVerb = (sk, a) => a.hp ? 'Defeat' : ({ logging: 'Chop', mining: 'Mine', fishing: 'Catch' })[sk] || (a.inputs ? 'Make' : 'Do');   // fishing first: some fish use bait, which counts as a material
-const tqName = e => { const a = tqAct(e.sk, e.id); return a ? a.name : e.id; };
+const tqName = e => { if (e.dq?.all) return 'Daily quests'; const a = tqAct(e.sk, e.id); return a ? a.name : e.id; };
 const tqGoalTxt = e => { const a = tqAct(e.sk, e.id); if (!a) return ''; return e.mode === 'lvl' ? `Until ${SKILL[e.sk].name} level ${e.target}` : `${tqVerb(e.sk, a)} ${fmt(tqTgt(e))}`; };
-const tqTag = e => e.dq ? `<i class="tqdq">${e.dq.ds.length > 1 ? `${e.dq.ds.length} daily quests` : 'Daily quest'}</i>` : '';
+const tqTag = e => !e.dq ? '' : `<i class="tqdq">${e.dq.all ? (n => `${n} quest${n === 1 ? '' : 's'} left`)(dqTodo(e).length) : dqDays(e) > 1 ? `${dqDays(e)} daily quests` : 'Daily quest'}</i>`;
+/* What a daily quest step is doing, in words: "Forge 80 Steel swords", or "Mine Coal for 80 Steel swords" */
+const dqFor = q => dqText(q).replace(/^\S+ /, '');
+function dqStep(e) {
+  const q = dqCur(e), a = tqAct(e.sk, e.id); if (!q || !a) return 'Daily quest'; if (!e.st) return dqText(q);
+  const it = e.st.it.startsWith('ore_') ? ITEMS[e.st.it].name : plural(e.st.it, 2);
+  return a.hp ? `Fight ${plMon(a)} to get ${it} for ${dqFor(q)}` : `${tqVerb(e.sk, a)} ${it} for ${dqFor(q)}`;
+}
+const plMon = a => a.name.replace(/f$/, 've') + 's';
+const tqSay = e => e.dq ? dqStep(e) : `${tqGoalTxt(e)} · ${tqName(e)}`;
 const tqProg = e => e.mode === 'lvl' ? `level ${lvl(e.sk).L} of ${e.target}` : `${fmt(Math.min(tqTgt(e), tqGot(e)))} of ${fmt(tqTgt(e))}`;
 const tqPct = e => e.mode === 'lvl' ? Math.min(100, Math.max(0, ((S.skills[e.sk]?.xp || 0) - (e.xp0 ?? S.skills[e.sk]?.xp ?? 0)) / Math.max(1, xpTo(e.target) - (e.xp0 ?? 0)) * 100)) : Math.min(100, tqGot(e) / Math.max(1, tqTgt(e)) * 100);
 const TQ_ADD_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h11M4 12h11M4 18h7M18 14v8M14 18h8"/></svg>';
@@ -2727,6 +2750,7 @@ function tqFlush() { const h = tqHead(); if (h && h.base != null) { h.done = tqG
 /* Start the task at the front (quiet: while working out away time, with no screens to draw) */
 function tqStart(quiet) {
   const e = tqHead(); if (!e) return false;
+  if (e.dq && !dqPlan(e, quiet)) return false;   // picks the next step
   const a = tqAct(e.sk, e.id); if (!a || a.soon || a.disabled || lvl(e.sk).L < a.lvl || !skillOpen(e.sk)) return false;
   if (a.inputs && canMake(a) < 1) return false;
   if (!a.hp && needTool(e.sk, a)) return false;
@@ -2751,14 +2775,21 @@ function tqBack(quiet) {
   else startAction(p.skill, p.action);
   return !!(S.on && S.act.skill === p.skill && S.act.action === p.action);
 }
-function tqFinish(quiet) {
-  const h0 = tqHead(); if (h0 && tqDone(h0)) S.stats.tqDone = (S.stats.tqDone || 0) + 1;   // finished, not skipped
-  tqList().shift(); S.tqRun = false;
+const tqGo = quiet => { tqChain = true; try { return tqStart(quiet); } finally { tqChain = false; } };
+/* drop: skip it, even if it's daily quests with more left to do */
+function tqFinish(quiet, drop) {
+  const h0 = tqHead(); if (h0 && tqDone(h0) && !h0.st) S.stats.tqDone = (S.stats.tqDone || 0) + 1;   // finished, not skipped
+  S.tqRun = false;
+  if (h0?.dq && !drop && !tqOver(h0)) {   // daily quests: the next step, in the same slot
+    if (tqGo(quiet)) { if (!quiet) toast(`Daily quests: ${tqSay(h0)}`); rTq(); return true; }
+    dqLeft(h0, quiet);
+  }
+  tqList().shift();
   while (tqList().length) {
-    if (tqHead().dq && tqDone(tqHead())) { tqList().shift(); continue; }   // a daily quest that got done some other way
-    tqChain = true; let ok; try { ok = tqStart(quiet); } finally { tqChain = false; }
-    if (ok) { if (!quiet) toast(`Task queue: ${tqGoalTxt(tqHead())} · ${tqName(tqHead())}`); rTq(); return true; }
-    if (!quiet) toast(`Skipped ${tqName(tqHead())}: it can't start right now`);
+    const h = tqHead();
+    if (h.dq && tqOver(h)) { tqList().shift(); continue; }   // daily quests that got done some other way
+    if (tqGo(quiet)) { if (!quiet) toast(`Task queue: ${tqSay(h)}`); rTq(); return true; }
+    if (h.dq) dqLeft(h, quiet); else if (!quiet) toast(`Skipped ${tqName(h)}: it can't start right now`);
     tqList().shift();
   }
   rTq(); return false;
@@ -2767,14 +2798,14 @@ function tqFinish(quiet) {
 const tqNext = quiet => tqFinish(quiet);
 function tqResume() {
   if (!tqHead()) return;
-  if (tqStart()) { toast(`Queue running: ${tqGoalTxt(tqHead())} · ${tqName(tqHead())}`); }
-  else { toast(`${tqName(tqHead())} can't start right now, so it was skipped`); if (!tqFinish() && !S.on) assistFallback(false); }
+  if (tqStart()) { toast(`Queue running: ${tqSay(tqHead())}`); }
+  else { if (!tqHead().dq) toast(`${tqName(tqHead())} can't start right now, so it was skipped`); if (!tqFinish() && !S.on) assistFallback(false); }
   save(); rTq();
 }
 function tqPause(msg) { tqFlush(); save(); rTq(); if (msg) toast(msg); }
 function tqCheck() {
   if (typeof S === 'undefined' || !S) return;
-  if (S.tq?.some((e, i) => e.dq && (i || !S.tqRun) && tqDone(e))) { S.tq = S.tq.filter((e, i) => !(e.dq && (i || !S.tqRun) && tqDone(e))); save(); rTq(); if (view === 'quests') rQuests(); }   // waiting daily quests that are done already
+  if (S.tq?.some((e, i) => e.dq && (i || !S.tqRun) && tqOver(e))) { S.tq = S.tq.filter((e, i) => !(e.dq && (i || !S.tqRun) && tqOver(e))); save(); rTq(); if (view === 'quests') rQuests(); }   // waiting daily quests that are done already
   if (!S.tqRun) return;
   const h = tqHead();
   if (!h || !S.on || S.act.skill !== h.sk || S.act.action !== h.id) { tqPause(h ? `Queue paused: ${tqName(h)} keeps its progress` : ''); return; }   // you stopped or switched yourself
@@ -2837,17 +2868,93 @@ function tqPut(sk, id, top) {
   else tqList().push(e);
   save(); rTq(); closeSheet(); toast(`${top ? 'Top of the queue' : 'Queued'}: ${tqGoalTxt(e)} · ${a.name}`);
 }
-/* ---------- daily quests in the queue (0.1.98) ---------- */
-const dqEntry = q => (S.tq || []).find(e => e.dq && e.dq.w === S.dq?.wk && e.id === q.a && e.sk === q.s);
-const dqQueued = (d, q) => !!dqEntry(q)?.dq.ds.includes(+d);
-/* Why a quest can't be started right now ('' if it can) */
-function dqStop(q) { const a = tqAct(q.s, q.a); return !a || a.soon || a.disabled || !skillOpen(q.s) || lvl(q.s).L < (a.lvl || 1) ? 'locked' : !a.hp && needTool(q.s, a) ? 'tool' : a.inputs && canMake(a) < 1 ? 'mats' : ''; }
-/* Put a day's quest in the queue. Returns 'ok', 'full', or '' if there's nothing to add */
+/* ---------- daily quests in the queue (0.1.98; one slot for a whole day, and getting the materials first: 0.1.99e) ---------- */
+const dqEntry = q => (S.tq || []).find(e => e.dq && !e.dq.all && e.dq.w === S.dq?.wk && dqKey(e).a === q.a && e.dq.s === q.s);
+const dqPack = d => (S.tq || []).find(e => e.dq?.all && e.dq.w === S.dq?.wk && (d == null || e.dq.ds.includes(+d)));   // the entry holding whole days
+const dqQueued = (d, q) => !!dqPack(d) || !!dqEntry(q)?.dq.ds.includes(+d);
+const restockOn = () => !!S.restockOwn && S.restock?.on !== false;
+/* Everything that gives an item: gathering or making it, or the easiest monster if only monsters have it */
+function dqSources(it) {
+  const out = [], style = S.style && !SKILL[S.style]?.soon ? S.style : 'strength';
+  SKILLS.forEach(s => { if (s.actions && !s.soon && !isCombat(s.id)) s.actions.forEach(a => { if (a.drop === it && !a.soon && !a.dev && !a.disabled) out.push({ sk: s.id, a }); }); });
+  if (!out.length) MONSTERS.filter(m => !m.dev && !m.soon && !m.disabled && !STAGES.find(t => t.id === m.stage)?.soon && (m.drop === it || (m.extra || []).some(x => x.id === it && x.p >= .25))).sort((x, y) => x.lvl - y.lvl).forEach(a => out.push({ sk: style, a }));
+  return out;
+}
+/* What to do next to get action a done n times: { sk, a } if it can go ahead, { sk, a, st } to get a missing material first
+   (the most basic one, so ore before bars before swords), or { no: why not } */
+function dqWay(sk, a, n, seen = []) {
+  if (!a || a.soon || a.disabled || !skillOpen(sk)) return { no: `${SKILL[sk]?.name || 'A skill'} isn't unlocked yet` };
+  if (lvl(sk).L < (a.lvl || 1)) return { no: `needs ${SKILL[sk].name} level ${a.lvl} for ${a.name}` };
+  if (a.hp) return S.hp < hpMax() * .3 ? { no: 'you need to rest before fighting' } : { sk, a };
+  const tool = needTool(sk, a); if (tool) return { no: `needs a ${ITEMS[tool].name}` };
+  if (!a.inputs) return { sk, a };
+  const p = Math.max(.05, successFor(a, sk)), tries = Math.ceil((n + Math.sqrt(n * (1 - p))) / p), keep = 1 - Math.min(.9, mods(sk).save || 0);   // failed tries use up materials too, and a little extra saves going back for one more
+  for (const id in a.inputs) {
+    const each = a.inputs[id], have = S.inv[id] || 0, want = Math.max(each, Math.ceil(tries * keep) * each); if (have >= want) continue;
+    if (BAITS.includes(id)) { if (have >= each || restockOn()) continue; return { no: `needs ${ITEMS[id].name}` }; }   // bait is only bought by Auto-Restock
+    if (seen.includes(id)) return { no: `needs ${ITEMS[id].name}` };
+    if (!have && !afkGrant && bagUsed() >= bagCap()) return { no: 'your Inventory is full' };   // it would be left behind
+    let no = '';
+    for (const x of dqSources(id)) {
+      const w = dqWay(x.sk, x.a, (want - have) / dropPer(x.a, id), [...seen, id]);
+      if (!w.no) return w.st ? w : { ...w, st: { it: id, n: want } };
+      no ||= w.no;
+    }
+    return { no: no || `needs ${ITEMS[id].name}` };
+  }
+  return { sk, a };
+}
+/* The way for a quest: if the rest of its materials can't be had, it still uses up what there is */
+function dqQuestWay(q) {
+  const a = dqAct(q), w = dqWay(q.s, a, dqRest(q)); if (!w.no) return w;
+  return a?.inputs && canMake(a) >= 1 && !dqWay(q.s, { ...a, inputs: null }, 1).no ? { sk: q.s, a } : w;
+}
+const dqStop = q => dqQuestWay(q).no || '';
+/* The order: gathering, then fights, then things made from materials, the most basic first, so what one quest makes helps the next */
+function dqDepth(a, k = 0) {
+  if (a.hp) return 1; const ids = Object.keys(a.inputs || {}).filter(id => !BAITS.includes(id)); if (!ids.length || k > 6) return 0;
+  return 1 + Math.max(1, ...ids.map(id => (x => x ? dqDepth(x.a, k + 1) : 0)(dqSources(id)[0])));
+}
+const dqSort = l => l.map((q, i) => [dqDepth(dqAct(q)), i, q]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
+/* Pick the entry's next step. false: nothing in it can be done right now. peek: just to show it, so nothing is bought */
+function dqPlan(e, quiet, peek) {
+  for (const q of dqSort(dqTodo(e))) {
+    if (e.dq.no?.[q.a]) continue;
+    const w = dqQuestWay(q); if (w.no) continue;
+    if (!peek && w.a.inputs && canMake(w.a) < 1 && !restockFor(w.a, quiet)) continue;   // bait that couldn't be bought
+    e.sk = w.sk; e.id = w.a.id; e.mode = 'n'; e.target = q.n; e.dq.q = q.a; e.dq.qs = q.s;
+    if (w.st) e.st = w.st; else delete e.st;
+    return true;
+  }
+  return false;
+}
+/* Moving on with quests left over: say which and why */
+function dqLeft(e, quiet) {
+  const l = dqTodo(e); if (!l.length) return;
+  const q = l[0], why = e.dq.no?.[q.a] ? 'you were knocked out' : dqStop(q) || 'it can\'t start right now';
+  const msg = `${l.length === 1 ? 'A daily quest was' : `${l.length} daily quests were`} left undone. ${dqText(q)}: ${why}${l.length > 1 ? `, and ${l.length - 1} more` : ''}.`;
+  if (quiet) awayNotes.push(msg); else toast(msg);
+}
+/* Knocked out while doing a daily quest: leave that quest and carry on with the others */
+function dqKo(quiet) {
+  const e = tqHead(); if (!e?.dq) return false;
+  const q = dqCur(e); if (q) { (e.dq.no ||= {})[q.a] = 1; if (dqTodo(e).some(x => !e.dq.no[x.a])) { const m = `Knocked out, so this daily quest was skipped: ${dqText(q)}.`; if (quiet) awayNotes.push(m); else toast(m); } }
+  return tqFinish(quiet) || tqBack(quiet);
+}
+/* About how long the entry has left, in seconds, materials included */
+function dqSecs(sk, a, n, k = 0) {
+  if (!a || k > 6 || !(n > 0)) return 0;
+  const tries = a.hp ? n : n / Math.max(.05, successFor(a, sk)); let t = tries * (a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk));
+  for (const id in a.inputs || {}) if (!BAITS.includes(id)) { const short = tries * (1 - Math.min(.9, mods(sk).save || 0)) * a.inputs[id] - (S.inv[id] || 0), x = short > 0 && dqSources(id).find(y => lvl(y.sk).L >= y.a.lvl); if (x) t += dqSecs(x.sk, x.a, short / dropPer(x.a, id), k + 1); }
+  return t;
+}
+const dqEtaSecs = e => dqTodo(e).filter(q => !e.dq.no?.[q.a] && !dqStop(q)).reduce((t, q) => t + dqSecs(q.s, dqAct(q), dqRest(q)), 0);
+/* One quest on its own. Returns 'ok', 'full', or '' if there's nothing to add */
 function dqPut(d, q) {
   if (!q || q.c || dqQueued(d, q)) return '';
   const had = dqEntry(q); if (had) { had.dq.ds.push(+d); return 'ok'; }
   if (!tqRoom()) return 'full';
-  tqList().push({ sk: q.s, id: q.a, mode: 'n', target: q.n, done: 0, dq: { w: S.dq.wk, ds: [+d] } }); return 'ok';
+  tqList().push({ sk: q.s, id: q.a, mode: 'n', target: q.n, done: 0, dq: { w: S.dq.wk, ds: [+d], a: q.a, s: q.s } }); return 'ok';
 }
 /* Nothing in the queue yet and nothing going on: start. Otherwise open the queue if it still needs its play button */
 function dqPutDone(msg) {
@@ -2859,39 +2966,54 @@ function dqQueue(d, i) {
   const q = S.dq?.days?.[d]?.[i]; if (!q || q.c) return;
   if (dqQueued(d, q)) { tqSig = ''; openTq(); return; }
   if (!tqCap() || (!tqRoom() && !dqEntry(q))) { openTqAdd(q.s, q.a); return; }   // get or upgrade the queue
-  const why = dqStop(q);
-  if (why === 'locked') { toast('You can\'t do this one yet'); return; }
-  if (dqPut(d, q) === 'ok') dqPutDone(why === 'mats' ? `Queued: ${dqText(q)}. Get the materials before its turn, or it's skipped` : why === 'tool' ? `Queued: ${dqText(q)}. You need the right tool, or it's skipped` : `Queued: ${dqText(q)}`);
+  const w = dqQuestWay(q);
+  if (dqPut(d, q) === 'ok') dqPutDone(w.no ? `Queued: ${dqText(q)}. Right now ${w.no}, so sort that out before its turn or it's skipped` : w.st ? `Queued: ${dqText(q)}. Missing materials come first` : `Queued: ${dqText(q)}`);
 }
-/* The whole day: what can be started now, gathering and fighting before things that use up materials */
+/* The whole day in one slot. Quests of that day already waiting on their own move into it, and another day joins the same slot */
 function dqQueueAll(d) {
-  const list = (S.dq?.days?.[d] || []).filter(q => !q.c && !dqQueued(d, q)); if (!list.length) return;
+  d = +d; const list = (S.dq?.days?.[d] || []).filter(q => !q.c && dqAct(q)); if (!list.length) return;
+  if (dqPack(d)) { tqSig = ''; openTq(); return; }
   if (!tqCap()) { openTqAdd(list[0].s, list[0].a); return; }
-  const can = list.filter(q => !dqStop(q)).sort((a, b) => !!tqAct(a.s, a.a).inputs - !!tqAct(b.s, b.a).inputs), no = list.length - can.length;
-  let n = 0, full = 0; for (const q of can) { const r = dqPut(d, q); if (r === 'ok') n++; else if (r === 'full') full++; }
-  const s = k => k === 1 ? '' : 's', more = [full && `${full} didn't fit`, no && `${no} need${no === 1 ? 's' : ''} materials or a tool`].filter(Boolean).join(' · ');
-  if (!n) { toast(full ? 'Your Task queue is full' : 'None of these can start yet. Get the materials or tools first'); if (full) { tqSig = ''; openTq(); } return; }
-  dqPutDone(`${n} daily quest${s(n)} queued${more ? ' · ' + more : ''}`);
+  const bad = list.map(dqStop).filter(Boolean); if (bad.length === list.length) { toast(`None of these can start yet: ${bad[0]}`); return; }
+  const L = tqList(), mine = e => e.dq && !e.dq.all && e.dq.w === S.dq.wk && dqKey(e).ds.every(x => x === d), had = dqPack(), at = L.findIndex(mine), run = tqRunning();
+  if (!had && at < 0 && !tqRoom()) { openTqAdd(list[0].s, list[0].a); return; }
+  if (run && mine(L[0])) tqFlush();
+  if (had) had.dq.ds.push(d);
+  else { const q = dqSort(list)[0]; L.splice(at < 0 ? L.length : at, 0, { sk: q.s, id: q.a, mode: 'n', target: q.n, done: 0, dq: { w: S.dq.wk, ds: [d], all: 1 } }); }
+  S.tq = L.filter(e => !mine(e));
+  if (run && !S.tqRun) tqGo();
+  dqPutDone(`${list.length} daily quest${list.length === 1 ? '' : 's'} queued in one slot${bad.length ? ` · ${bad.length} can't start yet: ${bad[0]}` : ''}`);
 }
+/* Under the current task: the day's quests with how each one is doing */
+function dqRows(e, run) {
+  if (!e.dq?.all) return '';
+  const all = dqSort(dqList(e)), open = all.filter(q => dqRest(q) > 0), done = all.length - open.length, cur = dqCur(e);
+  const row = q => { const now = run && q === cur, no = e.dq.no?.[q.a] ? 'knocked out' : now ? '' : dqStop(q); return `<li class="${now ? 'cur' : no ? 'no' : ''}"><i>${now ? '▶' : no ? '!' : '○'}</i><span>${dqText(q)}${no ? `<small>${no}</small>` : ''}</span><em>${fmt(q.n - dqRest(q))} / ${fmt(q.n)}</em></li>`; };
+  return `<ul class="dqrows">${done ? `<li class="ok"><i>✓</i><span>${done} done</span></li>` : ''}${open.slice(0, 8).map(row).join('')}${open.length > 8 ? `<li><i></i><span>and ${open.length - 8} more</span></li>` : ''}</ul>`;
+}
+const tqLine = e => e.dq ? `${dqStep(e)} · ${tqProg(e)}` : `${tqGoalTxt(e)} · ${tqProg(e)}`;
+const tqEta = e => { if (!e.dq) return ''; const t = dqEtaSecs(e); return t > 60 ? `About ${dur(t)} left${e.st || dqTodo(e).some(q => dqQuestWay(q).st) ? ', getting materials included' : ''}` : ''; };
+const tqWait = e => e.dq?.all ? dqSort(dqTodo(e)).slice(0, 2).map(dqText).join(', ') + (dqTodo(e).length > 2 ? ` and ${dqTodo(e).length - 2} more` : '') : `${tqGoalTxt(e)}${tqGot(e) ? ` · ${tqProg(e)}` : ''}`;
 /* Managing the queue: the current task (running or paused, with a big play/pause button), then the rest in order */
 function openTq() {
   const cap = tqCap(), list = tqList(), h = tqHead(), run = tqRunning(), rest = list.slice(1);
-  const sig = JSON.stringify([cap, run, h?.xp0 != null, list.map(e => [e.sk, e.id, e.mode, tqTgt(e), e.dq?.ds.length])]);
+  if (h?.dq && !run) dqPlan(h, true, true);   // what it will start with
+  const sig = JSON.stringify([cap, run, h?.xp0 != null, list.map(e => [e.sk, e.id, e.mode, tqTgt(e), e.dq && [e.dq.ds.length, e.dq.q, e.st?.it, dqTodo(e).length, Object.keys(e.dq.no || {}).length]])]);
   if (tqOpen && !$('sheet').hidden && tqSig === sig && $('sheetBody').querySelector('.tqq-root')) {   // nothing moved: just refresh the progress
     const nb = $('sheetBody').querySelector('.tqnow .nbar i'), sm = $('sheetBody').querySelector('.tqnow .tqprog');
-    if (h && nb) nb.style.width = tqPct(h) + '%'; if (h && sm) sm.textContent = `${tqGoalTxt(h)} · ${tqProg(h)}`;
-    $('sheetBody').querySelectorAll('[data-tqrowp]').forEach(el => { const e = list[+el.dataset.tqrowp]; if (e) el.textContent = `${tqGoalTxt(e)}${tqGot(e) ? ` · ${tqProg(e)}` : ''}`; });
+    if (h && nb) nb.style.width = tqPct(h) + '%'; if (h && sm) sm.textContent = tqLine(h); const et = $('sheetBody').querySelector('.tqeta'), ce = $('sheetBody').querySelector('.dqrows .cur em'), cq = h?.dq && dqCur(h); if (et) et.textContent = tqEta(h); if (ce && cq) ce.textContent = `${fmt(cq.n - dqRest(cq))} / ${fmt(cq.n)}`;
+    $('sheetBody').querySelectorAll('[data-tqrowp]').forEach(el => { const e = list[+el.dataset.tqrowp]; if (e) el.textContent = tqWait(e); });
     return;
   }
   tqSig = sig;
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = true;
   const status = !h ? `<div class="card tqnow"><span class="tqlbl">Queue is empty</span><small>Tap ${TQ_ADD_IC} next to any task to add it.</small></div>`
     : `<div class="card tqnow ${run ? 'run' : 'idle'}"><div class="tqhead"><div><span class="tqlbl">${run ? 'Queue running' : h.xp0 != null ? 'Queue paused' : 'Queue is idle'}</span>
-        <b>${skillIcon(SKILL[h.sk])}${tqName(h)}${tqTag(h)}</b><small class="tqprog">${tqGoalTxt(h)} · ${tqProg(h)}</small></div>
+        <b>${skillIcon(SKILL[h.sk])}${tqName(h)}${tqTag(h)}</b><small class="tqprog">${tqLine(h)}</small></div>
         <button class="tqplay${run ? '' : ' go'}" data-${run ? 'tqstop' : 'tqgo'}="1" aria-label="${run ? 'Pause the queue' : 'Start the queue'}">${run ? TQ_PAUSE : TQ_PLAY}</button></div>
-        <span class="nbar"><i style="width:${tqPct(h)}%"></i></span>
+        <span class="nbar"><i style="width:${tqPct(h)}%"></i></span>${h.dq ? `<small class="tqeta">${tqEta(h)}</small>${dqRows(h, run)}` : ''}
         <span class="tqhb"><small>${run ? 'Pause keeps its progress; your character keeps going.' : (h.xp0 != null ? 'Tap play to carry on where it left off.' : 'Tap play to start working through the queue.')}</small><button class="linkbtn" data-tqdel="0">Remove</button></span></div>`;
-  const rows = rest.map((e, k) => { const i = k + 1; return `<div class="card tqrow"><span class="tqi">${i}</span>${skillIcon(SKILL[e.sk])}<div><b>${tqName(e)}</b><small>${tqTag(e)}<span data-tqrowp="${i}">${tqGoalTxt(e)}${tqGot(e) ? ` · ${tqProg(e)}` : ''}</span></small></div>
+  const rows = rest.map((e, k) => { const i = k + 1; return `<div class="card tqrow"><span class="tqi">${i}</span>${e.dq?.all ? '<span class="si"><img class="siimg" src="art/icons/journal.webp" alt="" draggable="false"></span>' : skillIcon(SKILL[e.sk])}<div><b>${tqName(e)}</b><small>${tqTag(e)}<span data-tqrowp="${i}">${tqWait(e)}</span></small></div>
       <span class="tqbtns"><button class="qb" data-tqup="${i}" aria-label="Move up">↑</button><button class="qb" data-tqdown="${i}" aria-label="Move down"${i < list.length - 1 ? '' : ' disabled'}>↓</button><button class="qb" data-tqdel="${i}" aria-label="Remove">✕</button></span></div>`; }).join('');
   const empty = Array.from({ length: Math.max(0, cap - rest.length) }, () => `<div class="tqempty">Empty slot · tap ${TQ_ADD_IC} next to any task to add it</div>`).join('');
   const up = cap < TQ_MAX ? `<button class="btn ghost sellq tqupb" data-tqshop="1">${cap ? `Upgrade to ${cap + 1} slots in the Shop` : 'Get the Task queue in the Shop'}</button>` : '';
@@ -2930,7 +3052,7 @@ document.addEventListener('click', e => {
   }
   else if (d.tqdel) { const i = +d.tqdel; if (i === 0) { tqFlush(); L.shift(); if (run && L.length && !(tqChain = true, (() => { try { return tqStart(); } finally { tqChain = false; } })())) toast(`${tqName(L[0])} can't start right now: tap play when it can`); } else L.splice(i, 1); }
   else if (d.tqclear) { L.splice(1); }
-  else if (d.tqskip) { if (!tqFinish()) toast('Nothing in the queue could start'); }
+  else if (d.tqskip) { if (!tqFinish(false, true)) toast('Nothing in the queue could start'); }
   save(); tqSig = ''; rTq(); openTq();
 });
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) { tqOpen = false; tqSig = ''; } }, true);

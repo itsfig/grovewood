@@ -728,6 +728,7 @@ function pushEst() {
     if (typeof tqRunning === 'function' && tqRunning()) {
       let t = 0;
       for (const e of tqList()) {
+        if (e.dq) { t += dqEtaSecs(e); continue; }   // materials included
         const x = tqAct(e.sk, e.id); if (!x) continue;
         const ok = x.hp ? 1 : Math.max(.05, successFor(x, e.sk));
         t += (e.mode === 'lvl' ? goalXp(e) / (xpEach(x, e.sk) * ok) : tqLeft(e) / ok) * per(x, e.sk);

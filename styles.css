@@ -2492,6 +2492,12 @@ button.pmk:not(:disabled):active{transform:translate(-50%,-22px) scale(.96)}
 .tqdq{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.02em;padding:2px 7px;border-radius:7px;background:rgba(232,184,74,.18);color:var(--gold);white-space:nowrap;margin-left:7px;vertical-align:1px}.tqhead b .tqdq{margin-left:0}
 @media (max-width:430px){.card.dq .qside{flex-wrap:wrap;width:88px;justify-content:flex-end}.card.dq .qside .btn:last-child:not(.dqsw){flex:1 0 100%}.card.dq .qside .dqsw{width:41px;min-height:38px}}
 .tqrow .tqdq{margin:0 6px 0 0}.tqrow small{line-height:1.6}.tqrow small span{display:inline-block}
+/* 0.1.99e: a whole day's quests in one slot */
+.dqall.in{color:#7fbf5a;border-color:rgba(127,191,90,.55)}.dqalln{display:block;text-align:center;color:var(--mute);margin:-4px 0 10px}
+.dqrows{list-style:none;margin:4px 0 2px;padding:8px 0 0;border-top:1px solid var(--line);display:grid;gap:5px;font-size:14px}
+.dqrows li{display:grid;grid-template-columns:18px 1fr auto;gap:6px;align-items:baseline}.dqrows i{font-style:normal;color:var(--mute);text-align:center}.dqrows em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+.dqrows small{display:block;font-size:12.5px}.dqrows .cur{font-weight:700}.dqrows .cur i,.dqrows .cur em{color:var(--gold)}.dqrows .ok i{color:#7fbf5a}.dqrows .no i{color:#e08a5a}.tqeta:empty{display:none}
+.tqhb .linkbtn{flex:none;margin:0}.awchain .si{display:grid;grid-template-columns:none;place-items:center;gap:0}
 /* 0.1.98b: how many are unread */
 .ibn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:7px;box-sizing:border-box;border-radius:99px;background:#e5483a;color:#fff;font-size:12px;font-weight:800;line-height:1;font-style:normal;vertical-align:2px}
 .ibhead h2{display:flex;align-items:center}.ibhead h2 .ibn{margin-left:9px}
