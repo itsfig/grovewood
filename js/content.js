@@ -312,6 +312,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99g', at: '2026-12-23', notes: [
+    'The Task queue now shows about how long every task will take, and the whole queue together.',
+    'If a task would run out of materials first, it tells you when.'] },
   { v: '0.1.99f', at: '2026-12-23', notes: [
     'Fixed: daily quests could need materials you were too low level to get, like cooking Bass before you can catch them. Now you only get quests you have every level for.',
     'Any unfinished quests like that were changed for ones you can do. It does not use up your daily swap.'] },

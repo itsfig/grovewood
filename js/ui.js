@@ -2985,7 +2985,21 @@ function dqRows(e, run) {
   return `<ul class="dqrows">${done ? `<li class="ok"><i>✓</i><span>${done} done</span></li>` : ''}${open.slice(0, 8).map(row).join('')}${open.length > 8 ? `<li><i></i><span>and ${open.length - 8} more</span></li>` : ''}</ul>`;
 }
 const tqLine = e => e.dq ? `${dqStep(e)} · ${tqProg(e)}` : `${tqGoalTxt(e)} · ${tqProg(e)}`;
-const tqEta = e => { if (!e.dq) return ''; const t = dqEtaSecs(e); return t > 60 ? `About ${dur(t)} left${e.st || dqTodo(e).some(q => dqQuestWay(q).st) ? ', getting materials included' : ''}` : ''; };
+/* 0.1.99g: about how long a task has left, in seconds. out: its materials run out before the goal, so it ends then */
+function tqTime(e) {
+  if (e.dq) return { t: dqEtaSecs(e) };
+  const a = tqAct(e.sk, e.id); if (!a) return { t: 0 };
+  const ok = a.hp ? 1 : Math.max(.05, successFor(a, e.sk)), one = a.hp ? killTime(a, e.sk) : swingsFor(a, e.sk) * swingT(e.sk);
+  const tries = (e.mode === 'lvl' ? goalXp(e) / xpEach(a, e.sk) : tqLeft(e)) / ok, bait = Object.keys(a.inputs || {}).every(id => BAITS.includes(id)) && restockOn();
+  const can = a.inputs && !bait ? canMake(a) / (1 - Math.min(.9, mods(e.sk).save || 0)) : Infinity;
+  let t = tries * one;
+  if (e.mode === 'lvl' && e === tqHead() && typeof yuleActive === 'function' && yuleActive()) { const left = (yuleEnd() - Date.now()) / 1000, k = YULE.mult; t = t / k <= left ? t / k : t - left * (k - 1); }   // double XP, for as long as it lasts
+  return { t: Math.min(t, can * one), out: can * one < t };
+}
+const tqDur = t => t < 60 ? 'less than a minute' : dur(t);
+const tqEta = e => { const { t, out } = tqTime(e); if (!(t > 0)) return ''; return out ? `Materials run out in about ${tqDur(t)}` : `About ${tqDur(t)} left${e.dq && (e.st || dqTodo(e).some(q => dqQuestWay(q).st)) ? ', getting materials included' : ''}`; };
+const tqRowEta = e => { const { t, out } = tqTime(e); return out ? (t > 0 ? `About ${tqDur(t)}, until materials run out` : 'No materials yet') : t > 0 ? `About ${tqDur(t)}` : ''; };
+const tqAll = () => { const l = tqList(), t = l.reduce((k, e) => k + tqTime(e).t, 0); return l.length > 1 && t > 60 ? ` · about ${dur(t)} in all` : ''; };
 const tqWait = e => e.dq?.all ? dqSort(dqTodo(e)).slice(0, 2).map(dqText).join(', ') + (dqTodo(e).length > 2 ? ` and ${dqTodo(e).length - 2} more` : '') : `${tqGoalTxt(e)}${tqGot(e) ? ` · ${tqProg(e)}` : ''}`;
 /* Managing the queue: the current task (running or paused, with a big play/pause button), then the rest in order */
 function openTq() {
@@ -2995,7 +3009,7 @@ function openTq() {
   if (tqOpen && !$('sheet').hidden && tqSig === sig && $('sheetBody').querySelector('.tqq-root')) {   // nothing moved: just refresh the progress
     const nb = $('sheetBody').querySelector('.tqnow .nbar i'), sm = $('sheetBody').querySelector('.tqnow .tqprog');
     if (h && nb) nb.style.width = tqPct(h) + '%'; if (h && sm) sm.textContent = tqLine(h); const et = $('sheetBody').querySelector('.tqeta'), ce = $('sheetBody').querySelector('.dqrows .cur em'), cq = h?.dq && dqCur(h); if (et) et.textContent = tqEta(h); if (ce && cq) ce.textContent = `${fmt(cq.n - dqRest(cq))} / ${fmt(cq.n)}`;
-    $('sheetBody').querySelectorAll('[data-tqrowp]').forEach(el => { const e = list[+el.dataset.tqrowp]; if (e) el.textContent = tqWait(e); });
+    $('sheetBody').querySelectorAll('[data-tqrowp]').forEach(el => { const e = list[+el.dataset.tqrowp]; if (e) el.textContent = tqWait(e); }); $('sheetBody').querySelectorAll('[data-tqrowt]').forEach(el => { const e = list[+el.dataset.tqrowt]; if (e) el.textContent = tqRowEta(e); }); const al = $('sheetBody').querySelector('.tqall'); if (al) al.textContent = tqAll();
     return;
   }
   tqSig = sig;
@@ -3004,13 +3018,13 @@ function openTq() {
     : `<div class="card tqnow ${run ? 'run' : 'idle'}"><div class="tqhead"><div><span class="tqlbl">${run ? 'Queue running' : h.xp0 != null ? 'Queue paused' : 'Queue is idle'}</span>
         <b>${skillIcon(SKILL[h.sk])}${tqName(h)}${tqTag(h)}</b><small class="tqprog">${tqLine(h)}</small></div>
         <button class="tqplay${run ? '' : ' go'}" data-${run ? 'tqstop' : 'tqgo'}="1" aria-label="${run ? 'Pause the queue' : 'Start the queue'}">${run ? TQ_PAUSE : TQ_PLAY}</button></div>
-        <span class="nbar"><i style="width:${tqPct(h)}%"></i></span>${h.dq ? `<small class="tqeta">${tqEta(h)}</small>${dqRows(h, run)}` : ''}
+        <span class="nbar"><i style="width:${tqPct(h)}%"></i></span><small class="tqeta">${tqEta(h)}</small>${dqRows(h, run)}
         <span class="tqhb"><small>${run ? 'Pause keeps its progress; your character keeps going.' : (h.xp0 != null ? 'Tap play to carry on where it left off.' : 'Tap play to start working through the queue.')}</small><button class="linkbtn" data-tqdel="0">Remove</button></span></div>`;
-  const rows = rest.map((e, k) => { const i = k + 1; return `<div class="card tqrow"><span class="tqi">${i}</span>${e.dq?.all ? '<span class="si"><img class="siimg" src="art/icons/journal.webp" alt="" draggable="false"></span>' : skillIcon(SKILL[e.sk])}<div><b>${tqName(e)}</b><small>${tqTag(e)}<span data-tqrowp="${i}">${tqWait(e)}</span></small></div>
+  const rows = rest.map((e, k) => { const i = k + 1; return `<div class="card tqrow"><span class="tqi">${i}</span>${e.dq?.all ? '<span class="si"><img class="siimg" src="art/icons/journal.webp" alt="" draggable="false"></span>' : skillIcon(SKILL[e.sk])}<div><b>${tqName(e)}</b><small>${tqTag(e)}<span data-tqrowp="${i}">${tqWait(e)}</span></small><small class="tqrt" data-tqrowt="${i}">${tqRowEta(e)}</small></div>
       <span class="tqbtns"><button class="qb" data-tqup="${i}" aria-label="Move up">↑</button><button class="qb" data-tqdown="${i}" aria-label="Move down"${i < list.length - 1 ? '' : ' disabled'}>↓</button><button class="qb" data-tqdel="${i}" aria-label="Remove">✕</button></span></div>`; }).join('');
   const empty = Array.from({ length: Math.max(0, cap - rest.length) }, () => `<div class="tqempty">Empty slot · tap ${TQ_ADD_IC} next to any task to add it</div>`).join('');
   const up = cap < TQ_MAX ? `<button class="btn ghost sellq tqupb" data-tqshop="1">${cap ? `Upgrade to ${cap + 1} slots in the Shop` : 'Get the Task queue in the Shop'}</button>` : '';
-  $('sheetBody').innerHTML = `<div class="shead tqq-root"><span class="ic"><img class="iimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>${cap ? `${rest.length} of ${cap} slot${cap > 1 ? 's' : ''} waiting` : 'Not unlocked yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead tqq-root"><span class="ic"><img class="iimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>${cap ? `${rest.length} of ${cap} slot${cap > 1 ? 's' : ''} waiting<span class="tqall">${tqAll()}</span>` : 'Not unlocked yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     ${cap ? status : ''}<h3 class="psh">Up next</h3>${cap ? `<div class="list">${rows}${empty}</div>` : '<p class="note" style="text-align:left">Line up jobs one after another, like “Chop 500 Oak logs, then mine Coal until level 40”. It keeps going while you\'re away.</p>'}
     ${list.length > 1 ? `<div class="tqfoot"><button class="linkbtn" data-tqclear="1">Clear the queue</button>${run ? '<button class="linkbtn" data-tqskip="1">Skip to the next task now</button>' : ''}</div>` : ''}${up}`;
   $('sheet').hidden = false;
