@@ -565,7 +565,35 @@ async function loadBoard(b) {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-rkreload]')) { rankCache = {}; rRankings(); } });
 /* Tap a player: everything the Rankings know about them */
-function myRankDoc() { const tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), d = { name: CLOUD.name || 'You', title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', tl: totalLvl(), tx, gold: wealth(), ap: achPoints(), qd: S.qstep || 0, jn: joinedAt() }; LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0); return d; }
+function myRankDoc() { const tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), d = { name: CLOUD.name || 'You', title: TITLES.find(t => t.id === S.title && t.has()) ? S.title : '', tl: totalLvl(), tx, gold: wealth(), ap: achPoints(), qd: S.qstep || 0, jn: joinedAt(), eq: rankLook(S) }; LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0); return d; }
+/* 0.1.99: the player's character with the gear they show (see rankLook in state.js) */
+function lookHTML(d, mine) {
+  let L = null; try { L = JSON.parse(d.eq || ''); } catch (e) {}
+  const k = L && typeof L === 'object' ? L.k : null, real = hasKey(SKILL, k || '') && SKILL[k].actions, sk = real ? k : 'strength';
+  let pick = '';
+  if (mine) {
+    const list = eqSkills().filter(s => slotsOf(s.id).length), opt = (v, t) => `<option value="${v}"${v === k ? ' selected' : ''}>${t}</option>`;
+    pick = `<label class="lkpick"><span>Others see</span><select id="lkPick" aria-label="What other players see">${list.map(s => opt(s.id, `${eqLabel(s)} equipment`)).join('')}${opt('none', 'No equipment')}${opt('hide', 'Nothing')}</select></label>
+      ${real ? '<p class="note lknote">Tap a piece to hide it or show it again.</p>' : ''}`;
+  }
+  if (!k) return mine ? pick : '<p class="note lknote">Their character will show here after they next play.</p>';
+  if (k === 'hide') return mine ? pick + '<p class="note lknote">Your character is hidden from other players.</p>' : '';
+  const ok = (id, slot) => typeof id === 'string' && hasKey(ITEMS, id) && ITEMS[id].slot === slot;
+  const gear = {}; if (real) for (const slot of LOOK_SLOTS) if (ok(L.s?.[slot], slot)) gear[slot] = L.s[slot];
+  const all = mine && real ? lookGear(S, k, true) : gear;   // your own hidden pieces stay in the pop-up, faded, so you can bring them back
+  const tile = slot => { const i = all[slot]; if (!i) return ''; const off = !gear[slot];
+    return `<button class="eqs lks${off ? ' off' : ''}" data-look="${slot}" data-lookid="${i}" style="--rc:${rar(i).c}" aria-label="${esc(ITEMS[i].name)}${mine ? (off ? ', hidden. Tap to show' : '. Tap to hide') : ''}" title="${esc(ITEMS[i].name)}"><span class="iw">${itemIcon(i)}</span></button>`; };
+  const col = l => `<div class="eqcol">${l.map(tile).join('')}</div>`, was = S.load[sk];
+  let hero; try { S.load[sk] = gear; hero = eqHero(sk); } finally { S.load[sk] = was; }   // drawn with their gear, then yours is put straight back
+  return `<div class="eqm lkm"><div class="eqst">${col(EQ_SIDES[0])}<div class="eqmid">${hero}${tile('feet')}</div>${col(EQ_SIDES[1])}</div></div>${pick}`;
+}
+document.addEventListener('change', e => { if (e.target.id !== 'lkPick') return; S.rkLook = { ...S.rkLook, k: e.target.value }; save(); openPlayer('me'); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-look]'); if (!b) return; const slot = b.dataset.look, it = ITEMS[b.dataset.lookid];
+  if (!$('lkPick')) { if (it) toast(it.name); return; }
+  const k = lookSkill(S), off = { ...S.rkLook?.off?.[k] }; if (off[slot]) delete off[slot]; else off[slot] = 1;
+  S.rkLook = { ...S.rkLook, off: { ...S.rkLook?.off, [k]: off } }; save(); openPlayer('me');
+});
 function openPlayer(id) {
   const me = CLOUD.user?.uid, d = id === 'me' || id === me ? myRankDoc() : Object.values(rankCache).flatMap(c => c.rows || []).find(r => r.id === id); if (!d) return;
   sheetId = null; monId = null; nodeId = null;
@@ -573,6 +601,7 @@ function openPlayer(id) {
   const skills = [...LIVE_SKILLS()].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => { const x = d['x_' + s.id] || 0;
     return `<div class="card prow">${skillIcon(s)}<div><b>${s.name}</b><small>${fmt(x)} XP</small></div><span class="plv">Lv ${lvlFrom(x).L}</span></div>`; }).join('');
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic pav">${esc((d.name || 'A')[0].toUpperCase())}</span><div><b>${esc(d.name || 'Adventurer')}</b><small>${t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : 'Player'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    ${lookHTML(d, id === 'me' || (!!me && id === me))}
     <div class="slist pstats">${stat('Date joined', d.jn ? new Date(d.jn).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—')}${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString())}${stat('Total Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}${stat('Quests completed', d.qd != null ? fmt(d.qd) : '—')}</div>
     <h3 class="psh">Skills</h3><div class="list pskills">${skills}</div>`;
   $('sheet').hidden = false;

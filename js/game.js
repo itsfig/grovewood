@@ -531,6 +531,7 @@ if (S.set.full) setFull(true);
 /* Patch notes once after an update (not for brand-new players) */
 const curVer = GAME_VERSION.split(' ').pop();
 /* They open by themselves after an update, and stay in the Inbox (js/inbox.js) for later. lastVer only moves on once they're read, so they come back if they were never seen */
+try { if (localStorage.getItem('gw_notes') === curVer) S.lastVer = curVer; } catch (e) {}   // read on this device already
 if (S.lastVer !== curVer) { const returning = S.stats.played > 0 || S.skills.logging.xp > 0; if (!returning) { S.lastVer = curVer; save(); } else if ($('modal').hidden) openNotes(true); else $('ok').addEventListener('click', () => openNotes(true), { once: true }); }
 { const had0 = new Set(Object.keys(S.ach || {}));
   checkAch(true);   // quietly mark anything already earned; the Quests tab shows a dot

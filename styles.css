@@ -2495,3 +2495,9 @@ button.pmk:not(:disabled):active{transform:translate(-50%,-22px) scale(.96)}
 /* 0.1.98b: how many are unread */
 .ibn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:7px;box-sizing:border-box;border-radius:99px;background:#e5483a;color:#fff;font-size:12px;font-weight:800;line-height:1;font-style:normal;vertical-align:2px}
 .ibhead h2{display:flex;align-items:center}.ibhead h2 .ibn{margin-left:9px}
+
+/* 0.1.99: read messages look read; the character in the Rankings pop-up */
+.ibrow.read{opacity:.62}.ibrow.read b{font-weight:600}.ibrow .ibrd{color:#7fbf5a}
+.lkm{margin:12px 0 4px}.lkm .eqst{align-items:center}.lks.off{opacity:.38;border-style:dashed}.lks.off::after{content:"Hidden";position:absolute;inset:auto 0 3px;font-size:10px;font-weight:700;text-align:center}
+.lkpick{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;font-weight:700;font-size:14px}.lkpick select{flex:0 1 220px;min-width:0;font:inherit;font-size:15px;color:var(--ink);background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+.lknote{margin:8px 0 0;text-align:left}

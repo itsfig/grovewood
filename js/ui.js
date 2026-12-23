@@ -1753,6 +1753,7 @@ function openNotes(onlyNew) {
     <div class="notes">${notesHTML(list, cur)}</div>
     ${onlyNew ? '<button class="btn ghost" data-notes="1" style="width:100%;margin-top:16px">See all updates</button>' : ''}`;
   $('sheet').hidden = false;
+  clearTimeout(openNotes._t); openNotes._t = setTimeout(() => { if (!$('sheet').hidden && !document.hidden && $('sheetBody').querySelector('.notes') && typeof notesRead === 'function') notesRead(); }, 1200);   // on screen for a moment: read, however it gets closed
 }
 /* Reuse the sale pop-up for achievement rewards (no Undo) */
 function salePopText(a, v) {
@@ -1851,7 +1852,7 @@ function openFood() {
 }
 function closeSheet() {
   sheetId = null; monId = null; nodeId = null; sheetShop = false; $('sheet').hidden = true;
-  if (notesShown) { notesShown = false; S.lastVer = GAME_VERSION.split(' ').pop(); save(); }   // update notes count as seen once closed
+  if (notesShown) { notesShown = false; if (typeof notesRead === 'function') notesRead(); }   // update notes count as read once closed
 }
 /* A rare gear drop: tell the player right away */
 function rareFound(id) {

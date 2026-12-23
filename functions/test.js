@@ -296,5 +296,13 @@ const { rankFields } = require('./rank');
   store.get('saves/' + p1).save = game0({ mail: { ['p' + KEY(6)]: 1 } }); ok('inbox: a claimed gift can\'t be claimed again', (await ask(p1, { op: 'claim', id: 'p' + KEY(6) })).had === true);
   await ask(me, { op: 'unsend', id: 'b' + KEY(3) }); ok('inbox: a message to everyone can be taken back', (await ask('newbie1', { op: 'list' })).news.length === 0);
   put('bans/' + p2, {}); ok('inbox: a banned player can\'t use it', (await ask(p2, { op: 'list' })).err === 'permission-denied');
+  { const R = require('./rules'), I = R.G('ITEMS'), look = s => JSON.parse(R.G('rankLook')(s)), pick = (sk, slot) => Object.keys(I).filter(i => I[i].skill === sk && I[i].slot === slot && !I[i].jewel)[0];
+    const w = pick('strength', 'mainHand'), h = pick('strength', 'head'), ax = pick('logging', 'mainHand'), ring = Object.keys(I).find(i => I[i].jewel && I[i].slot === 'ring');
+    const s0 = { load: { strength: { mainHand: w, head: h, ring: ring + '~x~1', body: 'nope', legs: '__proto__' }, logging: { mainHand: ax } }, inv: { [w]: 1, [h]: 1, [ax]: 1, [ring + '~x~1']: 1, nope: 1 } };
+    ok('look: Strength equipment unless chosen, only real pieces', JSON.stringify(look(s0)) === JSON.stringify({ k: 'strength', s: { head: h, mainHand: w, ring } }));
+    ok('look: gear a player doesn\'t own never shows', !look({ ...s0, inv: { [w]: 1 } }).s.head && !look({ load: { strength: { mainHand: ax } }, inv: { [ax]: 1 } }).s.mainHand);
+    ok('look: a hidden piece is left out', !look({ ...s0, rkLook: { off: { strength: { head: 1 } } } }).s.head);
+    ok('look: another skill, none, or hidden', look({ ...s0, rkLook: { k: 'logging' } }).s.mainHand === ax && JSON.stringify(look({ ...s0, rkLook: { k: 'none' } })) === '{"k":"none"}' && look({ ...s0, rkLook: { k: 'hide' } }).k === 'hide');
+    ok('look: a made-up choice falls back to Strength', look({ ...s0, rkLook: { k: 'constructor' } }).k === 'strength' && look({}).k === 'strength'); }
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -312,6 +312,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.99', at: '2026-12-22', notes: [
+    'NEW: tap a player in the Rankings to see their character and the Strength equipment they wear.',
+    'Tap yourself in the Rankings to choose what others see: another skill\'s equipment, no equipment, or nothing at all. Tap a piece to hide just that one.',
+    'Update notes you have read now show as read in the Inbox, and their number goes away right after.'] },
   { v: '0.1.98b', at: '2026-12-22', notes: [
     'The Inbox and the More menu now show how many unread messages you have.',
     'Update notes open by themselves after an update again. They stay in your Inbox too.'] },

@@ -15,11 +15,14 @@ const giftLeft = m => m.from !== 'player' && isGift(m) && !S.mail?.[m.id];
 
 /* ---------- what's in it ---------- */
 const curNote = () => CHANGELOG[0];
-const notesNew = () => S.lastVer !== curVer ? CHANGELOG.filter(c => verNum(c.v) > verNum(S.lastVer)).length || 1 : 0;
+/* Which update notes were read is kept in the save, and on this device too: loading the account's save right after reading them doesn't bring them back */
+const notesHere = () => { try { return localStorage.getItem('gw_notes') === curVer; } catch (e) { return false; } };
+function notesRead() { const was = S.lastVer !== curVer; S.lastVer = curVer; try { localStorage.setItem('gw_notes', curVer); } catch (e) {} if (was) save(); inboxDot(); if (view === 'inbox' && INBOX.tab === 'in') rInbox(); }
+const notesNew = () => S.lastVer !== curVer && !notesHere() ? CHANGELOG.filter(c => verNum(c.v) > verNum(S.lastVer)).length || 1 : 0;
 function inboxItems() {
   const out = [], n = notesNew(), c = curNote();
   out.push({ id: 'notes', at: c.at ? +new Date(c.at + 'T12:00') : Date.now(), ic: SCROLL, title: n > 1 ? `${n} new updates` : `Update ${c.v}`, sub: String(c.notes[0]).replace(/<[^>]*>/g, ''), fresh: n > 0, day: 1 });
-  if (yuleOn()) out.push({ id: 'ev_' + YULE.id, at: +YULE.from, ic: picIcon('art/logging/tree-yew.webp'), title: `${YULE.name} event`, sub: `${YULE.hours} hours of double XP every day until the end of the year`, fresh: !S.mailRead?.['ev_' + YULE.id], day: 1 });
+  if (yuleOn()) out.push({ id: 'ev_' + YULE.id, at: +YULE.from, ic: picIcon('art/logging/tree-yew.webp'), title: `${YULE.name} event`, sub: `${YULE.hours} hours of double XP every day until the end of the year`, fresh: !S.mailRead?.['ev_' + YULE.id] && !S.yule?.start, day: 1 });   // already joined in: not news
   if (CLOUD.state === 'in') {
     for (const m of INBOX.news) out.push({ id: m.id, at: m.at, ic: isGift(m) ? WEALTH : m.kind === 'event' ? picIcon('art/icons/trophy.webp') : mailTile, title: m.title, sub: m.body.split('\n')[0] || 'A gift for you', gift: giftLeft(m) ? m : null, fresh: giftLeft(m) || !S.mailRead?.[m.id] });
     const l = INBOX.mine[INBOX.mine.length - 1], gifts = INBOX.mine.filter(giftLeft);
@@ -64,17 +67,18 @@ function rInbox() {
   if (INBOX.tab === 'send') return rSend(seg);
   if (INBOX.tab === 'talks') return rTalks(seg);
   const list = inboxItems(), any = list.some(i => i.fresh && !i.gift);
-  const rows = list.map(i => `<button class="card ibrow${i.fresh ? ' fresh' : ''}" data-mail="${i.id}">${i.ic}<span class="ibt"><b>${esc(i.title)}${i.fresh ? `<span class="newtag">${i.n > 1 ? i.n + ' ' : ''}NEW</span>` : ''}</b><small>${esc(i.sub)}</small></span><span class="ibr"><small>${i.day ? new Date(i.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : mailDay(i.at)}</small>${i.gift ? `<span class="gchs">${giftChip(i.gift)}</span>` : ''}</span></button>`).join('');
+  const rows = list.map(i => `<button class="card ibrow${i.fresh ? ' fresh' : ' read'}" data-mail="${i.id}">${i.ic}<span class="ibt"><b>${esc(i.title)}${i.fresh ? `<span class="newtag">${i.n > 1 ? i.n + ' ' : ''}NEW</span>` : ''}</b><small>${esc(i.sub)}</small></span><span class="ibr"><small>${i.day ? new Date(i.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : mailDay(i.at)}</small>${i.fresh ? '' : '<small class="ibrd">✓ Read</small>'}${i.gift ? `<span class="gchs">${giftChip(i.gift)}</span>` : ''}</span></button>`).join('');
   $('p-inbox').innerHTML = `<div class="ibhead"><h2>Inbox${dev ? '' : cnt(inboxNew())}</h2>${any ? '<button class="btn ghost" data-iball="1">Mark all as read</button>' : ''}</div>${seg}
     ${CLOUD.state === 'out' ? '<div class="tip acask"><b>Sign in to get messages and gifts</b><span>Gifts and messages from the developer are sent to your account.</span><button class="btn gold" data-acct="open">Sign in</button></div>' : ''}
     ${INBOX.err && CLOUD.state === 'in' ? `<p class="note">${INBOX.err}</p>` : ''}
     <div class="list">${rows}</div><button class="btn ghost iball" data-notes="1">See all past updates</button>`;
+  inboxDot();
   if (Date.now() - INBOX.got > 15e3) inboxLoad();
 }
 const giftBox = (m, got) => `<div class="mgift"><span class="gchs">${giftChip(m)}</span>${got ? '<span class="pill ok">✓ Claimed</span>' : `<button class="btn gold" data-mailclaim="${m.id}">Claim</button>`}</div>`;
 const bubble = (m, mine, tail) => `<div class="mbub ${mine ? 'me' : 'them'}">${m.body ? `<p>${mailText(m.body)}</p>` : ''}${isGift(m) ? tail : ''}<small>${mailDay(m.at)}</small></div>`;
 function openMail(id, again) {
-  if (id === 'notes') { openNotes(notesNew() > 0); if (!notesNew()) return; S.lastVer = curVer; save(); inboxDot(); rInbox(); return; }
+  if (id === 'notes') { openNotes(notesNew() > 0); notesRead(); return; }
   const keep = again ? $('mailReply')?.value || '' : '', y = $('sheetBody').querySelector('.mtalk')?.scrollTop;
   sheetId = null; monId = null; nodeId = null; sheetShop = false; INBOX.openId = id;
   const head = (ic, t, s) => `<div class="shead" data-mailopen="1"><span class="ic notesic">${ic}</span><div><b>${esc(t)}</b><small>${s}</small></div><button class="btn ghost" data-close="1">Close</button></div>`;
@@ -184,7 +188,7 @@ document.addEventListener('click', e => {
   if (d.mail) openMail(d.mail);
   else if (d.mailclaim) claimMail(d.mailclaim, b);
   else if (d.mailgo) { closeSheet(); questTab = 'events'; go('quests'); }
-  else if (d.iball) { S.mailRead ||= {}; for (const i of inboxItems()) if (!i.gift) { if (i.id === 'notes') S.lastVer = curVer; else if (i.id === 'talk') S.talkSeen = INBOX.mine[INBOX.mine.length - 1].at; else S.mailRead[i.id] = 1; } save(); inboxDot(); rInbox(); }
+  else if (d.iball) { S.mailRead ||= {}; for (const i of inboxItems()) if (!i.gift) { if (i.id === 'notes') notesRead(); else if (i.id === 'talk') S.talkSeen = INBOX.mine[INBOX.mine.length - 1].at; else S.mailRead[i.id] = 1; } save(); inboxDot(); rInbox(); }
   else if (d.ibtab) { INBOX.tab = d.ibtab; INBOX.sent = null; INBOX.sure = ''; rInbox(); }
   else if (d.ibto) { DRAFT.to = d.ibto; rInbox(); }
   else if (d.ibkind) { DRAFT.kind = d.ibkind; rInbox(); }

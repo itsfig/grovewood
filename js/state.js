@@ -632,3 +632,19 @@ function inscribe(id, bid) {
   return nid;
 }
 if (JF_LIVE) devJewelFaith(true);   // 0.1.92: before anything that lists the live skills
+
+/* 0.1.99: the look other players see in the Rankings. S.rkLook = { k: whose gear to show (a skill, 'none' or 'hide'; Strength unless chosen), off: { skill: { slot: 1 } } }.
+   The server works it out from the checked save (functions/index.js), so only gear a player really owns and wears shows */
+const hasKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const LOOK_SLOTS = ['head', 'body', 'legs', 'waist', 'amulet', 'mainHand', 'offHand', 'hands', 'ring', 'feet'];
+const lookSkill = s => { const k = s.rkLook?.k; return k === 'none' || k === 'hide' || (typeof k === 'string' && hasKey(SKILL, k) && SKILL[k].actions && !SKILL[k].soon) ? k : 'strength'; };
+function lookGear(s, k, all) {
+  const out = {}; if (!hasKey(SKILL, k)) return out;
+  for (const slot of LOOK_SLOTS) {
+    const id = s.load?.[k]?.[slot]; if (typeof id !== 'string' || !(s.inv?.[id] > 0) || (!all && s.rkLook?.off?.[k]?.[slot])) continue;
+    const base = id.split('~')[0], it = hasKey(ITEMS, base) ? ITEMS[base] : null;   // an inscribed ring or amulet shows as the plain one
+    if (it && it.slot === slot && (it.jewel || it.skill === k)) out[slot] = base;
+  }
+  return out;
+}
+const rankLook = s => { const k = lookSkill(s); return JSON.stringify(k === 'none' || k === 'hide' ? { k } : { k, s: lookGear(s, k) }); };
