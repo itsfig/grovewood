@@ -235,5 +235,66 @@ const { rankFields } = require('./rank');
   ok('limits: only looked up every 5 minutes', reads === 1);
   t += 5 * 60e3; ok('limits: a change in the console is picked up', (await get()).xpRoom === 4);
   down = true; t += 5 * 60e3; ok('limits: if Firestore can\'t be read, the last good ones stay', (await get()).xpRoom === 4);
+
+  /* ---------- the Inbox (0.1.97), on a small stand-in for the database ---------- */
+  const { makeInbox, keepMarks, giftSum, newMarks } = require('./inbox');
+  class HttpsError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
+  const store = new Map(), made = new Map(); let T = 1e12, fail = false;
+  const snapOf = p => ({ exists: store.has(p), id: p.split('/').pop(), data: () => (store.has(p) ? JSON.parse(JSON.stringify(store.get(p))) : undefined), createTime: { toMillis: () => made.get(p) || 0 } });
+  const put = (p, v, o) => { if (!store.has(p)) made.set(p, T); store.set(p, JSON.parse(JSON.stringify(o?.merge ? { ...(store.get(p) || {}), ...v } : v))); };
+  const docRef = p => ({ path: p, get: async () => { if (fail) throw new Error('down'); return snapOf(p); }, set: async (v, o) => put(p, v, o) });
+  const col = (p, ord, lim, wh) => ({ doc: id => docRef(`${p}/${id}`), orderBy: (f, dir) => col(p, [f, dir], lim, wh), limit: n => col(p, ord, n, wh), select: () => col(p, ord, lim, wh), where: (f, o, v) => col(p, ord, lim, [f, v]),
+    get: async () => { let l = [...store.keys()].filter(k => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/')).map(snapOf); if (wh) l = l.filter(x => x.data()[wh[0]] > wh[1]); if (ord) l = l.filter(x => x.data()[ord[0]] != null).sort((a, b) => (a.data()[ord[0]] - b.data()[ord[0]]) * (ord[1] === 'desc' ? -1 : 1)); return { docs: l.slice(0, lim || 1e9) }; } });
+  const fdb = { doc: docRef, collection: p => col(p), getAll: async (...r) => r.filter(x => x.path).map(x => snapOf(x.path)), runTransaction: fn => fn({ get: r => r.get(), set: (r, v, o) => put(r.path, v, o) }), batch: () => { const q = []; return { set: (r, v, o) => q.push([r.path, v, o]), commit: async () => q.forEach(x => put(...x)) }; } };
+  const box = makeInbox({ db: fdb, HttpsError, logger: { info() {}, warn() {}, error() {} }, now: () => T });
+  const ask = (uid, data) => box.handle({ auth: uid ? { uid } : null, data }).then(r => r, e => ({ err: e.code || String(e), msg: e.message }));
+  const me = 'devdev1', p1 = 'player1', p2 = 'player2', game0 = x => JSON.stringify({ coins: 0, plat: 0, mail: {}, ...x });
+  put('admins/' + me, {}); for (const u of [me, p1, p2]) put('saves/' + u, { save: game0(), total: 20, updated: T });
+  put('ranks/' + p1, { name: 'Ann' }); T += 1000;
+  const KEY = n => 'k' + String(n).padStart(12, '0');
+  ok('inbox: nobody signed out can use it', (await ask(null, { op: 'list' })).err === 'unauthenticated');
+  for (const op of ['send', 'players', 'talks', 'talk', 'open', 'sent', 'unsend']) ok(`inbox: a player can't use ${op}`, (await ask(p1, { op, to: [p2], uid: p2, id: 'b' + KEY(1), key: KEY(1), title: 'x', body: 'hi', coins: 5 })).err === 'permission-denied');
+  ok('inbox: a player can\'t start a conversation', (await ask(p1, { op: 'reply', body: 'hello', uid: p2, to: p2 })).err === 'failed-precondition' && ![...store.keys()].some(k => k.includes('/mail/')));
+  ok('inbox: made-up requests are turned down', (await ask(p1, { op: 'constructor' })).err === 'invalid-argument' && (await ask(p1, { op: '__proto__' })).err === 'invalid-argument');
+  await ask(me, { op: 'send', to: 'all', key: KEY(2), title: 'Thanks', body: 'Enjoy', coins: 90000, plat: 40, days: 7 }); await ask(me, { op: 'send', to: 'all', key: KEY(2), title: 'Thanks', body: 'Enjoy', coins: 90000, plat: 40, days: 7 });
+  const l1 = await ask(p1, { op: 'list' });
+  ok('inbox: a message to everyone arrives once, even if it was sent twice', l1.news.length === 1 && l1.news[0].coins === 90000 && l1.admin === false && l1.mine.length === 0);
+  T += 1000; put('saves/newbie1', { save: game0(), total: 9, updated: T });
+  ok('inbox: a gift is only for players who were already here', (await ask('newbie1', { op: 'list' })).news.length === 0 && (await ask('newbie1', { op: 'claim', id: 'b' + KEY(2) })).err === 'not-found');
+  await ask(me, { op: 'send', to: 'all', key: KEY(3), title: 'Event', kind: 'event', body: 'Soon' });
+  ok('inbox: announcements reach new players too', (await ask('newbie1', { op: 'list' })).news.map(m => m.kind).join() === 'event');
+  for (const [k, v] of [['coins', -5], ['coins', 1.5], ['coins', 1e12], ['plat', 'lots'], ['plat', NaN]]) ok(`inbox: ${k} ${v} can't be sent`, (await ask(me, { op: 'send', to: [p1], key: KEY(4), body: 'x', [k]: v })).err === 'invalid-argument');
+  ok('inbox: one unknown player and nothing is sent to anyone', (await ask(me, { op: 'send', to: [p1, 'nobody99'], key: KEY(5), body: 'x' })).err === 'not-found' && !store.has(`inbox/${p1}/mail/p${KEY(5)}`));
+  T += 1000; const s1 = await ask(me, { op: 'send', to: [p1], key: KEY(6), body: 'Got a minute?\n<b>hi</b>', coins: 1000000, reply: true });
+  const l2 = await ask(p1, { op: 'list' }), l3 = await ask(p2, { op: 'list' });
+  ok('inbox: a private message only reaches that player', s1.sent === 1 && l2.mine.length === 1 && l2.open && l3.mine.length === 0 && !l3.open);
+  ok('inbox: nobody else can claim it', (await ask(p2, { op: 'claim', id: 'p' + KEY(6) })).err === 'not-found');
+  const c1 = await ask(p1, { op: 'claim', id: 'p' + KEY(6) }); ok('inbox: the right player can', c1.coins === 1000000 && c1.plat === 0);
+  T += 3000; const r1 = await ask(p1, { op: 'reply', body: '  Sure!  ', uid: p2 });
+  ok('inbox: they can answer, and only in their own conversation', r1.mine.length === 2 && r1.mine[1].from === 'player' && r1.mine[1].body === 'Sure!' && (await ask(p2, { op: 'list' })).mine.length === 0);
+  ok('inbox: not too quickly', (await ask(p1, { op: 'reply', body: 'again' })).err === 'resource-exhausted');
+  for (let i = 0; i < 25; i++) { T += 3000; await ask(p1, { op: 'reply', body: 'n' + i }); }
+  ok('inbox: and not more than 20 times a day', store.get('inbox/' + p1).unread === 20);
+  ok('inbox: a reply can\'t carry a gift', (await ask(p1, { op: 'claim', id: [...store.keys()].filter(k => k.startsWith(`inbox/${p1}/mail/`) && store.get(k).from === 'player')[0].split('/').pop() })).err === 'not-found');
+  const ld = await ask(me, { op: 'list' }), tk = await ask(me, { op: 'talks' }), t1 = await ask(me, { op: 'talk', uid: p1 });
+  ok('inbox: the developer sees the replies, and opening them marks them read', ld.replies === 20 && tk.talks[0].name === 'Ann' && tk.talks[0].unread === 20 && t1.list.length === 21 && store.get('inbox/' + p1).unread === 0);
+  await ask(me, { op: 'open', uid: p1, on: false }); T += 864e5 * 2; ok('inbox: closed means closed', (await ask(p1, { op: 'reply', body: 'hey' })).err === 'failed-precondition');
+  ok('inbox: the developer can list players', (await ask(me, { op: 'players' })).players.length === 4);
+  /* the save check: exactly the gift's worth goes through */
+  { const base = save(0, 0), mk = (id, coins, plat = 5) => ({ ...save(0, coins), plat, mail: { [id]: 1 } }), id = 'p' + KEY(6), t0 = 1e12;
+    const chk = async (uid, prev, next, since = 1) => { const g = giftSum(prev, next, await box.giftsFor(uid, prev, next, since)); return checkSave(prev, next, 20, null, t0, { rates: { xp: 1, value: 1 }, rw: { coins: g.coins, plat: g.plat } }).ok; };
+    ok('inbox save: a claimed gift is accepted', await chk(p1, base, mk(id, 1000000)));
+    ok('inbox save: the same coins without it aren\'t', !(await chk(p1, base, save(0, 1000000))));
+    ok('inbox save: nor with more on top', !(await chk(p1, base, mk(id, 1200000))));
+    ok('inbox save: nor with someone else\'s gift', !(await chk(p2, base, mk(id, 1000000))));
+    ok('inbox save: nor with a made-up one', !(await chk(p1, base, mk('p' + KEY(99), 1000000))));
+    ok('inbox save: nor a second time', !(await chk(p1, { ...base, mail: { [id]: 1 } }, mk(id, 1000000))));
+    ok('inbox save: Platinum too', await chk(p1, base, mk('b' + KEY(2), 90000, 45)) && !(await chk(p1, base, mk('b' + KEY(2), 90000, 90))));
+    ok('inbox save: a gift from before the account existed doesn\'t count', !(await chk('newbie1', base, mk('b' + KEY(2), 90000, 45), T)));
+    const gone = { ...base, mail: {} }; ok('inbox save: a claimed mark can\'t be removed', keepMarks(mk(id, 0), gone).length === 1 && gone.mail[id] === 1 && newMarks(mk(id, 0), gone).length === 0);
+    fail = true; ok('inbox save: if gifts can\'t be looked up it fails loudly', await box.giftsFor(p1, base, mk(id, 5), 1).then(() => false, () => true)); fail = false; }
+  store.get('saves/' + p1).save = game0({ mail: { ['p' + KEY(6)]: 1 } }); ok('inbox: a claimed gift can\'t be claimed again', (await ask(p1, { op: 'claim', id: 'p' + KEY(6) })).had === true);
+  await ask(me, { op: 'unsend', id: 'b' + KEY(3) }); ok('inbox: a message to everyone can be taken back', (await ask('newbie1', { op: 'list' })).news.length === 0);
+  put('bans/' + p2, {}); ok('inbox: a banned player can\'t use it', (await ask(p2, { op: 'list' })).err === 'permission-denied');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

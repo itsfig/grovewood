@@ -21,7 +21,7 @@ async function cloudStart() {
     firebase.initializeApp(cfg);
     fbAuth = firebase.auth(); fbDb = firebase.firestore(); try { fbFn = firebase.functions(); } catch (e) {}
     try { await fbAuth.getRedirectResult(); } catch (e) { cloudErr(e); }   // coming back from a Google sign-in page
-    fbAuth.onAuthStateChanged(async u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; CLOUD.name = null; CLOUD.admin = false; if (!u) setDev(false); cloudUI(); if (u) { await serverHello(); await cloudPull(); await loadProfile(); pushSync(); setTimeout(checkPrizes, 2500); } });
+    fbAuth.onAuthStateChanged(async u => { CLOUD.user = u; CLOUD.state = u ? 'in' : 'out'; CLOUD.name = null; CLOUD.admin = false; if (typeof INBOX !== 'undefined') Object.assign(INBOX, { news: [], mine: [], open: false, replies: 0, at: 0, got: 0, tab: 'in', talks: null, talk: null, players: null, sent: null }); if (!u) setDev(false); cloudUI(); if (u) { await serverHello(); await cloudPull(); await loadProfile(); pushSync(); setTimeout(checkPrizes, 2500); if (typeof inboxLoad === 'function') { INBOX.got = 0; inboxLoad(); } } });
   } catch (e) { CLOUD.state = 'blocked'; cloudUI(); }   // this host doesn't allow Firebase (the claude.ai preview)
 }
 
@@ -44,6 +44,7 @@ async function cloudPush() {
     }
     const r = await serverSave();
     if (r && !r.ok) return turnedDown(r);
+    if (r && typeof inboxPing === 'function') inboxPing(r.mail);   // something new in the Inbox?
     if (r) CLOUD.held = !!r.held;   // a new account waiting to join the Rankings
     /* your row in the Rankings: the server fills in the numbers from the save it just accepted (0.1.67).
        Without the server, or if your row isn't there yet, send it from here (doesn't hold up the save) */
@@ -224,6 +225,7 @@ function cloudUI() {
   if (view === 'settings') rSettings();
   if (view === 'skills') rSkills();
   if (view === 'rankings') rRankings();
+  if (view === 'inbox' && typeof rInbox === 'function') rInbox();
   cloudChip(); if (acctSheetUp()) openProfile();
   const n = document.querySelector('main > .note');
   if (n) n.textContent = CLOUD.state === 'in' ? 'Progress saves to your account.' : 'Progress saves in this browser. Sign in under Settings to keep it safe.';

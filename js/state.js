@@ -33,6 +33,7 @@ function fresh() {
     everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, },
     newItems: {},                                     // items obtained for the first time, not yet seen in the Bag
     locked: {},
+    mail: {}, mailRead: {},                          // gifts claimed and messages opened (js/inbox.js)
     ach: {},                                          // achievement id -> 'done' (finished) or 'claimed'
     lastVer: '',
     last: {},                                        // what you last did in each skill (tree, rock, recipe...)

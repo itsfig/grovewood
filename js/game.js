@@ -530,8 +530,8 @@ addEventListener('pagehide', () => { if (booted && !document.hidden) save(); });
 if (S.set.full) setFull(true);
 /* Patch notes once after an update (not for brand-new players) */
 const curVer = GAME_VERSION.split(' ').pop();
-/* lastVer only moves on once the notes are closed, so they come back if they were never seen */
-if (S.lastVer !== curVer) { const returning = S.stats.played > 0 || S.skills.logging.xp > 0; if (!returning) { S.lastVer = curVer; save(); } else if ($('modal').hidden) openNotes(true); else $('ok').addEventListener('click', () => openNotes(true), { once: true }); }
+/* 0.1.97: update notes wait in the Inbox (js/inbox.js) instead of opening by themselves. lastVer moves on when they're read */
+if (S.lastVer !== curVer) { if (!(S.stats.played > 0 || S.skills.logging.xp > 0)) { S.lastVer = curVer; save(); } else setTimeout(() => bigPop('Game updated', GAME_VERSION, 'Your Inbox has the update notes', SCROLL, '', 'inbox'), 4000); }
 { const had0 = new Set(Object.keys(S.ach || {}));
   checkAch(true);   // quietly mark anything already earned; the Quests tab shows a dot
   if (!S.mig?.ach160) {   // 0.1.60 added many achievements: one pop-up for the ones you'd already done

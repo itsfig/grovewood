@@ -453,7 +453,7 @@ function syncKids(a, b) {
 }
 /* Which tab is lit: the training tab on the screen of the skill you're training, Skills on any other skill */
 function rTabSel() {
-  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : (['rankings', 'settings', 'guilds'].includes(view) || (['home', 'shop'].includes(view) && inMore(view))) && !document.querySelector('.tabs [data-tab=more]').hidden ? 'more' : view;   // pages in the More menu light up More (when More is shown)
+  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : (['rankings', 'settings', 'guilds', 'inbox'].includes(view) || (['home', 'shop'].includes(view) && inMore(view))) && !document.querySelector('.tabs [data-tab=more]').hidden ? 'more' : view;   // pages in the More menu light up More (when More is shown)
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
 }
 /* Under the scene: one line saying what unlocks next (health and food here when Scenery is off) */
@@ -1215,7 +1215,7 @@ function showPop() {
   const p = popQ.shift(); if (!p) { popOn = false; return; }
   popOn = true;
   let el = $('bigPop'); if (!el) { el = document.createElement('div'); el.id = 'bigPop'; el.className = 'bigpop'; document.body.append(el);
-    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g === 'dq' ? (questTab = 'quests', questSub = 'daily', go('quests')) : g === 'achtab' ? (questTab = 'ach', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
+    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g === 'dq' ? (questTab = 'quests', questSub = 'daily', go('quests')) : g === 'inbox' ? go('inbox') : g === 'achtab' ? (questTab = 'ach', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
   el.dataset.go = p.go || '';
   const ach = p.go?.startsWith('ach:'); if (ach) sfx('achievement');
   el.innerHTML = `<div class="ic">${p.icon}</div><div><small>${p.kind}</small><b>${p.name}</b>${ach && p.next ? `<span class="nx">${p.next}</span>` : ''}<span class="rw">${p.reward}</span>${!ach && p.next ? `<span class="nx">${p.next}</span>` : ''}</div>${p.go ? `<span class="btn popgo">${ach ? 'View' : 'Go'}</span>` : ''}`;
@@ -1450,7 +1450,7 @@ function rRankings() {
 function rGuilds() {
   $('p-guilds').innerHTML = `<h2>Guilds</h2>${soon('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5zm0 4.5L9.5 9 12 15l2.5-6z"/></svg>', 'Guilds arrive with multiplayer', 'Team up with friends, share a guild bank, take on guild quests together and climb the guild rankings.')}`;
 }
-function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHome, shop: rShop, bag: rBag, quests: rQuests, rankings: rRankings, guilds: rGuilds, settings: rSettings })[view](); }
+function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHome, shop: rShop, bag: rBag, quests: rQuests, rankings: rRankings, inbox: () => rInbox(), guilds: rGuilds, settings: rSettings })[view](); }
 /* The look: the gold-rimmed design (body.calm) is the game's look. ?look=off in the address shows the plain older one, to compare.
    The "Experimental look" switch in Settings stays (greyed out) for future designs to try. */
 /* The name on screen and in the browser tab come from GAME_NAME */
@@ -1478,7 +1478,7 @@ function go(v) {
   document.body.toggleAttribute('data-stage', stageView());
   const panel = stageView() ? 'trees' : v, tab = v === 'skill' ? 'skills' : v;
   closeMore();
-  ['skills', 'trees', 'home', 'shop', 'bag', 'quests', 'rankings', 'guilds', 'settings'].forEach(p => { const el = $('p-' + p); if (el) el.hidden = p !== panel; });
+  ['skills', 'trees', 'home', 'shop', 'bag', 'quests', 'inbox', 'rankings', 'guilds', 'settings'].forEach(p => { const el = $('p-' + p); if (el) el.hidden = p !== panel; });
   if (v === 'combat') { if (vs !== S.style) skillTab = 'actions'; vs = S.style; }
   rTabSel();
   if (stageView()) { rScene(); rStatus(); rSegs(); rTop(); requestAnimationFrame(fitView); } else document.body.removeAttribute('data-other');
@@ -2222,14 +2222,14 @@ document.querySelectorAll('.tabs button').forEach(b => {
 });
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', e => b.dataset.tab === 'now' ? (S.on && openSkill(S.act.skill)) : b.dataset.tab === 'more' ? (e.stopPropagation(), toggleMore(b)) : go(b.dataset.tab)));
 /* ---------- More menu (☰): Rankings and Settings, in a small pop-up beside the button ---------- */
-const MORE_ALL = [['home', 'Homestead'], ['shop', 'Shop'], ['rankings', 'Rankings'], ['settings', 'Settings']];
+const MORE_ALL = [['home', 'Homestead'], ['shop', 'Shop'], ['inbox', 'Inbox'], ['rankings', 'Rankings'], ['settings', 'Settings']];
 const inMore = id => document.querySelector(`.tabs [data-tab=${id}]`)?.matches('.inmore, [hidden]');
 function toggleMore(btn) {
   let m = $('moreMenu'); if (m && !m.hidden) { closeMore(); return; }
   if (!m) { m = document.createElement('div'); m.id = 'moreMenu'; m.className = 'moremenu'; m.setAttribute('role', 'menu'); document.body.append(m);
     m.addEventListener('click', e => { const t = e.target.closest('[data-more]'); if (t) { closeMore(); go(t.dataset.more); } }); }
   m.innerHTML = MORE_ALL.filter(([id]) => inMore(id)).map(([id, name]) => { const tb = document.querySelector(`.tabs [data-tab=${id}]`), src = tb?.querySelector('svg');
-    const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.up') && !tb.matches('.hnew') ? '<i class="mnew mbuild">BUILD</i>' : tb?.matches('.dot, .hnew') ? '<i class="mnew">NEW</i>' : '';
+    const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.up') && !tb.matches('.hnew') ? '<i class="mnew mbuild">BUILD</i>' : tb?.matches('.dot, .hnew, .badge') ? `<i class="mnew">${id === 'inbox' ? tb.dataset.count : 'NEW'}</i>` : '';
     return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span>${tag}</button>`; }).join('');
   m.hidden = false; btn.setAttribute('aria-expanded', 'true');
   /* place it next to the button: above a bottom bar, below a top bar, to the right of a side bar */
@@ -2510,12 +2510,12 @@ document.addEventListener('scroll', e => { if (e.target.classList?.contains('cat
 new MutationObserver(() => document.querySelectorAll('.cats').forEach(catsFade)).observe(document.body, { childList: true, subtree: true });
 /* Rankings and Settings get their own buttons wherever there's room (the side menu on taller screens and the top menu on big screens);
    the More (☰) menu holds them only on the bottom bar and on short side menus */
-const roomyTabs = matchMedia('(orientation:landscape) and (min-width:700px) and (max-width:1023px) and (min-height:560px), (min-width:1024px) and (min-height:600px)');
+const roomyTabs = matchMedia('(orientation:landscape) and (min-width:700px) and (max-width:1023px) and (min-height:640px), (min-width:1024px) and (min-height:600px)');
 /* Narrow phones held upright: Homestead and the Shop move into More too, leaving room for the main four */
 const slimTabs = matchMedia('(orientation:portrait) and (max-width:419px)');
 function fitTabs() {
   const roomy = roomyTabs.matches;
-  ['rankings', 'settings'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).hidden = !roomy);
+  ['inbox', 'rankings', 'settings'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).hidden = !roomy);
   ['home', 'shop'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).classList.toggle('inmore', slimTabs.matches && !roomy));
   moreDot();
   document.querySelector('.tabs [data-tab=more]').hidden = roomy;
@@ -2524,14 +2524,14 @@ function fitTabs() {
 }
 /* More shows NEW when something tucked inside it is new */
 function moreDot() {
-  const n = ['home', 'shop'].some(id => { const t = document.querySelector(`.tabs [data-tab=${id}]`); return t.classList.contains('inmore') && t.matches('.dot, .hnew'); });
+  const n = ['home', 'shop'].some(id => { const t = document.querySelector(`.tabs [data-tab=${id}]`); return t.classList.contains('inmore') && t.matches('.dot, .hnew'); }) || document.querySelector('.tabs [data-tab=inbox]').matches('.badge[hidden]');
   const m = document.querySelector('.tabs [data-tab=more]'); if (m.classList.contains('dot') !== n) m.classList.toggle('dot', n);
   /* 0.1.61: when the only news is a free builder with an upgrade you can afford, the badge says BUILD */
   const h = document.querySelector('.tabs [data-tab=home]'), s = document.querySelector('.tabs [data-tab=shop]');
   const build = n && h.classList.contains('inmore') && h.matches('.up') && !h.matches('.hnew') && !(s.classList.contains('inmore') && s.matches('.dot'));
   if (m.classList.contains('build') !== build) m.classList.toggle('build', build);
 }
-new MutationObserver(moreDot).observe(document.querySelector('.tabs'), { subtree: true, attributeFilter: ['class'] });
+new MutationObserver(moreDot).observe(document.querySelector('.tabs'), { subtree: true, attributeFilter: ['class', 'hidden'] });
 roomyTabs.addEventListener('change', fitTabs); slimTabs.addEventListener('change', fitTabs); fitTabs();
 addEventListener('resize', () => document.querySelectorAll('.cats').forEach(catsFade));
 

@@ -20,6 +20,7 @@ const { checkHome } = require('./home');
 const { achPoints } = require('./ach');
 const { rankFields, perId } = require('./rank');
 const rules = require('./rules');
+const { makeInbox, keepMarks, giftSum } = require('./inbox');
 const { replay, differences } = require('./replay');
 
 /* 0.1.69: the server works out each time away again and compares (see replay.js). For now it only watches:
@@ -77,6 +78,7 @@ setGlobalOptions({ region: 'us-central1', maxInstances: 20, memory: '256MiB' });
 const db = admin.firestore(); db.settings({ ignoreUndefinedProperties: true });
 const TS = admin.firestore.FieldValue.serverTimestamp, INC = admin.firestore.FieldValue.increment;
 const saveLimits = limitsReader(db.doc('private/limits'), logger);   // see limits.js
+const INBOX = makeInbox({ db, HttpsError, logger });   // messages and gifts from the developer (0.1.97, see inbox.js)
 const SITE = 'https://idleglade.com/';
 
 /* The notification keys are made once, the first time they're needed, and kept where no player can read them */
@@ -104,8 +106,10 @@ exports.saveGame = onCall(async req => {
   const [ban, adm] = await Promise.all([db.doc(`bans/${uid}`).get(), db.doc(`admins/${uid}`).get()]);
   if (ban.exists) throw new HttpsError('permission-denied', 'banned');
   const ref = db.doc(`saves/${uid}`), aref = db.doc(`audit/${uid}`), rref = db.doc(`ranks/${uid}`);
-  let prizes = {};
-  try { const p0 = (await ref.get()).data(); prizes = await prizeChecks(uid, p0?.save ? JSON.parse(p0.save) : null, next); } catch (e) {}
+  let prizes = {}, gifts = {}, s0 = null, prev0 = null;
+  try { s0 = await ref.get(); const p0 = s0.data(); prev0 = p0?.save ? JSON.parse(p0.save) : null; prizes = await prizeChecks(uid, prev0, next); } catch (e) {}
+  /* 0.1.97: gifts from the Inbox claimed since the last save. If they can't be looked up, the game tries this save again */
+  if (s0?.exists) try { gifts = await INBOX.giftsFor(uid, prev0, next, s0.createTime?.toMillis?.() || 0); } catch (e) { logger.error('gifts not looked up', { uid, e: String(e).slice(0, 300) }); throw new HttpsError('unavailable', 'Try again'); }
   const tune = await saveLimits();
   let prevKept = null;
   const res = await db.runTransaction(async tx => {
@@ -116,6 +120,8 @@ exports.saveGame = onCall(async req => {
     prevKept = prevS;
     const prevAt = prev?.updated?.toMillis?.() || 0;
     const x = prevS && prevAt ? limitsInfo(prevS, next, prizes, prevAt, now) : null;
+    const gift = prevS ? giftSum(prevS, next, gifts) : { coins: 0, plat: 0 };
+    if (x) { x.rw.coins += gift.coins; x.rw.plat += gift.plat; } else if (gift.coins || gift.plat) throw new HttpsError('unavailable', 'Try again');
     const r = checkSave(prevS, next, prevAt ? (now - prevAt) / 1000 : null, au.left, now, x, tune);
     if (!r.ok && !adm.exists) {   // admins test freely
       tx.set(db.doc(`flags/${uid}`), { count: INC(1), last: { why: r.why, detail: r.detail, ver: String(d.ver || '').slice(0, 40), at: TS() }, first: au.flagged ? au.flagged : now }, { merge: true });
@@ -127,7 +133,8 @@ exports.saveGame = onCall(async req => {
     let keep = d.save, once = null;
     try {
       const back = prevS ? keepGifts(prevS, next) : [];
-      if (back.length) keep = JSON.stringify(next);
+      const mailBack = prevS ? keepMarks(prevS, next) : [];   // claimed gifts stay claimed
+      if (back.length || mailBack.length) keep = JSON.stringify(next);
       if (prevS) once = track(au.once, prevS, next, prev?.restoredAt?.toMillis?.() || 0);
       if ((back.length || once?.again.length) && !adm.exists) {
         const note = [...back.map(g => 'gift mark removed: ' + g), ...(once?.again || [])].slice(0, 30);
@@ -172,11 +179,15 @@ exports.saveGame = onCall(async req => {
       rk = out.base; tx.set(rref, { ...out.fields, updated: TS() }, { merge: true });
     }
     tx.set(aref, { left: r.left, at: now, rk, held, ...(ap && (ap.unmet.length || au.unmet?.length) ? { unmet: ap.unmet } : {}), ...(once && once.text !== au.once ? { once: once.text } : {}) }, { merge: true });
-    return { ok: true, now, ranked: held || !!rank?.name, held };
+    return { ok: true, now, ranked: held || !!rank?.name, held, mail: au.mailAt || 0 };
   });
+  if (res.ok) res.mail = await INBOX.mailAt(res.mail, adm.exists).catch(() => 0);   // changes when there's something new in their Inbox
   if (res.ok && d.away) await watchReplay(uid, d.away, prevKept, d.ver);
   return res;
 });
+
+/* The Inbox: a player's messages, gifts and answers, and the developer's side of it (0.1.97) */
+exports.inbox = onCall(req => INBOX.handle(req));
 
 /* ---------- notifications ---------- */
 const TEXT = {
