@@ -2651,3 +2651,57 @@ small,p,li{text-wrap:pretty}
 .dcgo{display:grid;place-items:center;min-height:48px;padding:0 16px;border-radius:12px;text-decoration:none}
 [data-dcsheet]~.sellq{width:100%}
 .dcwait{margin:12px 0;padding:12px;border-radius:12px;border:1px dashed var(--gold);text-align:center}
+
+/* 0.1.102: the Daily reward at the top of the Shop */
+.dlycard{display:grid;gap:12px;margin:0 0 10px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--gold);color:var(--ink)}
+#p-shop .dccard{margin:0 0 10px}
+.dlytop{display:flex;align-items:center;gap:12px}.dlytop>.si{width:46px;height:46px;border-radius:12px;flex:none}
+.dlytop>span:not(.si){flex:1;min-width:0;display:grid;gap:2px}.dlycard b{font-size:16px}.dlycard small{color:var(--mute);font-size:13px;line-height:1.3}
+.dlycard .btn{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:42px;white-space:nowrap}.dlycard .btn img{width:20px;height:20px}
+.dlycard .ddays{grid-template-columns:repeat(7,1fr);gap:5px;margin:0}
+.dlycard .dday,.dlycard .dday:last-child{grid-column:auto;padding:7px 1px 6px;border-radius:10px;gap:3px}
+.dlycard .dday small{font-size:10.5px}.dlycard .dgift,.dlycard .dday:last-child .dgift{display:grid;justify-items:center;gap:1px;font-size:12.5px}
+.dlycard .dgift img,.dlycard .dday:last-child .dgift img{width:20px;height:20px}.dlycard .dgift b{font-size:12.5px}
+.dlycard .dday.got i{top:-6px;right:-3px;width:15px;height:15px;border-radius:50%;background:#3f8a35;color:#fff;font-size:10px;line-height:15px;text-align:center}.dlycard .dday.got{opacity:1}.dlycard .dday.got>:not(i){opacity:.45}
+.dlycard.got{display:flex;align-items:center;gap:10px;padding:9px 14px;border-color:var(--line)}
+.dlycard.got>i{font-style:normal;color:#7ccf66;font-weight:800;font-size:17px}.dlycard.got>span{flex:1;min-width:0;display:grid}
+.dlycard.got b{font-size:14.5px}.dlycard.got small b{font-size:13px;color:var(--ink)}.dlycard.got small img{width:15px;height:15px;vertical-align:-2px;margin-right:3px}
+.dlycard.got>em{font-style:normal;font-size:12.5px;color:var(--gold);white-space:nowrap}
+@media (max-width:380px){.dlycard.got>em{display:none}}
+
+/* 0.1.102: rotating events. --evc: the event's colour, --evd: its dark, --evbg: its place */
+.evcard{margin:0 0 14px}
+.evcard.rot{border-color:var(--evc);box-shadow:0 0 20px color-mix(in srgb,var(--evc) 28%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--evd) 38%,transparent),color-mix(in srgb,var(--evd) 88%,transparent) 48%,var(--evd) 72%),var(--evbg) center top/max(100%,900px) auto no-repeat,var(--evd)}
+.evcard.rot .evtop{min-height:128px;display:grid;align-content:end;justify-items:start}
+.evcard.rot .evtag{background:var(--evc);color:#15100a}.evcard.rot h3{margin:8px 0 2px;font-size:28px;line-height:1.1;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.75),0 0 18px rgba(0,0,0,.5)}
+.evcard.rot .evtop p{text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.evsum{margin:0;font-size:17px;font-weight:700;line-height:1.35;color:var(--evc)}
+.evsk{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.evsk li{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;background:rgba(0,0,0,.34);border:1px solid color-mix(in srgb,var(--evc) 30%,transparent)}
+.evsk .si{width:42px;height:42px;border-radius:11px;flex:none}.evsk li>span:not(.si){flex:1;min-width:0;display:grid}.evsk b{color:#fff}.evsk small{color:var(--evc);font-size:13px}
+.evsk em{font-style:normal;font-weight:800;font-size:18px;color:var(--evc)}.evlk{width:20px;height:20px;opacity:.7;color:#fff}.evlk svg{width:100%;height:100%}
+.evends{color:#e6dcc4;text-align:center;font-size:12.5px}
+.si.evall{display:grid;place-items:center;font-size:24px;color:#ffe9a8;background:rgba(0,0,0,.3)}
+.evh{margin:20px 0 10px}.evlist{display:grid;gap:8px}
+.evrow{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.evth{flex:none;width:76px;height:62px;border-radius:10px;background:var(--evbg) center/cover;border:1.5px solid var(--evc)}
+.evrow>span:last-child{min-width:0;display:grid;gap:2px}.evrow b{font-size:15.5px}.evrow small{color:var(--mute);font-size:13px;line-height:1.3}.evrow em{font-style:normal;font-size:12.5px;color:var(--evc)}
+.evstrip{position:relative;display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:9px 14px;border-radius:14px;border:1.5px solid var(--evc);color:#fff;font:inherit;text-align:left;cursor:pointer;background:linear-gradient(90deg,var(--evd) 12%,color-mix(in srgb,var(--evd) 62%,transparent)),var(--evbg) center 35%/cover}
+.evstrip>span{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}.evstrip b{font-size:16px;color:var(--evc)}.evstrip small{font-size:13px;color:#fff}.evstrip em{font-style:normal;font-size:13px;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.pill.evp{background:var(--evc);color:#15100a;white-space:nowrap}
+.sk .nm:has(.evp){display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}.sk .nm:has(.evp) .pill{margin:0}
+.boostpill.ev{background:var(--evd);color:var(--evc);box-shadow:0 0 0 1px var(--evc);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+body .seg [data-qtab=events].yglow.evnew::after{content:"NEW EVENT"}
+/* what drifts across the card */
+.evfx{position:absolute!important;inset:0;z-index:0!important;pointer-events:none;overflow:hidden;border-radius:inherit}
+.evfx i{position:absolute;width:9px;height:9px;opacity:0;background:var(--evc);animation:evfall 8s linear infinite}
+.evfx.leaf i,.evfx.leaf2 i{border-radius:0 100% 0 100%;top:-14px!important}.evfx.leaf2 i{background:#e58a35}.evfx.leaf2 i:nth-child(2n){background:#d9b13a}.evfx i:nth-child(3n){width:7px;height:7px}
+.evfx.coin i{border-radius:50%;top:-14px!important;background:radial-gradient(circle at 35% 30%,#fff3b8,#e6ab2e 60%,#a06a12)}
+.evfx.ember i,.evfx.candle i{width:5px;height:5px;border-radius:50%;top:auto!important;bottom:-8px;box-shadow:0 0 8px 2px var(--evc);animation-name:evrise}
+.evfx.bubble i{border-radius:50%;background:none;border:1.5px solid rgba(220,245,255,.85);top:auto!important;bottom:-12px;animation-name:evrise}
+.evfx.star i,.evfx.gem i{width:13px;height:13px;background:#fff;clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);animation-name:evtwinkle;animation-timing-function:ease-in-out}.evfx.gem i:nth-child(2n){background:var(--evc)}.evfx.star i:nth-child(3n),.evfx.gem i:nth-child(3n){width:9px;height:9px}
+@keyframes evfall{0%{opacity:0;transform:none}10%,80%{opacity:.9}100%{opacity:0;transform:translate(46px,400px) rotate(420deg)}}
+@keyframes evrise{0%{opacity:0;transform:none}12%,70%{opacity:.85}100%{opacity:0;transform:translate(-22px,-340px)}}
+@keyframes evtwinkle{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:.95;transform:scale(1) rotate(45deg)}}
+@media (prefers-reduced-motion:reduce){.evfx{display:none}}
+body[data-low] .evfx{display:none}

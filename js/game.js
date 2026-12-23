@@ -395,13 +395,14 @@ function offlineCore() {
   if (typeof finishBuilds === 'function') finishBuilds(false, true);   // Homestead builds that finished while you were away (saved after the catch-up)
   if (S.seen && typeof payUpkeep === 'function') { const sec = Math.min(Date.now() - S.seen, awayHours() * 3600e3) / 1000; if (sec > 60) { const paid = payUpkeep(sec); if (paid) { upkPending += paid; setTimeout(() => { if (upkPending) { toast(`Homestead upkeep while you were away: ${fmt(upkPending)} coins`); upkPending = 0; } }, 1500); } } }   // shown in Welcome back when there is one
   if (!S.seen || !S.on) return;
-  afkGrant = true; try { offlineRun(); } finally { afkGrant = false; }   // everything earned while away is kept, even past your Inventory space
+  afkGrant = true; try { offlineRun(); } finally { afkGrant = false; if (typeof evAway !== 'undefined') evAway = null; }   // everything earned while away is kept, even past your Inventory space
 }
 let awayRaw = 0;   // how long you were really gone (the work stops at the away limit)
 function offlineRun() {
   awayRaw = (Date.now() - S.seen) / 1000;
   const away = Math.min(Date.now() - S.seen, (typeof awayHours === 'function' ? awayHours() : 8) * 3600e3) / 1000;   // the Home raises the cap
   if (away < 15) return;
+  if (typeof evAway !== 'undefined') evAway = { from: Date.now() - away * 1000, to: Date.now() };   // 0.1.102: events count for the part of it they were on
   /* 0.1.86: blessings run while away if there's Favor for all of it; if not, they end now and the Favor stays */
   if (typeof blessCost === 'function' && blessCost() > 0) { const c = blessCost() * away; if ((S.inv.favor || 0) >= c) S.inv.favor -= c; else S.bless.on = []; }
   /* 0.1.57: the away time is worked through task by task. A task with a goal (from the Task queue) stops when it's met

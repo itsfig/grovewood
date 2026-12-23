@@ -36,7 +36,7 @@ function devModeOn() {
 function devModeOff(quiet) {
   if (!DEVSNAP) return;
   const real = mergeSave(JSON.parse(DEVSNAP));
-  DEVSNAP = null; devSpeed = devXp = devDmg = devLuck = devRegen = 1; devGod = false; devFastBuild = false;
+  DEVSNAP = null; evDev = ''; devSpeed = devXp = devDmg = devLuck = devRegen = 1; devGod = false; devFastBuild = false;
   S = real; S.seen = Date.now(); hits = 0; vs = S.act.skill;
   save(); restart(); rScene(); rAll(); rDots(); devPill();
   if (!$('dev').hidden) rDev();
@@ -101,6 +101,9 @@ function rDev() {
 
     <section class="dvcard"><h3>Inventory space <span class="dim">${fmt(bagCap())} spaces · ${(bagCap() - BAG_CAP) / SLOT_UP.add} upgrade${(bagCap() - BAG_CAP) / SLOT_UP.add === 1 ? '' : 's'}</span></h3>
       <div class="dvbtns"><button class="btn ghost" data-dev="slots:1">+1 upgrade</button><button class="btn ghost" data-dev="slots:-1">−1 upgrade</button><button class="btn ghost" data-dev="slots:0">Remove all</button><button class="btn ghost" data-dev="fill">Fill to the limit</button></div></section>
+
+    <section class="dvcard"><h3>Events <span class="dim">try one out</span></h3>
+      <div class="dvrow"><select id="dvEv" aria-label="Event">${opt([['', 'The real calendar'], ...Object.entries(EVENTS).map(([k, e]) => [k, e.name])], evDev)}</select><button class="btn" data-dev="event">Turn on</button></div></section>
 
     <section class="dvcard"><h3>Time skip <span class="dim">tests away progress</span></h3>
       <label>Left in the background, then came back</label>
@@ -245,7 +248,8 @@ $('dev').addEventListener('click', e => {
   if (a === 'hillsunlock') { const L = QUEST_LINES.find(x => x.id === 'home2'); S.qstep = Math.max(S.qstep || 0, L.start + L.quests.length); S.qbase = {}; homeTab(); toast('Rocky Hills unlocked'); }
   if (a === 'homeunlock') { const L = HOME_LINE(); S.qstep = L.start + L.quests.length; S.qbase = {}; homeTab(); toast('Homestead unlocked'); }
   /* Daily reward: pretend a day has passed (streak kept), or start over */
-  if (a === 'dailynext') { const y = new Date(); y.setDate(y.getDate() - 1); S.daily = { ...S.daily, last: dayKey(y) }; closeDev(); setTimeout(openDaily, 300); return; }
+  if (a === 'dailynext') { const y = new Date(); y.setDate(y.getDate() - 1); S.daily = { ...S.daily, last: dayKey(y) }; closeDev(); go('shop'); dailyDot(); return; }
+  if (a === 'event') { evDev = $('dvEv').value; closeDev(); questTab = 'events'; go('quests'); boostTick(); if (evNow()) { const x = evNow(); bigPop('New event', x.e.name, x.e.sum, x.e.fx.luck ? '<span class="si evall">✦</span>' : skillIcon(SKILLS.find(s => evPerk(x.e, s.id))), `Until ${evDay(x.to)}. Tap to see it.`, 'events'); } return; }   // 0.1.102
   if (a === 'dailyreset') { S.daily = {}; toast('Daily streak reset'); }
   if (a === 'flags') { S.newItems = {}; S.seenUp = {}; S.locked = {}; }
   /* Fill to the limit leaves out what you're gathering now, so its next drop shows the pop-up */

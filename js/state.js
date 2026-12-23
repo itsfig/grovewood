@@ -606,6 +606,7 @@ function rollPool(pool, k) {
 /* What one success is worth in coins, on average (the server's limits use it too) */
 const dropWorth = (a, sk) => a.range ? coinRange(a, sk).reduce((t, x) => t + x, 0) / 2 : a.pool ? a.pool.reduce((t, [id, w]) => t + w * sellValue(id), 0) / a.pool.reduce((t, [, w]) => t + w, 0) : a.drop && ITEMS[a.drop] ? sellValue(a.drop) * (a.qty || 1) : 0;
 let perfMult = 1;   // 0.1.65: a Perfect hit while skilling gives this action more XP (set just around grant)
+const EV_BONES = new Set(typeof FAITH_BONES === 'undefined' ? [] : FAITH_BONES.map(x => x[0]));
 function grant(a, times) {
   if (needTool(S.act.skill, a)) return { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [] };   // no tool: nothing happens
   if (a.tool) S.load[S.act.skill].mainHand = a.tool;   // fishing: each spot needs its own tool, picked up automatically
@@ -619,19 +620,22 @@ function grant(a, times) {
   let n = times;
   for (let i = 0; i < times; i++) if (Math.random() < m.dbl) n++;
   n *= a.qty || 1;   // batch recipes (15 arrows a go)
-  const x = Math.round(times * a.xp * xpGapK(a, sk) * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1) * perfMult);   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
+  /* 0.1.102: rotating events (js/events.js). ev: 0 when there's nothing extra, 1 when there is, and in between for time away that it only partly covers */
+  const ev = k => typeof evShare === 'function' ? evShare(k, sk) : 0, evLoot = ev('loot'), evBones = a.hp ? ev('bones') : 0, evLuck = 1 + ev('luck'), more = (k, f) => f && k ? k + rolls(k, f) : k;
+  n = more(n, evLoot); if (EV_BONES.has(a.drop)) n = more(n, evBones);
+  const x = Math.round(times * a.xp * xpGapK(a, sk) * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult(sk) : 1) * perfMult);   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
   let drop = a.drop; const bonus = [];   // drop: what this success gave (a stall's list: the first of them; any others come along as extras)
   if (a.pool) { const got = rollPool(a.pool, n).map(([id, k]) => ({ id, n: addItem(id, k) })).filter(e => e.n); n = got[0]?.n || 0; drop = got[0]?.id || a.drop; bonus.push(...got.slice(1)); }
   else { if (a.range) n = rollRange(coinRange(a, sk), n); n = addItem(a.drop, n, a.drop === 'favor'); }   // 0 if the Bag was full (Favor always fits)
-  const extra = [...bonus, ...(a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? 1 + faithFx(sk).luck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n)];   // extra drops, each rolled
+  const extra = [...bonus, ...(a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? (1 + faithFx(sk).luck) * evLuck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); if (EV_BONES.has(e.id)) k = more(k, evBones); if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n)];   // extra drops, each rolled
   /* Mining: a small chance of a gem with every ore */
   if (sk === 'mining' && typeof GEM_P === 'number') {
-    const k = rolls(n, Math.min(1, gemP(a) * devLuck * (1 + faithFx(sk).gem))), got = {};   // 0.1.86: Miner's Fortune
+    const k = rolls(n, Math.min(1, gemP(a) * devLuck * (1 + faithFx(sk).gem) * (1 + ev('gem')))), got = {};   // 0.1.86: Miner's Fortune
     for (let i = 0; i < k; i++) { const g = rollGem(a); got[g] = (got[g] || 0) + 1; }
     for (const g in got) { const c = addItem(g, got[g]); if (c) { extra.push({ id: g, n: c }); if (GEM_LIST.find(x => x.id === g).big && !afkGrant && typeof rareFound === 'function') rareFound(g); } }
   }
   /* rare gear drops, rolled once per action */
-  rareDrops(sk).forEach(id => { for (let i = 0; i < times; i++) if (Math.random() < ITEMS[id].drop * devLuck * (1 + faithFx(sk).luck)) { addItem(id, 1, true); if (typeof rareFound === 'function') rareFound(id); } });
+  rareDrops(sk).forEach(id => { for (let i = 0; i < times; i++) if (Math.random() < ITEMS[id].drop * devLuck * (1 + faithFx(sk).luck) * evLuck) { addItem(id, 1, true); if (typeof rareFound === 'function') rareFound(id); } });
   S.skills[sk].xp += x;
   S.stats.acts[sk] = (S.stats.acts[sk] || 0) + times;
   const foeId = a.dun ? dunFoe().id : a.id;

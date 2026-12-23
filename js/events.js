@@ -1,6 +1,6 @@
 /* =========================================================
    EVENTS (Journal > Events)
-   Limited-time events. The first is Yuletide: until the end of December 31, every player
+   Limited-time events: the rotating ones (below), and Yuletide: until the end of December 31, every player
    can start 2 hours of double XP once a day, whenever they like (it keeps running while away).
    S.yule = { day: 'YYYY-MM-DD' it was last started, start: when (ms) }
    ========================================================= */
@@ -9,15 +9,65 @@ const yuleOn = (t = Date.now()) => t >= +YULE.from && t < +YULE.to;
 const yuleEnd = () => S.yule?.start ? S.yule.start + YULE.hours * 3600e3 : 0;
 const yuleActive = (t = Date.now()) => !!S.yule?.start && t >= S.yule.start && t < yuleEnd();
 const yuleReady = () => yuleOn() && !yuleActive() && S.yule?.day !== dayKey();   // today's 2 hours haven't been started yet
+/* ---------- ROTATING EVENTS (0.1.102) ----------
+   A new one every few days, the same for everyone at the same moment: Friday to Monday (3 days), then Tuesday to Thursday
+   (2 days), always changing at 16:00 UTC (11 in the morning in New York in winter), with a day's break in between.
+   Which one is on comes only from the clock, so the server's copy of the game always agrees.
+   To add or reorder events: add a line to EV_PLAN that starts at a FUTURE turn, and leave the old lines alone.
+   fx (what it does; a list of skills, 'combat', or 1 for everything):
+     xp: 2x XP   loot: twice what you get each time   gem: gems twice as often in Mining
+     bones: monsters drop twice the bones   luck: rare drops (1 in 100 or rarer) twice as often
+   2x XP doesn't stack with Yuletide's: the save checks leave room for 2x, not 4x */
+const EV_DAY = 864e5, EV_T0 = Date.UTC(2026, 11, 25, 16), EV_K = 2;
+const EVENTS = {
+  lumber:  { name: 'Lumberjack Festival', bg: 'art/logging/bg2-redwood.webp', c: '#8fd16a', d: '#12300f', fall: 'leaf', fx: { xp: ['logging', 'fletching'] }, say: 'The whole forest is ringing with axes.', sum: '2× XP in Logging and Fletching' },
+  gems:    { name: 'Gem Rush', bg: 'art/mining/bg2-star.webp', c: '#a9a2ff', d: '#15123f', fall: 'gem', fx: { gem: 1, xp: ['jewel'] }, say: 'Something is glittering deep in the mines.', sum: 'Twice the gems when Mining, and 2× Jewelcrafting XP' },
+  hunt:    { name: 'Monster Hunt', bg: 'art/combat/bg-hills.webp', c: '#ffb070', d: '#35200f', fall: 'ember', fx: { xp: 'combat' }, say: 'Captain Hale is calling every sword he can find.', sum: '2× XP from every fight' },
+  catch:   { name: 'The Big Catch', bg: 'art/fishing/bg-lake.webp', c: '#7fd4ff', d: '#0b2c44', fall: 'bubble', fx: { loot: ['fishing'] }, say: 'The lake is so full that the fish are queueing up.', sum: 'Twice the fish with every catch' },
+  forge:   { name: 'Forge Fires', bg: 'art/smithing/bg-forge.webp', c: '#ffa04a', d: '#3a1707', fall: 'ember', fx: { xp: ['mining', 'smithing'] }, say: 'Marta has not let the forge go cold all week.', sum: '2× XP in Mining and Smithing' },
+  stars:   { name: 'Lucky Stars', bg: 'art/mining/bg2-moon.webp', c: '#e3d2ff', d: '#231a45', fall: 'star', fx: { luck: 1 }, say: 'Make a wish. Tonight it might come true.', sum: 'Rare drops are twice as likely, everywhere' },
+  feast:   { name: 'Harvest Feast', bg: 'art/cooking/bg-kitchen.webp', c: '#ffce7a', d: '#3a1f0a', fall: 'leaf2', fx: { xp: ['cooking', 'fishing'] }, say: 'Every table in the village needs filling.', sum: '2× XP in Cooking and Fishing' },
+  thieves: { name: "Thieves' Fair", bg: 'art/pick/bg-market.webp', c: '#ffd76a', d: '#1c1a33', fall: 'coin', fx: { loot: ['pickpocketing'] }, say: 'The market is packed, and nobody is watching their purse.', sum: 'Twice the loot from Pickpocketing' },
+  candles: { name: 'Festival of Candles', bg: 'art/faith/bg-shrine.webp', c: '#ffe3a0', d: '#33260f', fall: 'candle', fx: { xp: ['faith'], bones: 1 }, say: 'Sister Ilse lights a candle for everyone who comes.', sum: '2× Faith XP, and twice the bones from monsters' },
+};
+const EV_PLAN = [{ from: 0, list: ['lumber', 'gems', 'hunt', 'catch', 'forge', 'stars', 'feast', 'thieves', 'candles'] }];   // an odd number, so each one gets both weekends and weekdays
+const evSlot = k => { const at = EV_T0 + Math.floor(k / 2) * 7 * EV_DAY + (k % 2 ? 4 * EV_DAY : 0), P = EV_PLAN.filter(p => p.from <= k).pop(), id = P.list[(k - P.from) % P.list.length]; return { k, id, e: EVENTS[id], from: at, to: at + (k % 2 ? 2 : 3) * EV_DAY }; };
+const evTurn = t => { const w = Math.floor((t - EV_T0) / (7 * EV_DAY)); return w < 0 ? -1 : 2 * w + (t - EV_T0 - w * 7 * EV_DAY >= 4 * EV_DAY ? 1 : 0); };   // the turn t is in, or in the break after
+let evDev = '';   // Dev Mode: try one out
+const evNow = (t = Date.now()) => { if (evDev && DEVSNAP) return { k: -1, id: evDev, e: EVENTS[evDev], from: t - 36e5, to: t + 2 * EV_DAY + 5 * 36e5 }; const k = evTurn(t), x = k < 0 ? null : evSlot(k); return x && t < x.to ? x : null; };
+const evNext = (n = 3, t = Date.now()) => { const out = []; for (let k = Math.max(0, evTurn(t)); out.length < n; k++) { const x = evSlot(k); if (x.from > t) out.push(x); } return out; };
+const evHas = (e, kind, sk) => { const v = e?.fx[kind]; return v === 1 || (v === 'combat' ? isCombat(sk) : Array.isArray(v) && v.includes(sk)); };
+/* While the time away is worked out, evAway is that stretch of time, and an event counts for the part of it that it was on for */
+let evAway = null;
+const evOver = (x, from, to) => Math.max(0, Math.min(to, x.to) - Math.max(from, x.from));
+function evShare(kind, sk) {   // 0 to 1: how much of the event's extra counts right now
+  if (!evAway || (evDev && DEVSNAP)) { const x = evNow(); return x && evHas(x.e, kind, sk) ? 1 : 0; }
+  const { from, to } = evAway; if (!(to > from)) return 0;
+  let ms = 0; for (let k = Math.max(0, evTurn(from)); k <= evTurn(to); k++) { const x = evSlot(k); if (evHas(x.e, kind, sk)) ms += evOver(x, from, to); }
+  return ms / (to - from);
+}
 /* XP multiplier from events. While catching up after being away, the game sets xpBoostOverride to the average over that time */
 let xpBoostOverride = null;
-const xpBoostAt = t => yuleActive(t) ? YULE.mult : 1;
-function xpBoostAvg(from, to) {   // average over a stretch of time: the part covered by the boost counts double
-  if (!S.yule?.start || to <= from) return xpBoostAt(to);
-  const over = Math.max(0, Math.min(to, yuleEnd()) - Math.max(from, S.yule.start));
-  return 1 + (YULE.mult - 1) * over / (to - from);
+const xpBoostAt = (t, sk = S.act?.skill) => Math.max(yuleActive(t) ? YULE.mult : 1, evHas(evNow(t)?.e, 'xp', sk) ? EV_K : 1);
+function xpBoostAvg(from, to, sk = S.act?.skill) {   // average over a stretch of time: the parts covered by 2x count double (once, if both are on)
+  if (to <= from) return xpBoostAt(to, sk);
+  const T = to - from, y = S.yule?.start ? { from: S.yule.start, to: yuleEnd() } : null;
+  let sum = y ? evOver(y, from, to) * (YULE.mult - 1) : 0;
+  if (evDev && DEVSNAP) return xpBoostAt(to, sk);
+  const last = Math.min(evTurn(to), Math.max(0, evTurn(from)) + 60);
+  for (let k = Math.max(0, evTurn(from)); k <= last; k++) {
+    const x = evSlot(k); if (!evHas(x.e, 'xp', sk)) continue;
+    sum += evOver(x, from, to) * (EV_K - 1);
+    if (y) sum -= Math.max(0, Math.min(to, x.to, y.to) - Math.max(from, x.from, y.from)) * (Math.min(EV_K, YULE.mult) - 1);
+  }
+  return 1 + sum / T;
 }
-const xpBoostMult = () => xpBoostOverride ?? xpBoostAt(Date.now());
+const xpBoostMult = (sk = S.act?.skill) => xpBoostOverride ?? xpBoostAt(Date.now(), sk);
+/* How long something takes with 2x XP counted for as long as it lasts. t: seconds without any */
+function boostSecs(t, sk) { const all = t; for (let i = 0; i < 12; i++) t = (t + all / Math.max(1, xpBoostAvg(Date.now(), Date.now() + t * 1000, sk))) / 2; return t; }
+/* In a few words, what the event does for one skill ('' if nothing) */
+const evPerk = (e, sk) => evHas(e, 'xp', sk) ? '2× XP' : evHas(e, 'loot', sk) ? (sk === 'fishing' ? '2× fish' : '2× loot') : sk === 'mining' && evHas(e, 'gem', sk) ? '2× gems' : isCombat(sk) && evHas(e, 'bones', sk) ? '2× bones' : evHas(e, 'luck', sk) ? '2× rare drops' : '';
+const evLeft = ms => { const m = Math.max(0, Math.ceil(ms / 60e3)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24; return d ? `${d}d${h ? ` ${h}h` : ''}` : h ? `${h}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`; };
 function startYule() {
   if (!yuleReady()) return;
   S.yule = { day: dayKey(), start: Date.now() }; save();
@@ -27,48 +77,69 @@ function startYule() {
 const hms = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
 const untilMidnight = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return d - Date.now(); };
 
-/* The Events page: today's daily reward as a slim banner, then the events */
+/* The Events page: the event that's on, Yuletide, and what's coming up */
 const SNOW = '<span class="snow" aria-hidden="true">' + Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${-i * .9}s;animation-duration:${6 + (i % 5)}s"></i>`).join('') + '</span>';
-function eventsHTML() {
-  const ds = dailyState();
-  const daily = `<div class="evdaily"><div class="evdtop">${WEALTH}<div><b>Daily reward</b><small>${ds.due ? `Day ${ds.day + 1} is ready${ds.streak ? ` · ${ds.streak + 1} days in a row` : ''}` : `Day ${ds.day + 1} claimed · next in <span data-evtimer="midnight">${hms(untilMidnight())}</span>`}</small></div>
-    ${ds.due ? `<button class="btn" data-evdaily="1">Claim ${dailyGift(DAILY[ds.day])}</button>` : ''}</div>
-    <div class="ddays">${dailyTiles(ds)}</div><small>Come back every day to keep your streak. Coins grow with your Total level.</small></div>`;
-  if (!yuleOn()) return daily + soon(CAL, 'More events are on the way', 'Limited-time events with special monsters, bonus XP and seasonal rewards will appear here.');
-  const active = yuleActive(), ready = yuleReady();
-  const ends = new Date(+YULE.to - 1).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
-  const state = active ? `<div class="evstate on"><b>2× XP is on</b><span data-evtimer="boost">${hms(yuleEnd() - Date.now())}</span><small>left today</small></div>`
-    : ready ? `<button class="btn wide evgo" data-yule="1">Start ${YULE.hours} hours of 2× XP</button><small class="evhint">Start it whenever suits you. It keeps going while you're away.</small>`
-    : `<div class="evstate"><b>Today's 2× XP is used up</b><small>Your next ${YULE.hours} hours are ready in <span data-evtimer="midnight">${hms(untilMidnight())}</span></small></div>`;
-  return daily + `<div class="evcard yule">${SNOW}<div class="evtop"><span class="evtag">Event · until ${ends}</span><h3>Yuletide</h3><p>Happy holidays! Every day until the end of the year, get <b>${YULE.hours} hours of double XP</b> in every skill.</p></div>${state}</div>`;
+const evBits = kind => `<span class="evfx ${kind}" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 41 + 7) % 100}%;top:${(i * 29 + 11) % 86}%;animation-delay:${-(i * 1.3).toFixed(1)}s;animation-duration:${5 + (i * 7) % 6}s"></i>`).join('')}</span>`;
+const evDay = t => new Date(t).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const evHour = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+/* Its skills, each with what it gives and a way there (or the quest that opens it) */
+function evSkills(e) {
+  if (e.fx.luck) return '<li><span class="si evall">✦</span><span><b>Every skill and every fight</b><small>Anything rarer than 1 in 100</small></span><em>×2</em></li>';
+  return SKILLS.filter(s => s.actions && !s.soon && evPerk(e, s.id)).map(s => { const open = skillOpen(s.id);
+    return `<li>${skillIcon(s)}<span><b>${s.name}</b><small>${open ? evPerk(e, s.id) : `Opens with the quest ${skillLockQuest(s.id)?.name || ''}`}</small></span>${open ? `<button class="btn gold" data-evgo="${s.id}">Go</button>` : `<i class="evlk">${LOCK}</i>`}</li>`; }).join('');
 }
+const evCard = x => `<div class="evcard rot" style="--evc:${x.e.c};--evd:${x.e.d};--evbg:url('${x.e.bg}')">${evBits(x.e.fall)}<div class="evtop"><span class="evtag">Event · <span data-evtimer="event">${evLeft(x.to - Date.now())}</span> left</span><h3>${x.e.name}</h3><p>${x.e.say}</p></div><p class="evsum">${x.e.sum}</p><ul class="evsk">${evSkills(x.e)}</ul><small class="evends">Ends ${evDay(x.to)} at ${evHour(x.to)}. Time away counts too.</small></div>`;
+function eventsHTML() {
+  const x = evNow(); if (x && S.evSeen !== x.k && x.k >= 0) { S.evSeen = x.k; setTimeout(() => { save(); rDots(); boostTick(); }); }
+  let yule = '';
+  if (yuleOn()) {
+    const active = yuleActive(), ready = yuleReady(), ends = new Date(+YULE.to - 1).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+    const state = active ? `<div class="evstate on"><b>2× XP is on</b><span data-evtimer="boost">${hms(yuleEnd() - Date.now())}</span><small>left today</small></div>`
+      : ready ? `<button class="btn wide evgo" data-yule="1">Start ${YULE.hours} hours of 2× XP</button><small class="evhint">Start it whenever suits you. It keeps going while you're away.</small>`
+      : `<div class="evstate"><b>Today's 2× XP is used up</b><small>Your next ${YULE.hours} hours are ready in <span data-evtimer="midnight">${hms(untilMidnight())}</span></small></div>`;
+    yule = `<div class="evcard yule">${SNOW}<div class="evtop"><span class="evtag">Event · until ${ends}</span><h3>Yuletide</h3><p>Happy holidays! Every day until the end of the year, get <b>${YULE.hours} hours of double XP</b> in every skill.</p></div>${state}${x?.e.fx.xp ? '<small class="evhint">Doesn\'t stack with other 2× XP, so save it for a skill that isn\'t in the event.</small>' : ''}</div>`;
+  }
+  const next = evNext(3), coming = `<h3 class="evh">Coming up</h3><div class="evlist">${next.map((n, i) => `<div class="evrow" style="--evc:${n.e.c};--evbg:url('${n.e.bg}')"><span class="evth" aria-hidden="true"></span><span><b>${n.e.name}</b><small>${n.e.sum}</small><em>${evDay(n.from)} to ${evDay(n.to)}${i || x ? '' : ` · starts in <span data-evtimer="next">${evLeft(n.from - Date.now())}</span>`}</em></span></div>`).join('')}</div>`;
+  return (x ? evCard(x) : '') + yule + coming;
+}
+/* A strip at the top of a skill's screen while the event helps it */
+function evStrip(sk) { const x = evNow(), p = x && evPerk(x.e, sk); return p ? `<button class="evstrip" data-evopen="1" style="--evc:${x.e.c};--evd:${x.e.d};--evbg:url('${x.e.bg}')"><span><b>${p}</b><small>${x.e.name}</small></span><em><span data-evtimer="event">${evLeft(x.to - Date.now())}</span> left</em></button>` : ''; }
+const evTag = sk => { const x = evNow(), p = x && !x.e.fx.luck && evPerk(x.e, sk); return p ? `<span class="pill evp" style="--evc:${x.e.c}">${p}</span>` : ''; };
+const evFresh = () => { const x = evNow(); return !!x && x.k >= 0 && S.evSeen !== x.k; };   // one you haven't looked at yet
 
-/* The "2× XP" pill under the title while it's on (tap it for the Events page) */
+/* The pill under the title: Yuletide's 2× XP, or else the event that's on (tap it for the Events page) */
 function boostTick() {
   const p = $('boostPill'); if (!p) return;
-  const on = yuleActive(), ready = !on && yuleReady();
-  p.hidden = !on && !ready;
-  p.classList.toggle('ready', ready);
+  const on = yuleActive(), ready = !on && yuleReady(), x = evNow(), ev = !on && !ready && x, fresh = evFresh();
+  p.hidden = !on && !ready && !ev;
+  p.classList.toggle('ready', ready); p.classList.toggle('ev', !!ev); if (ev) { p.style.setProperty('--evc', x.e.c); p.style.setProperty('--evd', x.e.d); }
   /* Not started yet today: the Journal tab and its Events tab glow as a reminder */
-  document.querySelectorAll('[data-tab=quests], [data-qtab=events]').forEach(e => e.classList.toggle('yglow', ready));
-  if (boostTick.ready !== ready && typeof rDots === 'function') rDots();
-  p.innerHTML = on ? `2× XP · ${hms(yuleEnd() - Date.now())}` : ready ? '🎄 2× XP ready' : '';
-  document.querySelectorAll('[data-evtimer=boost]').forEach(e => e.textContent = hms(yuleEnd() - Date.now()));
-  document.querySelectorAll('[data-evtimer=midnight]').forEach(e => e.textContent = hms(untilMidnight()));
-  if (view === 'quests' && questTab === 'events' && (boostTick.was !== on || boostTick.ready !== ready)) rQuests();   // started, ran out, or a new day
-  boostTick.was = on; boostTick.ready = ready;
+  document.querySelectorAll('[data-tab=quests], [data-qtab=events]').forEach(e => { e.classList.toggle('yglow', ready || fresh); e.classList.toggle('evnew', !ready && fresh); });
+  const sig = `${on}|${ready}|${x ? x.id + x.k : ''}|${fresh}`, was = boostTick.sig; boostTick.sig = sig;
+  if (was !== sig && typeof rDots === 'function') rDots();
+  p.innerHTML = on ? `2× XP · ${hms(yuleEnd() - Date.now())}` : ready ? '🎄 2× XP ready' : ev ? `${x.e.name} · ${evLeft(x.to - Date.now())}` : '';
+  p.setAttribute('aria-label', ev ? `${x.e.name}: open Events` : 'Double XP: open Events');
+  const put = (k, t) => document.querySelectorAll(`[data-evtimer=${k}]`).forEach(e => { if (e.textContent !== t) e.textContent = t; });
+  put('boost', hms(yuleEnd() - Date.now())); put('midnight', hms(untilMidnight())); if (x) put('event', evLeft(x.to - Date.now())); put('next', evLeft(evNext(1)[0].from - Date.now()));
+  if (was != null && was.replace(/\|\w+$/, '') !== sig.replace(/\|\w+$/, '')) {   // started, ran out, or a new day
+    if (view === 'quests' && questTab === 'events') rQuests(); else if (view === 'skills') rSkills(); else if (stageView()) rSkill();
+  }
 }
 setInterval(boostTick, 1000); boostTick();
 $('boostPill')?.addEventListener('click', () => { questTab = 'events'; go('quests'); });
 document.addEventListener('click', e => {
   if (e.target.closest('[data-yule]')) { startYule(); document.querySelectorAll('.awyule').forEach(x => x.remove()); }
   if (e.target.closest('[data-awevent]')) { $('ok')?.click(); questTab = 'events'; go('quests'); }   // collect what you got while away, then open the event
-  if (e.target.closest('[data-evdaily]')) openDaily();
+  const g = e.target.closest('[data-evgo]'); if (g) { go('skills'); openSkill(g.dataset.evgo); }
+  if (e.target.closest('[data-evopen]')) { questTab = 'events'; go('quests'); }
 });
-/* Once a day, a heads-up when today's double XP is waiting (after the daily reward, when nothing else is open) */
+/* A heads-up when a new event starts, and once a day when today's double XP is waiting (when nothing else is open) */
 setInterval(() => {
-  if (!yuleReady() || S.yuleTold === dayKey() || document.hidden || (S.stats.played || 0) < 60 || dailyState().due) return;
-  if (document.querySelector('.modal:not([hidden]), .sheet:not([hidden]), #splash:not([hidden]), .updwall:not([hidden])')) return;
+  const x = evNow(), tell = x && x.k >= 0 && S.evTold !== x.k && (S.stats.played || 0) >= 300 && (x.e.fx.luck || SKILLS.some(s => s.actions && !s.soon && evPerk(x.e, s.id) && skillOpen(s.id)));
+  const yule = yuleReady() && S.yuleTold !== dayKey() && (S.stats.played || 0) >= 60;
+  if (document.hidden || (!tell && !yule)) return;
+  if (document.querySelector('.modal:not([hidden]), .sheet:not([hidden]), #splash:not([hidden]), .updwall:not([hidden]), #welcome, #pagePop')) return;
+  if (tell) { S.evTold = x.k; save(); const s = SKILLS.find(s => s.actions && !s.soon && evPerk(x.e, s.id)); bigPop('New event', x.e.name, x.e.sum, x.e.fx.luck ? '<span class="si evall">✦</span>' : skillIcon(s), `Until ${evDay(x.to)}. Tap to see it.`, 'events'); return; }
   S.yuleTold = dayKey(); save();
   bigPop('Yuletide event', `${YULE.hours} hours of 2× XP`, 'Ready to start today', picIcon('art/logging/tree2-spruce.webp'), 'Tap to open Events and start it whenever you like.', 'events');
 }, 3000);

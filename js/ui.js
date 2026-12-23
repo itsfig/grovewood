@@ -66,7 +66,7 @@ function rDots() {
   document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.keys(S.newItems).length > 0 || gearUpgrades().some(id => !S.upSeen?.[id]));   // new items, or better gear you haven't looked at yet
   /* Journal: a red number for quests finished and achievements earned since you last looked */
   const jt = document.querySelector('.tabs [data-tab=quests]'), jn = (S.jNew || 0) + Object.keys(S.achNew || {}).length;   // quest news, plus achievements not looked at yet
-  const ev = !jn && typeof yuleReady === 'function' && yuleReady();   // nothing else new, but today's 2× XP is waiting
+  const ev = !jn && ((typeof yuleReady === 'function' && yuleReady()) || (typeof evFresh === 'function' && evFresh()));   // nothing else new, but today's 2× XP is waiting, or there's a new event
   jt.classList.toggle('dot', false); jt.classList.toggle('badge', jn > 0 || ev); jt.classList.toggle('evbadge', ev); jt.dataset.count = ev ? 'Event' : jn > 9 ? '9+' : jn;
 }
 function modsText(m) {
@@ -391,9 +391,7 @@ function nextLvlSecs() {
   const l = lvl(), a = action(), sk = S.act.skill; if (!S.on || l.max || !a) return 0;
   const run = a.dun && dunRun(sk), per = run ? run.t : a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk), base = (run ? run.x : a.xp * xpGapK(a, sk)) * (1 + (mods(sk).xp || 0)) * (a.hp ? 1 : successFor(a, sk)) / per;
   if (!(base > 0) || !isFinite(base)) return 0;
-  let t = (l.next - l.into) / base; const all = t;
-  if (typeof xpBoostAvg === 'function') for (let i = 0; i < 12; i++) t = (t + all / Math.max(1, xpBoostAvg(Date.now(), Date.now() + t * 1000))) / 2;
-  return t;
+  const t = (l.next - l.into) / base; return typeof boostSecs === 'function' ? boostSecs(t, sk) : t;
 }
 function rNow() {
   const l = lvl(), sk = skill();
@@ -542,7 +540,7 @@ function skillCards(list) {
     const live = !!s.actions && !s.soon, l = lvl(s.id), active = live && S.on && S.act.skill === s.id;
     return `<button class="sk${live ? (active ? ' on' : '') : ' soon'}${live && canUpgrade(s.id) ? ' dot' : ''}" ${live ? `data-skill="${s.id}"` : 'disabled'}>
       <span class="row">${skillIcon(s)}${live ? `<span class="lv"><small>Level</small><b>${l.L}</b></span>` : `<span class="lock">${LOCK}</span>`}</span>
-      <span><span class="nm">${s.name}${live && active ? '<span class="pill">Active</span>' : ''}</span><small class="d">${s.d}</small></span>
+      <span><span class="nm">${s.name}${live && active ? '<span class="pill">Active</span>' : ''}${live && typeof evTag === 'function' ? evTag(s.id) : ''}</span><small class="d">${s.d}</small></span>
       ${live ? '' : '<span class="soonlbl">Coming soon</span>'}<span${live ? '' : ' hidden'}><span class="mini"><i style="width:${l.into / l.next * 100}%"></i></span>${live ? `<span class="xpl">${l.max ? '<span>Max level</span>' : `<span>${fmt(l.into)} / ${fmt(l.next)} XP</span><span>Lv ${l.L + 1}</span>`}</span>` : ''}</span>
     </button>`;
   }).join('')}</div>`;
@@ -561,7 +559,7 @@ function rSkills() {
 function rSkill() {
   const sk = SKILL[vs], up = eqUps(vs).length, cls = !up && canUpgrade(vs) ? ' dot' : '';
   const eq = `<button class="eqbtn${cls}" data-eqopen="${vs}" aria-haspopup="dialog">${EQ_IC}<span>Equipment</span>${up ? EQ_UP : ''}</button>`;
-  morph($('p-trees'), (sk.gear === 'none' ? `<div class="eqsolo">${eq}</div>` : `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div>`) + (sk.id === 'faith' ? faithPanelHTML() : '') + actionsHTML());
+  morph($('p-trees'), (sk.gear === 'none' ? `<div class="eqsolo">${eq}</div>` : `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div>`) + (typeof evStrip === 'function' ? evStrip(vs) : '') + (sk.id === 'faith' ? faithPanelHTML() : '') + actionsHTML());
 }
 /* A name with its (i): the icon stays with the last word */
 const named = n => { const i = n.lastIndexOf(' ') + 1; return `${n.slice(0, i)}<span class="nmi">${n.slice(i)}${INFO}</span>`; };
@@ -592,7 +590,7 @@ function actionRow(a, sk, L, active) {
   const loot = a.hp ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
     return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
   const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span>` : '';
-  const rate = dots(a.range && `${fmt(per * dropWorth(a, vs))} coins/hr`, safe, `${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))} XP/hr`, recipe && can > 0 && `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span>`) + (recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : '');
+  const rate = dots(a.range && `${fmt(per * dropWorth(a, vs) * (typeof evShare === 'function' ? 1 + evShare('loot', vs) : 1))} coins/hr`, safe, `${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult(vs) : 1))} XP/hr`, recipe && can > 0 && `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span>`) + (recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : '');
   /* Play to start, pause while it's the one you're doing (tap to pause) */
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : a.disabled ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Disabled for now">${LOCK}Disabled</button>`
@@ -691,7 +689,7 @@ function placeSub(s, L, two) {
 const minTxt = s => s < 90 ? `${Math.round(s)}s` : `${Math.round(s / 60)}m`;
 function dunBoxHTML() {
   const sk = SKILL[vs], L = lvl(vs).L, a = CASTLE, story = !castleOpen(), lock = story || L < a.lvl, on = S.on && S.act.skill === vs && S.act.action === a.id, d = dunState(), R = dunAt(), runs = S.stats.targets.ebony || 0, k = Math.min(d.k, R.n);
-  const run = dunRun(vs), xph = run.x / run.t * 3600 * (1 + (mods(vs).xp || 0)) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1), food = Math.max(0, run.lost);
+  const run = dunRun(vs), xph = run.x / run.t * 3600 * (1 + (mods(vs).xp || 0)) * (typeof xpBoostMult === 'function' ? xpBoostMult(vs) : 1), food = Math.max(0, run.lost);
   const btn = lock ? `<button class="btn ghost lkbtn" disabled aria-label="${story ? 'Opens in the story' : `Unlocks at level ${a.lvl}`}">${LOCK}${story ? 'Story' : `Lv ${a.lvl}`}</button>` : on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause the dungeon">${PAUSE_IC}</button>` : `<button class="btn ibtn" data-act="${a.id}" aria-label="Enter the Ebony Castle">${PLAY_IC}</button>`;
   const steps = DUN_ROOMS.map((r, i) => `<span class="dstep${i < d.room ? ' done' : i === d.room ? ' here' : ''}" title="${r.name}"><i>${i < d.room ? '✓' : r.foe === 'eb_king' ? '♛' : i + 1}</i></span>`).join('');
   return `<div class="card dcard${on ? ' cur' : ''}" data-card="${a.id}"><div class="dtop"><div class="ic">${miniTarget(R.look)}</div><div><small>Room ${d.room + 1} of ${DUN_ROOMS.length}</small><b>${R.name}</b><small>${foeOf(R).name}${R.n > 1 ? `s · ${k} of ${R.n} beaten` : ''}</small></div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add the Ebony Castle to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>
@@ -1389,7 +1387,7 @@ function dqPaid(paid, plat) {
   rTop(); if (view === 'quests') rQuests();
 }
 function rQuests() {
-  const seg = `<div class="seg seg3" role="tablist"><button data-qtab="quests" aria-selected="${questTab === 'quests'}">Quests</button><button data-qtab="events" aria-selected="${questTab === 'events'}"${typeof yuleReady === 'function' && yuleReady() ? ' class="yglow"' : ''}>Events</button><button data-qtab="ach" aria-selected="${questTab === 'ach'}"${Object.keys(S.achNew || {}).length ? ' class="dot"' : ''}>Achievements</button></div>`;
+  const seg = `<div class="seg seg3" role="tablist"><button data-qtab="quests" aria-selected="${questTab === 'quests'}">Quests</button><button data-qtab="events" aria-selected="${questTab === 'events'}"${typeof yuleReady === 'function' && yuleReady() ? ' class="yglow"' : typeof evFresh === 'function' && evFresh() ? ' class="yglow evnew"' : ''}>Events</button><button data-qtab="ach" aria-selected="${questTab === 'ach'}"${Object.keys(S.achNew || {}).length ? ' class="dot"' : ''}>Achievements</button></div>`;
   if (questTab === 'events') { $('p-quests').innerHTML = seg + eventsHTML(); return; }
   if (questTab === 'quests') {
     const sub = `<div class="seg qsub" role="tablist"><button data-qsub="story" aria-selected="${questSub === 'story'}">Story Quests</button><button data-qsub="daily" aria-selected="${questSub === 'daily'}">Daily Quests</button></div>`;
@@ -1902,7 +1900,7 @@ function openNode(id) {
     return `<div class="card drow${rare ? ' rare' : ''}"${(seen || !rare) && e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare find' : e.id === 'coin' ? 'Coins' : ITEMS[e.id].name}</b><small>${e.note || (rare ? (seen ? 'Rare find' : 'Not found yet') : 'Extra drop')}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
   const tool = a.tool && ITEMS[a.tool];
   const cells = [['Level needed', `${SKILL[sk].name} ${a.lvl}`], ['XP each', fmt(a.xp * (1 + m.xp))], ['Success chance', lock ? '—' : pct(p)], ['Time per try', `${t.toFixed(1)}s`],
-    ['XP per hour', lock ? '—' : fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult() : 1))], tool ? ['Tool needed', tool.name] : a.range ? ['Coins per hour', lock ? '—' : fmt(per * dropWorth(a, sk))] : a.pool ? ['Takes', '1 at a time'] : [`${plural(a.drop, 2)} owned`, fmt(S.inv[a.drop] || 0)]];
+    ['XP per hour', lock ? '—' : fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult(sk) : 1))], tool ? ['Tool needed', tool.name] : a.range ? ['Coins per hour', lock ? '—' : fmt(per * dropWorth(a, sk) * (typeof evShare === 'function' ? 1 + evShare('loot', sk) : 1))] : a.pool ? ['Takes', '1 at a time'] : [`${plural(a.drop, 2)} owned`, fmt(S.inv[a.drop] || 0)]];
   const verb = ({ logging: 'Chop', mining: 'Mine', fishing: 'Fish', pickpocketing: 'Steal' })[sk] || 'Start';
   const cur = S.on && S.act.skill === sk && S.act.action === id;
   const btn = lock ? `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`
@@ -2323,7 +2321,7 @@ function toggleMore(btn) {
   if (!m) { m = document.createElement('div'); m.id = 'moreMenu'; m.className = 'moremenu'; m.setAttribute('role', 'menu'); document.body.append(m);
     m.addEventListener('click', e => { const t = e.target.closest('[data-more]'); if (t) { closeMore(); go(t.dataset.more); } }); }
   m.innerHTML = MORE_ALL.filter(([id]) => inMore(id)).map(([id, name]) => { const tb = document.querySelector(`.tabs [data-tab=${id}]`), src = tb?.querySelector('svg');
-    const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.up') && !tb.matches('.hnew') ? '<i class="mnew mbuild">BUILD</i>' : tb?.matches('.dot, .hnew, .badge') ? `<i class="mnew">${id === 'inbox' ? tb.dataset.count : 'NEW'}</i>` : '';
+    const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.up') && !tb.matches('.hnew') ? '<i class="mnew mbuild">BUILD</i>' : tb?.matches('.dot, .hnew, .badge') ? `<i class="mnew">${id === 'inbox' ? tb.dataset.count : id === 'shop' && tb.matches('.badge') ? 'REWARD' : 'NEW'}</i>` : '';
     return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span>${tag}</button>`; }).join('');
   m.hidden = false; btn.setAttribute('aria-expanded', 'true');
   /* place it next to the button: above a bottom bar, below a top bar, to the right of a side bar */
@@ -2383,8 +2381,8 @@ function rShop(listOnly) {
       ${e.daily ? `<em>${fmt(Math.max(0, shopLeft(e)))} left today</em>` : ''}${e.tool && S.inv[e.id] > 0 ? '<span class="btn ghost sbtn">Owned</span>' : e.tool && !meetsReq(e.id) ? `<span class="btn ghost sbtn">${SKILL[ITEMS[e.id].skill].name} Lv ${ITEMS[e.id].req}</span>` : `<span class="btn ${S.coins >= e.price ? 'gold' : 'broke'} sbtn">Buy</span>`}</button>`; };
   const q = shopQuery.trim().toLowerCase(), list = SHOP.filter(e => !q || ITEMS[e.id].name.toLowerCase().includes(q));
   if ((listOnly || document.activeElement?.id === 'shopSearch') && $('shopList')) { $('shopList').innerHTML = shopListHTML(list, tile); matchTiles(); return; }   // typing: leave the search box alone
-  $('p-shop').innerHTML = `<input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
-    ${typeof discordCard === 'function' ? discordCard() : ''}
+  $('p-shop').innerHTML = `${dailyCard()}${typeof discordCard === 'function' ? discordCard() : ''}
+    <input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
     <h3 class="shoph">Upgrades</h3>
     <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${slotPrice()} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(slotPrice())}</small><em class="orc">or ${COIN}${fmt(slotPrice() * PLAT_COINS)}</em><span class="btn ${afford(slotPrice()) ? 'gold' : 'broke'} sbtn">Buy</span></button>${typeof builders === 'function' ? `<button class="stile ptile" data-hire="1" aria-label="Hire a builder for ${BUILDER_PLAT} Platinum"><span class="sic"><img class="iimg" src="art/icons/builder.webp" alt="" draggable="false"><span class="bdg tl">${builders()}/${BUILDERS_MAX}</span></span><b>Hire a builder</b><small>${builders() >= BUILDERS_MAX ? 'Hired' : `${PLAT}${fmt(BUILDER_PLAT)}</small><em class="orc">or ${COIN}${fmt(BUILDER_PLAT * PLAT_COINS)}</em>`}${builders() >= BUILDERS_MAX ? '</small>' : ''}${builders() >= BUILDERS_MAX ? '<span class="btn ghost sbtn">Hired</span>' : `<span class="btn ${afford(BUILDER_PLAT) ? 'gold' : 'broke'} sbtn">Hire</span>`}</button>` : ''}${typeof tqCap === 'function' ? `<button class="stile ptile" data-tqshop="1" aria-label="Task queue: ${tqCap()} of ${TQ_MAX} slots"><span class="sic"><img class="iimg" src="art/icons/task-queue.webp" alt="" draggable="false"><span class="bdg tl">${tqCap()}/${TQ_MAX}</span>${tqCap() < TQ_MAX ? '<span class="bdg br">+1</span>' : ''}</span><b>Task queue</b><small>${tqCap() >= TQ_MAX ? 'Fully upgraded' : `${PLAT}${fmt(tqPrice())}</small><em class="orc">Platinum only</em>`}${tqCap() >= TQ_MAX ? '</small>' : ''}${tqCap() >= TQ_MAX ? '<span class="btn ghost sbtn">Maxed</span>' : `<span class="btn ${afford(tqPrice(), true) ? 'gold' : 'broke'} sbtn">${tqCap() ? 'Upgrade' : 'Buy'}</span>`}</button>` : ''}${typeof newUpTiles === 'function' ? newUpTiles() : ''}</div>
     <div id="shopList">${shopListHTML(list, tile)}</div>
@@ -2468,7 +2466,7 @@ function openMoney() {
   $('sheetBody').innerHTML = `<div class="shead">${WEALTH}<div><b>Wealth</b><small>How to earn and spend it</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="money">
       <section><h3>${COIN}Coins <b>${fmt(S.coins)}</b></h3>
-        <p class="mh">How to earn</p><ul>${row('🎒', 'Sell items from your Inventory')}${row('📜', 'Finish story quests and daily quests')}${row('🎁', 'Collect your daily reward')}${row('🪙', `Pickpocketing${skillOpen('pickpocketing') ? '' : ', once the story opens it'}`)}${row('👑', `Defeat the Ebony King${castleOpen() ? '' : ', once the story opens his castle'}`)}</ul>
+        <p class="mh">How to earn</p><ul>${row('🎒', 'Sell items from your Inventory')}${row('📜', 'Finish story quests and daily quests')}${row('🎁', 'Collect your daily reward in the Shop')}${row('🪙', `Pickpocketing${skillOpen('pickpocketing') ? '' : ', once the story opens it'}`)}${row('👑', `Defeat the Ebony King${castleOpen() ? '' : ', once the story opens his castle'}`)}</ul>
         <p class="mh">What they're for</p><ul>${row('🪓', 'Tools, bait, feathers and whetstones in the Shop')}${row('🏠', 'Your Homestead: building, upgrades and upkeep')}${row(SHOP_IC, `Most Shop upgrades, at ${fmt(PLAT_COINS)} coins for each Platinum`)}</ul>
         <button class="btn ghost" data-money-go="bag">Open Inventory to sell</button></section>
       <section class="pt"><h3>${PLAT}Platinum <b>${fmt(S.plat || 0)}</b></h3>
@@ -2618,7 +2616,7 @@ function fitTabs() {
 }
 /* More shows NEW when something tucked inside it is new */
 function moreDot() {
-  const n = ['home', 'shop'].some(id => { const t = document.querySelector(`.tabs [data-tab=${id}]`); return t.classList.contains('inmore') && t.matches('.dot, .hnew'); }), ib = document.querySelector('.tabs [data-tab=inbox]'), mail = ib.matches('.badge[hidden]') ? ib.dataset.count : '';   // unread messages: their number, before anything else
+  const n = ['home', 'shop'].some(id => { const t = document.querySelector(`.tabs [data-tab=${id}]`); return t.classList.contains('inmore') && t.matches('.dot, .hnew'); }), ib = document.querySelector('.tabs [data-tab=inbox]'), gift = document.querySelector('.tabs [data-tab=shop]').matches('.inmore.badge') ? 1 : 0, msgs = ib.matches('.badge[hidden]') ? ib.dataset.count : '', mail = !gift ? msgs : !msgs ? '1' : isNaN(+msgs) || +msgs > 8 ? '9+' : String(+msgs + 1);   // unread messages: their number, before anything else
   const m = document.querySelector('.tabs [data-tab=more]'), dot = n && !mail; if (m.classList.contains('dot') !== dot) m.classList.toggle('dot', dot);
   if (mail && m.dataset.count !== mail) m.dataset.count = mail; if (m.classList.contains('badge') !== !!mail) m.classList.toggle('badge', !!mail);
   /* 0.1.61: when the only news is a free builder with an upgrade you can afford, the badge says BUILD */
@@ -3092,7 +3090,7 @@ function tqTime(e) {
   const tries = (e.mode === 'lvl' ? goalXp(e) / xpEach(a, e.sk) : tqLeft(e)) / ok, bait = Object.keys(a.inputs || {}).every(id => BAITS.includes(id)) && restockOn();
   const can = a.inputs && !bait ? canMake(a) / (1 - Math.min(.9, mods(e.sk).save || 0)) : Infinity;
   let t = tries * one;
-  if (e.mode === 'lvl' && e === tqHead() && typeof yuleActive === 'function' && yuleActive()) { const left = (yuleEnd() - Date.now()) / 1000, k = YULE.mult; t = t / k <= left ? t / k : t - left * (k - 1); }   // double XP, for as long as it lasts
+  if (e.mode === 'lvl' && e === tqHead() && typeof boostSecs === 'function') t = boostSecs(t, e.sk);   // double XP, for as long as it lasts
   return { t: Math.min(t, can * one), out: can * one < t };
 }
 const tqDur = t => t < 60 ? 'less than a minute' : dur(t);

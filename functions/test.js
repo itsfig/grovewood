@@ -1,7 +1,7 @@
 /* Quick checks for check.js: run with `node test.js` (GitHub runs it before every deploy) */
 const { checkSave } = require('./check');
 let bad = 0;
-const ok = (name, cond) => { console.log((cond ? 'PASS ' : 'FAIL ') + name); if (!cond) bad++; };
+const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (!cond && info != null ? '  (' + info + ')' : '')); if (!cond) bad++; };
 const save = (xp, coins, extra = {}) => ({ skills: { logging: { xp }, smithing: { xp: 0 } }, coins, inv: { log_normal: 10 }, plat: 5, stats: { played: 1000 }, ...extra });
 
 ok('first save is accepted', checkSave(null, save(1e6, 1e6), null, null).ok);
@@ -229,6 +229,31 @@ const { rankFields } = require('./rank');
     ok('replay: a whole day of daily quests in one queue slot matches', differences(JSON.parse(d.end), o).length === 0);
     ok('replay: queued daily quests get their materials first and finish', st.tq.length === 1 && !st.inv.bar_steel && o.tq.length === 0 && (o.stats.targets.f_sword_steel || 0) - (st.stats.targets.f_sword_steel || 0) === 80 && Object.values(o.inv).every(n => n >= 0)); }
   ok('replay: a catch-up with extra XP added is spotted', differences(e, JSON.parse(replay(r.start, r.to))).length > 0); }
+/* 0.1.102: rotating events */
+{ const { ctx, replay, differences } = require('./replay'), vm = require('vm'), R = require('./rules'), c = ctx(), run = x => vm.runInContext(x, c), H = 3600e3, D = 24 * H, T0 = Date.UTC(2026, 11, 25, 16);
+  const slots = JSON.parse(run('JSON.stringify(Array.from({ length: 40 }, (_, k) => { const x = evSlot(k); return { id: x.id, from: x.from, to: x.to }; }))'));
+  ok('events: 3 days, then 2, with a day in between, always at 16:00 UTC', slots.every((x, k) => x.to - x.from === (k % 2 ? 2 : 3) * D && (!k || x.from - slots[k - 1].to === D) && new Date(x.from).getUTCHours() === 16 && new Date(x.from).getUTCDay() === (k % 2 ? 2 : 5)) && slots[0].from === T0);
+  ok('events: every one gets a turn, on weekends and weekdays', new Set(slots.slice(0, 9).map(x => x.id)).size === 9 && slots[0].id === slots[9].id && new Date(slots[9].from).getUTCDay() === 2);
+  ok('events: the clock finds the right one', slots.every(x => run(`evNow(${x.from})?.id`) === x.id && run(`evNow(${x.to - 1})?.id`) === x.id && !run(`evNow(${x.to})`)) && !run(`evNow(${T0 - 1})`) && run(`evNext(3, ${T0 - 5 * D}).map(x => x.k).join()`) === '0,1,2' && run(`evNext(2, ${T0 + H}).map(x => x.k).join()`) === '1,2');
+  const at = id => slots.find(x => x.id === id), base = JSON.parse(require('./fixtures/away.json').map(r => r.start).sort((a, b) => b.length - a.length)[0]);
+  /* a strong save, away for 8 hours at one thing, ending at a chosen moment */
+  const away = (sk, act, to, hours = 8, more = {}) => { const s = JSON.parse(JSON.stringify(base)); for (const k in s.skills) s.skills[k].xp = Math.max(s.skills[k].xp, run('xpTo(60)')); Object.assign(s, { on: true, act: { skill: sk, action: act }, seen: to - hours * H, tq: [], bless: { on: [] }, qstep: 999, dq: null, yule: null, hbuild: {}, assist: null }, more); for (const t of ['pick_steel', 'axe_steel', 'fish_pole2', 'fish_net', 'fish_pole', 'hammer_bronze']) if (run(`!!ITEMS['${t}']`)) s.inv[t] = 1; s.inv.fish_bait = 1e5; s.inv.worm_bait = 1e5; const a = JSON.stringify(s); return { s, a, o: JSON.parse(replay(a, to)) }; };
+  const xp = r => (r.o.skills[r.s.act.skill].xp - r.s.skills[r.s.act.skill].xp), near = (a, b, t = .12) => Math.abs(a / b - 1) < t, quiet = T0 - 3 * D;
+  const plain = away('logging', 'oak', quiet), on = away('logging', 'oak', at('lumber').from + 10 * H), half = away('logging', 'oak', at('lumber').from + 4 * H), other = away('logging', 'oak', at('gems').from + 10 * H);
+  ok('events: 2x XP while away', near(xp(on) / xp(plain), 2), `${xp(plain)} ${xp(on)}`); ok('events: only for the hours it was on', near(xp(half) / xp(plain), 1.5), xp(half) / xp(plain)); ok('events: not in other events', near(xp(other) / xp(plain), 1));
+  const yl = to => ({ yule: { day: 'x', start: to - 8 * H } }), Y = 2 * H; { const to = at('lumber').from + 10 * H, both = away('logging', 'oak', to, 8, yl(to)), q = away('logging', 'oak', quiet, 8, yl(quiet)); ok('events: never more than 2x together with Yuletide', near(xp(both) / xp(plain), 2) && near(xp(q) / xp(plain), 1.25), `${xp(both) / xp(plain)} ${xp(q) / xp(plain)}`); }
+  const gems = r => Object.keys(r.o.inv).filter(i => /^gem_/.test(i)).reduce((t, i) => t + (r.o.inv[i] || 0) - (r.s.inv[i] || 0), 0), sum = (n, f) => Array.from({ length: n }, (_, i) => f(i)).reduce((a, b) => a + b, 0);
+  const g0 = sum(6, i => gems(away('mining', 'coal', quiet - i * 7e5))), g1 = sum(6, i => gems(away('mining', 'coal', at('gems').from + 10 * H + i * 7e5))); ok('events: twice the gems', g0 > 20 && near(g1 / g0, 2, .3), `${g0} ${g1}`);
+  const fishA = run("SKILL.fishing.actions.filter(a => !a.soon && a.lvl <= 40).pop().id"), fishI = run(`SKILL.fishing.actions.find(a => a.id === '${fishA}').drop`), fi = r => (r.o.inv[fishI] || 0) - (r.s.inv[fishI] || 0), f0 = away('fishing', fishA, quiet), f1 = away('fishing', fishA, at('catch').from + 10 * H); ok('events: twice the fish, the same XP', fi(f0) > 100 && near(fi(f1) / fi(f0), 2) && near(xp(f1) / xp(f0), 1), `${fi(f0)} ${fi(f1)}`);
+  const p0 = away('pickpocketing', 'pp_man', quiet), p1 = away('pickpocketing', 'pp_man', at('thieves').from + 10 * H); ok('events: twice the coins from pockets', p0.o.coins - p0.s.coins > 500 && near((p1.o.coins - p1.s.coins) / (p0.o.coins - p0.s.coins), 2, .15), `${p0.o.coins - p0.s.coins} ${p1.o.coins - p1.s.coins}`);
+  const bn = r => ['small_bones', 'bones', 'big_bones'].reduce((t, i) => t + (r.o.inv[i] || 0) - (r.s.inv[i] || 0), 0), b0 = away('strength', 'cow', quiet), b1 = away('strength', 'cow', at('candles').from + 10 * H); ok('events: twice the bones', bn(b0) > 100 && near(bn(b1) / bn(b0), 2, .15), `${bn(b0)} ${bn(b1)}`);
+  ok('events: working it out twice gives the same', [on, half, f1, p1, b1].every(r => differences(r.o, JSON.parse(replay(r.a, r.s.seen + 8 * H))).length === 0));
+  /* and the save check lets every event through, for the best things to do in it */
+  const { checkSave } = require('./check'), { DEFAULTS } = require('./limits'), lim = (p, n) => { const a = R.bestRates(p), b = R.bestRates(n), rw = R.rewards(p, n, () => false); return { rates: { xp: Math.max(a.xp, b.xp), value: Math.max(a.value, b.value) }, rw, home: null, barXp: R.barXp(p, n) + R.matXp(p, n), matValue: R.matValue(p, n) }; };
+  const bad = []; for (const x of slots.slice(0, 9)) for (const [sk, act] of [['logging', 'yew'], ['mining', 'gold'], ['mining', 'silver'], ['mining', 'moon'], ['fishing', fishA], ['pickpocketing', 'pp_man'], ['pickpocketing', 'pp_food'], ['strength', 'troll'], ['strength', 'giant'], ['strength', 'cow']]) {
+    if (!run(`!!SKILL['${sk}'].actions.find(a => a.id === '${act}' && !a.soon)`)) continue;
+    const to = x.from + 30 * H, r = away(sk, act, to, 11), v = checkSave(r.s, r.o, 11 * 3600, null, to, lim(r.s, r.o), DEFAULTS); if (!v.ok) bad.push(`${x.id} ${sk} ${act}: ${v.why} ${JSON.stringify(v.detail)}`); }
+  ok('events: honest saves pass the check in every event', !bad.length, bad.join(' | ')); }
 /* 0.1.70c: limits kept in Firestore */
 (async () => {
   const { DEFAULTS, readLimits, limitsReader } = require('./limits'), { limitsFor } = require('./check');

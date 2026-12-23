@@ -356,6 +356,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.102', at: '2026-12-23', notes: [
+    'NEW: rotating events! A new one every few days, from Friday to Monday and from Tuesday to Thursday, the same for everyone. There are 9 to begin with, from double XP to twice the gems, fish, bones or rare drops.',
+    'The first is the Lumberjack Festival, with 2× XP in Logging and Fletching. It starts on Friday, December 25. See what\'s on and what\'s next in Journal > Events.',
+    'Events count while you\'re away too, for the hours they were on. 2× XP from an event and from Yuletide don\'t add up, so use Yuletide\'s on a different skill.',
+    'The Daily reward has moved to the top of the Shop, and no longer pops up over the game. A red number on the Shop (or More) tells you when it\'s ready.',
+  ] },
   { v: '0.1.101e', at: '2026-12-23', notes: [
     'The big Shop sign is gone, so you see what\'s for sale straight away.',
     'Getting ready: a way to join our Discord from the Shop, with a reward for doing it. It opens soon.',

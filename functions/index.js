@@ -208,7 +208,7 @@ const TEXT = {
   build: ['Building finished', 'Something in your Homestead is ready.'],
   queue: ['Task queue finished', 'Your queued tasks are done.'],
   out: ['Out of supplies', 'Your adventurer ran out and stopped.'],
-  daily: ['Daily reward ready', 'Your daily reward is waiting for you.'],
+  daily: ['Daily reward ready', 'Your daily reward is waiting for you in the Shop.'],
 };
 const clean = (s, n) => String(s || '').replace(/[<>]/g, '').slice(0, n);
 

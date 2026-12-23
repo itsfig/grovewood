@@ -20,35 +20,44 @@ const dailyGift = g => g.plat ? `${PLAT}<b>${g.plat}</b>` : `${COIN}<b>${fmt(dai
 /* The 7 days as tiles. After today's claim, the next one is outlined (day 7's next is a new week's day 1) */
 const dailyTiles = st => { const done = st.due ? st.day : st.day + 1, next = st.due ? st.day : (st.day + 1) % 7;
   return DAILY.map((g, i) => `<div class="dday${i < done ? ' got' : i === next ? st.due ? ' today' : ' next' : ''}${g.plat ? ' pt' : ''}"><small>Day ${i + 1}</small><span class="dgift">${dailyGift(g)}</span>${i < done ? '<i>✓</i>' : ''}</div>`).join(''); };
+/* 0.1.102: it lives at the top of the Shop. Slim once it's claimed */
+function dailyCard() {
+  const st = dailyState(), up = st.due ? st.day : (st.day + 1) % 7;
+  if (!st.due) return `<div class="dlycard got"><i>✓</i><span><b>Daily reward claimed</b><small>Next: ${dailyGift(DAILY[up])} in <span data-evtimer="midnight">${hms(untilMidnight())}</span></small></span><em>${st.streak} ${st.streak === 1 ? 'day' : 'days'} in a row</em></div>`;
+  return `<div class="dlycard"><div class="dlytop">${WEALTH}<span><b>Daily reward</b><small>${st.broke ? 'Your streak started over. Come back every day' : st.streak ? `${st.streak + 1} days in a row` : 'Come back every day for bigger rewards'}</small></span><button class="btn" data-daily="claim">Claim ${dailyGift(DAILY[st.day])}</button></div><div class="ddays">${dailyTiles(st)}</div></div>`;
+}
+/* A brand-new player's very first one still comes as a pop-up, and says where to find it from then on */
 function openDaily() {
   const st = dailyState(); if (!st.due) return;
   let el = $('daily');
-  if (!el) { el = document.createElement('div'); el.id = 'daily'; el.className = 'modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Daily reward'); document.body.append(el);
-    el.addEventListener('click', e => { if (e.target.closest('[data-daily=claim]')) claimDaily(); }); }
-  const tiles = dailyTiles(st);
+  if (!el) { el = document.createElement('div'); el.id = 'daily'; el.className = 'modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Daily reward'); document.body.append(el); }
   el.innerHTML = `<div class="box dailybox">${WEALTH}<h2>Daily reward</h2>
-    <p>${st.streak ? `${st.streak + 1} days in a row! Come back tomorrow to keep your streak going.` : st.broke ? 'Your streak started over. Come back every day for bigger rewards.' : 'Come back every day for bigger rewards. Day 7 is the best!'}</p>
-    <p class="note">Coin days grow with your Total level: ×${dailyK()} for you right now.</p>
-    <div class="ddays">${tiles}</div>
+    <p>Come back every day for bigger rewards. From tomorrow, you'll find it at the top of the Shop.</p>
+    <div class="ddays">${dailyTiles(st)}</div>
     <button class="btn wide" data-daily="claim">Claim ${dailyGift(DAILY[st.day])}</button></div>`;
   el.hidden = false;
 }
-function claimDaily() {
-  const st = dailyState(); if (!st.due) { $('daily').hidden = true; return; }
+function claimDaily(btn) {
+  const st = dailyState(), pop = $('daily'); if (!st.due) { if (pop) pop.hidden = true; return; }
   const g = DAILY[st.day], streak = st.streak + 1;
   const c = g.coins ? dailyCoins(g) : 0; if (c) { S.coins += c; S.stats.coins += c; }
   if (g.plat) S.plat = (S.plat || 0) + g.plat;
   S.daily = { last: dayKey(), streak, best: Math.max(streak, S.daily?.best || 0) };
-  const t = $('daily').querySelector('.dday.today'); t?.classList.add('claimed');
-  $('daily').querySelector('[data-daily=claim]').disabled = true;
-  toast(g.plat ? `+${g.plat} Platinum` : `+${fmt(c)} coins`);
-  rTop(); checkAch(); save(); if (view === 'quests') rQuests();
-  setTimeout(() => { $('daily').hidden = true; }, 900);
+  const box = btn?.closest('.dailybox, .dlycard'); box?.querySelector('.dday.today')?.classList.add('claimed'); if (btn) btn.disabled = true;
+  toast(g.plat ? `+${g.plat} Platinum` : `+${fmt(c)} coins`); try { sfx('coins'); } catch (e) {}
+  rTop(); checkAch(); save(); dailyDot();
+  setTimeout(() => { if (pop) pop.hidden = true; if (view === 'shop') rShop(); }, 900);
 }
-/* Shown when it's a new day and nothing else is open (after Welcome back, not over another pop-up).
-   Brand-new players get it after their first minute, so it doesn't crowd the welcome. */
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-daily=claim]'); if (b) claimDaily(b); });
+/* The Shop's red number (and More's, when the Shop is in there) while today's is waiting */
+function dailyDot() {
+  const t = document.querySelector('.tabs [data-tab=shop]'); if (!t) return;
+  const due = dailyState().due && !!S.daily?.last; if (t.dataset.count !== '1') t.dataset.count = '1';
+  if (t.classList.contains('badge') !== due) { t.classList.toggle('badge', due); if (view === 'shop' && !document.querySelector('.dlycard .claimed')) rShop(); }
+}
 setInterval(() => {
-  if (document.hidden || !dailyState().due || (S.stats.played || 0) < 60) return;
+  dailyDot();
+  if (document.hidden || S.daily?.last || !dailyState().due || (S.stats.played || 0) < 60) return;
   if (document.querySelector('.modal:not([hidden]), .sheet:not([hidden]), #splash:not([hidden]), .updwall:not([hidden]), #moreMenu:not([hidden]), #welcome, #pagePop')) return;
   openDaily();
 }, 2000);
