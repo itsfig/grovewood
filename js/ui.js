@@ -82,7 +82,16 @@ const stageView = () => view === 'skill' || view === 'combat';
 const watching = () => stageView() && vs === S.act.skill;
 /* What you last did in a skill, if you can still do it */
 const lastFor = sk => { const a = SKILL[sk].actions?.find(x => x.id === S.last?.[sk]); return a && lvl(sk).L >= a.lvl ? a : null; };
-const shown = () => S.act.skill === vs ? action() : lastFor(vs) || SKILL[vs].actions[0];  // target in the scene
+/* 0.1.99u: in a fighting skill, while you aren't fighting, the scene follows the area picked under Change area:
+   what you last fought if it lives there, else the area's first monster (also for areas you can't fight in yet) */
+const areaOf = () => STAGES.some(s => s.id === S.mstage && !s.soon) ? S.mstage : null;
+const firstIn = st => MONSTERS.find(m => m.stage === st && !m.dev);
+let areaPeek = null;   // an area you can't fight in yet, looked at while a fight is paused
+const shown = () => {   // target in the scene
+  if (S.act.skill === vs) { if (S.on || !isCombat(vs)) areaPeek = null; return areaPeek ? firstIn(areaPeek) : action(); }   // a paused fight stays in view: Play carries on with it
+  const a = lastFor(vs), st = isCombat(vs) ? areaOf() : null;
+  return st && a?.stage !== st ? firstIn(st) : a || SKILL[vs].actions[0];
+};
 
 /* ---------- top, banner and scene ---------- */
 let bgNow = '', tintNow = '';
@@ -1655,7 +1664,10 @@ function onTap(e) {
   if (b.disabled) return; const d = b.dataset;
   if (d.close) { closeSheet(); return; }
   if (d.places) { openPlaces(); return; }
-  if (d.place) { const s = STAGES.find(x => x.id === d.place); if (s?.soon) { toast(`${s.name} is coming soon`); return; } S.mstage = d.place; save(); closeSheet(); rSkill(); return; }
+  if (d.place) { const s = STAGES.find(x => x.id === d.place); if (s?.soon) { toast(`${s.name} is coming soon`); return; } S.mstage = d.place; const m = firstIn(d.place), fighting = S.on && isCombat(S.act.skill), sk = isCombat(vs) ? vs : S.style || 'strength';
+    areaPeek = !fighting && m && lvl(sk).L < m.lvl ? d.place : null;
+    if (!fighting && m && lvl(sk).L >= m.lvl) { S.last = { ...S.last, [sk]: m.id }; if (isCombat(S.act.skill)) { S.act.action = m.id; hits = 0; restart(); } }   // not fighting: start from the area's first monster (a paused fight too, so Play fights what you see)
+    save(); closeSheet(); rSkill(); if (!fighting && stageView()) { rScene(); rAll(); } return; }
   if (d.autoeat) { S.set.autoEat = d.autoeat === 'on'; save(); openFood(); rSegs(); return; }
   if (d.eatat) { S.set.eatAt = +d.eatat; save(); openFood(); rSegs(); return; }
   if (d.pickfood) { S.set.food = d.pickfood; save(); openFood(); rSegs(); return; }
