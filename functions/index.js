@@ -22,6 +22,7 @@ const { rankFields, perId } = require('./rank');
 const rules = require('./rules');
 const { makeInbox, keepMarks, giftSum } = require('./inbox');
 const { makeDiscord } = require('./discord');
+const { makeInvites, dropFake } = require('./invite');
 const { replay, differences } = require('./replay');
 
 /* 0.1.69: the server works out each time away again and compares (see replay.js). For now it only watches:
@@ -80,6 +81,7 @@ const db = admin.firestore(); db.settings({ ignoreUndefinedProperties: true });
 const TS = admin.firestore.FieldValue.serverTimestamp, INC = admin.firestore.FieldValue.increment;
 const saveLimits = limitsReader(db.doc('private/limits'), logger);   // see limits.js
 const INBOX = makeInbox({ db, HttpsError, logger });   // messages and gifts from the developer (0.1.97, see inbox.js)
+const INVITES = makeInvites({ db, HttpsError, logger, rules });   // invite a friend (0.1.104, see invite.js)
 const SITE = 'https://idleglade.com/';
 
 /* The notification keys are made once, the first time they're needed, and kept where no player can read them */
@@ -112,6 +114,8 @@ exports.saveGame = onCall(async req => {
   /* 0.1.97: gifts from the Inbox claimed since the last save. If they can't be looked up, the game tries this save again */
   if (s0?.exists) try { gifts = await INBOX.giftsFor(uid, prev0, next, s0.createTime?.toMillis?.() || 0); } catch (e) { logger.error('gifts not looked up', { uid, e: String(e).slice(0, 300) }); throw new HttpsError('unavailable', 'Try again'); }
   const tune = await saveLimits();
+  const fake = dropFake(prev0, next, gifts); if (fake.length) logger.warn('invite gifts that were never given', { uid, fake });
+  let inv = 0;   // invited, and still on the way to a reward
   let prevKept = null, lower = null;   // lower: the save about to be replaced, when the new one is far behind it
   const res = await db.runTransaction(async tx => {
     const [snap, asnap, rsnap] = await Promise.all([tx.get(ref), tx.get(aref), tx.get(rref)]);
@@ -131,7 +135,7 @@ exports.saveGame = onCall(async req => {
       return { ok: false, why: r.why, clock: !!r.clock, save: prev?.save || null, ver: prev?.ver || '', now };
     }
     /* one-time rewards (see once.js): gift marks can't disappear; anything paid for a second time is noted */
-    let keep = d.save, once = null;
+    let keep = fake.length ? JSON.stringify(next) : d.save, once = null;
     try {
       const back = prevS ? keepGifts(prevS, next) : [];
       const mailBack = prevS ? keepMarks(prevS, next) : [];   // claimed gifts stay claimed
@@ -182,8 +186,10 @@ exports.saveGame = onCall(async req => {
       rk = out.base; tx.set(rref, { ...out.fields, tt, ...(eq ? { eq } : {}), updated: TS() }, { merge: true });
     }
     tx.set(aref, { left: r.left, at: now, rk, held, ...(ap && (ap.unmet.length || au.unmet?.length) ? { unmet: ap.unmet } : {}), ...(once && once.text !== au.once ? { once: once.text } : {}) }, { merge: true });
+    inv = held ? 0 : au.inv || 0;
     return { ok: true, now, ranked: held || !!rank?.name, held, mail: au.mailAt || 0 };
   });
+  if (res.ok && inv) await INVITES.progress(uid, next, inv).catch(e => logger.error('invite not looked at', { uid, e: String(e && e.stack || e).slice(0, 400) }));
   if (res.ok) res.mail = await INBOX.mailAt(res.mail, adm.exists).catch(() => 0);   // changes when there's something new in their Inbox
   /* 0.1.99n: a save that drops 20 levels or more (a new game over an old one) keeps a copy of the old one with the player's backups */
   if (res.ok && lower) try {
@@ -201,6 +207,9 @@ exports.inbox = onCall(req => INBOX.handle(req));
 /* Joining the Discord from the Shop (0.1.101e, see discord.js) */
 const DISCORD = makeDiscord({ db, HttpsError, logger });
 exports.discord = onCall(req => DISCORD.handle(req));
+
+/* Inviting friends (0.1.104, see invite.js) */
+exports.invite = onCall(req => INVITES.handle(req));
 
 /* ---------- notifications ---------- */
 const TEXT = {

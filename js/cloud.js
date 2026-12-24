@@ -321,7 +321,7 @@ function openProfile(tab) {
   const body = {
     profile: `<h3 class="sth">Title</h3><p class="phint">Shown beside your name in Rankings</p>
       <div class="tchips" role="radiogroup" aria-label="Title">${titles.map(x => `<button class="chip2" role="radio" aria-pressed="${(S.title || '') === x.id}" aria-checked="${(S.title || '') === x.id}" data-title="${x.id || 'none'}">${x.c ? `<span class="ttl" style="--tc:${x.c}">${x.name}</span>` : x.name}</button>`).join('')}</div>
-      ${lockedTitles()}
+      ${lockedTitles()}${typeof inviteRow === 'function' ? inviteRow() : ''}
       <h3 class="sth">Account</h3>${accountHTML().replace('<h2>Account</h2>', '')}`,
     combat: c.combat,
     records: statsHTML(),
@@ -346,7 +346,7 @@ function openAccount() { openProfile('account'); }
 /* One gentle nudge on the Skills screen, after a few quest steps, until you sign up or say Not now */
 function acctPromptHTML() {
   if (CLOUD.state !== 'out' || S.set.acctAsk || (S.qstep || 0) < 3) return '';
-  return `<div class="tip acask"><b>Keep your progress safe</b><span>Create a free account to save your progress online, play on any device and show up in the Rankings.</span><span class="row2"><button class="btn gold" data-acct="signup">Create account</button><button class="btn ghost" data-acct="later">Not now</button></span></div>`;
+  return `<div class="tip acask"><b>Keep your progress safe</b><span>Create a free account to save your progress online, play on any device and show up in the Rankings.${typeof invCame === 'function' && invCame() ? ` ${esc(invCame().name)} invited you, so you'll both get 50 Platinum once you finish the story Arming Up.` : ''}</span><span class="row2"><button class="btn gold" data-acct="signup">Create account</button><button class="btn ghost" data-acct="later">Not now</button></span></div>`;
 }
 
 /* ---------- player name (shown in Rankings): unique, 3 to 16 letters, numbers, spaces, - or _ ---------- */

@@ -2723,3 +2723,13 @@ body[data-low] .evfx{display:none}
 /* 0.1.103e: NEW on an Inventory tile */
 .bnw{position:absolute;top:-6px;right:-4px;z-index:2;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;line-height:17px;padding:0 6px;border-radius:7px;background:#e5483a;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .btile.isnew{border-color:rgba(229,72,58,.75)}
+/* 0.1.104: invite friends */
+.invic{display:grid;place-items:center;color:var(--gold)}.invic.big{flex:none!important;width:38px;height:38px}.invic svg,.invhd svg{width:100%;height:100%}.invic img{width:28px;height:28px}
+.invhd{display:grid;place-items:center;padding:10px;color:var(--gold)}
+.invrow{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:16px 0 4px}.invrow svg{width:20px;height:20px;color:var(--gold)}.invrow small{display:inline-flex;align-items:center;gap:4px;color:var(--mute);font-weight:600}.invrow small img,.invrow small svg{width:15px;height:15px}
+.invsteps{display:grid;gap:8px;margin:4px 0 14px}.invsteps>div{display:flex;flex-wrap:wrap;gap:6px 16px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.18)}.invsteps b{flex:1 0 100%}.invsteps span{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#e9dfc8}.invsteps img,.invsteps svg{width:18px;height:18px}
+.invlink{padding:12px;border:1px dashed var(--gold);border-radius:12px;text-align:center;font-weight:700;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.invbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}
+.invfr{display:grid;gap:6px}.invfr>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.invfr b{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}.invfr span{color:var(--mute);font-size:.88em}.invfr .ok{color:#8fd16a;font-weight:700}
+.invform{display:grid;grid-template-columns:1fr auto;gap:8px}.invform input{min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.invby{margin:4px 0 8px}
+.welrow.winv{border-color:var(--gold);background:rgba(242,180,60,.12)}

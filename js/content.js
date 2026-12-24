@@ -107,6 +107,10 @@ feat('collection', 'rare_all', null, 'The full collection', 'Own all 11 rare ski
 /* General */
 const T = { img: 'art/icons/trophy.webp' };
 [[25, 10, 'total25', 'Well rounded'], [50, 50, 'total50', 'Adventurer'], [100, 25, 'total100', 'Jack of all trades'], [200, 50, 'total200', 'Making a name'], [300, 50, 'total300', 'Pride of Grovewood'], [400, 100, 'total400', 'Talk of the realm'], [500, 100, 'total500', 'Local hero']].forEach(([g, p, id, name]) => feat('general', id, null, name, `Reach total level ${g}`, g, p, totalLvl, T));
+/* 0.1.104: friends you invited who finished Arming Up. Counted from the gifts the server gave for them */
+const invited = () => Object.keys(S.mail || {}).filter(id => /^pinvite\d\da$/.test(id)).length;
+feat('general', 'invite1', null, 'Better together', 'Invite a friend who finishes the story Arming Up', 1, 25, invited, T);
+feat('general', 'invite10', null, 'The more the merrier', 'Invite 10 friends who finish the story Arming Up', 10, 100, invited, T);
 feat('general', 'maxed', null, 'Maxed out', `Reach level ${MAX_LVL} in every skill`, () => liveSkills().length, 100, () => liveSkills().filter(s => lvl(s.id).L >= MAX_LVL).length, T);
 [[3600, 10, 'hour', 'Making yourself at home', 'Play for 1 hour'], [36000, 25, 'hour10', 'Regular face', 'Play for 10 hours'], [360000, 50, 'hour100', 'Part of the furniture', 'Play for 100 hours']].forEach(([g, p, id, name, desc]) => feat('general', id, null, name, desc, g, p, () => st().played, { ...T, fmtv: v => dur(v) }));
 feat('general', 'idle24', null, 'Idle hands', 'Spend 24 hours away while your character works', 86400, 25, () => st().away, { ...T, fmtv: v => dur(v) });
@@ -357,6 +361,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.104', at: '2026-12-23', notes: [
+    'Invite friends! Share your own link from the Shop or your Profile. When a friend who joined with it finishes the story Arming Up, you both get 50 Platinum, and you get 100 more when they reach total level 150.',
+    'Joined in the last week because of a friend? Open Invite friends and enter their name, so you both get the reward.',
+    'Two new achievements, and a new title for bringing 10 friends: Recruiter.',
+  ] },
   { v: '0.1.103e', at: '2026-12-23', notes: [
     'Inventory: a clear NEW badge on everything you got since you last looked: new items, ones you had run out of, and every rare find, even if you already own one.',
     'NEW badges stay on tabs you haven\'t opened yet, and show together with Equipped and Upgrade.',

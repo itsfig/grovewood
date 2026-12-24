@@ -400,5 +400,31 @@ const { rankFields } = require('./rank');
     db2.set('bans/u4', {}); ok('discord: a banned player can\'t use it', (await go(srv, 'u4', { op: 'start' })).err === 'banned' && (await go(srv, 'u1', { op: '__proto__' })).err === 'Unknown request');
     const w = await box.giftsFor('u1', {}, { mail: { [GIFT]: 1 } }, 1); put('inbox/u1/mail/' + GIFT, mail('u1')); const w2 = await box.giftsFor('u1', {}, { mail: { [GIFT]: 1 } }, 1);
     ok('discord: the save check accepts exactly this gift', !w[GIFT] && w2[GIFT].plat === 200 && w2[GIFT].coins === 0); }
+  /* ---------- inviting friends (0.1.104) ---------- */
+  { const { makeInvites, dropFake, giftId, FRIEND_GIFT, MOST } = require('./invite'), rules = require('./rules'), db3 = new Map(), born = new Map(); let t = 1e12; const DAYS = 864e5;
+    const put3 = (p, v, o) => { if (!db3.has(p)) born.set(p, t); db3.set(p, o?.merge ? { ...(db3.get(p) || {}), ...v } : v); };
+    const snap = p => { const v = db3.has(p) ? { ...db3.get(p) } : undefined; return { id: p.split('/').pop(), exists: !!v, data: () => v, createTime: v ? { toMillis: () => born.get(p) } : undefined }; }, dref = p => ({ p, get: async () => snap(p), set: async (v, o) => put3(p, v, o) });
+    const d3 = { doc: dref, getAll: async (...r) => r.map(x => snap(x.p)), collection: c => ({ where: (k, _, v) => ({ limit: n => ({ get: async () => ({ docs: [...db3.keys()].filter(p => p.startsWith(c + '/') && db3.get(p)[k] === v).slice(0, n).map(snap) }) }) }) }), runTransaction: fn => fn({ get: r => r.get(), set: (r, v, o) => put3(r.p, v, o) }) };
+    const inv = makeInvites({ db: d3, HttpsError, rules, logger: { info() {}, warn() {}, error() {} }, now: () => t }), go = (uid, data) => inv.handle({ auth: uid ? { uid } : null, data }).then(r => r, e => ({ err: e.message }));
+    const fresh = JSON.parse(rules.G('JSON').stringify(rules.G('fresh')())), L = rules.G('QUEST_LINES').find(l => l.id === 'main2'), end = L.start + L.quests.length, xp = l => rules.G('xpTo')(l);
+    const at = (q, lv = 1) => ({ ...fresh, qstep: q, skills: Object.fromEntries(Object.keys(fresh.skills).map(k => [k, { xp: xp(lv) }])) });
+    const player = (uid, name) => { put3('saves/' + uid, { save: '{}' }); if (name) { put3('names/' + name.toLowerCase(), { uid }); put3('ranks/' + uid, { name, tl: 40 }); } }, saved = (uid, s) => inv.progress(uid, s, db3.get('audit/' + uid)?.inv || 0), mail = (u, id) => db3.get(`inbox/${u}/mail/${id}`);
+    player('fig', 'Fig'); t += DAYS; player('ann', 'Ann'); player('bob');
+    ok('invite: the welcome screen can look up a name, in any case', (await go('', { op: 'look', name: 'fIG' })).name === 'Fig' && (await go('', { op: 'look', name: 'nobody1' })).name === '' && (await go('', { op: 'look', name: '../x' })).name === '');
+    ok('invite: needs an account and a save', (await go('', { op: 'join', name: 'Fig' })).err === 'Sign in first' && (await go('nosave1', { op: 'join', name: 'Fig' })).err === 'nosave');
+    ok('invite: not yourself, not a made-up name, not someone newer', (await go('ann', { op: 'join', name: 'ann' })).err === 'self' && (await go('ann', { op: 'join', name: 'Zed' })).err === 'nobody' && (await go('fig', { op: 'join', name: 'Ann' })).err === 'newer');
+    ok('invite: a new player can', (await go('ann', { op: 'status' })).can === true && (await go('ann', { op: 'join', name: 'fig' })).name === 'Fig' && (await go('ann', { op: 'status' })).by.name === 'Fig');
+    ok('invite: only once', (await go('ann', { op: 'join', name: 'Fig' })).err === 'had' && (await go('ann', { op: 'status' })).can === false);
+    await saved('ann', at(end - 1, 20)); ok('invite: nothing is paid before Arming Up is finished, whatever the level', !mail('ann', FRIEND_GIFT) && !mail('fig', giftId(1, 'a')));
+    await saved('ann', at(end)); ok('invite: finishing it pays both 50', mail('ann', FRIEND_GIFT)?.plat === 50 && mail('fig', giftId(1, 'a'))?.plat === 50 && !mail('fig', giftId(1, 'b')) && db3.get('audit/fig').mailAt === t);
+    ok('invite: the gifts show in the Inbox and pass its id check', [FRIEND_GIFT, giftId(1, 'a'), giftId(10, 'b')].every(id => /^[bp][a-z0-9]{8,40}$/.test(id)) && db3.get('inbox/fig').lastAt === t);
+    t += 5; await saved('ann', at(end)); ok('invite: not twice', mail('fig', giftId(1, 'a')).at === t - 5 && db3.get('invites/fig').n === 1);
+    await saved('ann', at(end, 13)); ok('invite: total level 150 pays 100 more, then it is over', mail('fig', giftId(1, 'b'))?.plat === 100 && db3.get('audit/ann').inv === 0);
+    const st = await go('fig', { op: 'status' }); ok('invite: the player sees their friends', st.friends.length === 1 && st.friends[0].name === 'Ann' && st.friends[0].a && st.friends[0].b && st.used === 1 && st.friends[0].lv === 40);
+    for (let i = 0; i < 11; i++) { player('f' + i, 'Friend' + i); await go('f' + i, { op: 'join', name: 'Fig' }); await saved('f' + i, at(end, 13)); }
+    ok('invite: 10 friends count, the 11th still gets theirs', db3.get('invites/fig').n === MOST && [...db3.keys()].filter(k => k.startsWith('inbox/fig/mail/')).length === 20 && mail('f10', FRIEND_GIFT)?.plat === 50 && db3.get('audit/f10').inv === 0);
+    player('late1'); t += 8 * DAYS; ok('invite: only in the first week', (await go('late1', { op: 'join', name: 'Fig' })).err === 'old' && (await go('late1', { op: 'status' })).can === false);
+    put3('bans/fig', {}); player('eve'); ok('invite: a banned player can\'t invite', (await go('eve', { op: 'join', name: 'Fig' })).err === 'nobody' && (await go('fig', { op: 'status' })).err === 'banned');
+    const n1 = { mail: { [giftId(1, 'a')]: 1, [giftId(2, 'a')]: 1, [giftId(3, 'a')]: 1, pabcdefghij: 1 } }; ok('invite: made-up gift marks are taken out of a save, real ones stay', dropFake({ mail: { [giftId(1, 'a')]: 1 } }, n1, { [giftId(2, 'a')]: { plat: 50 } }).length === 1 && Object.keys(n1.mail).join() === [giftId(1, 'a'), giftId(2, 'a'), 'pabcdefghij'].join() && dropFake(null, {}, {}).length === 0); }
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
