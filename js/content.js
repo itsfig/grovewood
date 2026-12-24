@@ -361,6 +361,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.104b', at: '2026-12-23', notes: [
+    'You can now eat food yourself: tap Food in a fight, or tap any food in your Inventory. Eat one, or fill up with as many as fit.',
+  ] },
   { v: '0.1.104a', at: '2026-12-23', notes: [
     'Food heals a lot more, especially the better kinds. Cooked bass heals 55 (was 22), Ray 75 (was 28), Salmon 45 (was 19) and bear meat 42 (was 21). Food you already have counts too.',
   ] },

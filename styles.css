@@ -2733,3 +2733,7 @@ body[data-low] .evfx{display:none}
 .invfr{display:grid;gap:6px}.invfr>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.invfr b{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}.invfr span{color:var(--mute);font-size:.88em}.invfr .ok{color:#8fd16a;font-weight:700}
 .invform{display:grid;grid-template-columns:1fr auto;gap:8px}.invform input{min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.invby{margin:4px 0 8px}
 .welrow.winv{border-color:var(--gold);background:rgba(242,180,60,.12)}
+/* 0.1.104b: eating by hand */
+.eatbox{width:100%;margin:0 0 12px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.18)}
+.ebhp{display:grid;gap:7px;margin-bottom:10px}.ebhp>span:first-child{display:flex;align-items:center;gap:6px}.ebhp svg,.ebhp img{width:17px;height:17px}.ebhp .mini i{background:#c8463a}
+.ebbtns{display:flex;gap:8px}.ebbtns .btn{flex:1 1 0}.ebbtns small{font-weight:600;opacity:.8;margin-left:3px}

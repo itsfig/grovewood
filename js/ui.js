@@ -990,7 +990,7 @@ function gearUse(id, it) {
 }
 function usageOf(id) {
   const it = ITEMS[id], out = [];
-  if (it.heal) out.push(`Heals ${it.heal} health when eaten`, 'Eaten automatically in fights when your health gets low. Tap Food in a fight to choose which food and when');
+  if (it.heal) out.push(`Heals ${it.heal} health when eaten`, 'Eaten automatically in fights when your health gets low, or tap Eat any time. Tap Food in a fight to choose which food and when');
   if (it.whet) { const M = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', mith: 'Mithril', ebony: 'Ebony', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' };
     out.push(`Sharpens ${andList(it.whet.metals.map(m => M[m]))} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}`, 'To choose how dull it can get first, tap Sharpen at the bottom right of a fight'); }
   out.push(...usesOf(id));
@@ -1951,13 +1951,34 @@ function openNode(id) {
     ${btn}`;
   $('sheet').hidden = false;
 }
+/* 0.1.104b: eating by hand, from the Food menu or a food's details. One at a time, or as many as fit without wasting any */
+const eatFit = id => { const miss = hpMax() - S.hp; return miss < 1 ? 0 : Math.min(S.inv[id] || 0, Math.max(1, Math.floor(miss / ITEMS[id].heal))); };
+function eatBox(id) {
+  const m = hpMax(), h = Math.ceil(S.hp), n = eatFit(id);
+  return `<div class="ebhp"><span>${HEART}<b>${fmt(h)} / ${fmt(m)}</b> health</span><span class="mini"><i style="width:${S.hp / m * 100}%"></i></span></div>
+    <div class="ebbtns"><button class="btn gold" data-eat="${id}" data-n="1"${n ? '' : ' disabled'}>${n ? `Eat 1 <small>+${Math.min(ITEMS[id].heal, Math.max(1, Math.round(m - S.hp)))}</small>` : 'Health is full'}</button>${n > 1 ? `<button class="btn ghost" data-eat="${id}" data-n="fill">Fill up <small>${fmt(n)}×</small></button>` : ''}</div>`;
+}
+const eatHTML = id => `<div class="eatbox" data-eatof="${id}">${eatBox(id)}</div>`;
+function eatNow(id, n) {
+  n = n === 'fill' ? eatFit(id) : Math.min(1, eatFit(id)); if (!n) return;
+  const was = S.hp; S.inv[id] -= n; S.hp = Math.min(hpMax(), S.hp + n * ITEMS[id].heal); const got = Math.round(S.hp - was);
+  sfx?.('offer'); toast(`Ate ${n > 1 ? `${fmt(n)} ${plural(id, n)}` : ITEMS[id].name}: +${fmt(got)} health`);
+  save(); rSegs(); rPanel(); liveActions();
+  if ($('sheet').hidden) return;
+  if (sheetId) { S.inv[sheetId] > 0 ? rSheet() : closeSheet(); } else if ($('sheetBody').querySelector('.eatbox')) openFood();
+}
+/* it keeps up with the fight while it's open */
+setInterval(() => { const b = !document.hidden && !$('sheet').hidden && $('sheetBody').querySelector('.eatbox'); if (b && S.inv[b.dataset.eatof] > 0) morph(b, eatBox(b.dataset.eatof)); }, 400);
+document.addEventListener('click', e => { const b = e.target.closest('[data-eat]'); if (b && !b.disabled) eatNow(b.dataset.eat, b.dataset.n); });
 /* Food menu (from the Food button on the battlefield) */
 function openFood() {
   sheetId = null;
   const on = S.set.autoEat !== false, pick = S.set.food || 'auto';
+  const mine = allFoods(), now = mine.includes(pick) ? pick : mine[0];   // what Eat now eats: the food you picked, or the best
   const known = Object.keys(ITEMS).filter(id => ITEMS[id].heal && (S.inv[id] > 0 || S.everHad[id])).sort((x, y) => ITEMS[y].heal - ITEMS[x].heal);
   const row = (id, name, sub, ic) => `<button class="card foodrow${pick === id ? ' cur' : ''}" data-pickfood="${id}" aria-pressed="${pick === id}"${on ? '' : ' disabled'}>${ic}<div><b>${name}</b><small>${sub}</small></div><span class="tick">${pick === id ? '✓' : ''}</span></button>`;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic">${itemIcon(known[0] || 'cooked_chicken')}</span><div><b>Food</b><small>Eaten automatically during fights</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    ${now ? `<h3 class="fh">Eat now <small>${ITEMS[now].name}</small></h3>${eatHTML(now)}` : ''}
     <h3 class="fh">Auto-eat</h3><div class="seg segn" style="--n:2"><button data-autoeat="on" aria-selected="${on}">On</button><button data-autoeat="off" aria-selected="${!on}">Off</button></div>
     <h3 class="fh">Eat when health drops below</h3><div class="seg segn" style="--n:5">${[.1, .2, .3, .4, .5].map(v => `<button data-eatat="${v}" aria-selected="${Math.abs(eatAt() - v) < .001}"${on ? '' : ' disabled'}>${v * 100}%</button>`).join('')}</div>
     <h3 class="fh">Food to eat</h3><div class="list">${row('auto', 'Best food first', 'Eats whatever heals the most', `<span class="ic autoic">★</span>`)}
@@ -2050,6 +2071,7 @@ function rSheet() {
       : `<button class="btn gold" data-buy="${id}"${S.coins < it.cost ? ' disabled' : ''}>Buy · ${fmt(it.cost)}</button>`) + sellBtn + sellNote + lockBtn;
   }
   if (it.whet && own && !sheetShop) acts = whetUseHTML(id) + acts;
+  if (it.heal && own && !sheetShop) acts = eatHTML(id) + acts;
   const r = rar(id), src = sourcesOf(id), use = usageOf(id);
   const box = (t, xs) => xs.length ? `<div class="src"><b>${t}</b>${xs.map(x => `<span>${x}</span>`).join('')}</div>` : '';
   $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b>${it.name}</b><small><span class="rname" style="color:${r.c}">${r.name}</span> · ${kind}</small>
