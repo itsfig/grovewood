@@ -379,6 +379,23 @@ function dqPinTo(d, i) {
   save(); rQTrack(); rQuests();
   if (S.dqPin) { npGo(dqTrack); toast(`Pinned to the bar at the top. ${deskBanner.matches ? 'Use the arrows' : 'Swipe it'} to switch`); }
 }
+/* 0.1.105b: Go on a daily quest starts it (before, it only opened the skill). When it can't start yet, it shows you where it is and why */
+function dqGo(d, i) {
+  const q = S.dq?.days?.[d]?.[i], a = q && dqAct(q); if (!a) return;
+  let sk = q.s; if (a.hp) { const st = SKILL[S.style]?.soon ? 'strength' : S.style || 'strength'; if (lvl(st).L >= a.lvl) sk = st; }   // any style counts: keep yours if it's high enough
+  if (!skillOpen(sk)) { toast(lockMsg(sk)); return; }
+  if (lvl(sk).L < (a.lvl || 1)) { goThere(`skill:${sk}:${a.id}`); toast(`${a.name} needs ${SKILL[sk].name} level ${a.lvl}`); return; }
+  const doing = () => S.on && S.act.skill === sk && S.act.action === a.id;
+  if (!doing()) {
+    if (a.inputs && canMake(a) < 1 && !restockFor(a)) { goThere(`skill:${sk}:${a.id}`); outPop(a, sk); return; }
+    if (!a.hp && needTool(sk, a)) { goThere(`skill:${sk}:${a.id}`); startAction(sk, a.id); return; }   // says which tool
+  }
+  if (a.hp) S.mstage = a.stage; else if (a.group) S.rtab = { ...S.rtab, [sk]: a.group };
+  if (a.group && typeof metalOf === 'function' && METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
+  openSkill(sk); skillTab = 'actions';
+  if (!doing()) { startAction(sk, a.id); if (doing()) toast(`Now ${a.doing ? a.doing[0].toLowerCase() + a.doing.slice(1) : `${SKILL[sk].verb.toLowerCase()} ${a.name}`}`); }
+  save(); rAll(); [$('scroller'), $('main')].forEach(e => { e.scrollTop = 0; }); scrollTo(0, 0);   // the scene first, to watch it start
+}
 function dqPinOpen() {
   const p = S.dqPin; if (!p) return; questTab = 'quests'; questSub = 'daily'; dqView = p.d; go('quests'); rQuests();
   requestAnimationFrame(() => { const el = document.querySelector(`#p-quests [data-dqc="${p.d}:${p.i}"]`); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); el.getBoundingClientRect(); el.classList.add('flash'); });
@@ -1452,7 +1469,7 @@ function dailyQuestsHTML() {
   const cards = list.map((q, i) => { const a = dqAct(q), r = dqReward(q); if (!a) return '';
     const icon = a.hp || a.steal ? `<div class="ic">${miniTarget(a.look)}</div>` : a.drop && ITEMS[a.drop] ? rIcon(a.drop) : `<div class="ic">${skillIcon(SKILL[q.s])}</div>`;
     return `<div class="card dq${q.c ? ' got' : ''}" data-dqc="${d}:${i}">${icon}<div><b>${dqText(q)}</b><small class="dqrwd">Rewards: <span class="nw">${COIN}${fmt(r.coins)}</span> · <span class="nw">${fmt(r.xp)} ${SKILL[q.s].name} XP</span></small>${q.c ? '' : `<span class="qprog"><span class="mini"><i style="width:${q.p / q.n * 100}%"></i></span><small class="prog">${fmt(q.p)} / ${fmt(q.n)}</small></span>`}</div>
-      <span class="qside">${q.c ? '<span class="pill ok">✓ Done</span>' : `${swaps > 0 ? `<button class="btn ghost dqsw" data-dqswap="${d}:${i}" aria-label="Swap for a different quest" title="Swap for a different quest (${swaps} left for this day)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg></button>` : ''}<button class="btn ghost dqsw dqpinb${dqPinIs(d, i) ? ' on' : ''}" data-dqpin="${d}:${i}" aria-pressed="${dqPinIs(d, i)}" aria-label="${dqPinIs(d, i) ? 'Unpin from the top bar' : 'Pin to the top bar'}" title="${dqPinIs(d, i) ? 'Unpin from the top bar' : 'Pin to the top bar'}">${PIN_IC}</button><button class="btn" data-qgo="${a.hp ? 'combat' : 'skill:' + q.s}" data-qact="${q.a}">Go</button>`}</span></div>`; }).join('');
+      <span class="qside">${q.c ? '<span class="pill ok">✓ Done</span>' : `${swaps > 0 ? `<button class="btn ghost dqsw" data-dqswap="${d}:${i}" aria-label="Swap for a different quest" title="Swap for a different quest (${swaps} left for this day)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg></button>` : ''}<button class="btn ghost dqsw dqpinb${dqPinIs(d, i) ? ' on' : ''}" data-dqpin="${d}:${i}" aria-pressed="${dqPinIs(d, i)}" aria-label="${dqPinIs(d, i) ? 'Unpin from the top bar' : 'Pin to the top bar'}" title="${dqPinIs(d, i) ? 'Unpin from the top bar' : 'Pin to the top bar'}">${PIN_IC}</button><button class="btn" data-dqgo="${d}:${i}" aria-label="Start: ${dqText(q)}">Go</button>`}</span></div>`; }).join('');
   const toQ = list.filter(q => !q.c).length, inQ = !!dqPack(d);
   return `<div class="card dqweek"><div class="dqhead"><b>This week</b><small>${fulls} of 7 days done</small></div>
       <div class="dqtimes"><span><small>Next daily quests</small><b data-evtimer="midnight">${hms(untilMidnight())}</b></span><span><small>New week</small><b>${dl ? `${dl}d ` : ''}${hl}h</b></span></div>
@@ -1657,7 +1674,7 @@ function sourceOf(id) {
   const ok = out.filter(o => lvl(o.sk).L >= o.a.lvl);
   return (ok.length ? ok : out).sort((p, q) => p.a.lvl - q.a.lvl)[0];
 }
-function outPop(a) {
+function outPop(a, sk = S.act.skill) {
   const miss = Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)?.[0]; if (!miss) return;
   const shop = typeof shopEntry === 'function' && shopEntry(miss), src = shop ? null : sourceOf(miss), it = ITEMS[miss], can = src && lvl(src.sk).L >= src.a.lvl;
   const label = !src ? '' : src.verb === 'Fight' ? `Fight ${src.a.name}s` : src.verb === 'Make' ? `Make ${plural(miss, 2)}` : `${src.verb} ${src.a.name.replace(/ rock$/, '')}`;
@@ -1667,7 +1684,7 @@ function outPop(a) {
       if (e.target.closest('[data-out=shop]')) { el.hidden = true; go('shop'); return; }
       const g = e.target.closest('[data-out=go]'); if (g) { el.hidden = true; openSkill(g.dataset.sk); if (g.dataset.start) startAction(g.dataset.sk, g.dataset.act); } }); }
   el.innerHTML = `<div class="box outbox"><div class="ic">${itemIcon(miss)}</div><h2>Out of ${plural(miss, 2)}</h2>
-    <p>You need ${plural(miss, 2)} to ${S.act.skill === 'cooking' ? 'cook' : S.act.skill === 'fishing' ? 'catch' : 'make'} ${a.name.replace(/^Cooked /i, '').toLowerCase()}.</p>
+    <p>You need ${plural(miss, 2)} to ${sk === 'cooking' ? 'cook' : sk === 'fishing' ? 'catch' : 'make'} ${a.name.replace(/^Cooked /i, '').toLowerCase()}.</p>
     ${shop ? `<button class="btn" data-out="shop">Buy in the Shop</button>` : ''}
     ${src ? `<button class="btn" data-out="go" data-sk="${src.sk}" data-act="${src.a.id}"${can ? ' data-start="1"' : ''}>${can ? label : `${label} (Lv ${src.a.lvl})`}</button>` : ''}
     <button class="btn ghost" data-out="close">OK</button></div>`;
@@ -1820,13 +1837,14 @@ function onTap(e) {
     if (d.seenall === 'bag') { S.newItems = {}; gearUpgrades().forEach(id => (S.upSeen ||= {})[id] = 1); rBag(); } else { S.achNew = {}; S.jNew = 0; rQuests(); }
     save(); rDots(); return; }
   if (d.dqday) { if (+d.dqday <= dqDay()) { dqView = +d.dqday; rQuests(); } return; }
+  if (d.dqgo) { const [dd, i] = d.dqgo.split(':').map(Number); dqGo(dd, i); return; }
   if (d.dqpin) { const [dd, i] = d.dqpin.split(':').map(Number); dqPinTo(dd, i); return; }
   if (d.dqqall) { dqQueueAll(+d.dqqall); return; }
   if (d.dqswap) { const [dd, i] = d.dqswap.split(':').map(Number); if (dqSwap(dd, i)) { S.tq?.forEach(e => { if (e.dq && !dqKey(e).all) e.dq.ds = e.dq.ds.filter(x => S.dq.days?.[x]?.some(q => q.a === e.dq.a && q.s === e.dq.s)); }); save(); rQTrack(); rQuests(); toast('Quest swapped'); } else toast('Nothing else to swap in yet'); return; }
   if (d.qtab) { if (d.qtab === 'ach' && questTab === 'ach') achCat = null; questTab = d.qtab; if (d.qtab === 'quests' && S.jNew) { S.jNew = 0; save(); } rQuests(); rDots(); return; }   // tapping Achievements again goes back to the categories
   if (d.achcat !== undefined) { achCat = d.achcat || null; rQuests(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; return; }
   if (d.qgo && d.qid) { const q = QUESTS.find(x => x.id === d.qid); if (q) { questGoHl(q); return; } }
-  if (d.qgo) { if (d.closeAfter) closeSheet(); const m = d.qact && MONSTERS.find(x => x.id === d.qact); if (m) S.mstage = m.stage; questGo(d.qgo); return; }
+  if (d.qgo) { if (d.closeAfter) closeSheet(); questGo(d.qgo); return; }
   if (d.qclaim) { const q = curQuest(); if (q && q.progress() >= q.goal) { S.coins += q.reward; S.qstep = (S.qstep || 0) + 1; questWasReady = false; salePopText({ icon: 'trophy', name: q.name }, q.reward); rTop(); checkQuest(true); if (view === 'quests') rQuests(); else rSkills(); save(); } return; }
   if (d.rtab) { S.rtab = { ...S.rtab, [vs]: d.rtab }; save(); rSkill(); return; }
   if (d.jmetal) { S.rtab = { ...S.rtab, jewelMetal: d.jmetal }; save(); rSkill(); return; }

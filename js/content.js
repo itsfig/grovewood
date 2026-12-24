@@ -365,6 +365,8 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.105b', at: '2026-12-24', notes: [
+    'Daily quests: Go now starts the task right away. Before, it only opened the skill. If you\'re missing a tool or materials, it tells you what you need.'] },
   { v: '0.1.105a', at: '2026-12-24', notes: [
     'NEW: Pin a daily quest! Tap the pin on any daily quest to follow it in the bar at the top.',
     'Switch between your story quest and your pinned quest: swipe the bar on phones and tablets, or use the new arrow buttons on desktop.',
