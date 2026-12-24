@@ -357,6 +357,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.103e', at: '2026-12-23', notes: [
+    'Inventory: a clear NEW badge on everything you got since you last looked: new items, ones you had run out of, and every rare find, even if you already own one.',
+    'NEW badges stay on tabs you haven\'t opened yet, and show together with Equipped and Upgrade.',
+  ] },
   { v: '0.1.103d', at: '2026-12-23', notes: [
     'Titles are now much harder to earn, so they mean something. If you were showing one that got harder, you\'re back to Alpha Tester for now. Your achievements and their Platinum are all still yours.',
     'New title, Ebony King: clear the Ebony Castle 1,000 times.',

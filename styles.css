@@ -2720,3 +2720,6 @@ body[data-low] .evfx{display:none}
 
 /* 0.1.103c: what Ebony gear does in the castle, and Sharpen in an item's details */
 .dnote.ebn{margin:0 2px 10px}.dnote .ebon{color:#8fd694}.sact .btn.wide{flex:1 0 100%;width:100%;margin-bottom:8px}.note.whn{margin:6px 0 2px;text-align:center}
+/* 0.1.103e: NEW on an Inventory tile */
+.bnw{position:absolute;top:-6px;right:-4px;z-index:2;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;line-height:17px;padding:0 6px;border-radius:7px;background:#e5483a;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.btile.isnew{border-color:rgba(229,72,58,.75)}

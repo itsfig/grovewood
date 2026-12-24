@@ -31,7 +31,7 @@ function fresh() {
     set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'whimsical', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
     seenUp: {},
     everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, },
-    newItems: {},                                     // items obtained for the first time, not yet seen in the Bag
+    newItems: {},                                     // items not yet seen in the Bag (1 or 2, see addItem)
     locked: {},
     mail: {}, mailRead: {},                          // gifts claimed and messages opened (js/inbox.js)
     ach: {},                                          // achievement id -> 'done' (finished) or 'claimed'
@@ -374,7 +374,10 @@ let afkGrant = false;
 function addItem(id, n, force) {   // force: always fits (rare finds are never lost to a full Bag)
   if (ITEMS[id]?.coin) { S.coins += n; S.stats.coins += n; const g = S.stats.got || (S.stats.got = {}); g[id] = (g[id] || 0) + n; return n; }   // 0.1.100: coins from Pickpocketing
   if (!force && !afkGrant && !(S.inv[id] > 0) && bagUsed() >= bagCap()) { if (typeof bagFull === 'function') bagFull(id); return 0; }   // full: a new kind of item is left behind (Dev Mode too, so it can be tested; the Dev Menu's own Give always fits)
+  const none = !(S.inv[id] > 0);
   S.inv[id] = (S.inv[id] || 0) + n; gotNew(id);
+  /* 0.1.103e: NEW in the Inventory. 1: never had it, or a rare find (even another one), which also lights the tab's dot. 2: you had run out, so it's back */
+  if (n > 0 && !ITEMS[id]?.offBag && (none || force)) S.newItems[id] = force || S.newItems[id] === 1 ? 1 : 2;
   if (S.stats) { const g = S.stats.got || (S.stats.got = {}); g[id] = (g[id] || 0) + n; }   // 0.1.92: every item ever gained, for quests (bones, gems)
   return n;
 }

@@ -63,7 +63,7 @@ function rDots() {
   for (const id in S.newItems) if (!(S.inv[id] > 0) || !ITEMS[id] || ITEMS[id].offBag) delete S.newItems[id];   // gone before you looked (used up, sold, or an item that no longer exists): nothing to see
   const any = combat => SKILLS.some(s => s.actions && !s.soon && (s.group === 'combat') === combat && canUpgrade(s.id));
   { const t = document.querySelector('.tabs [data-tab=skills]'), u = any(false) || any(true); t.classList.toggle('dot', u); }   // combat lives on the Skills screen now
-  document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.keys(S.newItems).length > 0 || gearUpgrades().some(id => !S.upSeen?.[id]));   // new items, or better gear you haven't looked at yet
+  document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.values(S.newItems).includes(1) || gearUpgrades().some(id => !S.upSeen?.[id]));   // new items, or better gear you haven't looked at yet
   /* Journal: a red number for quests finished and achievements earned since you last looked */
   const jt = document.querySelector('.tabs [data-tab=quests]'), jn = (S.jNew || 0) + Object.keys(S.achNew || {}).length;   // quest news, plus achievements not looked at yet
   const ev = !jn && ((typeof yuleReady === 'function' && yuleReady()) || (typeof evFresh === 'function' && evFresh()));   // nothing else new, but today's 2× XP is waiting, or there's a new event
@@ -1055,16 +1055,16 @@ function bagTile(id) {
   if (bagSell) return pickTile(id);
   const it = ITEMS[id], res = it.type === 'resource', name = res ? plural(id, 2) : it.name, n = S.inv[id], v = sellValue(id) * n;
   /* Same badges as the skill cards: worth on the picture's top-left corner (where cards show the level), how many on its bottom-right.
-     Under the name, one status: Equipped, Upgrade or New */
+     Under the name, one status: Equipped or Upgrade. NEW sits on the tile's top-right corner (0.1.103e) */
   const eq = !res && isEquipped(id), up = !res && !eq && bagUp(id);
-  const st = eq ? '<i class="bst eq">Equipped</i>' : up ? '<i class="bst up">▲ Upgrade</i>' : S.newItems[id] ? '<i class="bst new">New</i>' : '';
-  return `<button class="btile" data-item="${id}" title="${name}" aria-label="${name}${n > 1 ? `, ${fmt(n)}` : ''}${eq ? ', equipped' : up ? ', upgrade' : ''}"><span class="btiw">${rIcon(id, 'bti')}${v ? `<span class="icl bvl">${COIN}${short(v)}</span>` : ''}${n > 1 || res ? `<span class="icn">${short(n)}</span>` : ''}${S.locked[id] ? `<i class="blk">${LOCK}</i>` : ''}</span><small>${name}</small>${st}</button>`;
+  const st = eq ? '<i class="bst eq">Equipped</i>' : up ? '<i class="bst up">▲ Upgrade</i>' : '', nw = S.newItems[id];
+  return `<button class="btile${nw ? ' isnew' : ''}" data-item="${id}" title="${name}" aria-label="${nw ? 'New: ' : ''}${name}${n > 1 ? `, ${fmt(n)}` : ''}${eq ? ', equipped' : up ? ', upgrade' : ''}"><span class="btiw">${rIcon(id, 'bti')}${v ? `<span class="icl bvl">${COIN}${short(v)}</span>` : ''}${n > 1 || res ? `<span class="icn">${short(n)}</span>` : ''}${S.locked[id] ? `<i class="blk">${LOCK}</i>` : ''}</span><small>${name}</small>${st}${nw ? '<i class="bnw">NEW</i>' : ''}</button>`;
 }
 /* ...or as slim one-line rows */
 function bagLine(id) {
   if (bagSell) return pickLine(id);
   const it = ITEMS[id], res = it.type === 'resource', name = res ? plural(id, 2) : it.name, n = S.inv[id], v = sellValue(id) * n;
-  return `<div class="card brow" data-item="${id}">${rIcon(id)}<b>${name}${S.newItems[id] ? ' <span class="pill new">New</span>' : ''}</b><small>${res || n > 1 ? `×${fmt(n)}` : isEquipped(id) ? 'Equipped' : bagUp(id) ? '<span class="upg">▲ Upgrade</span>' : `Lv ${it.req}`}</small>${v ? `<span class="gv">${COIN}${fmt(v)}</span>` : '<span></span>'}${S.locked[id] ? LOCK : ''}</div>`;
+  return `<div class="card brow" data-item="${id}">${rIcon(id)}<b>${name}${S.newItems[id] ? ' <span class="newtag">NEW</span>' : ''}</b><small>${res || n > 1 ? `×${fmt(n)}` : isEquipped(id) ? 'Equipped' : bagUp(id) ? '<span class="upg">▲ Upgrade</span>' : `Lv ${it.req}`}</small>${v ? `<span class="gv">${COIN}${fmt(v)}</span>` : '<span></span>'}${S.locked[id] ? LOCK : ''}</div>`;
 }
 const bagItems = ids => S.set.bagList ? `<div class="list blist">${ids.map(bagLine).join('')}</div>` : `<div class="bgrid">${ids.map(bagTile).join('')}</div>`;
 const worthOf = ids => ids.reduce((t, id) => t + sellValue(id) * S.inv[id], 0);   // what it would all sell for
@@ -1088,13 +1088,14 @@ function bagFull(id) {
   document.body.append(el);
 }
 setInterval(() => { if (bagFullShown && bagUsed() < bagCap()) bagFullShown = false; }, 2000);   // room again: next time it fills, say so again
+let bagSaw = {};   // 0.1.103e: what's been on screen since you opened the Inventory. Tabs you didn't open keep their NEW badges
 function rBag(live) {
   const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id] && !ITEMS[id].offBag);
   let tab = S.bagTab || 'res'; if (!BAG_TABS.some(t => t.id === tab)) tab = 'res';
   const q = bagQuery.trim().toLowerCase();
   /* A search looks through every tab */
   const shown = have.filter(id => q ? ITEMS[id].name.toLowerCase().includes(q) : bagTabOf(id) === tab);
-  bagShown = shown;
+  bagShown = shown; shown.forEach(id => bagSaw[id] = 1);
   const order = ['gear', 'res', 'drops'];
   const tabs = `<div class="seg segn bagtabs" role="tablist" style="--n:3">${order.map(t => BAG_TABS.find(x => x.id === t)).map(t => `<button data-btab="${t.id}" aria-selected="${!q && t.id === tab}"${have.some(id => bagTabOf(id) === t.id && (S.newItems[id] || (t.id === 'gear' && betterGear(id) && !S.upSeen?.[id]))) ? ' class="dot"' : ''}>${t.name}</button>`).join('')}</div>`;
   /* Type keeps category headings; every other sort is one list */
@@ -1573,7 +1574,7 @@ function go(v) {
   if (v === 'quests' && S.jNew && questTab === 'quests') { S.jNew = 0; save(); setTimeout(rDots); }   // seeing the Quests clears their part of the number; achievements wait until you look at them
   if (v === 'bag') { S.stats.bagOpens = (S.stats.bagOpens || 0) + 1; checkQuest(); }
   bagSell = null;
-  if (view === 'bag' && v !== 'bag') { S.newItems = {}; gearUpgrades().forEach(id => (S.upSeen ||= {})[id] = 1); save(); rDots(); }   // leaving the Inventory: everything in it has been seen, whichever tab it was on   // leaving the Bag: what you saw is no longer new
+  if (view === 'bag' && v !== 'bag') { for (const id in S.newItems) if (bagSaw[id]) delete S.newItems[id]; else S.newItems[id] = 2; bagSaw = {}; gearUpgrades().forEach(id => (S.upSeen ||= {})[id] = 1); save(); rDots(); }   // leaving the Inventory: what you saw is no longer new. The rest keeps its badge, but the tab's dot goes out
   view = v;
   document.body.dataset.view = v;
   document.body.toggleAttribute('data-stage', stageView());
