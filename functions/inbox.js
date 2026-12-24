@@ -135,6 +135,18 @@ function makeInbox({ db, HttpsError, logger, now = Date.now }) {
       const q = await db.collection('saves').orderBy('updated', 'desc').select('total', 'updated').limit(300).get(), n = await names(q.docs.map(x => x.id));
       return { players: q.docs.map(x => ({ uid: x.id, name: n[x.id] || '', total: x.data().total || 0, at: x.data().updated?.toMillis?.() || 0 })) };
     },
+    /* 0.1.104e: Drop check. What the castle has given each player, to compare with its odds (Dev Menu > Account). Rubies are there as a yardstick: an ordinary drop */
+    async drops(uid) {
+      const q = await db.collection('saves').orderBy('updated', 'desc').select('save', 'updated').limit(300).get(), rows = [];
+      const num = v => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0), ebony = l => Object.keys(l || {}).reduce((t, id) => t + (/_ebony$/.test(id) ? num(l[id]) : 0), 0);
+      for (const x of q.docs) {
+        let st = null; try { st = JSON.parse(x.data().save).stats; } catch (e) {}
+        const kn = num(st?.targets?.eb_knight), ki = num(st?.targets?.eb_king); if (!kn && !ki) continue;
+        rows.push({ uid: x.id, me: x.id === uid, kn, ki, dk: ebony(st.loot?.eb_knight), di: ebony(st.loot?.eb_king), ru: num(st.loot?.eb_knight?.gem_ruby) });
+      }
+      const n = await names(rows.map(r => r.uid));
+      return { looked: q.docs.length, rows: rows.sort((a, b) => b.kn - a.kn).map(({ uid: u, ...r }) => ({ ...r, name: n[u] || '' })) };
+    },
     async talks() {
       const q = await db.collection('inbox').orderBy('lastAt', 'desc').limit(100).get(), n = await names(q.docs.map(x => x.id));
       return { talks: q.docs.map(x => { const b = x.data(); return { uid: x.id, name: n[x.id] || '', last: b.last || '', from: b.lastFrom, at: b.lastAt, unread: b.unread || 0, open: !!b.open }; }) };

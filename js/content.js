@@ -361,6 +361,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.104e', at: '2026-12-23', notes: ['Small improvements behind the scenes.'] },
   { v: '0.1.104d', at: '2026-12-23', notes: [
     'A calmer start for new players: the Quest guide no longer covers windows like picking your name or signing in, and windows don\'t open on top of each other.',
     'Away for less than 2 minutes? You get a short message instead of the Welcome back window.',

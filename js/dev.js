@@ -62,6 +62,25 @@ async function admFind() {
   } catch (e) { admUid = ''; admList = `<small class="dim">${e.code === 'permission-denied' ? 'Not allowed: check the admin rules in Firebase' : e.message}</small>`; }
   if ($('admBk')) $('admBk').innerHTML = admList;
 }
+/* 0.1.104e: Drop check: every player's Ebony drops next to the listed odds. The numbers come from the server, which only answers an admin account */
+let dropGot = null, dropBusy = false;
+function dropTail(k, e) { let p = Math.exp(-e), lo = 0; for (let i = 0; i < k; i++) { lo += p; p *= e / (i + 1); } return { hi: Math.max(0, 1 - lo), lo: Math.min(1, lo + p) }; }   // how often luck alone gives this many or more, and this many or fewer
+function dropLine(name, l) {
+  const t = l.reduce((o, r) => { for (const k of ['kn', 'ki', 'dk', 'di', 'ru']) o[k] += r[k]; return o; }, { kn: 0, ki: 0, dk: 0, di: 0, ru: 0 });
+  const [pk, pi] = [DUN_FOES[0].ebony, DUN_FOES[1].ebony], ruP = DUN_FOES[0].extra.find(x => x.id === 'gem_ruby').p, e = t.kn * pk + t.ki * pi, got = t.dk + t.di, q = dropTail(got, e), n1 = v => v < 10 ? v.toFixed(1) : fmt(Math.round(v));
+  const say = e < 3 ? ['', 'Too few runs so far to tell'] : q.hi < .01 ? ['bad', 'Higher than expected'] : q.lo < .01 ? ['bad', 'Lower than expected'] : ['ok', 'Normal'];
+  return `<div class="dvdrop"><div><b>${name}</b><em class="${say[0]}">${say[1]}</em></div>
+    <table><tr><th></th><th>Beaten</th><th>Got</th><th>Expected</th></tr><tr><td>Ebony, knights</td><td>${fmt(t.kn)}</td><td>${fmt(t.dk)}</td><td>${n1(t.kn * pk)}</td></tr><tr><td>Ebony, kings</td><td>${fmt(t.ki)}</td><td>${fmt(t.di)}</td><td>${n1(t.ki * pi)}</td></tr><tr class="dim"><td>Rubies, knights</td><td>${fmt(t.kn)}</td><td>${fmt(t.ru)}</td><td>${n1(t.kn * ruP)}</td></tr></table></div>`;
+}
+function dropCard() {
+  const r = dropGot?.rows || [], oth = r.filter(x => !x.me), me = r.filter(x => x.me);
+  return `<section class="dvcard real"><h3>Drop check<span class="dim">Ebony gear, against its listed odds</span></h3>
+      ${!dropGot ? '<small class="dim">Adds up every account that has fought in the Ebony Castle.</small>' : !r.length ? '<small class="dim">Nobody has fought in the castle yet.</small>' : `
+      ${oth.length ? dropLine(`Everyone else (${oth.length} player${oth.length === 1 ? '' : 's'})`, oth) : '<small class="dim">No other player has fought in the castle yet.</small>'}${me.length ? dropLine('You', me) : ''}
+      ${oth.length ? `<details class="dveach"><summary>Each player</summary>${oth.map(x => `<div><b>${esc(x.name || 'No name yet')}</b><span>${fmt(x.ki)} king${x.ki === 1 ? '' : 's'} · ${fmt(x.kn)} knights · ${fmt(x.dk + x.di)} Ebony (expected ${(x.kn * DUN_FOES[0].ebony + x.ki * DUN_FOES[1].ebony).toFixed(1)})</span></div>`).join('')}</details>` : ''}
+      <small class="dim">Expected leaves out rare drop bonuses (emerald jewelry, Fortune's Favor, Lucky Stars), so a little above is fine. Looked at the ${fmt(dropGot.looked)} most recent accounts.</small>`}
+      <div class="dvbtns"><button class="btn ghost" data-dev="drops"${dropBusy || !CLOUD.user ? ' disabled' : ''}>${dropBusy ? 'Checking…' : dropGot ? 'Check again' : 'Check drops'}</button></div></section>`;
+}
 function rDev() {
   const on = !!DEVSNAP, opt = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
   const seg = (k, list, cur) => `<div class="dvseg">${list.map(x => `<button class="${cur === x ? 'on' : ''}" data-dev="${k}:${x}">×${x}</button>`).join('')}</div>`;
@@ -129,6 +148,7 @@ function rDev() {
     <section class="dvcard real"><h3>Sync<span class="dim">Your progress on this device and in your account</span></h3>
       <div id="devSync" class="dvbk"><small class="dim">${typeof CLOUD !== 'undefined' && CLOUD.user ? 'Loading…' : 'Not signed in. Your progress is only on this device.'}</small></div>
       ${typeof CLOUD !== 'undefined' && CLOUD.user ? `<div class="dvbtns"><button class="btn ghost" data-dev="syncpush"${DEVSNAP ? ' disabled' : ''}>Save to account now</button><button class="btn ${devPullAsk ? 'danger' : 'ghost'}" data-dev="syncpull"${DEVSNAP ? ' disabled' : ''}>${devPullAsk ? 'Tap again to replace this device\'s progress' : 'Load from account'}</button></div>${DEVSNAP ? '<small class="dim">Turn Dev Mode off to save or load.</small>' : ''}` : ''}</section>
+    ${dropCard()}
     <section class="dvcard real"><h3>Version<span class="dim">This device has ${MY_VER}</span></h3>
       <div class="dvbtns"><button class="btn ghost" data-dev="updcheck">Check for update</button><button class="btn ghost" data-dev="hardreload">Clear cache and reload</button></div>
       <small class="dim">Clear cache and reload saves first, then loads every file fresh. Use it when a device seems stuck on an old version.</small></section>
@@ -197,6 +217,7 @@ $('dev').addEventListener('click', e => {
   if (a === 'close') { closeDev(); return; }
   if (a === 'tab') { devTab = v; devPullAsk = false; try { localStorage.setItem('gw_devtab', v); } catch (e) {} rDev(); $('devBody').scrollTop = 0; return; }
   if (a === 'mode') { DEVSNAP ? devModeOff() : devModeOn(); return; }
+  if (a === 'drops') { if (dropBusy) return; dropBusy = true; rDev(); (async () => { try { dropGot = await fnCall('inbox', { op: 'drops' }); } catch (e) { toast(devErr(e)); } dropBusy = false; if (!$('dev').hidden) rDev(); })(); return; }
   if (a === 'admfind') { admWho = $('admWho').value; admFind(); return; }
   if (a === 'admreset') { const k = v, who = b.dataset.who; if (!admUid || !confirm(`Reset ${who}'s XP for this ${k} to 0 in the Rankings? Their game starts counting again from now.`)) return;
     (async () => { try { await adminResetGains(admUid, k); toast(`Reset ${who}'s ${k}`); } catch (e) { toast(e.code === 'permission-denied' ? 'Not allowed: update the Firebase rules' : 'Couldn\'t reset'); } admFind(); })(); return; }

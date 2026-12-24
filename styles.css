@@ -2737,3 +2737,7 @@ body[data-low] .evfx{display:none}
 .eatbox{width:100%;margin:0 0 12px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.18)}
 .ebhp{display:grid;gap:7px;margin-bottom:10px}.ebhp>span:first-child{display:flex;align-items:center;gap:6px}.ebhp svg,.ebhp img{width:17px;height:17px}.ebhp .mini i{background:#c8463a}
 .ebbtns{display:flex;gap:8px}.ebbtns .btn{flex:1 1 0}.ebbtns small{font-weight:600;opacity:.8;margin-left:3px}
+/* 0.1.104e: Dev Menu, Drop check */
+.dvdrop{margin:6px 0 10px}.dvdrop>div{display:flex;justify-content:space-between;gap:10px;margin-bottom:4px}.dvdrop em{font-style:normal;font-weight:700;color:var(--mute);text-align:right}.dvdrop em.ok{color:#8fd16a}.dvdrop em.bad{color:#ff8a75}
+.dvdrop table{width:100%;border-collapse:collapse;font-size:14px}.dvdrop th,.dvdrop td{padding:5px 4px;text-align:right;border-top:1px solid var(--line)}.dvdrop th{border:0;font-size:12px;color:var(--mute)}.dvdrop td:first-child{text-align:left}
+.dveach{margin:4px 0 8px}.dveach summary{cursor:pointer;padding:6px 0;font-weight:700}.dveach>div{display:grid;padding:6px 0;border-top:1px solid var(--line)}.dveach span{color:var(--mute);font-size:13px}

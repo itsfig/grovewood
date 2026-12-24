@@ -325,6 +325,13 @@ const { rankFields } = require('./rank');
   ok('inbox: the developer sees the replies, and opening them marks them read', ld.replies === 20 && tk.talks[0].name === 'Ann' && tk.talks[0].unread === 20 && t1.list.length === 21 && store.get('inbox/' + p1).unread === 0);
   await ask(me, { op: 'open', uid: p1, on: false }); T += 864e5 * 2; ok('inbox: closed means closed', (await ask(p1, { op: 'reply', body: 'hey' })).err === 'failed-precondition');
   ok('inbox: the developer can list players', (await ask(me, { op: 'players' })).players.length === 4);
+  { const old = [p1, p2].map(u => [u, store.get('saves/' + u)]), sv = s => JSON.stringify({ ...JSON.parse(game0()), stats: s });
+    put('saves/' + p1, { ...old[0][1], save: sv({ targets: { eb_knight: 1400, eb_king: 100 }, loot: { eb_knight: { helm_ebony: 2, plate_ebony: 1, gem_ruby: 30, bones: 1400 }, eb_king: { sword_ebony: 5 } } }) });
+    put('saves/' + p2, { ...old[1][1], save: 'not a save' });
+    const r = await ask(me, { op: 'drops' }), x = r.rows?.[0];
+    ok('drop check: adds up each player who has been in the castle, and skips unreadable saves', r.rows?.length === 1 && x.kn === 1400 && x.ki === 100 && x.dk === 3 && x.di === 5 && x.ru === 30 && x.me === false && !('uid' in x));
+    ok('drop check: only for the developer', /permission-denied/.test((await ask(p1, { op: 'drops' })).err) && !(await ask('', { op: 'drops' })).rows);
+    for (const [u, v] of old) put('saves/' + u, v); }
   /* the save check: exactly the gift's worth goes through */
   { const base = save(0, 0), mk = (id, coins, plat = 5) => ({ ...save(0, coins), plat, mail: { [id]: 1 } }), id = 'p' + KEY(6), t0 = 1e12;
     const chk = async (uid, prev, next, since = 1) => { const g = giftSum(prev, next, await box.giftsFor(uid, prev, next, since)); return checkSave(prev, next, 20, null, t0, { rates: { xp: 1, value: 1 }, rw: { coins: g.coins, plat: g.plat } }).ok; };
