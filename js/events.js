@@ -121,6 +121,7 @@ function boostTick() {
   p.setAttribute('aria-label', ev ? `${x.e.name}: open Events` : 'Double XP: open Events');
   const put = (k, t) => document.querySelectorAll(`[data-evtimer=${k}]`).forEach(e => { if (e.textContent !== t) e.textContent = t; });
   put('boost', hms(yuleEnd() - Date.now())); put('midnight', hms(untilMidnight())); if (x) put('event', evLeft(x.to - Date.now())); put('next', evLeft(evNext(1)[0].from - Date.now()));
+  const day = dayKey(); if (boostTick.day && boostTick.day !== day && view === 'quests' && questTab === 'quests' && questSub === 'daily') { dqView = null; rQuests(); } boostTick.day = day;   // midnight: today's new daily quests
   if (was != null && was.replace(/\|\w+$/, '') !== sig.replace(/\|\w+$/, '')) {   // started, ran out, or a new day
     if (view === 'quests' && questTab === 'events') rQuests(); else if (view === 'skills') rSkills(); else if (stageView()) rSkill();
   }

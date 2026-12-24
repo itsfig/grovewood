@@ -2705,3 +2705,8 @@ body[data-low] .evfx{display:none}
 .perfl .done{opacity:.6}.perfl .done i,.perfl .now i{background:#3f8a35;color:#fff}
 .perfl .now{border-color:#5da04c;background:rgba(80,150,65,.14)}.perfl .now em{color:#9be37e}
 .perfl .next{border-color:var(--gold)}.perfl .next i{background:var(--gold);color:var(--gold-ink)}
+
+/* 0.1.102d: when the next daily quests and the next week come */
+.dqtimes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px}
+.dqtimes>span{display:grid;gap:1px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.18)}
+.dqtimes small{color:var(--mute);font-size:12.5px}.dqtimes b{font-size:17px;font-variant-numeric:tabular-nums}.dqtimes>span:first-child b{color:var(--gold)}
