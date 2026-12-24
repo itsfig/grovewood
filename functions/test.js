@@ -57,6 +57,10 @@ const { rankFields } = require('./rank');
   ok('rules: a new player gaining 2M XP in a minute is turned down', !checkSave(fresh, big, 60, null, Date.now(), lim(fresh, big)).ok);
   ok('rules: ...which the general limits would have let through', checkSave(fresh, big, 60, null, Date.now(), null).ok);
   /* 0.1.81: daily quests */
+  /* 0.1.105: Ebony Castle clears on the Rankings */
+  { const cl = (xp, n) => rankFields({ skills: { strength: { xp } }, stats: { targets: { ebony: n } } }, null, null, null, Date.now(), 0).fields.c_ebony;
+    ok('rankings: castle clears count', cl(3e6, 52) === 52 && cl(3e6, 0) === 0);
+    ok('rankings: castle clears need the XP they give', cl(3e6, 99999) < 300 && cl(1000, 50) === 0 && cl(3e6, 'x') === 0); }
   /* 0.1.92: Faith and Jewelcrafting are out for everyone */
   { const live = R.G('liveSkills')().map(s => s.id);
     ok('release: the server counts Faith and Jewelcrafting as live skills', live.includes('faith') && live.includes('jewel'));

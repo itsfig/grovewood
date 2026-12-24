@@ -2743,3 +2743,16 @@ body[data-low] .evfx{display:none}
 .dveach{margin:4px 0 8px}.dveach summary{cursor:pointer;padding:6px 0;font-weight:700}.dveach>div{display:grid;padding:6px 0;border-top:1px solid var(--line)}.dveach span{color:var(--mute);font-size:13px}
 /* 0.1.104f: Settings, what notifications are coming */
 .pnst #pnSt{display:grid;gap:3px}.pnst b:not(:first-child){margin-top:8px}
+/* 0.1.105: Rankings, what to rank by */
+.rkby{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.rkby button,.rkpick button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;cursor:pointer}
+.rkby button{display:flex;align-items:center;gap:8px;min-height:58px;padding:6px 10px;font-weight:700;font-size:15px;text-align:left;min-width:0}
+.rkby button>span:nth-child(2){flex:1;min-width:0;line-height:1.2;overflow-wrap:break-word}.rkby small{display:flex;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute)}
+.rkby [aria-pressed=true],.rkpick [aria-pressed=true]{border-color:var(--gold);background:linear-gradient(135deg,rgba(232,184,74,.2),rgba(232,184,74,.05))}
+.rkic{flex:none;width:34px;height:34px;display:grid;place-items:center;color:var(--gold)}.rkic>svg{width:26px;height:26px}.rkic img{width:30px;height:30px;object-fit:contain}.rkic .si{width:34px;height:34px}.rkby .si,.rkpick .si{border-radius:10px;overflow:hidden}.rkic .si img{width:100%;height:100%}
+.rkdn{width:16px;height:16px;color:var(--mute);vertical-align:-3px}.rkby small .rkdn{width:13px;height:13px}.rkhd{display:grid;place-items:center;color:var(--gold)}.rkhd svg{width:26px;height:26px}
+.rkpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.rkpick button{display:grid;justify-items:center;gap:4px;padding:10px 4px;min-width:0;text-align:center}
+.rkpick .si{width:48px;height:48px}.rkpick .si img{width:100%;height:100%}.rkpick b{font-size:14px;line-height:1.15}.rkpick small{color:var(--mute)}
+@media (max-width:359px){.rkby button{font-size:12.5px;padding:6px 7px;gap:6px}.rkic,.rkic .si{width:26px;height:26px}.rkic img{width:24px;height:24px}.rkpick b{font-size:12px}}
+@media (min-width:1240px){.rkby{grid-template-columns:repeat(4,1fr)}}
+body[data-text=larger] .rkby button{font-size:12.5px;padding:6px 7px;gap:6px;-webkit-hyphens:auto;hyphens:auto}

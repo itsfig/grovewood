@@ -21,12 +21,18 @@ const perId = (k, s) => { const d = new Date(s); return k === 'week' ? 'w' + Mat
    Returns { fields: what to write to the Rankings entry, base } */
 const FIX_WEEK = 'w2972';   // Dec 21-27 2026: the week that started late for players who were away as it began
 function rankFields(save, rank, base, reset, now, ap, prev = null, most = 0) {
-  const { SKILLS } = game(), sk = save.skills || {};
+  const { SKILLS, CLEARS } = game(), sk = save.skills || {};
   const live = SKILLS.filter(s => s.actions && !s.soon);
   const levels = k => SKILLS.reduce((t, s) => t + level(k[s.id]?.xp), 0), xpOf = k => live.reduce((t, s) => t + (k[s.id]?.xp || 0), 0);
   const tl = levels(sk), tx = xpOf(sk), ptl = prev ? levels(prev.skills || {}) : tl, ptx = prev ? xpOf(prev.skills || {}) : tx;
   const f = { tl, tx, score: tl * 1e9 + Math.min(tx, 999999999), gold: Math.round(wealth(save)), qd: Math.max(0, Math.floor(save.qstep || 0)) };
   live.forEach(s => f['x_' + s.id] = sk[s.id]?.xp || 0);
+  /* 0.1.105: dungeon clears, never more than the player's combat XP allows */
+  const cx = live.filter(s => s.group === 'combat').reduce((t, s) => t + (sk[s.id]?.xp || 0), 0);
+  for (const c of CLEARS || []) {
+    let from = 0; for (let L = 1; L < c.lvl; L++) from += need(L);
+    f['c_' + c.id] = Math.max(0, Math.min(Math.floor(Number(save.stats?.targets?.[c.id]) || 0), cx < from ? 0 : 1 + Math.floor((cx - from) / (c.xp * .5))));
+  }
   f.ap = Math.max(0, Math.min(100000, Math.floor(Number(ap) || 0)));
   const born = Number(save.born) || 0, jn = [born, Number(rank?.jn) || 0].filter(t => t > 1.6e12 && t <= now);
   if (jn.length) f.jn = Math.min(...jn);

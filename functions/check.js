@@ -25,13 +25,13 @@ let GAME = null;
 function game() {
   if (GAME) return GAME;
   const file = [path.join(__dirname, 'game', 'data.js'), path.join(__dirname, '..', 'js', 'data.js')].find(f => fs.existsSync(f));
-  const r = vm.runInNewContext(fs.readFileSync(file, 'utf8') + '\n;({ ITEMS, SKILL, SKILLS })', { console });
+  const r = vm.runInNewContext(fs.readFileSync(file, 'utf8') + '\n;({ ITEMS, SKILL, SKILLS, CLEARS })', { console });
   /* the same sale prices as sellValue() in js/state.js */
   const forged = {};
   for (const a of r.SKILL.smithing.actions) if (a.drop && a.inputs && r.ITEMS[a.drop] && r.ITEMS[a.drop].type !== 'resource')
     forged[a.drop] = Math.round(Object.entries(a.inputs).reduce((t, [i, q]) => t + q * (r.ITEMS[i]?.value || 0), 0) * 1.6);
   const sell = id => { const it = r.ITEMS[id]; if (!it) return 0; return it.noSell ? 0 : it.sell ? it.sell : it.type === 'resource' ? it.value : forged[id] ?? Math.floor((it.cost || 0) / 2); };
-  return (GAME = { ITEMS: r.ITEMS, SKILLS: r.SKILLS, sell });
+  return (GAME = { ITEMS: r.ITEMS, SKILLS: r.SKILLS, CLEARS: r.CLEARS, sell });
 }
 
 const num = v => typeof v === 'number' && Number.isFinite(v);

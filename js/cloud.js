@@ -528,29 +528,50 @@ const BOARDS = () => [
   { id: 'total', name: 'Total level', field: 'score', show: d => `Lv ${fmt(d.tl || 0)}`, sub: d => `${fmt(d.tx || 0)} XP`, mine: () => ({ tl: totalLvl(), tx: LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0) }) },
   { id: 'gold', name: 'Total Wealth', field: 'gold', coin: true, show: d => fmt(d.gold || 0), sub: () => 'Coins + items', mine: () => ({ gold: wealth() }) },
   { id: 'ach', name: 'Achievement points', field: 'ap', show: d => `${fmt(d.ap || 0)} pts`, mine: () => ({ ap: achPoints() }) },
-  ...[...LIVE_SKILLS()].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => ({ id: s.id, name: s.name, icon: s, field: 'x_' + s.id, show: d => `Lv ${lvlFrom(d['x_' + s.id] || 0).L}`, sub: d => `${fmt(d['x_' + s.id] || 0)} XP`, mine: () => ({ ['x_' + s.id]: S.skills[s.id]?.xp || 0 }) })),
+  ...[...LIVE_SKILLS()].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => ({ id: s.id, name: s.name, icon: s, cat: s.group === 'combat' ? 'Combat' : 'Skills', kind: 'Skill', field: 'x_' + s.id, show: d => `Lv ${lvlFrom(d['x_' + s.id] || 0).L}`, sub: d => `${fmt(d['x_' + s.id] || 0)} XP`, mine: () => ({ ['x_' + s.id]: S.skills[s.id]?.xp || 0 }) })),
+  ...CLEARS.map(c => ({ id: 'c_' + c.id, name: c.name, pic: c.pic, cat: 'Dungeons', kind: 'Dungeon', field: 'c_' + c.id, some: true, unit: ['clear', 'clears'], show: d => { const n = d['c_' + c.id] || 0; return `${fmt(n)} ${n === 1 ? 'clear' : 'clears'}`; }, mine: () => ({ ['c_' + c.id]: S.stats.targets[c.id] || 0 }) })),   // some: only players with at least one are on it
 ];
+/* 0.1.105: what to rank by. Everything fits on screen: three overall boards, and one button that opens all the others at once (no row to swipe).
+   To add a board: give it a cat (its section in the window), a kind (the small word on the button) and an icon or a pic in BOARDS */
+const RK_LV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/></svg>', RK_DOWN = '<svg class="rkdn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const RK_GRID = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>';
+const RK_CATS = ['Combat', 'Skills', 'Dungeons'], rkIcon = b => b.icon ? skillIcon(b.icon) : `<span class="si"><img src="${b.pic}" alt="" draggable="false"></span>`;
+function rkByHTML(list, b) {
+  const one = (id, ic, t) => `<button data-rank="${id}" aria-pressed="${b.id === id}"><span class="rkic">${ic}</span><span>${t}</span></button>`;
+  return `<div class="rkby" role="group" aria-label="Rank by">${one('total', RK_LV, 'Total level')}${one('gold', COIN, 'Wealth')}${one('ach', TROPHY, 'Achievements')}
+    <button data-rkmore="1" aria-haspopup="dialog" aria-pressed="${!!b.cat}"><span class="rkic">${b.cat ? rkIcon(b) : RK_GRID}</span><span>${b.cat ? `<small>${b.kind} ${RK_DOWN}</small>${b.name}` : `<small>See all ${RK_DOWN}</small>Skills & more`}</span></button></div>`;
+}
+function openRkMore() {
+  sheetId = null; monId = null; nodeId = null; sheetShop = false;
+  const list = BOARDS(), tile = x => `<button data-rkpick="${x.id}" aria-pressed="${rankBy === x.id}">${rkIcon(x)}<b>${x.name}</b><small>You: ${x.show(x.mine())}</small></button>`;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic rkhd">${RK_GRID}</span><div><b>More Rankings</b><small>Pick one to see its top 50 players</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    ${RK_CATS.map(c => { const l = list.filter(x => x.cat === c); return l.length ? `<h3 class="fh">${c}</h3><div class="rkpick">${l.map(tile).join('')}</div>` : ''; }).join('')}`;
+  $('sheet').hidden = false; $('sheetBody').scrollTop = 0;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-rkmore]')) return openRkMore();
+  const p = e.target.closest('[data-rkpick]'); if (p) { rankBy = p.dataset.rkpick; closeSheet(); rRankings(); }
+});
 const _localRankings = rRankings;
 rRankings = function () {
   if (CLOUD.state === 'off' || CLOUD.state === 'blocked') return _localRankings();   // no accounts here: the old one-player board
   const list = BOARDS(), per = rkScope !== 'all' ? perBoard(rkScope) : null, b = per || list.find(x => x.id === rankBy) || list[0];
-  const chips = per ? '' : list.map(x => `<button class="chip2" data-rank="${x.id}" aria-pressed="${x.id === b.id}">${x.name}</button>`).join('');
   const scopes = `<div class="seg seg3 rkscope" role="tablist">${[['all', 'All-time'], ['week', 'This week'], ['month', 'This month']].map(([k, t]) => `<button role="tab" data-rkscope="${k}" aria-selected="${rkScope === k}">${t}</button>`).join('')}</div>`;
-  const c = rankCache[b.id], me = CLOUD.user?.uid, x0 = document.querySelector('#p-rankings .cats')?.scrollLeft || 0;
+  const c = rankCache[b.id], me = CLOUD.user?.uid;
   if ((!c || Date.now() - c.t > 60e3) && rankBusy !== b.id && CLOUD.state !== 'loading') loadBoard(b);
   const medal = i => i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : `<span class="medal">#${i + 1}</span>`;
   const ttl = d => { const t = rowTitle(d); return t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''; };
-  const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}" ${mine ? '' : ` role="button" tabindex="0" data-rkp="${d.id}" aria-label="See ${esc(d.name || 'Adventurer')}'s stats"`}>${i == null ? '<span class="medal">You</span>' : medal(i)}<span class="who"><b>${esc(d.name || 'Adventurer')}</b>${ttl(d)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span><small>${b.sub ? b.sub(d) : '&nbsp;'}</small></span></div>`;
+  const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}" ${mine ? '' : ` role="button" tabindex="0" data-rkp="${d.id}" aria-label="See ${esc(d.name || 'Adventurer')}'s stats"`}>${i == null ? '<span class="medal">You</span>' : medal(i)}<span class="who"><b>${esc(d.name || 'Adventurer')}</b>${ttl(d)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span>${b.sub ? `<small>${b.sub(d)}</small>` : ''}</span></div>`;
   let body;
   if (c?.err) body = `<p class="note">The Rankings couldn't load. Check your connection.</p><button class="btn ghost" data-rkreload="1">Try again</button>`;
   else if (!c) body = '<p class="note">Loading the Rankings…</p>';
-  else if (!c.rows.length) body = per ? `<p class="note">No one has gained XP this ${rkScope} yet. Get going!</p>` : '<p class="note">No one is ranked here yet. Be the first!</p>';
+  else if (!c.rows.length && !(b.some && me && CLOUD.name && b.mine()[b.field])) body = per ? `<p class="note">No one has gained XP this ${rkScope} yet. Get going!</p>` : '<p class="note">No one is ranked here yet. Be the first!</p>';
   else {
     /* You: always your live numbers, slotted into your real place (what Firebase has for you can be a minute behind) */
     let rows = c.rows;
     if (me && CLOUD.name) { const mine = { id: me, ...(rows.find(d => d.id === me) || { name: CLOUD.name }), title: myTitle(), tt: '', ...b.mine() };
       const key = d => b.field === 'score' ? (d.tl || 0) * 1e9 + Math.min(d.tx || 0, 999999999) : d[b.field] || 0;
-      rows = [...rows.filter(d => d.id !== me), ...(!per || key(mine) > 0 ? [mine] : [])].sort((x, y) => key(y) - key(x)).slice(0, 50); }
+      rows = [...rows.filter(d => d.id !== me), ...(!(per || b.some) || key(mine) > 0 ? [mine] : [])].sort((x, y) => key(y) - key(x)).slice(0, 50); }
     body = rows.map((d, i) => row(d, i, d.id === me)).join('');
     /* You, pinned above #1: your place and how far it is to the next one up */
     if (me && CLOUD.name) {
@@ -559,11 +580,12 @@ rRankings = function () {
       let gap = '';
       if (i === 0) gap = 'You\'re #1!';
       else if (up) {
-        const unit = b.field === 'score' ? ((up.tl || 0) > (mine.tl || 0) ? ['tl', 'level', 'levels'] : ['tx', 'XP', 'XP']) : b.field === 'gold' ? ['gold', 'coin', 'coins'] : b.field === 'ap' ? ['ap', 'point', 'points'] : [b.field, 'XP', 'XP'];
+        const unit = b.field === 'score' ? ((up.tl || 0) > (mine.tl || 0) ? ['tl', 'level', 'levels'] : ['tx', 'XP', 'XP']) : b.field === 'gold' ? ['gold', 'coin', 'coins'] : b.field === 'ap' ? ['ap', 'point', 'points'] : b.unit ? [b.field, ...b.unit] : [b.field, 'XP', 'XP'];
         const n = Math.max(1, Math.ceil((up[unit[0]] || 0) - (mine[unit[0]] || 0) + (unit[0] === 'tl' ? 0 : 1)));
         gap = `${fmt(n)} ${n === 1 ? unit[1] : unit[2]} to #${to}`;
       } else if (per && i < 0) gap = 'Gain XP to get on the board';
-      body = `<div class="brow me mepin" role="button" tabindex="0" data-rkp="me" aria-label="See your stats"><span class="medal mepos">${i >= 0 ? '#' + (i + 1) : rows.length >= 50 ? '50+' : '–'}</span><span class="who"><b>You</b><small class="megap">${gap}</small></span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(mine)}</span><small>${b.sub ? b.sub(mine) : '&nbsp;'}</small></span></div>` + body;
+      if (b.some && !mine[b.field]) gap = 'Clear it once to get on the board';
+      body = `<div class="brow me mepin" role="button" tabindex="0" data-rkp="me" aria-label="See your stats"><span class="medal mepos">${i >= 0 ? '#' + (i + 1) : rows.length >= 50 ? '50+' : '–'}</span><span class="who"><b>You</b><small class="megap">${gap}</small></span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(mine)}</span>${b.sub ? `<small>${b.sub(mine)}</small>` : ''}</span></div>` + body;
     }
     if (per && !c.rows.length) body = `<p class="note">No one has gained XP this ${rkScope} yet. Get going!</p>`;
   }
@@ -571,26 +593,22 @@ rRankings = function () {
     : CLOUD.state === 'in' && !CLOUD.name ? `<div class="tip acask"><b>Pick a player name</b><span>You need a name to appear in the Rankings.</span><button class="btn gold" data-acct="name">Pick a name</button></div>`
     : CLOUD.held ? `<div class="tip acask"><b>You're not on the board yet</b><span>We check some new accounts before they join the Rankings. Your progress is saved and you can keep playing as normal. Questions? Ask us on Discord.</span></div>`
     : `<p class="note" style="text-align:left">Top 50 players. Your place updates when your progress saves.${c ? ` Updated ${dur(Math.max(1, (Date.now() - c.t) / 1000))} ago.` : ''}</p>`;
-  $('p-rankings').innerHTML = `<div class="rkhead"><h2>Rankings</h2><button class="btn ghost rkre" data-rkreload="1" aria-label="Refresh">↻</button></div>${scopes}${per ? perHead(rkScope) : `<div class="cats" role="group" aria-label="Rank by">${chips}</div>`}<div class="board">${body}</div>${foot}`;
-  if (per) { lastWinners(rkScope); return; }
-  const rw = document.querySelector('#p-rankings .cats'), sel = rw.querySelector('[aria-pressed=true]');
-  rw.scrollLeft = x0;
-  const l = sel.offsetLeft - rw.offsetLeft, r = l + sel.offsetWidth;
-  if (l < rw.scrollLeft || r > rw.scrollLeft + rw.clientWidth) rw.scrollLeft = l - 16;
+  $('p-rankings').innerHTML = `<div class="rkhead"><h2>Rankings</h2><button class="btn ghost rkre" data-rkreload="1" aria-label="Refresh">↻</button></div>${scopes}${per ? perHead(rkScope) : rkByHTML(list, b)}<div class="board">${body}</div>${foot}`;
+  if (per) lastWinners(rkScope);
 };
 async function loadBoard(b) {
   rankBusy = b.id;
   try {
     if (CLOUD.user && CLOUD.name) await pushRank().catch(() => {});   // so your newest numbers are on it
     if (b.per) rankCache[b.id] = { t: Date.now(), rows: await topFor(b.per, PER[b.per].start(), 50) };
-    else { const q = await fbDb.collection('ranks').orderBy(b.field, 'desc').limit(50).get(); rankCache[b.id] = { t: Date.now(), rows: q.docs.map(x => ({ id: x.id, ...x.data() })) }; }
+    else { const q = await fbDb.collection('ranks').orderBy(b.field, 'desc').limit(50).get(); rankCache[b.id] = { t: Date.now(), rows: q.docs.map(x => ({ id: x.id, ...x.data() })).filter(d => !b.some || d[b.field] > 0) }; }
   } catch (e) { rankCache[b.id] = { t: Date.now(), rows: [], err: true }; }
   rankBusy = '';
   if (view === 'rankings') rRankings();
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-rkreload]')) { rankCache = {}; rRankings(); } });
 /* Tap a player: everything the Rankings know about them */
-function myRankDoc() { const tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), d = { name: CLOUD.name || 'You', title: myTitle(), tl: totalLvl(), tx, gold: wealth(), ap: achPoints(), qd: S.qstep || 0, jn: joinedAt(), eq: rankLook(S) }; LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0); return d; }
+function myRankDoc() { const tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), d = { name: CLOUD.name || 'You', title: myTitle(), tl: totalLvl(), tx, gold: wealth(), ap: achPoints(), qd: S.qstep || 0, jn: joinedAt(), eq: rankLook(S) }; LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0); CLEARS.forEach(c => d['c_' + c.id] = S.stats.targets[c.id] || 0); return d; }
 /* 0.1.99: the player's character with the gear they show (see rankLook in state.js) */
 function lookHTML(d, mine) {
   let L = null; try { L = JSON.parse(d.eq || ''); } catch (e) {}
@@ -627,7 +645,7 @@ function openPlayer(id) {
     return `<div class="card prow">${skillIcon(s)}<div><b>${s.name}</b><small>${fmt(x)} XP</small></div><span class="plv">Lv ${lvlFrom(x).L}</span></div>`; }).join('');
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic pav">${esc((d.name || 'A')[0].toUpperCase())}</span><div><b>${esc(d.name || 'Adventurer')}</b><small>${t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : 'Player'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     ${lookHTML(d, id === 'me' || (!!me && id === me))}
-    <div class="slist pstats">${stat('Date joined', d.jn ? new Date(d.jn).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—')}${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString())}${stat('Total Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}${stat('Quests completed', d.qd != null ? fmt(d.qd) : '—')}</div>
+    <div class="slist pstats">${stat('Date joined', d.jn ? new Date(d.jn).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—')}${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString())}${stat('Total Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}${stat('Quests completed', d.qd != null ? fmt(d.qd) : '—')}${CLEARS.filter(c => d['c_' + c.id] > 0).map(c => stat(`${c.name} clears`, fmt(d['c_' + c.id]))).join('')}</div>
     <h3 class="psh">Skills</h3><div class="list pskills">${skills}</div>`;
   $('sheet').hidden = false;
 }
