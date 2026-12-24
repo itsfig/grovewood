@@ -424,8 +424,8 @@ function takeAwayNotes(into) {
   into.buys ||= {}; for (const k in awayBuys) { const b = into.buys[k] || (into.buys[k] = { n: 0, c: 0 }); b.n += awayBuys[k].n; b.c += awayBuys[k].c; delete awayBuys[k]; }
   return into;
 }
-function sharpen(id, quiet) {
-  let st = pickStone(id);
+function sharpen(id, quiet, stone) {   // stone: use this one
+  let st = stone && S.inv[stone] > 0 && stonesFor(id).includes(stone) ? stone : pickStone(id);
   if (!st) { const best = stonesFor(id).find(w => typeof SHOP !== 'undefined' && SHOP.some(e => e.id === w)); if (best && autoBuy(best, quiet)) st = pickStone(id); }
   if (!st) return null;
   S.inv[st] -= 1; (S.dura ||= {})[id] = 100; S.stats.sharpened = (S.stats.sharpened || 0) + 1;
@@ -474,16 +474,26 @@ function restockFor(a, quiet) {
   const need = Object.keys(a.inputs || {}).filter(id => BAITS.includes(id) && (S.inv[id] || 0) < a.inputs[id]);
   return need.length && need.every(id => autoBuy(id, quiet) > 0);
 }
-const maxHit = (sk = S.act.skill) => Math.max(1, Math.round((1 + attackOf(sk) * .5) * DMG_MAX * devDmg * wearK(sk) * (1 + faithFx(sk).dmg)));   // 0.1.86: Battle Fury
-const minHit = (sk = S.act.skill) => Math.max(1, Math.round(maxHit(sk) * DMG_FLOOR));
+/* 0.1.103c: Ebony gear is made for the Ebony Castle. Only in there, an Ebony weapon hits 10% harder and each piece of
+   Ebony armor takes another 1.5% off the damage you take: better than Moonsilver there, about level with Emberforged.
+   (a: who you're fighting. Leave it out for your damage anywhere else) */
+const EB_DMG = .10, EB_CUT = .015;
+const inDungeon = a => !!a && (a.dun || DUN_FOES.includes(a));
+function castleFx(a, sk = S.act.skill) {
+  if (!inDungeon(a)) return { dmg: 0, cut: 0, n: 0 };
+  const l = S.load?.[sk] || {}, n = Object.keys(l).filter(k => k !== 'mainHand' && EBONY_GEAR.includes(l[k])).length;
+  return { dmg: EBONY_GEAR.includes(l.mainHand) ? EB_DMG : 0, cut: n * EB_CUT, n };
+}
+const maxHit = (sk = S.act.skill, a) => Math.max(1, Math.round((1 + attackOf(sk) * .5) * DMG_MAX * devDmg * wearK(sk) * (1 + faithFx(sk).dmg) * (1 + castleFx(a, sk).dmg)));   // 0.1.86: Battle Fury
+const minHit = (sk = S.act.skill, a) => Math.max(1, Math.round(maxHit(sk, a) * DMG_FLOOR));
 const luckN = () => 1 + 3 * (lvl('spirit').L - 1) / 89;
-const avgHit = (sk = S.act.skill) => { const lo = minHit(sk), hi = maxHit(sk), n = luckN(); return lo + (hi - lo) * n / (n + 1); };
-const rollHit = (sk = S.act.skill) => { const lo = minHit(sk), hi = maxHit(sk); return Math.min(hi, lo + Math.floor((hi - lo + 1) * Math.pow(Math.random(), 1 / luckN()))); };
+const avgHit = (sk = S.act.skill, a) => { const lo = minHit(sk, a), hi = maxHit(sk, a), n = luckN(); return lo + (hi - lo) * n / (n + 1); };
+const rollHit = (sk = S.act.skill, a) => { const lo = minHit(sk, a), hi = maxHit(sk, a); return Math.min(hi, lo + Math.floor((hi - lo + 1) * Math.pow(Math.random(), 1 / luckN()))); };
 /* Critical hits: chance 5% +0.25% per Dexterity level (27.5% at 90), plus gear `crit`;
    damage 150% +1% per Spirit level (239% at 90), plus gear `critDmg`. A crit multiplies the rolled hit. */
 const critChance = (sk = S.act.skill) => Math.min(1, .05 + .0025 * (lvl('dexterity').L - 1) + (stats(sk).crit || 0));
 const critMult = (sk = S.act.skill) => 1.5 + .01 * (lvl('spirit').L - 1) + (stats(sk).critDmg || 0);
-const avgDmg = (sk = S.act.skill) => avgHit(sk) * (1 + critChance(sk) * (critMult(sk) - 1));   // average per landed hit, crits included
+const avgDmg = (sk = S.act.skill, a) => avgHit(sk, a) * (1 + critChance(sk) * (critMult(sk) - 1));   // average per landed hit, crits included
 const dmg = avgDmg;   // older callers: the average hit
 const accuracyOf = (sk = S.act.skill) => (5 + 2.5 * (lvl('dexterity').L - 1) + (lvl(sk).L - 1) + stats(sk).acc) * (1 + faithFx(sk).accP);   // 0.1.86: Keen Eye
 const hitChance = (a, sk = S.act.skill) => { const ac = accuracyOf(sk); return Math.min(.95, Math.max(.05, ac / (ac + (a.evade || 0) / 2))); };
@@ -494,18 +504,18 @@ const defenseOf = (sk = S.act.skill) => lvlBonus(sk) + stats(sk).def;
 const GEAR_DEF_K = 100;
 const gearCut = (sk = S.act.skill) => { const g = Math.max(0, stats(sk).def); return g / (g + GEAR_DEF_K); };
 const dmgCut = (sk = S.act.skill) => Math.min(.75, gearCut(sk) + lvlBonus(sk) * .0025 + faithFx(sk).cut);   // 0.1.86: Iron Skin
+const cutFrom = (a, sk = S.act.skill) => Math.min(.75, dmgCut(sk) + castleFx(a, sk).cut);
 const maxHp = (sk = S.act.skill) => 100 + 10 * (lvl(sk).L - 1);
 const hpMax = () => maxHp(S.style);   // your health belongs to the combat style you picked
 /* Damage a monster's attack does to you, on average (0.1.55q: not rounded, so every point of Defense counts).
    A landed hit rounds up or down by chance: 1.6 hits for 2 six times in ten and for 1 the rest */
-const monHit = (a, sk = S.act.skill) => devGod ? 0 : a.hit * (1 - dmgCut(sk));
+const monHit = (a, sk = S.act.skill) => devGod ? 0 : a.hit * (1 - cutFrom(a, sk));
 const monHitRoll = (a, sk = S.act.skill) => { const x = monHit(a, sk); return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); };
 const REGEN_FIGHT = .004, REGEN_REST = .05;   // 0.1.85: healing while fighting was .0075 (monsters also hit about 1.5x harder)
 /* Health lost per second fighting a monster, after healing (0 or less: you can fight it forever) */
 /* 0.1.85a: you heal faster against monsters below your level: +10% for each level you're above it, up to 4x.
    Monsters near your level call for food; ones well below you (about 12-15 levels with armor for your level) don't */
 /* 0.1.103b: but never in a dungeon, where food always matters */
-const inDungeon = a => !!a && (a.dun || DUN_FOES.includes(a));
 const regenK = (a, sk = S.act.skill) => (1 + (inDungeon(a) ? 0 : Math.min(3, Math.max(0, lvl(sk).L - (a?.mlvl || a?.lvl || 1)) / 10))) * (1 + faithFx(sk).regen);   // 0.1.86: Second Wind
 /* 0.1.85b: less XP from monsters well below your level: full XP up to 10 levels below, then 5% less for each level more,
    down to half at 20 or more below. Monsters you can idle safely give less; fighting ones nearer your level (with food) pays */
@@ -513,7 +523,7 @@ const xpGapK = (a, sk = S.act.skill) => !a?.hp ? 1 : Math.max(.5, Math.min(1, 1 
 const drainOf = (a, sk = S.act.skill) => monHit(a, sk) / a.spd - maxHp(sk) * REGEN_FIGHT * regenK(a, sk) * devRegen;
 /* Average seconds to beat a monster: hits needed, divided by the chance each one lands */
 const RESPAWN = 1;   // seconds before a beaten monster comes back
-const killTime = (a, sk = S.act.skill) => Math.max(1, a.hp / avgDmg(sk) + .5) / hitChance(a, sk) * weaponSpd(sk) + RESPAWN;   // hits needed on average (+0.5 for overkill on the last one)
+const killTime = (a, sk = S.act.skill) => Math.max(1, a.hp / avgDmg(sk, a) + .5) / hitChance(a, sk) * weaponSpd(sk) + RESPAWN;   // hits needed on average (+0.5 for overkill on the last one)
 /* Fight for `sec` game-seconds without watching: how many kills, health left, and whether you got knocked out */
 function fightFor(a, sec, sk = S.act.skill) {
   const d = drainOf(a, sk), max = maxHp(sk), low = max * eatAt();

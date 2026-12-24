@@ -502,18 +502,18 @@ const swingFor = sk => swingT(sk);
    (against the monster you're fighting, or last fought), then every skill's level. */
 function combatHTML() {
   const sk = S.style || 'strength', a = S.act.skill === sk ? action() : lastFor(sk) || MONSTERS.find(m => !m.dev);
-  const d = avgDmg(sk), t = weaponSpd(sk), st = stats(sk), p = hitChance(a, sk);
+  const d = avgDmg(sk, a), t = weaponSpd(sk), st = stats(sk), p = hitChance(a, sk);
   const cells = [['Style', `${SKILL[sk].name} · Lv ${lvl(sk).L}`], ['Health', `${Math.ceil(S.hp)} / ${hpMax()}`],
-    ['Attack', `${attackOf(sk)} <small>(${Math.round(lvlBonus(sk) * t)} level + ${st.atk} gear)</small>`], ['Damage range per hit', `${minHit(sk)} to ${maxHit(sk)} <small>(average ${d.toFixed(1)} with crits)</small>`],
+    ['Attack', `${attackOf(sk)} <small>(${Math.round(lvlBonus(sk) * t)} level + ${st.atk} gear)</small>`], ['Damage range per hit', `${minHit(sk, a)} to ${maxHit(sk, a)} <small>(average ${d.toFixed(1)} with crits)</small>`],
     ['Attack speed', `${t}s`], ['Accuracy', `${+accuracyOf(sk).toFixed(1)}`],
     ['Crit chance', `${+(critChance(sk) * 100).toFixed(2)}% <small>(Dexterity Lv ${lvl('dexterity').L})</small>`], ['Crit damage', `${Math.round(critMult(sk) * 100)}% <small>(Spirit Lv ${lvl('spirit').L})</small>`],
     ['Spirit luck', `Lv ${lvl('spirit').L} <small>(average roll ${Math.round(luckN() / (luckN() + 1) * 100)}% of the range)</small>`],
     [`Hit chance vs ${a.name}`, pct(p)], ['Damage per second', (d * p / t).toFixed(1)],
-    ['Defense', `${defenseOf(sk)} <small>(${lvlBonus(sk)} level + ${st.def} gear)</small>`], ['Damage reduction', `${+(dmgCut(sk) * 100).toFixed(2)}%`], ['Food', foodHp() ? `${fmt(foods().reduce((t, id) => t + S.inv[id], 0))} <small>(${fmt(foodHp())} health)</small>` : 'None']];
+    ['Defense', `${defenseOf(sk)} <small>(${lvlBonus(sk)} level + ${st.def} gear)</small>`], ['Damage reduction', `${+(cutFrom(a, sk) * 100).toFixed(2)}%`], ['Food', foodHp() ? `${fmt(foods().reduce((t, id) => t + S.inv[id], 0))} <small>(${fmt(foodHp())} health)</small>` : 'None']];
   const skills = SKILLS.filter(s => s.actions && !s.soon).map(s => { const l = lvl(s.id); return [s.name, `Lv ${l.L} <small>${l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP`}</small>`]; });
   const grid = list => `<div class="stg">${list.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
   const list = rows => `<div class="slist">${rows.map(([k, v]) => { const m = v.match(/^(.*?)\s*<small>\((.*)\)<\/small>$/); return `<div><span>${k}</span><b>${m ? m[1] : v}${m ? `<small>${m[2]}</small>` : ''}</b></div>`; }).join('')}</div>`;
-  return { skills: grid(skills), combat: `${list(cells)}<p class="note" style="text-align:left;margin:10px 0 0">${fightNote(a, sk)} Health comes back 0.75% a second while fighting and 5% a second while resting. Below 20% health you eat your best food.</p>` };
+  return { skills: grid(skills), combat: `${list(cells)}<p class="note" style="text-align:left;margin:10px 0 0">${fightNote(a, sk)} Health comes back ${+(REGEN_FIGHT * regenK(a, sk) * 100).toFixed(2)}% a second in this fight and 5% a second while resting. Below 20% health you eat your best food.</p>` };
 }
 function openStats() { openProfile('profile'); }
 /* Can you fight this monster forever, or how long will you last? */
@@ -697,12 +697,18 @@ function dunBoxHTML() {
     <div class="dfacts"><span><small>One run</small><b>~${minTxt(run.t)}</b></span><span><small>XP per hour</small><b>${fmt(xph)}</b></span><span><small>Food per run</small><b>${food > 0 ? `${fmt(food)} HP` : 'None'}</b></span><span><small>Runs finished</small><b>${fmt(runs)}</b></span></div>
     <p class="dnote">${story ? `Opens in the story <b>The Black Gate</b>, once you've finished its quest <b>${QUESTS[CASTLE_QUEST].name}</b>. Best at ${sk.name} level ${a.best}.` : lock ? `Opens at ${sk.name} level ${a.lvl}. Best at level ${a.best}.` : `${L < a.best ? `Best at ${sk.name} level ${a.best}, so bring good armor and plenty of food. ` : ''}Runs repeat until you stop, also while you're away. If you're knocked out you keep everything and start again from room 1.`}</p></div>`;
 }
+/* 0.1.103c: what Ebony gear does in here, and how much of it you're wearing */
+const ebPct = v => `${+(v * 100).toFixed(1)}%`;
+function ebNote(sk) {
+  const f = castleFx(CASTLE, sk), on = [f.dmg && `${ebPct(f.dmg)} more damage`, f.cut && `${ebPct(f.cut)} less damage taken`].filter(Boolean);
+  return `<p class="dnote ebn">Stronger in the castle: an Ebony weapon hits <b>${ebPct(EB_DMG)} harder</b>, and each piece of Ebony armor takes off <b>${ebPct(EB_CUT)} more damage</b>.<br>${on.length ? `You're getting <b class="ebon">${on.join(' and ')}</b>.` : 'You aren\'t wearing any yet.'}</p>`;
+}
 function dunHTML() {
   const foe = f => { const gear = f.ebony; return `<div class="card tapcard" data-mon="${f.id}"><div class="ic">${miniTarget(f.look)}</div><div><b>${named(f.name)}</b><small><span class="xpp"><span><span>${fmt(f.hp)} HP</span><span>${fmt(Math.round(f.xp * xpGapK(f, vs)))} XP</span></span></span></small><small class="rate">Ebony gear: 1 in ${Math.round(1 / gear)}</small>
     <span class="loot">${[f.drop, ...f.extra.filter(e => !EBONY_GEAR.includes(e.id)).map(e => e.id)].map(id => `<span class="lt" title="${ITEMS[id].name}">${itemIcon(id)}</span>`).join('')}</span></div></div>`; };
   const found = EBONY_GEAR.filter(id => S.everHad[id]).length;
   return `<div id="dunBox">${dunBoxHTML()}</div><h3 class="fh">Who's inside</h3><div class="list">${DUN_FOES.map(foe).join('')}</div>
-    <h3 class="fh">Ebony gear <small>${found} of ${EBONY_GEAR.length} found</small></h3><div class="dgear">${EBONY_GEAR.map(id => `<button class="dgi${S.everHad[id] ? '' : ' no'}" data-item="${id}" title="${ITEMS[id].name}" aria-label="${ITEMS[id].name}${S.everHad[id] ? '' : ', not found yet'}">${itemIcon(id)}</button>`).join('')}</div>`;
+    <h3 class="fh">Ebony gear <small>${found} of ${EBONY_GEAR.length} found</small></h3>${ebNote(vs)}<div class="dgear">${EBONY_GEAR.map(id => `<button class="dgi${S.everHad[id] ? '' : ' no'}" data-item="${id}" title="${ITEMS[id].name}" aria-label="${ITEMS[id].name}${S.everHad[id] ? '' : ', not found yet'}">${itemIcon(id)}</button>`).join('')}</div>`;
 }
 /* The next room: the scene fades in */
 function dunMoved() {
@@ -753,9 +759,13 @@ function jewelWorth(id, sk) {
 /* One you inscribed for another skill is meant for that skill, so it's never suggested here */
 const jewelFits = (id, sk) => !ITEMS[id].jewel || (jewelWorth(id, sk) > 0 && (!ITEMS[id].insc || blessWorks(ITEMS[id].insc.b, sk)));
 /* How good a piece is for its slot: armor by its defense, everything else by its tier. sk: the skill it would be worn in */
-const eqScore = (id, sk = eqSk) => { const it = ITEMS[id]; if (it.jewel) return jewelWorth(id, sk); return isCombat(it.skill) && it.slot === 'mainHand' ? metalRank(id) * 1000 + (it.stats?.atk || 0) : (isCombat(it.skill) ? (it.stats?.def || 0) * 1e7 : 0) + gearScore(it); };
+/* 0.1.103c: while you're in the Ebony Castle, Ebony gear counts with its bonus there: the weapon between Moonsilver and
+   Emberforged, each armor piece as 4 more Defense (about what 1.5% is worth) */
+const ebHere = id => isCombat(S.act.skill) && S.act.action === 'ebony' && EBONY_GEAR.includes(id);
+const eqScore = (id, sk = eqSk) => { const it = ITEMS[id]; if (it.jewel) return jewelWorth(id, sk); return isCombat(it.skill) && it.slot === 'mainHand' ? rankHere(id) * 1000 + (it.stats?.atk || 0) : (isCombat(it.skill) ? ((it.stats?.def || 0) + (ebHere(id) ? 4 : 0)) * 1e7 : 0) + gearScore(it); };
 /* Fight weapons (0.1.73): a better metal is an upgrade; another kind in the same metal is a choice. (Training gear: 0) */
 const metalRank = id => FORGE_METALS.findIndex(m => m.k === weapMetal(id)) + 1;
+const rankHere = id => metalRank(id) + (ebHere(id) ? 1.5 : 0);
 const byBest = sk => (a, b) => eqScore(b, sk) - eqScore(a, sk);
 /* The best thing you own and can use for a slot, if it beats what's there now */
 function eqBetter(sk, slot) {
@@ -764,8 +774,8 @@ function eqBetter(sk, slot) {
   const own = eqAll(sk, slot).filter(id => S.inv[id] > 0 && meetsReq(id) && !bySpot(ITEMS[id]) && !(ITEMS[id].jewel && id !== cur && (spareOf(id) < 1 || !jewelFits(id, sk))));   // a ring worn in another skill isn't free
   if (isCombat(sk) && slot === 'mainHand') {   // the best metal you own: your kind of weapon first, then one that keeps your hands as they are (so a shield stays on), then a sword
     const c = ITEMS[cur], like = id => (c?.wkind && ITEMS[id].wkind === c.wkind ? 4 : 0) + (!!ITEMS[id].twoHand === !!c?.twoHand ? 2 : 0) + (ITEMS[id].wkind === 'sword' ? 1 : 0);
-    const w = own.sort((a, b) => metalRank(b) - metalRank(a) || like(b) - like(a))[0];
-    return w && (!cur || metalRank(w) > metalRank(cur)) ? w : null;
+    const w = own.sort((a, b) => rankHere(b) - rankHere(a) || like(b) - like(a))[0];
+    return w && (!cur || rankHere(w) > rankHere(cur)) ? w : null;
   }
   const best = own.sort(byBest(sk))[0];
   return best && best !== cur && (!cur || eqScore(best, sk) > eqScore(cur, sk) + 1e-9) ? best : null;
@@ -796,7 +806,8 @@ function eqTile(sk, slot) {
 }
 function eqStats(sk) {
   const m = mods(sk), P = v => `+${pct(v)}`;
-  const rows = isCombat(sk) ? [['Damage range per hit', `${fmt(minHit(sk))} to ${fmt(maxHit(sk))}`], ['Attack speed', `${weaponSpd(sk)}s`], ['Damage reduction', `${+(dmgCut(sk) * 100).toFixed(1)}%`]] : [];
+  const act1 = S.act.skill === sk && S.act.action === 'ebony' ? CASTLE : null;   // in the castle, Ebony gear does more
+  const rows = isCombat(sk) ? [['Damage range per hit', `${fmt(minHit(sk, act1))} to ${fmt(maxHit(sk, act1))}`], ['Attack speed', `${weaponSpd(sk)}s`], ['Damage reduction', `${+(cutFrom(act1, sk) * 100).toFixed(1)}%`]] : [];
   if (m.acc) rows.push(['Success chance', P(m.acc)]);
   if (m.speed) rows.push([`${SKILL[sk].name} speed`, P(m.speed)]);
   if (m.xp) rows.push([`${SKILL[sk].name} XP`, P(m.xp)]);
@@ -981,9 +992,10 @@ function usageOf(id) {
   const it = ITEMS[id], out = [];
   if (it.heal) out.push(`Heals ${it.heal} health when eaten`, 'Eaten automatically in fights when your health gets low. Tap Food in a fight to choose which food and when');
   if (it.whet) { const M = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', mith: 'Mithril', ebony: 'Ebony', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' };
-    out.push(`Sharpens ${andList(it.whet.metals.map(m => M[m]))} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}`, 'To choose how dull it can get first, tap the Sharp button at the bottom right of a fight'); }
+    out.push(`Sharpens ${andList(it.whet.metals.map(m => M[m]))} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}`, 'To choose how dull it can get first, tap Sharpen at the bottom right of a fight'); }
   out.push(...usesOf(id));
   if (it.slot && SKILL[it.skill]) out.push(...gearUse(id, it));
+  if (EBONY_GEAR.includes(id)) out.push(it.slot === 'mainHand' ? `Hits ${ebPct(EB_DMG)} harder in the Ebony Castle` : `Takes off ${ebPct(EB_CUT)} more damage in the Ebony Castle`);
   if (!out.length && it.type === 'resource') out.push(/^burnt_/.test(id) || it.trophy ? 'Only good for selling' : `Not used yet. ${PLANNED(id) ? `${cap1(LATER)}, ${PLANNED(id)}` : `It will be useful ${LATER}, so you may want to keep some`}`);
   return out;
 }
@@ -1172,6 +1184,11 @@ function bestAct(sk, ok = () => true) {
 }
 function questGoHl(q) {
   const made1 = /made\('([^']+)'\)/.exec(String(q.progress))?.[1], sk0 = q.go.startsWith('skill:') ? q.go.slice(6) : q.go === 'combat' ? (S.style || 'strength') : null;
+  if (SHARP_QUESTS.includes(q.id)) {   // 0.1.103c: straight to the sharpening menu
+    closeSheet();
+    if (!wornWeapon('strength')) { questGo('combat'); openEquip('strength', 'mainHand'); toast('Equip a metal weapon first, then sharpen it'); return; }
+    questGo('combat'); setTimeout(() => { openWhet(); hlSoon('[data-sharpnow]'); }, 250); return;
+  }
   const p = QUEST_POINT[q.id]?.() || (sk0 ? { act: made1 || bestAct(sk0) } : {});
   if (p.act && sk0 && skillOpen(sk0) && SKILL[sk0].actions?.some(a => a.id === p.act)) { goThere(`skill:${sk0}:${p.act}`); return; }
   closeSheet();
@@ -2023,13 +2040,15 @@ function rSheet() {
       : own && eq && !spare ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${bySpot(it) ? 'Fish somewhere else first' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>`
       : own && eq && spare ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">You're wearing one. The other ${fmt(spare)} can be sold.</p>` : '';
     const upNote = betterGear(id) ? `<p class="note upnote">▲ ${ITEMS[loadout(it.skill)[it.slot]] ? `Better than your ${ITEMS[loadout(it.skill)[it.slot]].name}` : `Nothing is worn here yet. Equip it to get its bonus`}</p>` : '';
-    acts = upNote + (it.disabled ? '<button class="btn ghost" disabled>Can\'t be equipped yet</button>' : bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? `<button class="btn ghost" disabled>Equipped</button>${removable(it.slot, it.skill) ? `<button class="linkbtn" data-unequip="${it.skill}:${it.slot}">Take it off</button>` : ''}`
+    const edge = eq && wornWeapon('strength') === id ? `<button class="btn gold wide" data-openwhet="1">Sharpen (${Math.floor(dura(id))}%)</button>` : '';
+    acts = edge + upNote + (it.disabled ? '<button class="btn ghost" disabled>Can\'t be equipped yet</button>' : bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? `<button class="btn ghost" disabled>Equipped</button>${removable(it.slot, it.skill) ? `<button class="linkbtn" data-unequip="${it.skill}:${it.slot}">Take it off</button>` : ''}`
       : own && meets ? `<button class="btn" data-equip="${id}">Equip</button>`
       : !meets ? `<button class="btn ghost" disabled>Needs Lv ${it.req}</button>`
       : it.drop || it.from ? '<button class="btn ghost" disabled>Rare drop</button>'
       : it.noBuy ? '<button class="btn ghost" disabled>Forged in Smithing</button>'
       : `<button class="btn gold" data-buy="${id}"${S.coins < it.cost ? ' disabled' : ''}>Buy · ${fmt(it.cost)}</button>`) + sellBtn + sellNote + lockBtn;
   }
+  if (it.whet && own && !sheetShop) acts = whetUseHTML(id) + acts;
   const r = rar(id), src = sourcesOf(id), use = usageOf(id);
   const box = (t, xs) => xs.length ? `<div class="src"><b>${t}</b>${xs.map(x => `<span>${x}</span>`).join('')}</div>` : '';
   $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b>${it.name}</b><small><span class="rname" style="color:${r.c}">${r.name}</span> · ${kind}</small>
@@ -3378,7 +3397,19 @@ function rWhet() {
   if (!id) return;
   const d = Math.round(dura(id)), st = pickStone(id);
   whetBtn.classList.toggle('dull', d < 50); whetBtn.classList.toggle('dullno', d < 50 && !st);   // dull with nothing to sharpen it: it pulses
-  whetBtn.innerHTML = `<span>Sharp:</span> <b>${d}%</b>${st ? ` ${itemIcon(st)}<b>${fmt(S.inv[st])}</b>` : ' <b class="wnone">No stones</b>'}`;
+  whetBtn.innerHTML = `<span>Sharpen:</span> <b>${d}%</b>${st ? ` ${itemIcon(st)}<b>${fmt(S.inv[st])}</b>` : ' <b class="wnone">No stones</b>'}`;
+}
+/* 0.1.103c: a quest that asks you to sharpen lets you do it right away, however sharp the weapon is */
+const SHARP_QUESTS = ['a8s', 'bg3'];
+const sharpQuest = () => SHARP_QUESTS.includes(curQuest()?.id) && !questReady();
+const canSharpen = id => Math.round(dura(id)) < 100 || sharpQuest();
+/* In a whetstone's details: use it on the weapon you hold */
+function whetUseHTML(st) {
+  const w = wornWeapon('strength'), nm = w && ITEMS[w].name, note = t => `<p class="note" style="text-align:left;margin:0 0 10px;width:100%">${t}</p>`;
+  if (!w) return note('Equip a metal weapon to sharpen it with this.');
+  if (!ITEMS[st].whet.metals.includes(weapMetal(w))) return note(`Doesn't fit the ${nm} you're holding.`);
+  if (!stonesFor(w).includes(st)) return note(`Needs Strength level ${ITEMS[st].whet.req} to use.`);
+  return canSharpen(w) ? `<button class="btn gold wide whuse" data-sharpwith="${st}">Sharpen ${nm} (${Math.floor(dura(w))}%)</button>` : note(`Your ${nm} is already sharp.`);
 }
 function openWhet() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
@@ -3390,7 +3421,7 @@ function openWhet() {
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic">${itemIcon(id)}</span><div><b>${ITEMS[id].name}</b><small>Sharpness and whetstones</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <div class="whetnow"><span>Sharpness <b>${Math.round(d)}%</b></span><span class="mini"><i style="width:${d}%;background:${d < 50 ? '#d8833a' : '#5aa04a'}"></i></span><small>${d >= 50 ? 'Full damage' : `${Math.round(duraK(d) * 100)}% damage: sharpen it`}</small></div>
     <p class="sdesc">Weapons wear as you fight: about half their sharpness an hour. Damage stays full down to 50%, then drops to a quarter at 0%. A whetstone brings it back to 100%, and one is used automatically when sharpness falls to the point you pick.</p>
-    <button class="btn gold wide" data-sharpnow="1"${st && d < 100 ? '' : ' disabled'}>${st ? `Sharpen now (uses 1 ${ITEMS[st].name})` : 'No whetstone for this weapon'}</button>
+    <button class="btn gold wide" data-sharpnow="1"${st && canSharpen(id) ? '' : ' disabled'}>${!st ? 'No whetstone for this weapon' : canSharpen(id) ? 'Sharpen now' : 'Already sharp'}</button>${st ? `<p class="note whn">${canSharpen(id) ? `Uses 1 ${ITEMS[st].name}` : 'It gets duller as you fight'}</p>` : ''}
     <h3 class="fh">Sharpen when it drops to</h3>${segBtns('data-sharpat', [[.25, '25%'], [.5, '50%'], [.75, '75%'], [.9, '90%']], sharpAt())}
     <h3 class="fh">Whetstone to use</h3><div class="list">${row('auto', 'Best I have', 'Uses the best whetstone that fits this weapon', '<span class="ic autoic">★</span>')}
     ${fits.map(w => row(w, ITEMS[w].name, ok.includes(w) ? `${fmt(S.inv[w] || 0)} in your Inventory` : `Needs Strength level ${ITEMS[w].whet.req}`, rIcon(w))).join('')}</div>
@@ -3399,7 +3430,7 @@ function openWhet() {
   $('sheet').hidden = false;
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-autogear],[data-autogearbuy],[data-agon],[data-assist],[data-assistbuy],[data-ason],[data-assk],[data-asitem],[data-restock],[data-restockbuy],[data-rson],[data-rsamt],[data-rskeep],[data-whetpick],[data-sharpat],[data-sharpnow]'); if (!t) return;
+  const t = e.target.closest('[data-autogear],[data-autogearbuy],[data-agon],[data-assist],[data-assistbuy],[data-ason],[data-assk],[data-asitem],[data-restock],[data-restockbuy],[data-rson],[data-rsamt],[data-rskeep],[data-whetpick],[data-sharpat],[data-sharpnow],[data-sharpwith],[data-openwhet]'); if (!t) return;
   const d = t.dataset;
   if (d.assist) return openAssist();
   if (d.restock) return openRestock();
@@ -3416,6 +3447,8 @@ document.addEventListener('click', e => {
   if (d.rskeep) { S.restock = { ...S.restock, keep: +d.rskeep }; save(); return openRestock(); }
   if (d.whetpick) { S.set.whet = d.whetpick; save(); rWhet(); return openWhet(); }
   if (d.sharpat) { S.set.sharpAt = +d.sharpat; save(); return openWhet(); }
+  if (d.openwhet) return openWhet();
+  if (d.sharpwith) { const w = wornWeapon('strength'); if (w && canSharpen(w) && sharpen(w, false, d.sharpwith)) { sfx?.('hammer'); toast(`${ITEMS[w].name} sharpened to 100%`); save(); rWhet(); rSegs(); rPanel(); checkQuest(); } if (!$('sheet').hidden && sheetId) { if (S.inv[sheetId] > 0) rSheet(); else closeSheet(); } return; }
   if (d.sharpnow) { const id = wornWeapon('strength'); if (id && sharpen(id)) { sfx?.('hammer'); toast(`${ITEMS[id].name} sharpened to 100%`); save(); rWhet(); rSegs(); checkQuest(); } return openWhet(); }
 });
 

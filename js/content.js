@@ -187,7 +187,7 @@ const QUESTS = [
   { id: 'a8', npc: 'marta', say: 'Look at that. You almost look like you know what you\'re doing.',
     name: 'Head to toe', desc: 'Equip all 7 Bronze pieces', hint: 'Open your Inventory, tap each Bronze piece on the Gear tab and tap Equip.', go: 'bag', goal: 7, reward: 300, abs: true, progress: () => BRONZE_SET.filter(p => isEquipped(p + '_bronze')).length },
   { id: 'a8s', npc: 'marta', say: 'A blade is only as good as its edge. Take these whetstones, and use one before that sword goes dull.', gift: { whet_coarse: 25 },
-    name: 'Keep it sharp', desc: 'Sharpen your sword with a whetstone', hint: 'Swords wear as you fight. Fight any monster for a minute, then tap Sharp at the bottom right of the fight and Sharpen now. Whetstones are used by themselves at 50%, and the Shop sells more.', go: 'combat', goal: 1, reward: 150, progress: () => st().sharpened || 0 },
+    name: 'Keep it sharp', desc: 'Use a whetstone on your sword', hint: 'Tap Go, then Sharpen now. Or tap your whetstones in the Inventory. Swords wear as you fight; after this, a whetstone is used by itself when yours drops to 50%.', go: 'combat', goal: 1, reward: 150, progress: () => st().sharpened || 0 },
   { id: 'a9', npc: 'hale', say: 'Armor won\'t swing the sword for you. Train on the farm until you\'re ready.',
     name: 'Toughen up', desc: 'Reach Strength level 10', hint: 'Keep fighting on the Farm. Tougher monsters give more XP.', go: 'combat', goal: 10, reward: 750, abs: true, progress: () => lvl('strength').L },
   { id: 'a10', npc: 'hale', say: 'They\'re at the fences. Drive them back to the woods.',
@@ -271,7 +271,7 @@ const QUESTS = [
   { id: 'bg2', npc: 'hale', say: 'It\'s a long climb, and I doubt they\'ll feed us at the top. Pack enough to come home again.',
     name: 'Provisions', desc: 'Cook 50 pieces of food', hint: 'Cook anything in Cooking. The castle hits hard, so the better the food, the further you\'ll get.', go: 'skill:cooking', goal: 50, reward: 2500, progress: () => cooked() + cookedFish() },
   { id: 'bg3', npc: 'marta', say: 'You\'re going up there with that? Give it here. No, take these and do it yourself. A dull blade on plate armor just makes noise.', gift: { whet_slate: 10, whet_diamond: 10 }, opens: 'castle',
-    name: 'A sharper edge', desc: 'Sharpen your weapon', hint: 'In a fight, tap Sharp at the bottom right, then Sharpen now. Marta gave you whetstones for Iron up to Moonsilver.', go: 'combat', goal: 1, reward: 2000, progress: () => st().sharpened || 0 },
+    name: 'A sharper edge', desc: 'Use a whetstone on your weapon', hint: 'Tap Go, then Sharpen now. Or tap a whetstone in your Inventory. Marta gave you ones for Iron up to Moonsilver.', go: 'combat', goal: 1, reward: 2000, progress: () => st().sharpened || 0 },
   { id: 'bg4', npc: 'hale', say: 'The gate is open. I don\'t like that. Gates like this one don\'t get left open by accident. After you.',
     name: 'Knock knock', desc: 'Clear the first room of the Ebony Castle', hint: 'In Strength, tap Change area and pick the Ebony Castle under Dungeons. Beat all 3 knights at the Gatehouse Approach.', go: 'combat', goal: 1, abs: true, reward: 4000, progress: () => roomDone(0) },
   { id: 'bg5', npc: 'ilse', say: 'Hale brought me one of their helmets. There was nobody in it. There never was. Something in that castle is making the armor walk. Go further in.',
@@ -356,6 +356,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.103c', at: '2026-12-23', notes: [
+    'Ebony gear is stronger in the Ebony Castle: an Ebony weapon hits 10% harder there, and each piece of Ebony armor takes off 1.5% more damage. Auto-Equip knows, and puts it on while you\'re inside.',
+    'Sharpening is easier: tap a whetstone or your weapon in the Inventory to sharpen. The button in a fight now says Sharpen.',
+    'The two sharpening quests take you straight to the right button, and it works right away.',
+  ] },
   { v: '0.1.103b', at: '2026-12-23', notes: [
     'Combat areas: every area name now starts right under its picture, so names line up across the row.',
     'Dungeons: healing faster against monsters below your level no longer works in the Ebony Castle, so bring food at any level.',

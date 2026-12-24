@@ -2717,3 +2717,6 @@ body[data-low] .evfx{display:none}
 .dqbon i{font-style:normal;font-weight:700;font-size:13.5px;color:var(--gold)}
 .dqbon>span{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 6px}
 .dqbon small{color:var(--mute);font-size:12.5px}.dqbon b{display:inline-flex;align-items:center;gap:3px;font-size:14px}.dqbon b img{width:16px;height:16px}.dqbon .got b{color:#7fbf5a}
+
+/* 0.1.103c: what Ebony gear does in the castle, and Sharpen in an item's details */
+.dnote.ebn{margin:0 2px 10px}.dnote .ebon{color:#8fd694}.sact .btn.wide{flex:1 0 100%;width:100%;margin-bottom:8px}.note.whn{margin:6px 0 2px;text-align:center}
