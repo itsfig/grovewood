@@ -48,6 +48,7 @@ ladder({ sk: 'smithing', cat: 'smithing', icon: 'smithing', noun: 'smith', act: 
 feat('smithing', 'forge1', 'smithing', 'Handmade', 'Forge your first piece of gear', 1, 10, () => RECIPES.filter(r => r.group !== 'Bars').reduce((t, r) => t + (st().targets[r.id] || 0), 0));
 feat('smithing', 'set_steel_f', 'smithing', 'Steel yourself', 'Forge every piece of a Steel set', 7, 25, () => SET_PIECES.filter(p => made1(`f_${p}_steel`) > 0).length);
 feat('smithing', 'plate_ember_f', 'smithing', 'Born in fire', 'Forge an Emberforged platebody', 1, 50, () => made1('f_plate_ember'));
+feat('smithing', 'set_star_f', 'smithing', 'Forged from the sky', 'Forge every piece of a Starmetal set', 7, 150, () => SET_PIECES.filter(p => made1(`f_${p}_star`) > 0).length);
 ladder({ sk: 'fishing', cat: 'fishing', icon: 'fishing', noun: 'angler', act: n => `Catch ${n} fish`, actIds: ['fish100', 'fish1k', 'fish10k', 'fish100k'], actNames: ['Nibbles', 'Full net', 'Salt in the veins', 'Lord of the river'], actPts: [5, 25, 25, 50], lvlIds: { 10: 'fishl10', 30: 'fishl30' } });
 feat('fishing', 'fishshark', 'fishing', 'Bigger boat', 'Catch a shark', 1, 50, () => had('raw_shark'));
 feat('fishing', 'fishtools', 'fishing', 'Tackle box', 'Own every fishing tool', 5, 25, () => ['fish_net', 'fish_pole', 'fish_pole2', 'fish_harpoon', 'fish_harpoon2'].filter(had).length);
@@ -64,7 +65,7 @@ feat('pickpocketing', 'steal_coins', 'pickpocketing', 'Other people\'s money', '
 feat('pickpocketing', 'steal_caught', 'pickpocketing', 'Hey, you!', 'Get caught 100 times', 100, 10, () => st().caught || 0);
 feat('pickpocketing', 'steal_dress', 'pickpocketing', 'Dressed for the dark', 'Own the Thief\'s mask and Black robe', 2, 50, () => had('pick_mask') + had('pick_robe'));
 /* Combat: kills instead of actions; levels are Strength levels */
-[[10, 5, 'kill10', 'First blood'], [100, 25, 'kill100', 'Monster hunter'], [1000, 100, 'kill1k', 'Slayer'], [10000, 100, 'kill10k', 'Scourge of the farm']].forEach(([g, p, id, name]) => feat('combat', id, 'strength', name, `Defeat ${n1(g)} monsters`, g, p, combatKills));
+[[10, 5, 'kill10', 'First blood'], [100, 25, 'kill100', 'Monster hunter'], [1000, 100, 'kill1k', 'Bane of beasts'], [10000, 100, 'kill10k', 'Scourge of the farm'], [100000, 150, 'kill100k', 'Slayer']].forEach(([g, p, id, name]) => feat('combat', id, 'strength', name, `Defeat ${n1(g)} monsters`, g, p, combatKills));
 LADDER_LVLS.forEach(([L, p, t]) => feat('combat', L === 10 ? 'style10' : `strength_l${L}`, 'strength', L === 10 ? 'Trained fighter' : `${t} fighter`, `Reach Strength level ${L}`, L, p, () => lvl('strength').L));
 feat('combat', 'wolf', 'strength', 'Big bad wolf', 'Defeat a Wolf', 1, 10, () => made1('wolf'));
 feat('combat', 'troll', 'strength', 'Troll toppler', 'Defeat a Troll', 1, 50, () => made1('troll'));
@@ -73,7 +74,7 @@ feat('combat', 'bestiary', 'strength', 'Bestiary', 'Defeat one of every kind of 
 feat('combat', 'troll100', 'strength', 'Troll hunter', 'Defeat 100 Trolls', 100, 50, () => made1('troll'));
 feat('combat', 'allstyles', 'strength', 'Jack of all styles', 'Reach level 10 in Strength, Dexterity and Spirit', 10, 50, () => Math.min(...['strength', 'dexterity', 'spirit'].map(s => lvl(s).L)), { hidden: true });   // back when Dexterity and Spirit return
 /* 0.1.101: the Ebony Castle */
-[[1, 25, 'castle1', 'Long live the king'], [10, 25, 'castle10', 'Regular at court'], [100, 100, 'castle100', 'The castle is yours']].forEach(([g, p, id, name]) => feat('combat', id, 'strength', name, g === 1 ? 'Clear the Ebony Castle' : `Clear the Ebony Castle ${g} times`, g, p, () => made1('ebony')));
+[[1, 25, 'castle1', 'Long live the king'], [10, 25, 'castle10', 'Regular at court'], [100, 100, 'castle100', 'The castle is yours'], [1000, 150, 'castle1000', 'Heir to the throne']].forEach(([g, p, id, name]) => feat('combat', id, 'strength', name, g === 1 ? 'Clear the Ebony Castle' : `Clear the Ebony Castle ${n1(g)} times`, g, p, () => made1('ebony')));
 feat('combat', 'ebony_all', 'strength', 'Black armory', 'Find all 11 pieces of Ebony gear', 11, 100, () => EBONY_GEAR.filter(had).length);
 /* Quests: one for each story finished */
 [['main1', 10, 'Welcome to Grovewood', 'Getting Started'], ['main2', 25, 'Goblin-proof', 'Arming Up'], ['home1', 25, 'Home sweet home', 'A Place to Call Home'], ['home2', 50, 'King of the hill', 'Into the Hills']].forEach(([L, p, name, story]) => feat('quests', 'q_' + L, null, name, `Finish the story ${story}`, 1, p, () => lineDone(L) ? 1 : 0, { img: 'art/npc/' + ({ main1: 'bram', main2: 'hale', home1: 'bram', home2: 'hale' })[L] + '-face.webp' }));
@@ -86,17 +87,17 @@ feat('homestead', 'h_hills', null, 'Into the hills', 'Unlock Rocky Hills', 1, 25
 feat('homestead', 'h_rush', null, 'No time to wait', 'Finish a build early with coins', 1, 10, () => st().rushed ? 1 : 0, hImg('forge', 1));
 feat('homestead', 'h_all10', null, 'Village of ten', 'Get every building to level 10', () => bld().length || 5, 25, () => bld().filter(b => levelOf(b.id) >= 10).length, hImg('kitchen', 2));
 feat('homestead', 'h_all20', null, 'Pillar of the community', 'Get every building to level 20', () => bld().length || 5, 50, () => bld().filter(b => levelOf(b.id) >= 20).length, hImg('woodshed', 3));
-feat('homestead', 'h_max', null, 'Master builder', 'Get a building to level 29', 1, 25, () => bld().some(b => levelOf(b.id) >= H_MAX) ? 1 : 0, hImg('forge', 3));
-feat('homestead', 'h_all', null, 'Grand estate', 'Get every building to level 29', 1, 100, () => bld().length && bld().every(b => levelOf(b.id) >= H_MAX) ? 1 : 0, hImg('home', 3));
+feat('homestead', 'h_max', null, 'Top of the line', 'Get a building to level 29', 1, 25, () => bld().some(b => levelOf(b.id) >= H_MAX) ? 1 : 0, hImg('forge', 3));
+feat('homestead', 'h_all', null, 'Grand estate', 'Get every building to level 29', () => bld().length || 5, 100, () => bld().filter(b => levelOf(b.id) >= H_MAX).length, hImg('home', 3));
 feat('homestead', 'h_upkeep', null, 'Landlord', 'Pay 10,000 coins of upkeep', 10000, 10, () => st().upkeep || 0, hImg('mine', 1));
 /* Wealth */
 const W = { img: 'art/icons/wealth.webp' }, P = { img: 'art/icons/platinum.webp' };
-[[1000, 10, 'coins1k', 'Pocket money'], [10000, 25, 'coins10k', 'Merchant'], [100000, 100, 'coins100k', 'Tycoon'], [1e6, 50, 'coins1m', 'Magnate'], [1e7, 100, 'coins10m', 'Golden touch']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Earn ${g >= 1e6 ? `${g / 1e6} million` : n1(g)} coins from selling`, g, p, () => st().coins, W));
+[[1000, 10, 'coins1k', 'Pocket money'], [10000, 25, 'coins10k', 'Merchant'], [100000, 100, 'coins100k', 'Trader'], [1e6, 50, 'coins1m', 'Magnate'], [1e7, 100, 'coins10m', 'Tycoon']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Earn ${g >= 1e6 ? `${g / 1e6} million` : n1(g)} coins from selling`, g, p, () => st().coins, W));
 feat('wealth', 'hold1m', null, 'Wealthy', 'Have 1 million coins at once', 1e6, 50, () => S.coins, W);
 feat('wealth', 'rare_sold', null, 'One in a thousand', 'Sell a rare skill item', 1, 25, () => st().rareSold || 0, W);
 feat('wealth', 'p_lucky', null, 'Lucky find', 'Find Platinum while skilling or fighting', 1, 10, () => st().plat || 0, P);
 feat('wealth', 'p_100', null, 'Platinum hoard', 'Have 100 Platinum', 100, 25, () => S.plat || 0, P);
-[[3, 10, 'd_3', 'Regular'], [7, 25, 'd_7', 'Faithful'], [30, 100, 'd_30', 'Devoted']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Claim the daily reward ${g} days in a row`, g, p, () => S.daily?.best || 0, W));
+[[3, 10, 'd_3', 'Regular'], [7, 25, 'd_7', 'Faithful'], [30, 100, 'd_30', 'A month of mornings'], [100, 150, 'd_100', 'Devoted']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Claim the daily reward ${g} days in a row`, g, p, () => S.daily?.best || 0, W));
 /* Collection: a set counts when all 7 pieces are worn together */
 const C1 = { img: 'art/icons/mining-helmet2.webp' };
 feat('collection', 'gear5', null, 'Kitted out', 'Own 15 pieces of gear', 15, 10, gearOwned, C1);
@@ -105,7 +106,7 @@ feat('collection', 'legend', null, 'Legendary', 'Own a Legendary item', 1, 25, (
 feat('collection', 'rare_all', null, 'The full collection', 'Own all 11 rare skill items', 11, 100, () => RARE_GEAR.filter(had).length, C1);
 /* General */
 const T = { img: 'art/icons/trophy.webp' };
-[[25, 10, 'total25', 'Well rounded'], [50, 50, 'total50', 'Adventurer'], [100, 25, 'total100', 'Jack of all trades'], [200, 50, 'total200', 'Local hero'], [300, 50, 'total300', 'Pride of Grovewood'], [400, 100, 'total400', 'Living legend']].forEach(([g, p, id, name]) => feat('general', id, null, name, `Reach total level ${g}`, g, p, totalLvl, T));
+[[25, 10, 'total25', 'Well rounded'], [50, 50, 'total50', 'Adventurer'], [100, 25, 'total100', 'Jack of all trades'], [200, 50, 'total200', 'Making a name'], [300, 50, 'total300', 'Pride of Grovewood'], [400, 100, 'total400', 'Talk of the realm'], [500, 100, 'total500', 'Local hero']].forEach(([g, p, id, name]) => feat('general', id, null, name, `Reach total level ${g}`, g, p, totalLvl, T));
 feat('general', 'maxed', null, 'Maxed out', `Reach level ${MAX_LVL} in every skill`, () => liveSkills().length, 100, () => liveSkills().filter(s => lvl(s.id).L >= MAX_LVL).length, T);
 [[3600, 10, 'hour', 'Making yourself at home', 'Play for 1 hour'], [36000, 25, 'hour10', 'Regular face', 'Play for 10 hours'], [360000, 50, 'hour100', 'Part of the furniture', 'Play for 100 hours']].forEach(([g, p, id, name, desc]) => feat('general', id, null, name, desc, g, p, () => st().played, { ...T, fmtv: v => dur(v) }));
 feat('general', 'idle24', null, 'Idle hands', 'Spend 24 hours away while your character works', 86400, 25, () => st().away, { ...T, fmtv: v => dur(v) });
@@ -356,6 +357,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.103d', at: '2026-12-23', notes: [
+    'Titles are now much harder to earn, so they mean something. If you were showing one that got harder, you\'re back to Alpha Tester for now. Your achievements and their Platinum are all still yours.',
+    'New title, Ebony King: clear the Ebony Castle 1,000 times.',
+    'Five new achievements for the long road, including 100,000 monsters, a full Starmetal set and total level 500.',
+    'The Ebony Castle always gives full XP now, however far above it you are.',
+  ] },
   { v: '0.1.103c', at: '2026-12-23', notes: [
     'Ebony gear is stronger in the Ebony Castle: an Ebony weapon hits 10% harder there, and each piece of Ebony armor takes off 1.5% more damage. Auto-Equip knows, and puts it on while you\'re inside.',
     'Sharpening is easier: tap a whetstone or your weapon in the Inventory to sharpen. The button in a fight now says Sharpen.',

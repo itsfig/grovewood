@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.103c';
+const GAME_VERSION = 'Alpha 0.1.103d';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -43,14 +43,16 @@ const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button a
 const TITLES = [
   { id: 'founder', name: 'Developer',      c: '#c98a14', has: () => !!S.set.dev || (typeof CLOUD !== 'undefined' && !!CLOUD.admin) },   // the developer: Dev Menu, or an account marked admin in Firebase
   { id: 'alpha',   name: 'Alpha Tester', c: '#2f7fd0', has: () => true },
-  { id: 'hero',    name: 'Local Hero',      c: '#3f8a4a', ach: 'total200' },
-  { id: 'legend',  name: 'Living Legend',   c: '#7a4fc0', ach: 'total400' },
-  { id: 'slayer',  name: 'Slayer',          c: '#b0382e', ach: 'kill1k' },
-  { id: 'hunter',  name: 'Treasure Hunter', c: '#b8661a', ach: 'legend' },
-  { id: 'tycoon',  name: 'Tycoon',          c: '#8f7414', ach: 'coins100k' },
-  { id: 'forged',  name: 'Forgeborn',       c: '#c04a1c', ach: 'plate_ember_f' },
-  { id: 'builder', name: 'Master Builder',  c: '#7d5a3a', ach: 'h_max' },
-  { id: 'devoted', name: 'Devoted',         c: '#2c8088', ach: 'd_30' },
+  /* 0.1.103d: all much harder than before. They have new ids, so the easy ones stop showing on the Rankings too */
+  { id: 'hero2',     name: 'Local Hero',      c: '#3f8a4a', ach: 'total500' },
+  { id: 'devoted2',  name: 'Devoted',         c: '#2c8088', ach: 'd_100' },
+  { id: 'forged2',   name: 'Forgeborn',       c: '#c04a1c', ach: 'set_star_f' },
+  { id: 'hunter2',   name: 'Treasure Hunter', c: '#b8661a', ach: 'rare_all' },
+  { id: 'builder2',  name: 'Master Builder',  c: '#7d5a3a', ach: 'h_all' },
+  { id: 'ebonyking', name: 'Ebony King',      c: '#54466e', ach: 'castle1000' },
+  { id: 'slayer2',   name: 'Slayer',          c: '#b0382e', ach: 'kill100k' },
+  { id: 'tycoon2',   name: 'Tycoon',          c: '#8f7414', ach: 'coins10m' },
+  { id: 'legend2',   name: 'Living Legend',   c: '#7a4fc0', ach: 'maxed' },
 ];
 TITLES.forEach(t => { if (t.ach) t.has = () => !!S.ach?.[t.ach]; });
 const titleOfAch = id => TITLES.find(t => t.ach === id);

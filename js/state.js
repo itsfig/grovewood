@@ -159,6 +159,7 @@ function mergeSave(d) {
   }
   /* 0.1.0 Alpha: everyone gets the Alpha Tester title shown (they can change it in Settings) */
   if (!n.mig?.alpha010) { if (!n.title) n.title = 'alpha'; n.mig = { ...n.mig, alpha010: 1 }; }
+  if (n.title && !TITLES.some(t => t.id === n.title)) n.title = 'alpha';   // 0.1.103d: the titles became much harder to earn, so the old ones are gone
   /* 0.0.93: quests now count from when they start, so start Getting started over (coins already paid are kept) */
   if (!n.mig?.quests93) { n.qstep = 0; n.qbase = {}; n.mig = { ...n.mig, quests93: 1 }; }
   /* 0.0.79: everyone gets the Training shield, worn if the shield slot was empty */
@@ -519,7 +520,8 @@ const REGEN_FIGHT = .004, REGEN_REST = .05;   // 0.1.85: healing while fighting 
 const regenK = (a, sk = S.act.skill) => (1 + (inDungeon(a) ? 0 : Math.min(3, Math.max(0, lvl(sk).L - (a?.mlvl || a?.lvl || 1)) / 10))) * (1 + faithFx(sk).regen);   // 0.1.86: Second Wind
 /* 0.1.85b: less XP from monsters well below your level: full XP up to 10 levels below, then 5% less for each level more,
    down to half at 20 or more below. Monsters you can idle safely give less; fighting ones nearer your level (with food) pays */
-const xpGapK = (a, sk = S.act.skill) => !a?.hp ? 1 : Math.max(.5, Math.min(1, 1 - (lvl(sk).L - (a.mlvl || a.lvl || 1) - 10) * .05));
+/* 0.1.103d: never in a dungeon, since healing doesn't grow there either and you always need food */
+const xpGapK = (a, sk = S.act.skill) => !a?.hp || inDungeon(a) ? 1 : Math.max(.5, Math.min(1, 1 - (lvl(sk).L - (a.mlvl || a.lvl || 1) - 10) * .05));
 const drainOf = (a, sk = S.act.skill) => monHit(a, sk) / a.spd - maxHp(sk) * REGEN_FIGHT * regenK(a, sk) * devRegen;
 /* Average seconds to beat a monster: hits needed, divided by the chance each one lands */
 const RESPAWN = 1;   // seconds before a beaten monster comes back
