@@ -638,17 +638,18 @@ const shortSig = a => (!a.hp && needTool(actSkill(a), a) ? 't' : '') + Object.en
 function actionRow(a, sk, L, active) {
   const soon = !!a.soon, lock = soon || !!a.disabled || L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;   // soon: coming in a future update
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
+  const gold = a.base != null && (a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) || pct(p) === '100%');   // the success chance is gold once your level can't raise it, or it's at 100% with your gear (0.1.105b)
   const dr = a.hp && drainOf(a, vs);
   const xpT = [`${fmt(a.xp)} XP`, `${+(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`];   // what one go gives and how long it takes, with your speed bonuses
   const parts = dots;   // each part stays whole, with dots only between parts on the same line
   const gk = xpGapK(a, vs);   // 0.1.85b: less XP from monsters far below you
   const info = a.hp ? parts(`${fmt(a.hp)} HP`, gk < 1 ? `${fmt(Math.round(a.xp * gk))} XP <span class="xpcut">−${Math.round((1 - gk) * 100)}%</span>` : `${fmt(a.xp)} XP`)   // hit chance: in the monster's details (0.1.85c)
-    : a.steal ? parts(a.range ? `${coinRange(a, vs).map(fmt).join('–')} coins${a.gives ? `, ${a.gives}` : ''}` : a.gives || 'Cooked food', ...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)   // 0.1.100
+    : a.steal ? parts(a.range ? `${coinRange(a, vs).map(fmt).join('–')} coins${a.gives ? `, ${a.gives}` : ''}` : a.gives || 'Cooked food', ...xpT, `<span class="succ${gold ? ' max' : ''}">${pct(p)} success</span>`)   // 0.1.100
     : a.drop === 'favor' ? parts(`+${a.qty} Favor`, ...xpT)
     : a.qty ? parts(`Makes ${a.qty}`, ...xpT)
-    : a.tool ? `${parts(...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)}<span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`
+    : a.tool ? `${parts(...xpT, `<span class="succ${gold ? ' max' : ''}">${pct(p)} success</span>`)}<span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`
     : a.base != null && a.base >= 1 ? parts(...xpT, 'never fails')
-    : a.base != null ? parts(...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) ? ' max' : ''}">${a.fail ? p >= 1 ? 'never burns' : `${pct(p)} won't burn` : `${pct(p)} success`}</span>`)
+    : a.base != null ? parts(...xpT, `<span class="succ${gold ? ' max' : ''}">${a.fail ? p >= 1 ? 'never burns' : `${pct(p)} won't burn` : `${pct(p)} success`}</span>`)
     : parts(...xpT);
   /* Everything it can drop, with how many you have */
   const badge = id => lock ? '' : `<span class="icn${S.inv[id] ? '' : ' zero'}" title="You have ${fmt(S.inv[id] || 0)} ${plural(id, 2)}" data-have="${id}">${fmt(S.inv[id] || 0)}</span>`;
