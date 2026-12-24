@@ -92,7 +92,7 @@ function dqRng(seed) {
 /* Everything that gives an item: gathering or making it, or the easiest monster if only monsters have it */
 function dqSources(it) {
   const out = [], style = S.style && !SKILL[S.style]?.soon ? S.style : 'strength';
-  SKILLS.forEach(s => { if (s.actions && !s.soon && s.group !== 'combat') s.actions.forEach(a => { if (a.drop === it && !a.soon && !a.dev && !a.disabled) out.push({ sk: s.id, a }); }); });
+  SKILLS.forEach(s => { if (s.actions && !s.soon && s.group !== 'combat') s.actions.forEach(a => { if (a.drop === it && !a.pool && !a.soon && !a.dev && !a.disabled) out.push({ sk: s.id, a }); }); });
   if (!out.length) MONSTERS.filter(m => !m.dun && !m.dev && !m.soon && !m.disabled && !STAGES.find(t => t.id === m.stage)?.soon && (m.drop === it || (m.extra || []).some(x => x.id === it && x.p >= .25))).sort((x, y) => x.lvl - y.lvl).forEach(a => out.push({ sk: style, a }));
   return out;
 }
@@ -152,6 +152,13 @@ function dqFix() {
     const n = dqMake(dqRng(`${S.dq.wk}|${d}|fix${i}|${S.uid || ''}`), l); if (n) { l[i] = n; dqSeen(n.a); }
   });
   if (ticked) for (const id in S.dq.seen) if (!Object.values(S.dq.days).some(l => l.some(q => q.a === id && !q.c))) delete S.dq.seen[id];
+}
+/* 0.1.103: a full day went from 2 to 10 Platinum in the middle of this week: the days already done get the rest, once (the server knows: functions/rules.js) */
+const DQ_TOPUP = { wk: '2026-12-21', from: 2 };
+function dqTopUp() {
+  const D = S.dq; if (!D?.full || D.wk !== DQ_TOPUP.wk || !dqClockOk()) return 0;
+  let n = 0; for (const d in D.full) if (D.full[d] === 1 && dqFull(d)) { D.full[d] = DQ_DAY_PLAT; n += DQ_DAY_PLAT - DQ_TOPUP.from; }
+  if (n) S.plat = (S.plat || 0) + n; return n;
 }
 const dqFull = d => { const l = S.dq?.days?.[d]; return !!(l && l.length && l.every(q => q.c)); };
 /* Count what's been done since last time (time away too) and pay for finished quests */

@@ -2710,3 +2710,10 @@ body[data-low] .evfx{display:none}
 .dqtimes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px}
 .dqtimes>span{display:grid;gap:1px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.18)}
 .dqtimes small{color:var(--mute);font-size:12.5px}.dqtimes b{font-size:17px;font-variant-numeric:tabular-nums}.dqtimes>span:first-child b{color:var(--gold)}
+
+/* 0.1.103: Daily Quests: the bonuses for 3, 5 and 7 full days */
+.dqrws{margin-top:5px}.dqrw{opacity:.85}.dqrw.got{opacity:1}
+.dqbon{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.18)}
+.dqbon i{font-style:normal;font-weight:700;font-size:13.5px;color:var(--gold)}
+.dqbon>span{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 6px}
+.dqbon small{color:var(--mute);font-size:12.5px}.dqbon b{display:inline-flex;align-items:center;gap:3px;font-size:14px}.dqbon b img{width:16px;height:16px}.dqbon .got b{color:#7fbf5a}

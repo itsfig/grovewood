@@ -79,6 +79,8 @@ const { rankFields } = require('./rank');
     const rw = R.rewards(a, b, () => true);
     ok('daily quests: a finished day pays its quests and its Platinum', rw.coins === want.coins && rw.xp === want.xp && rw.plat === R.G('DQ_DAY_PLAT') && R.G('DQ_DAY_PLAT') === 10 && R.G('DQ_CARD')[7] === 50 && !rw.why.length);
     ok('daily quests: ...and that save passes', checkSave(a, b, 60, null, Date.now(), lim(a, b)).ok);
+    { const wk = '2026-12-21', q = [{ s: 'logging', a: 'normal', n: 5, p: 5, c: 1 }], mk = v => at(a, s => { s.dq = { wk, days: { 0: q, 1: q }, full: { 0: v, 1: v }, card: {}, seen: {}, sw: {} }; }), pl = (x, y) => R.rewards(x, y, () => true).plat;
+      ok('daily quests: days done at 2 Platinum get the other 8, once, only that week', pl(mk(1), mk(10)) === 16 && pl(mk(10), mk(10)) === 0 && pl(at(mk(1), s => { s.dq.wk = '2026-12-14'; }), at(mk(10), s => { s.dq.wk = '2026-12-14'; })) === 0); }
     ok('daily quests: the same quests don\'t pay twice', (() => { const r = R.rewards(b, at(b, s => { s.seen = 1; }), () => true); return r.coins === 0 && r.xp === 0 && r.plat === 0; })());
     ok('daily quests: a made-up huge goal pays no more than the most a quest can ask', (() => { const r = R.rewards(a, at(a, s => { s.dq.days[0][0] = { s: 'logging', a: acts[0], n: 1e12, p: 1e12, c: 1 }; }), () => true); return r.xp === rwd({ s: 'logging', a: acts[0], n: 1000 }).xp; })());
     ok('daily quests: a full day or weekly card that isn\'t really earned pays nothing', (() => { const r = R.rewards(a, at(a, s => { s.dq.full = { 0: 1 }; s.dq.card = { 7: 1 }; }), () => true); return r.plat === 0 && r.why.length === 2; })());
@@ -253,7 +255,7 @@ const { rankFields } = require('./rank');
   ok('events: working it out twice gives the same', [on, half, f1, p1, b1].every(r => differences(r.o, JSON.parse(replay(r.a, r.s.seen + 8 * H))).length === 0));
   /* and the save check lets every event through, for the best things to do in it */
   const { checkSave } = require('./check'), { DEFAULTS } = require('./limits'), lim = (p, n) => { const a = R.bestRates(p), b = R.bestRates(n), rw = R.rewards(p, n, () => false); return { rates: { xp: Math.max(a.xp, b.xp), value: Math.max(a.value, b.value) }, rw, home: null, barXp: R.barXp(p, n) + R.matXp(p, n), matValue: R.matValue(p, n) }; };
-  const bad = []; for (const x of slots.slice(0, 9)) for (const [sk, act] of [['logging', 'yew'], ['mining', 'gold'], ['mining', 'silver'], ['mining', 'moon'], ['fishing', fishA], ['pickpocketing', 'pp_man'], ['pickpocketing', 'pp_food'], ['strength', 'troll'], ['strength', 'giant'], ['strength', 'cow']]) {
+  const bad = []; for (const x of slots.slice(0, 9)) for (const [sk, act] of [['logging', 'yew'], ['mining', 'gold'], ['mining', 'silver'], ['mining', 'moon'], ['fishing', fishA], ['pickpocketing', 'pp_man'], ['pickpocketing', 'pp_food'], ['pickpocketing', 'pp_smith'], ['pickpocketing', 'pp_gem'], ['pickpocketing', 'pp_lady'], ['strength', 'troll'], ['strength', 'giant'], ['strength', 'cow']]) {
     if (!run(`!!SKILL['${sk}'].actions.find(a => a.id === '${act}' && !a.soon)`)) continue;
     const to = x.from + 30 * H, r = away(sk, act, to, 11), v = checkSave(r.s, r.o, 11 * 3600, null, to, lim(r.s, r.o), DEFAULTS); if (!v.ok) bad.push(`${x.id} ${sk} ${act}: ${v.why} ${JSON.stringify(v.detail)}`); }
   ok('events: honest saves pass the check in every event', !bad.length, bad.join(' | ')); }

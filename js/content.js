@@ -356,6 +356,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.103', at: '2026-12-23', notes: [
+    'NEW in Pickpocketing: the Smith\'s stall (level 10) with Bronze, Iron, Steel, Silver and Gold bars, the Gem stall (level 20) with coins and uncut gems, and the Merchant (level 40), who carries more coins and, now and then, jewelry. All with new custom animated art.',
+    'Daily Quests show the 10 Platinum under every day, and the bonuses for 3, 5 and 7 days on their own line.',
+    'Days you finished earlier this week were paid 2 Platinum. The other 8 for each of them is added when you open the game.',
+  ] },
   { v: '0.1.102e', at: '2026-12-23', notes: [
     'Perfect hits: now and then a swing has no golden ring. Your streak is safe, so just wait for the next one. Tapping when there\'s no ring breaks your streak and spoils the next ring.',
     'Daily Quests give far more Platinum: 10 for every full day (it was 2), and 50 for filling all 7 days of the week (it was 10). The 5 at 3 days and the 5 at 5 days stay.',
@@ -1287,6 +1292,9 @@ for (const id in FLAVOR) if (ITEMS[id]) ITEMS[id].flavor = FLAVOR[id];
 const NODE_FLAVOR = {
   pp_man: 'He whistles, he wanders, and he never, ever checks his pockets.',
   pp_food: 'Something always smells good here, and nobody is minding it.',
+  pp_smith: 'Heavy, shiny, and stacked just a little too close to the edge.',
+  pp_gem: 'The scales are always being checked. The trays, not so much.',
+  pp_lady: 'She counts every coin twice. You\'ll have to be quicker than that.',
   normal: 'A plain, friendly tree. It has been waiting its whole life for someone to chop it.',
   oak: 'A broad old oak with roots like knuckles. It will not go down without a fight.',
   willow: 'Long, drooping branches that sway in the breeze. Looks sad, chops nicely.',

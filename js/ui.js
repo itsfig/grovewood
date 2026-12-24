@@ -577,7 +577,7 @@ function actionRow(a, sk, L, active) {
   const parts = dots;   // each part stays whole, with dots only between parts on the same line
   const gk = xpGapK(a, vs);   // 0.1.85b: less XP from monsters far below you
   const info = a.hp ? parts(`${fmt(a.hp)} HP`, gk < 1 ? `${fmt(Math.round(a.xp * gk))} XP <span class="xpcut">−${Math.round((1 - gk) * 100)}%</span>` : `${fmt(a.xp)} XP`)   // hit chance: in the monster's details (0.1.85c)
-    : a.steal ? parts(a.range ? `${coinRange(a, vs).map(fmt).join('–')} coins` : 'Cooked food', ...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)   // 0.1.100
+    : a.steal ? parts(a.range ? `${coinRange(a, vs).map(fmt).join('–')} coins${a.gives ? `, ${a.gives}` : ''}` : a.gives || 'Cooked food', ...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)   // 0.1.100
     : a.drop === 'favor' ? parts(`+${a.qty} Favor`, ...xpT)
     : a.qty ? parts(`Makes ${a.qty}`, ...xpT)
     : a.tool ? `${parts(...xpT, `<span class="succ${a.base + Math.max(0, L - a.lvl) * .01 >= a.max ? ' max' : ''}">${pct(p)} success</span>`)}<span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`
@@ -996,7 +996,7 @@ function sourcesOf(id) {
   SKILLS.forEach(sk => (sk.actions || []).forEach(a => {
     if (a.dev || sk.soon || a.dun) return;
     const ex = (a.extra || []).find(e => e.id === id), go = `act:${sk.id}:${a.id}`;
-    if (ex && !seen[a.id + ex.id]) { seen[a.id + ex.id] = 1; add(a, `Combat: ${a.name} (Level ${a.lvl}), ${oddsTxt(ex.p)}`, go); }
+    if (ex && !seen[a.id + ex.id]) { seen[a.id + ex.id] = 1; add(a, `${a.hp ? 'Combat' : sk.name}: ${a.name} (Level ${a.lvl}), ${oddsTxt(ex.p)}`, go); }
     if (a.pool?.some(([i]) => i === id)) { add(a, `${sk.name}: ${a.name} (Level ${a.lvl}), one of the things you can take`, go); return; }
     if (a.fail === id) add(a, `${sk.name}: a burnt attempt at ${a.name}`, go);
     if (a.drop !== id || seen[a.id]) return; seen[a.id] = 1;
@@ -1379,7 +1379,8 @@ function dailyQuestsHTML() {
   const left = end - new Date(), dl = Math.floor(left / 864e5), hl = Math.floor(left % 864e5 / 36e5);
   const slots = DQ_DAYS.map((nm, i) => { const l = D.days[i], open = l ? l.filter(q => !q.c).length : 0;
     return `<button class="dqslot${D.full[i] ? ' full' : ''}${i === today ? ' today' : ''}${i === d ? ' sel' : ''}${i > today ? ' later' : ''}" data-dqday="${i}"${i > today ? ' aria-disabled="true"' : ''} aria-label="${nm}${D.full[i] ? ', all done' : l ? `, ${open} left` : ''}"><small>${nm}</small><span>${D.full[i] ? '✓' : l ? `${l.length - open}/${l.length}` : ''}</span></button>`; }).join('');
-  const marks = DQ_DAYS.map((x, i) => { const t = i + 1, p = DQ_CARD[t]; return `<span class="dqrw${p ? (D.card[t] ? ' got' : '') : ''}">${p ? `${D.card[t] ? '✓ ' : ''}${PLAT}${p}` : ''}</span>`; }).join('');
+  const marks = DQ_DAYS.map((x, i) => `<span class="dqrw${D.full[i] ? ' got' : ''}">${PLAT}${D.full[i] > 1 ? D.full[i] : D.full[i] ? DQ_TOPUP.from : DQ_DAY_PLAT}</span>`).join('');   // 0.1.103: what each day gives
+  const bonus = Object.entries(DQ_CARD).map(([t, p]) => `<span class="${D.card[t] ? 'got' : ''}"><small>${t} days</small><b>${D.card[t] ? '✓ ' : '+'}${PLAT}${p}</b></span>`).join('');
   const list = D.days[d] || [], swaps = DQ_SWAPS - (D.sw[d] || 0), done = list.filter(q => q.c).length;
   const cards = list.map((q, i) => { const a = dqAct(q), r = dqReward(q); if (!a) return '';
     const icon = a.hp || a.steal ? `<div class="ic">${miniTarget(a.look)}</div>` : a.drop && ITEMS[a.drop] ? rIcon(a.drop) : `<div class="ic">${skillIcon(SKILL[q.s])}</div>`;
@@ -1389,10 +1390,13 @@ function dailyQuestsHTML() {
   return `<div class="card dqweek"><div class="dqhead"><b>This week</b><small>${fulls} of 7 days done</small></div>
       <div class="dqtimes"><span><small>Next daily quests</small><b data-evtimer="midnight">${hms(untilMidnight())}</b></span><span><small>New week</small><b>${dl ? `${dl}d ` : ''}${hl}h</b></span></div>
       <div class="dqslots">${slots}</div><div class="dqrws">${marks}</div>
-      <small class="dqnote">Finish all of a day's quests to fill its day and earn ${DQ_DAY_PLAT} Platinum. Fill all 7 for another ${DQ_CARD[7]}. Missed days stay open until Sunday ends. If two days ask for the same thing, both count up together.</small></div>
-    <div class="dqdayhead"><b>${d === today ? 'Today' : DQ_DAYS[d] + (d === today - 1 ? ' (yesterday)' : '')}</b><small>${done} / ${list.length} done · ${D.full[d] ? `✓ ${PLAT}${D.full[d] > 1 ? D.full[d] : 2} earned` : `all ${list.length}: ${PLAT}+${DQ_DAY_PLAT}`}</small></div>
+      <div class="dqbon"><i>Bonus</i>${bonus}</div>
+      <small class="dqnote">Finish all of a day's quests to earn its Platinum. Full days add up to the bonuses. Missed days stay open until Sunday ends. If two days ask for the same thing, both count up together.</small></div>
+    <div class="dqdayhead"><b>${d === today ? 'Today' : DQ_DAYS[d] + (d === today - 1 ? ' (yesterday)' : '')}</b><small>${done} / ${list.length} done · ${D.full[d] ? `✓ ${PLAT}${D.full[d] > 1 ? D.full[d] : DQ_TOPUP.from} earned` : `all ${list.length}: ${PLAT}+${DQ_DAY_PLAT}`}</small></div>
     ${toQ > 1 || (toQ && inQ) ? `<button class="btn ghost dqall${inQ ? ' in' : ''}" data-dqqall="${d}">${inQ ? '✓ All in your Task queue' : `${TQ_ADD_IC}Queue all ${toQ}`}</button>${inQ ? '' : '<small class="dqalln">Takes one queue slot. Missing materials are gathered or made first.</small>'}` : ''}<div class="list">${cards || '<p class="note">No quests for this day.</p>'}</div>`;
 }
+/* 0.1.103: the rest of the Platinum for days finished before it went up */
+setTimeout(function top() { if (typeof CLOUD !== 'undefined' && CLOUD.state === 'loading' || (CLOUD.user && !CLOCK.ok)) return setTimeout(top, 2000); const n = dqTopUp(); if (n) { save(); rTop(); if (view === 'quests') rQuests(); toast(`+${n} Platinum: Daily Quests give more now, and so do the days you've already done`); } }, 6000);
 /* Daily quests just paid: one pop-up for all of them */
 function dqPaid(paid, plat) {
   const coins = paid.reduce((t, p) => t + p.r.coins, 0), xp = {};
@@ -1581,7 +1585,7 @@ function openSkill(id) {
    (fight the monster that drops it, gather it, or make it), picking the easiest way you've unlocked */
 function sourceOf(id) {
   const style = !SKILL[S.style]?.soon && S.style ? S.style : 'strength', out = [];
-  SKILLS.filter(s => s.actions && !s.soon && !isCombat(s.id)).forEach(s => s.actions.forEach(a => { if (a.drop === id) out.push({ sk: s.id, a, verb: s.id === 'fishing' ? 'Catch' : a.inputs ? 'Make' : s.id === 'mining' ? 'Mine' : s.id === 'logging' ? 'Chop' : 'Get' }); }));
+  SKILLS.filter(s => s.actions && !s.soon && !isCombat(s.id)).forEach(s => s.actions.forEach(a => { if (a.drop === id && !a.pool) out.push({ sk: s.id, a, verb: s.id === 'fishing' ? 'Catch' : a.inputs ? 'Make' : s.id === 'mining' ? 'Mine' : s.id === 'logging' ? 'Chop' : 'Get' }); }));
   MONSTERS.filter(m => !m.dev && !m.dun).forEach(m => { if (m.drop === id || (m.extra || []).some(e => e.id === id && e.p >= .25)) out.push({ sk: style, a: m, verb: 'Fight' }); });
   const ok = out.filter(o => lvl(o.sk).L >= o.a.lvl);
   return (ok.length ? ok : out).sort((p, q) => p.a.lvl - q.a.lvl)[0];
@@ -1909,12 +1913,12 @@ function openNode(id) {
   const per = 3600 * p / (swingsFor(a, sk) * swingFor(sk));
   const chance = q => q >= 1 ? 'Always' : q >= .01 ? pct(q) : `${+(q * 100).toFixed(4)}%`;
   const gems = sk === 'mining' && typeof GEM_P === 'number' ? (() => { const w = gemOdds(a), tot = w.reduce((t, [, x]) => t + x, 0); return w.map(([id, x]) => ({ id, p: gemP(a) * x / tot, note: 'Gem', gem: true })); })() : [];
-  const pt = a.pool?.reduce((t, [, w]) => t + w, 0), first = a.range ? [{ id: 'coin', p: 1, note: `${coinRange(a, sk).map(fmt).join(' to ')} each time. Grows with your level` }] : a.pool ? a.pool.map(([id, w]) => ({ id, p: w / pt, gem: true, note: `Heals ${ITEMS[id].heal} health` })) : [{ id: a.drop, p: 1, note: 'Each success' }];
-  const drops = [...first, ...(a.extra || []).map(e => ({ id: e.id, p: e.p })), ...gems, ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))];
+  const pt = a.pool?.reduce((t, [, w]) => t + w, 0), first = a.range ? [{ id: 'coin', p: 1, note: `${coinRange(a, sk).map(fmt).join(' to ')} each time. Grows with your level` }] : a.pool ? a.pool.map(([id, w]) => ({ id, p: w / pt, gem: true, note: ITEMS[id].heal ? `Heals ${ITEMS[id].heal} health` : `Worth ${fmt(sellValue(id))} coins` })) : [{ id: a.drop, p: 1, note: 'Each success' }];
+  const drops = [...first, ...(a.extra || []).map(e => ({ id: e.id, p: e.p, ...(a.steal && /^gem_/.test(e.id) ? { gem: true, note: 'Gem' } : {}) })), ...gems, ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))];
   const row = e => { const rare = e.p < .01 && !e.gem, seen = S.everHad[e.id];   // gems always show (they're a known part of mining)
     return `<div class="card drow${rare ? ' rare' : ''}"${(seen || !rare) && e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare find' : e.id === 'coin' ? 'Coins' : ITEMS[e.id].name}</b><small>${e.note || (rare ? (seen ? 'Rare find' : 'Not found yet') : 'Extra drop')}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
   const tool = a.tool && ITEMS[a.tool];
-  const cells = [['Level needed', `${SKILL[sk].name} ${a.lvl}`], ['XP each', fmt(a.xp * (1 + m.xp))], ['Success chance', lock ? '—' : pct(p)], ['Time per try', `${t.toFixed(1)}s`],
+  const cells = [['Level needed', a.lvl], ['XP each', fmt(a.xp * (1 + m.xp))], ['Success chance', lock ? '—' : pct(p)], ['Time per try', `${t.toFixed(1)}s`],
     ['XP per hour', lock ? '—' : fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult(sk) : 1))], tool ? ['Tool needed', tool.name] : a.range ? ['Coins per hour', lock ? '—' : fmt(per * dropWorth(a, sk) * (typeof evShare === 'function' ? 1 + evShare('loot', sk) : 1))] : a.pool ? ['Takes', '1 at a time'] : [`${plural(a.drop, 2)} owned`, fmt(S.inv[a.drop] || 0)]];
   const verb = ({ logging: 'Chop', mining: 'Mine', fishing: 'Fish', pickpocketing: 'Steal' })[sk] || 'Start';
   const cur = S.on && S.act.skill === sk && S.act.action === id;
