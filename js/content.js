@@ -361,6 +361,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.104c', at: '2026-12-23', notes: [
+    'Signing in with Google in your browser now shows idleglade.com, so you can see it\'s really us.',
+  ] },
   { v: '0.1.104b', at: '2026-12-23', notes: [
     'You can now eat food yourself: tap Food in a fight, or tap any food in your Inventory. Eat one, or fill up with as many as fit.',
   ] },

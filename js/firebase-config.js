@@ -4,7 +4,10 @@
    that can't do accounts (like the claude.ai preview). */
 window.FIREBASE_CONFIG = {
   apiKey: 'AIzaSyB6M4H76HXyk8T-9Gd2fHMf86VP3j-OtIw',
-  authDomain: 'grovewood-71e04.firebaseapp.com',
+  /* 0.1.104c: on our own site Google says "to continue to idleglade.com" (tools/site-worker.js passes those pages on to Firebase).
+     Apps added to the Home Screen keep the old address: there, a pop-up from our own site can take over the game's window.
+     The address must be on the OAuth client's list of redirect URIs in Google Cloud, or Google refuses */
+  authDomain: location.hostname === 'idleglade.com' && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches) ? 'idleglade.com' : 'grovewood-71e04.firebaseapp.com',
   projectId: 'grovewood-71e04',
   storageBucket: 'grovewood-71e04.firebasestorage.app',
   messagingSenderId: '1019742452283',
