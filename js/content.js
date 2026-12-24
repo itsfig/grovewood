@@ -356,6 +356,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.103a', at: '2026-12-23', notes: [
+    'The Gem stall gives far more gems: on top of the coins, 1 in 8 for an opal, and each rarer gem is half as likely as the one before.',
+    'Pickpocketing gives about 40 to 55% more XP, at every target.',
+  ] },
   { v: '0.1.103', at: '2026-12-23', notes: [
     'NEW in Pickpocketing: the Smith\'s stall (level 10) with Bronze, Iron, Steel, Silver and Gold bars, the Gem stall (level 20) with coins and uncut gems, and the Merchant (level 40), who carries more coins and, now and then, jewelry. All with new custom animated art.',
     'Daily Quests show the 10 Platinum under every day, and the bonuses for 3, 5 and 7 days on their own line.',
