@@ -10,3 +10,4 @@ tests
 firebase.json
 wrangler.jsonc
 README.md
+tools/site-worker.js

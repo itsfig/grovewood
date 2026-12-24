@@ -1,7 +1,9 @@
 {
-  // IdleGlade.com on Cloudflare: serves this repo's files as they are (no code runs there). Each push to main updates the site.
+  // IdleGlade.com on Cloudflare: serves this repo's files as they are. Each push to main updates the site.
+  // The one bit of code (main) only passes Google sign-in on to Firebase: see the file.
   "name": "idleglade",
+  "main": "tools/site-worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "assets": { "directory": "." }
+  "assets": { "directory": ".", "binding": "ASSETS" }
 }

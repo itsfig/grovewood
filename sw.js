@@ -16,6 +16,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.startsWith('/__/')) return;   // 0.1.104c: signing in with Google (tools/site-worker.js): never cached
   if (url.pathname.endsWith('/version.json') || url.pathname.endsWith('/sw.js')) return;
   if (req.headers.has('range') || req.destination === 'audio' || req.destination === 'video') return;   // music streams in pieces: leave it to the browser
   if (req.mode === 'navigate') { e.respondWith(page(req, url)); return; }
