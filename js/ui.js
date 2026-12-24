@@ -36,7 +36,7 @@ function fmt(n) {
   n = Math.round(n); const a = Math.abs(n);
   if (a >= 1e6) return +(n / 1e6).toFixed(a < 1e7 ? 1 : 0) + 'M';
   if (a >= 1e4) return +(n / 1e3).toFixed(a < 1e5 ? 1 : 0) + 'k';
-  return n.toLocaleString();
+  return n.toLocaleString('en-US');   // 0.1.105b: always 1,690, never 1.690 (some phones write thousands with a dot, which looks like one and a bit)
 }
 /* Even shorter, for tight spots like Bag tiles: 2.3k from 1,000 */
 const short = n => Math.abs(n) >= 1000 && Math.abs(n) < 1e4 ? +(n / 1e3).toFixed(1) + 'k' : fmt(n);
@@ -2059,6 +2059,26 @@ function closeSheet() {
   sheetId = null; monId = null; nodeId = null; sheetShop = false; $('sheet').hidden = true;
   if (notesShown) { notesShown = false; if (typeof notesRead === 'function') notesRead(); }   // update notes count as read once closed
 }
+/* 0.1.105b: on a skill or fight screen, the level-up and rare drop pop-ups are a banner that stays off the rings: just under the scene, or in its
+   lower left corner when there's no room under it (desktop). Anywhere else they're the big card in the middle, as before */
+function popAside(el) {
+  const sc = $('scene'), R = sc?.getBoundingClientRect(); if (!stageView() || !R || R.width < 200) return;
+  let sp = null; try { sp = watching() ? perfSpot() : null; } catch (e) {}
+  const rx = R.left + (sp ? parseFloat(px(sp.x)) : 55) / 100 * R.width, ry = R.top + (sp ? parseFloat(py(sp.y)) : 55) / 100 * R.height;
+  if (ry < 60) return;   // the scene is scrolled away: there's no ring to cover
+  const up = [...document.querySelectorAll('.lvside .lvcard')].reduce((t, c) => t + c.offsetHeight + 8, 0), card = el.querySelector('.lvcard');
+  el.classList.add('lvside'); if (up || innerHeight < 540) el.classList.add('lvslim'); card.prepend(el.querySelector('.rays'));
+  const nav = document.querySelector('.tabs').getBoundingClientRect(), end = nav.top > R.bottom ? nav.top : innerHeight, ring = Math.max(62, Math.min(104, innerWidth * .065)) * 1.4;
+  const fit = w => { card.style.width = w + 'px'; return card.offsetHeight; };
+  const slim = el.classList.contains('lvslim'), gap = innerHeight < 540 ? 5 : 10;
+  let w = Math.min(460, R.width - 24), h = fit(w), left = R.left + (R.width - w) / 2, top = R.bottom + gap + up;
+  if (!slim && R.width < 560 && top + h > end - 4) { el.classList.add('lvslim'); h = fit(w); if (R.bottom + gap + h > end - 4) { el.classList.remove('lvslim'); h = fit(w); } }
+  if (innerHeight < 540 ? R.bottom + gap + h > end - 2 : top + h > end - 4) {   // no room under it
+    w = Math.min(420, Math.max(250, rx - ring - R.left - 20)); h = fit(w); left = R.left + 18; top = R.bottom - (view === 'combat' ? 58 : 18) - h - up;   // above the Food button in fights
+  }
+  card.style.left = left + 'px'; card.style.top = Math.max(8, top) + 'px';
+  const g = document.createElement('i'); g.className = 'lvglow'; sc.append(g); setTimeout(() => g.remove(), 1600);
+}
 /* A rare gear drop: tell the player right away */
 function rareFound(id) {
   const it = ITEMS[id]; if (!it) return;
@@ -2066,7 +2086,7 @@ function rareFound(id) {
   const el = document.createElement('div'); el.className = 'lvlup rarepop';
   el.innerHTML = `<div class="rays"></div><div class="lvcard rarecard"><span class="rareic">${itemIcon(id)}</span><small>Rare drop!</small><b class="rarenm">${it.name}</b>${r ? `<span style="color:${r.c}">${r.name}</span>` : ''}<em>${it.slot ? 'Equip it from your Inventory' : 'Added to your Inventory'}</em></div>`;
   el.querySelector('.lvcard').addEventListener('click', () => { el.remove(); openSheet(id); });   // tap it to see the item
-  document.body.append(el); setTimeout(() => el.remove(), 4200);
+  document.body.append(el); popAside(el); setTimeout(() => el.remove(), 4200);
   sfx('rare');
 }
 function sellN(id, n) {
@@ -2431,10 +2451,10 @@ addEventListener('focus', resumeMusic);
 
 /* ---------- level-up celebration ---------- */
 function celebrate(sk, from, to) {
-  const s = SKILL[sk], u = unlocks(sk, from, to).map(x => x[1]);
+  const s = SKILL[sk], u0 = unlocks(sk, from, to).map(x => x[1]), u = u0.length > 4 ? [...u0.slice(0, 3), `and ${u0.length - 3} more`] : u0;   // a new metal unlocks a dozen things at once
   const el = document.createElement('div'); el.className = 'lvlup';
-  el.innerHTML = `<div class="rays"></div><div class="lvcard">${skillIcon(s)}<small>Level up!</small><b>${to}</b><span>${s.name}</span>${u.length ? `<em>Unlocked: ${u.join(', ')}</em>` : ''}</div>`;
-  document.body.append(el); setTimeout(() => el.remove(), 3000); sfx('levelup');
+  el.innerHTML = `<div class="rays"></div><div class="lvcard">${skillIcon(s)}<small>Level up!</small><b>${to}</b><span>${s.name}</span>${u.length ? `<em>Unlocked: ${u.join(', ').replace(/, and /, ' and ')}</em>` : ''}</div>`;
+  document.body.append(el); popAside(el); setTimeout(() => el.remove(), 3000); sfx('levelup');
 }
 /* Wrap each menu label so narrow desktop columns can show icons only (label stays as the tooltip and accessible name) */
 document.querySelectorAll('.tabs button').forEach(b => {

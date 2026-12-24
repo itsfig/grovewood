@@ -154,7 +154,7 @@ function reviewSend() {
   const m = { id: 'x', title: D.title.trim(), body: D.body.trim(), coins, plat, at: Date.now() }, who = all ? 'every player' : n === 1 ? nm(Object.values(D.who)[0]) : `${n} players`;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic notesic">${mailTile}</span><div><b>Send this?</b><small>To ${esc(who)}</small></div><button class="btn ghost" data-close="1">Back</button></div>
     <div class="ibprev">${all ? `<b>${esc(m.title)}</b>` : ''}${m.body ? `<p>${mailText(m.body)}</p>` : ''}${isGift(m) ? `<div class="mgift"><span class="gchs">${giftChip(m)}</span></div>` : ''}</div>
-    <p class="note" style="text-align:left">${isGift(m) ? `${all ? 'Every player who already has an account' : n === 1 ? 'This player' : 'Each of them'} gets ${[coins && `${coins.toLocaleString()} gold`, plat && `${plat.toLocaleString()} Platinum`].filter(Boolean).join(' and ')}. Once claimed, it can't be taken back.` : all ? 'Everyone will see this message.' : D.reply ? 'They can reply to you.' : 'They can\'t reply.'}</p>
+    <p class="note" style="text-align:left">${isGift(m) ? `${all ? 'Every player who already has an account' : n === 1 ? 'This player' : 'Each of them'} gets ${[coins && `${coins.toLocaleString('en-US')} gold`, plat && `${plat.toLocaleString('en-US')} Platinum`].filter(Boolean).join(' and ')}. Once claimed, it can't be taken back.` : all ? 'Everyone will see this message.' : D.reply ? 'They can reply to you.' : 'They can\'t reply.'}</p>
     <button class="btn gold wide" data-ibsend="1">Send to ${esc(who)}</button>`;
   $('sheet').hidden = false;
 }
