@@ -150,6 +150,7 @@ function rewards(prev, next, prizeOk) {
     for (let d = 0; d < 7; d++) {
       list(d).forEach((q, i) => { if (!q || !q.c || (same && P.days?.[d]?.[i]?.c)) return; const w = dqReward(q); r.coins += w.coins; r.xp += w.xp; });
       if (N.full?.[d] && !(same && P.full?.[d])) { if (full(d)) r.plat += G('DQ_DAY_PLAT'); else r.why.push('daily day ' + d); }
+      else if (N.wk === '2026-12-21' && P.full?.[d] === 1 && N.full?.[d] === 10 && full(d)) r.plat += 8;   // 0.1.103: the days done before a full day went from 2 to 10
     }
     const fulls = [0, 1, 2, 3, 4, 5, 6].filter(full).length, CARD = G('DQ_CARD');
     for (const t in CARD) if (N.card?.[t] && !(same && P.card?.[t])) { if (fulls >= +t) r.plat += CARD[t]; else r.why.push('daily card ' + t); }
