@@ -61,7 +61,11 @@ feat('fletching', 'fletyew', 'fletching', 'Heartwood', 'Make a Yew longbow', 1, 
 feat('fletching', 'flet_ember', 'fletching', 'Ember-tipped', 'Make Emberforged arrows', 1, 25, () => had('fl_arrow_ember'));
 /* 0.1.100 */
 ladder({ sk: 'pickpocketing', cat: 'pickpocketing', icon: 'pickpocketing', noun: 'thief', act: n => `Steal ${n} times`, actIds: ['steal100', 'steal1k', 'steal10k', 'steal100k'], actNames: ['Sticky fingers', 'Light fingers', 'Ghost of the market', 'Nothing left to take'], actPts: [5, 25, 25, 50] });
-feat('pickpocketing', 'steal_coins', 'pickpocketing', 'Other people\'s money', 'Steal 100,000 coins', 100000, 25, () => st().got?.coin || 0);
+/* 0.1.105a: where coins came from. stats.coins is everything, stats.got.coin what was picked up (stolen, or dropped by monsters such as the
+   Ebony King), stats.loot what each monster dropped, and stats.gave what was given (daily rewards, daily quests, Inbox gifts) */
+const foeCoins = () => Object.values(st().loot || {}).reduce((t, l) => t + (l?.coin || 0), 0);
+const saleCoins = () => Math.max(0, (st().coins || 0) - (st().got?.coin || 0) - (st().gave || 0));
+feat('pickpocketing', 'steal_coins', 'pickpocketing', 'Other people\'s money', 'Steal 100,000 coins', 100000, 25, () => Math.max(0, (st().got?.coin || 0) - foeCoins()));   // 0.1.105a: not the ones monsters drop
 feat('pickpocketing', 'steal_caught', 'pickpocketing', 'Hey, you!', 'Get caught 100 times', 100, 10, () => st().caught || 0);
 feat('pickpocketing', 'steal_dress', 'pickpocketing', 'Dressed for the dark', 'Own the Thief\'s mask and Black robe', 2, 50, () => had('pick_mask') + had('pick_robe'));
 /* Combat: kills instead of actions; levels are Strength levels */
@@ -92,7 +96,7 @@ feat('homestead', 'h_all', null, 'Grand estate', 'Get every building to level 29
 feat('homestead', 'h_upkeep', null, 'Landlord', 'Pay 10,000 coins of upkeep', 10000, 10, () => st().upkeep || 0, hImg('mine', 1));
 /* Wealth */
 const W = { img: 'art/icons/wealth.webp' }, P = { img: 'art/icons/platinum.webp' };
-[[1000, 10, 'coins1k', 'Pocket money'], [10000, 25, 'coins10k', 'Merchant'], [100000, 100, 'coins100k', 'Trader'], [1e6, 50, 'coins1m', 'Magnate'], [1e7, 100, 'coins10m', 'Tycoon']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Earn ${g >= 1e6 ? `${g / 1e6} million` : n1(g)} coins from selling`, g, p, () => st().coins, W));
+[[1000, 10, 'coins1k', 'Pocket money'], [10000, 25, 'coins10k', 'Merchant'], [100000, 100, 'coins100k', 'Trader'], [1e6, 50, 'coins1m', 'Magnate'], [1e7, 100, 'coins10m', 'Tycoon']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Earn ${g >= 1e6 ? `${g / 1e6} million` : n1(g)} coins from selling`, g, p, saleCoins, W));
 feat('wealth', 'hold1m', null, 'Wealthy', 'Have 1 million coins at once', 1e6, 50, () => S.coins, W);
 feat('wealth', 'rare_sold', null, 'One in a thousand', 'Sell a rare skill item', 1, 25, () => st().rareSold || 0, W);
 feat('wealth', 'p_lucky', null, 'Lucky find', 'Find Platinum while skilling or fighting', 1, 10, () => st().plat || 0, P);
@@ -361,6 +365,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.105a', at: '2026-12-24', notes: [
+    'Fixed: Pocket money, Merchant, Trader, Magnate and Tycoon counted coins you didn\'t get from selling. Stolen coins, monster coins, daily rewards, daily quests and gifts no longer count.',
+    'Fixed: Other people\'s money counted coins dropped by the Ebony King. Only stolen coins count now.',
+    'If you already earned one of these, you keep it. Otherwise its progress may go down.',
+    'Fixed: some phones and tablets load the game by themselves in the background, and that counted as opening it. Your time away now keeps adding up until you really open the game.'] },
   { v: '0.1.105', at: '2026-12-24', notes: [
     'Rankings: no more swiping through a long row. Total level, Wealth and Achievements each have a button, and Skills & more opens everything else in one window.',
     'New Rankings: Ebony Castle clears. You join the board the next time your progress saves after this update.',

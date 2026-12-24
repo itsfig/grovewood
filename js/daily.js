@@ -39,7 +39,7 @@ function openDaily() {
 function claimDaily(btn) {
   const st = dailyState(), pop = $('daily'); if (!st.due) { if (pop) pop.hidden = true; return; }
   const g = DAILY[st.day], streak = st.streak + 1;
-  const c = g.coins ? dailyCoins(g) : 0; if (c) { S.coins += c; S.stats.coins += c; }
+  const c = g.coins ? dailyCoins(g) : 0; if (c) { S.coins += c; S.stats.coins += c; S.stats.gave = (S.stats.gave || 0) + c; }
   if (g.plat) S.plat = (S.plat || 0) + g.plat;
   S.daily = { last: dayKey(), streak, best: Math.max(streak, S.daily?.best || 0) };
   const box = btn?.closest('.dailybox, .dlycard'); box?.querySelector('.dday.today')?.classList.add('claimed'); if (btn) btn.disabled = true;
@@ -170,7 +170,7 @@ function dqTick(quiet) {
     if (did > 0) for (let d = 0; d < 7; d++) for (const q of D.days[d] || []) {
       if (q.a !== id || q.c) continue;
       q.p = Math.min(q.n, q.p + did);
-      if (q.p >= q.n) { q.c = 1; const r = dqReward(q); S.coins += r.coins; S.stats.coins += r.coins; if (S.skills[q.s]) S.skills[q.s].xp += r.xp; paid.push({ q, r }); }
+      if (q.p >= q.n) { q.c = 1; const r = dqReward(q); S.coins += r.coins; S.stats.coins += r.coins; S.stats.gave = (S.stats.gave || 0) + r.coins; if (S.skills[q.s]) S.skills[q.s].xp += r.xp; paid.push({ q, r }); }
     }
   }
   for (const id in D.seen) if (!Object.values(D.days).some(l => l.some(q => q.a === id && !q.c))) delete D.seen[id];

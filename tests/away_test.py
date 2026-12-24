@@ -103,6 +103,32 @@ with sync_playwright() as p:
     pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(3500); got = pg.evaluate(XP) - x0
     check('11. frozen during the account check: counts 3h once', near(got, rate * 3), f'{got:.0f} XP, expected ~{rate*3:.0f}'); ctx.close()
 
+    # 12. The device loads the game by itself in the background, throws it away, and the player opens it later (0.1.105a)
+    HIDE = "Object.defineProperty(Document.prototype, 'hidden', { get: () => window.__hid === true, configurable: true });"
+    for name, later in (('opened later in the same page', False), ('closed again and opened fresh', True)):
+        ctx = b.new_context(); pg = fresh(ctx); pg.evaluate(SETUP); x0 = pg.evaluate(XP)
+        store = pg.evaluate("(()=>{const o={...localStorage}, s=JSON.parse(o['%s']); s.seen=Date.now()-6*3600e3; s.hiddenAt=0; s.stats.played=9999; delete o.gw_new; o['%s']=JSON.stringify(s); return JSON.stringify(o)})()" % (KEY, KEY)); ctx.close()
+        ctx = b.new_context(); pg = ctx.new_page(); pg.on('pageerror', lambda e: check('no page errors', False, str(e)[:150]))
+        pg.add_init_script("window.__hid=true;" + HIDE + f"if(!localStorage.k12){{const o={store}; for (const k in o) if (k !== 'gw_tab') localStorage.setItem(k, o[k]); localStorage.k12=1}}")
+        pg.goto(URL); pg.wait_for_timeout(1200); s0 = saved(pg)['seen']; pg.evaluate("save()"); pg.wait_for_timeout(5500)
+        check(f'12. background load counts nothing ({name})', pg.evaluate(XP) == x0 and saved(pg)['seen'] == s0 and saved(pg)['skills']['mining']['xp'] == x0)
+        log = pg.evaluate("localStorage.gw_awaylog"); check(f'12. not called opened ({name})', 'in the background' in log and 'Opened the game after 6h' not in log)
+        if later: pg.close(); pg = ctx.new_page(); pg.goto(URL); pg.wait_for_timeout(1400)
+        else: pg.evaluate("window.__hid=false; document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(1500)
+        got = pg.evaluate(XP) - x0; check(f'12. then the whole 6h counts once ({name})', near(got, rate * 6), f'{got:.0f} XP, expected ~{rate*6:.0f}')
+        check(f'12. Welcome back shows it ({name})', pg.evaluate("!!rep && Math.abs(rep.sec - 6*3600) < 120 && !document.querySelector('#modal').hidden")); ctx.close()
+
+    # 13. The same while signed in: the account isn't asked, or sent anything, until the game is on screen, and the 6h counts once
+    ctx = b.new_context(); pg = ctx.new_page(); pg.on('pageerror', lambda e: check('no page errors', False, str(e)[:150]))
+    pg.add_init_script("window.__hid=true;" + HIDE + f"if(!localStorage.k12){{const o={store}; for (const k in o) if (k !== 'gw_tab') localStorage.setItem(k, o[k]); localStorage.k12=1}}")
+    pg.goto(URL); pg.wait_for_timeout(1000)
+    pg.evaluate("""(()=>{const old=localStorage['%s'], s=JSON.parse(old); window.__asks=0; window.__sent=0; CLOUD.user={uid:'test'}; CLOUD.fnOff=Date.now(); window.pushRank=async()=>{};
+      const doc={get:async()=>{window.__asks++; return {exists:true,data:()=>({save:old,total:totalLvl(),played:s.stats.played,at:s.seen,by:'other'})}},set:async()=>{window.__sent++}};
+      const col={doc:()=>doc,orderBy:()=>({limit:()=>({get:async()=>({docs:[]})})})}; fbDb={collection:()=>col}; window.firebase={firestore:{FieldValue:{serverTimestamp:()=>0}}}; cloudPull().catch(()=>{}); save(); cloudPush()})()""" % KEY)
+    pg.wait_for_timeout(1500); check('13. signed in: background load leaves the account alone', pg.evaluate("__asks === 0 && __sent === 0") and pg.evaluate(XP) == x0)
+    pg.evaluate("window.__hid=false; document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(2500)
+    got = pg.evaluate(XP) - x0; check('13. signed in: opening it asks the account and counts 6h once', pg.evaluate("__asks > 0") and near(got, rate * 6), f'{got:.0f} XP, expected ~{rate*6:.0f}'); ctx.close()
+
     b.close()
 
 bad = [n for n, ok in results if not ok]

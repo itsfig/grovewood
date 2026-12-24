@@ -107,7 +107,7 @@ async function claimMail(id, btn) {
     S.mail = { ...S.mail, [id]: Date.now() };
     if (r.had) toast('You already claimed this one');
     else {
-      S.coins += r.coins; S.stats.coins += r.coins; if (S.plat == null && typeof platInit === 'function') platInit(); S.plat = (S.plat || 0) + r.plat; S.stats.plat = (S.stats.plat || 0) + r.plat;
+      S.coins += r.coins; S.stats.coins += r.coins; S.stats.gave = (S.stats.gave || 0) + (r.coins || 0); if (S.plat == null && typeof platInit === 'function') platInit(); S.plat = (S.plat || 0) + r.plat; S.stats.plat = (S.stats.plat || 0) + r.plat;
       try { sfx('achievement'); } catch (e) {} toast([r.coins && `+${fmt(r.coins)} coins`, r.plat && `+${fmt(r.plat)} Platinum`].filter(Boolean).join(' · '));
     }
     save(); rTop(); checkAch(); CLOUD.dirty = true; cloudPush();

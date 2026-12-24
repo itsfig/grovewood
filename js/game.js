@@ -332,6 +332,7 @@ function foeBar() {
   else $('nowTxt').innerHTML = `<span class="fgt"><span>${SKILL[S.act.skill].verb} ${a.name}</span><span style="min-width:${String(a.hp).length * 2 + 3}ch">&nbsp;· ${hp} / ${a.hp} HP</span></span>`;   // the closed bar hides the health number when it doesn't fit (the bar shows it)
 }
 function frame(now) {
+  if (bgLoad) { bgOpen(); if (bgLoad) { requestAnimationFrame(frame); return; } }   // loaded in the background: nothing moves until it's on screen
   const wall = Date.now();
   if (liveAt && wall - liveAt > 15000 && !document.hidden) { const left = S.hiddenAt || liveAt; S.hiddenAt = 0; resumeAway(left, 'woke from sleep'); requestAnimationFrame(frame); return; }   // the device was asleep (a closed lid) without the page being hidden
   liveAt = wall;
@@ -603,7 +604,17 @@ devPill();
 sceneRO.observe($('scene'));
 S.hiddenAt = 0;
 rkBase();   // a new week or month starts from before the catch-up, so time away counts toward it
-{ const g = S.seen ? Date.now() - S.seen : 0, x0 = totalXp(); offline(); booted = true; save(); if (g > 15000) awayLog(`Opened the game after ${dur(g / 1000)} · counted +${fmt(totalXp() - x0)} XP${S.on ? '' : ' (no activity running)'}`); }
+const openGame = () => { const g = S.seen ? Date.now() - S.seen : 0, x0 = totalXp(); offline(); booted = true; save(); if (g > 15000) awayLog(`Opened the game after ${dur(g / 1000)} · counted +${fmt(totalXp() - x0)} XP${S.on ? '' : ' (no activity running)'}`); };
+/* 0.1.105a: phones and tablets sometimes load the game by themselves, with nobody looking. That isn't opening it: nothing is counted, saved
+   over or asked from your account until it's really on screen (until then booted stays false, so saves keep the time you left) */
+let bgLoad = document.hidden === true && !!S.seen, bgWait = [];
+const whenOpened = () => bgLoad ? new Promise(r => bgWait.push(r)) : Promise.resolve();
+function bgOpen() {
+  if (!bgLoad || document.hidden) return;
+  bgLoad = false; rkBase(); openGame(); checkAch(true); restart(); lastNow = 0; liveAt = Date.now(); rScene(); rAll(); bgWait.splice(0).forEach(r => r());
+}
+if (bgLoad) { awayLog('Your device loaded the game in the background · nothing counted until you open it'); ['visibilitychange', 'pageshow', 'focus'].forEach(ev => (ev === 'visibilitychange' ? document : window).addEventListener(ev, bgOpen)); const t = setInterval(() => { bgOpen(); if (!bgLoad) clearInterval(t); }, 1000); }
+else openGame();
 /* (above) first, so nothing saves over the time you were away; then saved straight away, so a visit of a few seconds still counts */
 addEventListener('pagehide', () => { if (booted && !document.hidden) save(); });   // iOS can close the app without saying it was hidden
 if (S.set.full) setFull(true);

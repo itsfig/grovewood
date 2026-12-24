@@ -166,6 +166,8 @@ const fresh0 = s => (s.stats?.played || 0) < 120 && Object.values(s.skills || {}
 let pulling = null;
 const cloudPull = () => pulling ||= pullNow().finally(() => { pulling = null; });
 async function pullNow() {
+  if (typeof whenOpened === 'function') await whenOpened();   // 0.1.105a: loaded in the background: wait until it's on screen
+  if (!CLOUD.user) return;
   try {
     const uid = CLOUD.user.uid;
     const snap = await fbDb.collection('saves').doc(uid).get();
