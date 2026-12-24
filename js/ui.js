@@ -354,13 +354,62 @@ function rAchTrack() {
   $('atName').textContent = a.name; $('atNum').textContent = `${f(p)} / ${f(a.goal)}`; $('atFill').style.width = (p / a.goal * 100) + '%';
   $('atSub').textContent = `${a.desc} · ${a.pts} pts`;
 }
+/* 0.1.105a: a pinned daily quest gets one too, between your story quest and a pinned achievement. S.dqPin: { w: week, d: day, i: which one },
+   so if you swap that quest, the new one stays pinned. The pin comes off when it's done, or when a new week starts */
+const PIN_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4z"/><path d="M12 15v6"/></svg>';
+const dqPinIs = (d, i) => !!S.dqPin && S.dqPin.w === S.dq?.wk && S.dqPin.d === +d && S.dqPin.i === +i;
+const dqTrack = (() => { const b = document.createElement('button'); b.className = 'now qpage'; b.id = 'dqTrack'; b.type = 'button'; b.hidden = true; b.setAttribute('aria-label', 'Pinned daily quest. Tap to see it');
+  b.innerHTML = `<span class="nchev" aria-hidden="true">${$('qTrack').querySelector('.nchev').innerHTML}</span><span class="si qsi" id="dtIc"></span><span class="nw"><span class="ntop"><b><span class="qtlbl">Daily quest</span><span id="dtName"></span></b><small id="dtNum"></small></span><span class="nbar"><i id="dtFill"></i></span><small id="dtSub"></small></span>`;
+  $('qTrack').after(b); b.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.nchev')) $('now').click(); else dqPinOpen(); }); return b; })();
+let dtLast = '';
+function rDqTrack() {
+  const D = S.dq, p = S.dqPin; let q = p && D?.wk === p.w ? D.days?.[p.d]?.[p.i] : null;
+  if (p && D?.days && (D.wk > p.w || (D.wk === p.w && (!q || q.c)))) { delete S.dqPin; q = null; if (view === 'quests' && questTab === 'quests' && questSub === 'daily') rQuests(); }
+  const a = q && dqAct(q), on = !!a;
+  if (dqTrack.hidden === on) { dqTrack.hidden = !on; npSync(); }
+  if (!on) { dtLast = ''; return; }
+  const key = `${q.s}:${q.a}`, n = dqNow(q), rw = dqReward(q);
+  if (dtLast !== key) { $('dtIc').innerHTML = a.hp || a.steal ? miniTarget(a.look) : a.drop && ITEMS[a.drop] ? itemIcon(a.drop) : skillIcon(SKILL[q.s]); dtLast = key; }
+  $('dtName').textContent = dqText(q); $('dtNum').textContent = `${fmt(n)} / ${fmt(q.n)}`; $('dtFill').style.width = (n / q.n * 100) + '%';
+  $('dtSub').textContent = `${SKILL[q.s].name} · Reward: ${fmt(rw.coins)} coins and ${fmt(rw.xp)} XP`;
+}
+function dqPinTo(d, i) {
+  const q = S.dq?.days?.[d]?.[i]; if (!q || q.c) return;
+  if (dqPinIs(d, i)) { delete S.dqPin; toast('Unpinned'); } else { S.dqPin = { w: S.dq.wk, d, i }; }
+  save(); rQTrack(); rQuests();
+  if (S.dqPin) { npGo(dqTrack); toast(`Pinned to the bar at the top. ${deskBanner.matches ? 'Use the arrows' : 'Swipe it'} to switch`); }
+}
+function dqPinOpen() {
+  const p = S.dqPin; if (!p) return; questTab = 'quests'; questSub = 'daily'; dqView = p.d; go('quests'); rQuests();
+  requestAnimationFrame(() => { const el = document.querySelector(`#p-quests [data-dqc="${p.d}:${p.i}"]`); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); el.getBoundingClientRect(); el.classList.add('flash'); });
+}
+/* Desktop: your skill on the left and one quest page on the right, with < and > to go through them (story quest, pinned daily quest, pinned achievement).
+   A finger can swipe it too, on a big tablet. Phones swipe the whole bar */
+let npQ = ''; try { npQ = localStorage.getItem('gw_qpage') || ''; } catch (e) {}
+const npQs = () => [...$('nowPager').children].filter(x => x.classList.contains('qpage') && !x.hidden);
+const npNav = ['Previous', 'Next'].map((t, k) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'npnav'; b.hidden = true; b.setAttribute('aria-label', `${t} quest`); b.title = `${t} quest`;
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${k ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  b.addEventListener('click', e => { e.stopPropagation(); npStep(k ? 1 : -1); }); k ? $('nowPager').append(b) : $('qTrack').before(b); return b; });
+function npShow() {
+  const l = npQs(), cur = l.find(x => x.id === npQ) || l[0]; l.forEach(x => x.classList.toggle('dsel', x === cur));
+  npNav.forEach(b => b.hidden = l.length < 2); $('nowPager').dataset.q = Math.min(2, l.length);
+}
+function npGo(el) {
+  if (el.hidden) return; npQ = el.id; try { localStorage.setItem('gw_qpage', npQ); } catch (e) {} npShow();
+  if (!deskBanner.matches) $('nowPager').scrollTo({ left: (npQs().indexOf(el) + 1) * $('nowPager').clientWidth, behavior: 'smooth' });
+}
+function npStep(k) { const l = npQs(); if (l.length > 1) npGo(l[(Math.max(0, l.findIndex(x => x.classList.contains('dsel'))) + k + l.length) % l.length]); }
+{ let x0 = null, y0 = 0, moved = false; const P = $('nowPager');
+  P.addEventListener('touchstart', e => { moved = false; x0 = deskBanner.matches && e.touches.length === 1 && e.target.closest('.qpage') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
+  P.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0; x0 = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(t.clientY - y0) * 1.5) { moved = true; npStep(dx < 0 ? 1 : -1); setTimeout(() => { moved = false; }, 400); } }, { passive: true });
+  P.addEventListener('click', e => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true); }
 /* the dots under the banner: one per page that's showing */
 function npSync() {
   const n = [...$('nowPager').children].filter(x => x.classList.contains('now') && !x.hidden).length, d = $('npDots');
   d.hidden = n < 2;
   if (d.children.length !== n) d.innerHTML = Array.from({ length: n }, (_, i) => `<button type="button" data-pg="${i}" aria-label="Page ${i + 1}"></button>`).join('');
   if (npPage() >= n) $('nowPager').scrollLeft = 0;
-  npDots();
+  npShow(); npDots();
 }
 /* 0.1.92c: quest progress on the open Journal page, kept up to date as you work (only the bars and numbers change) */
 function rQuestLive() {
@@ -373,7 +422,7 @@ function rQTrack() {
   rQuestLive();
   const el = $('qTrack'), q = curQuest(), on = !!q && S.set.guide !== false;
   if (el.hidden === on) { el.hidden = !on; npSync(); }
-  rAchTrack();
+  rDqTrack(); rAchTrack();
   if (!on) return;
   const p = Math.min(q.goal, qProg(q)), num = q.abs && /level/.test(q.desc) ? `Lv ${p} / ${q.goal}` : `${fmt(p)} / ${fmt(q.goal)}`;
   const L = lineOf(q), qi = L.quests.indexOf(q);
@@ -1403,7 +1452,7 @@ function dailyQuestsHTML() {
   const cards = list.map((q, i) => { const a = dqAct(q), r = dqReward(q); if (!a) return '';
     const icon = a.hp || a.steal ? `<div class="ic">${miniTarget(a.look)}</div>` : a.drop && ITEMS[a.drop] ? rIcon(a.drop) : `<div class="ic">${skillIcon(SKILL[q.s])}</div>`;
     return `<div class="card dq${q.c ? ' got' : ''}" data-dqc="${d}:${i}">${icon}<div><b>${dqText(q)}</b><small class="dqrwd">Rewards: <span class="nw">${COIN}${fmt(r.coins)}</span> · <span class="nw">${fmt(r.xp)} ${SKILL[q.s].name} XP</span></small>${q.c ? '' : `<span class="qprog"><span class="mini"><i style="width:${q.p / q.n * 100}%"></i></span><small class="prog">${fmt(q.p)} / ${fmt(q.n)}</small></span>`}</div>
-      <span class="qside">${q.c ? '<span class="pill ok">✓ Done</span>' : `${swaps > 0 ? `<button class="btn ghost dqsw" data-dqswap="${d}:${i}" aria-label="Swap for a different quest" title="Swap for a different quest (${swaps} left for this day)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg></button>` : ''}<button class="btn ghost dqsw dqqb${dqQueued(d, q) ? ' in' : ''}" data-dqq="${d}:${i}" aria-label="${dqQueued(d, q) ? 'In your Task queue' : 'Add to your Task queue'}" title="${dqQueued(d, q) ? 'In your Task queue' : 'Add to your Task queue'}">${dqQueued(d, q) ? '✓' : TQ_ADD_IC}</button><button class="btn" data-qgo="${a.hp ? 'combat' : 'skill:' + q.s}" data-qact="${q.a}">Go</button>`}</span></div>`; }).join('');
+      <span class="qside">${q.c ? '<span class="pill ok">✓ Done</span>' : `${swaps > 0 ? `<button class="btn ghost dqsw" data-dqswap="${d}:${i}" aria-label="Swap for a different quest" title="Swap for a different quest (${swaps} left for this day)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg></button>` : ''}<button class="btn ghost dqsw dqpinb${dqPinIs(d, i) ? ' on' : ''}" data-dqpin="${d}:${i}" aria-pressed="${dqPinIs(d, i)}" aria-label="${dqPinIs(d, i) ? 'Unpin from the top bar' : 'Pin to the top bar'}" title="${dqPinIs(d, i) ? 'Unpin from the top bar' : 'Pin to the top bar'}">${PIN_IC}</button><button class="btn" data-qgo="${a.hp ? 'combat' : 'skill:' + q.s}" data-qact="${q.a}">Go</button>`}</span></div>`; }).join('');
   const toQ = list.filter(q => !q.c).length, inQ = !!dqPack(d);
   return `<div class="card dqweek"><div class="dqhead"><b>This week</b><small>${fulls} of 7 days done</small></div>
       <div class="dqtimes"><span><small>Next daily quests</small><b data-evtimer="midnight">${hms(untilMidnight())}</b></span><span><small>New week</small><b>${dl ? `${dl}d ` : ''}${hl}h</b></span></div>
@@ -1411,7 +1460,7 @@ function dailyQuestsHTML() {
       <div class="dqbon"><i>Bonus</i>${bonus}</div>
       <small class="dqnote">Finish all of a day's quests to earn its Platinum. Full days add up to the bonuses. Missed days stay open until Sunday ends. If two days ask for the same thing, both count up together.</small></div>
     <div class="dqdayhead"><b>${d === today ? 'Today' : DQ_DAYS[d] + (d === today - 1 ? ' (yesterday)' : '')}</b><small>${done} / ${list.length} done · ${D.full[d] ? `✓ ${PLAT}${D.full[d] > 1 ? D.full[d] : DQ_TOPUP.from} earned` : `all ${list.length}: ${PLAT}+${DQ_DAY_PLAT}`}</small></div>
-    ${toQ > 1 || (toQ && inQ) ? `<button class="btn ghost dqall${inQ ? ' in' : ''}" data-dqqall="${d}">${inQ ? '✓ All in your Task queue' : `${TQ_ADD_IC}Queue all ${toQ}`}</button>${inQ ? '' : '<small class="dqalln">Takes one queue slot. Missing materials are gathered or made first.</small>'}` : ''}<div class="list">${cards || '<p class="note">No quests for this day.</p>'}</div>`;
+    ${toQ ? `<button class="btn ghost dqall${inQ ? ' in' : ''}" data-dqqall="${d}">${inQ ? '✓ All in your Task queue' : `${TQ_ADD_IC}Add All Daily Quests to Queue`}</button>${inQ ? '' : '<small class="dqalln">Takes one queue slot. Missing materials are gathered or made first.</small>'}` : ''}<div class="list">${cards || '<p class="note">No quests for this day.</p>'}</div>`;
 }
 /* 0.1.103: the rest of the Platinum for days finished before it went up */
 setTimeout(function top() { if (typeof CLOUD !== 'undefined' && CLOUD.state === 'loading' || (CLOUD.user && !CLOCK.ok)) return setTimeout(top, 2000); const n = dqTopUp(); if (n) { save(); rTop(); if (view === 'quests') rQuests(); toast(`+${n} Platinum: Daily Quests give more now, and so do the days you've already done`); } }, 6000);
@@ -1653,7 +1702,7 @@ const isBig = () => deskBanner.matches ? S.set.bigBannerDesk !== false : !!S.set
 deskBanner.addEventListener('change', () => { setCompact(); $('nowPager').scrollLeft = 0; npDots(); requestAnimationFrame(fitView); });
 function setCompact() {
   const big = isBig();
-  $('now').classList.toggle('compact', !big); $('qTrack').classList.toggle('compact', !big); achTrack.classList.toggle('compact', !big); $('now').setAttribute('aria-expanded', big);
+  $('now').classList.toggle('compact', !big); $('qTrack').classList.toggle('compact', !big); achTrack.classList.toggle('compact', !big); dqTrack.classList.toggle('compact', !big); $('now').setAttribute('aria-expanded', big);
 }
 const headRO = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.querySelector('.top').offsetHeight + 'px'));
 headRO.observe(document.querySelector('.top'));
@@ -1771,9 +1820,9 @@ function onTap(e) {
     if (d.seenall === 'bag') { S.newItems = {}; gearUpgrades().forEach(id => (S.upSeen ||= {})[id] = 1); rBag(); } else { S.achNew = {}; S.jNew = 0; rQuests(); }
     save(); rDots(); return; }
   if (d.dqday) { if (+d.dqday <= dqDay()) { dqView = +d.dqday; rQuests(); } return; }
-  if (d.dqq) { const [dd, i] = d.dqq.split(':').map(Number); dqQueue(dd, i); return; }
+  if (d.dqpin) { const [dd, i] = d.dqpin.split(':').map(Number); dqPinTo(dd, i); return; }
   if (d.dqqall) { dqQueueAll(+d.dqqall); return; }
-  if (d.dqswap) { const [dd, i] = d.dqswap.split(':').map(Number); if (dqSwap(dd, i)) { S.tq?.forEach(e => { if (e.dq && !dqKey(e).all) e.dq.ds = e.dq.ds.filter(x => S.dq.days?.[x]?.some(q => q.a === e.dq.a && q.s === e.dq.s)); }); save(); rQuests(); toast('Quest swapped'); } else toast('Nothing else to swap in yet'); return; }
+  if (d.dqswap) { const [dd, i] = d.dqswap.split(':').map(Number); if (dqSwap(dd, i)) { S.tq?.forEach(e => { if (e.dq && !dqKey(e).all) e.dq.ds = e.dq.ds.filter(x => S.dq.days?.[x]?.some(q => q.a === e.dq.a && q.s === e.dq.s)); }); save(); rQTrack(); rQuests(); toast('Quest swapped'); } else toast('Nothing else to swap in yet'); return; }
   if (d.qtab) { if (d.qtab === 'ach' && questTab === 'ach') achCat = null; questTab = d.qtab; if (d.qtab === 'quests' && S.jNew) { S.jNew = 0; save(); } rQuests(); rDots(); return; }   // tapping Achievements again goes back to the categories
   if (d.achcat !== undefined) { achCat = d.achcat || null; rQuests(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; return; }
   if (d.qgo && d.qid) { const q = QUESTS.find(x => x.id === d.qid); if (q) { questGoHl(q); return; } }
@@ -2397,8 +2446,8 @@ function closeMore() { const m = $('moreMenu'); if (m) m.hidden = true; document
 document.addEventListener('click', e => {   // 0.1.61: pin an achievement to the top banner
   const b = e.target.closest('[data-achpin]'); if (!b) return;
   e.stopPropagation(); const id = b.dataset.achpin;
-  if (S.achPin === id) { delete S.achPin; toast('Unpinned'); } else { S.achPin = id; toast('Pinned to the top banner: swipe it to see your progress'); }
-  save(); rQTrack(); rQuests();
+  if (S.achPin === id) { delete S.achPin; toast('Unpinned'); } else { S.achPin = id; toast(`Pinned to the bar at the top. ${deskBanner.matches ? 'Use the arrows' : 'Swipe it'} to switch`); }
+  save(); rQTrack(); rQuests(); if (S.achPin) npGo(achTrack);
 }, true);
 document.addEventListener('click', e => { if (!e.target.closest('#moreMenu,[data-tab=more]')) closeMore(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMore(); });
@@ -3024,7 +3073,6 @@ function tqPut(sk, id, top) {
 /* ---------- daily quests in the queue (0.1.98; one slot for a whole day, and getting the materials first: 0.1.99e) ---------- */
 const dqEntry = q => (S.tq || []).find(e => e.dq && !e.dq.all && e.dq.w === S.dq?.wk && dqKey(e).a === q.a && e.dq.s === q.s);
 const dqPack = d => (S.tq || []).find(e => e.dq?.all && e.dq.w === S.dq?.wk && e.dq.ds.includes(+d));   // the entry holding that whole day
-const dqQueued = (d, q) => !!dqPack(d) || !!dqEntry(q)?.dq.ds.includes(+d);
 const restockOn = () => !!S.restockOwn && S.restock?.on !== false;
 /* What to do next to get action a done n times: { sk, a } if it can go ahead, { sk, a, st } to get a missing material first
    (the most basic one, so ore before bars before swords), or { no: why not } */
@@ -3095,25 +3143,11 @@ function dqSecs(sk, a, n, k = 0) {
   return t;
 }
 const dqEtaSecs = e => dqTodo(e).filter(q => !e.dq.no?.[q.a] && !dqStop(q)).reduce((t, q) => t + dqSecs(q.s, dqAct(q), dqRest(q)), 0);
-/* One quest on its own. Returns 'ok', 'full', or '' if there's nothing to add */
-function dqPut(d, q) {
-  if (!q || q.c || dqQueued(d, q)) return '';
-  const had = dqEntry(q); if (had) { had.dq.ds.push(+d); return 'ok'; }
-  if (!tqRoom()) return 'full';
-  tqList().push({ sk: q.s, id: q.a, mode: 'n', target: q.n, done: 0, dq: { w: S.dq.wk, ds: [+d], a: q.a, s: q.s } }); return 'ok';
-}
 /* Nothing in the queue yet and nothing going on: start. Otherwise open the queue if it still needs its play button */
 function dqPutDone(msg) {
   if (!S.on && !tqRunning()) tqStart();
   save(); rTq(); if (view === 'quests') rQuests(); toast(msg);
   if (!tqRunning()) { tqSig = ''; openTq(); }
-}
-function dqQueue(d, i) {
-  const q = S.dq?.days?.[d]?.[i]; if (!q || q.c) return;
-  if (dqQueued(d, q)) { tqSig = ''; openTq(); return; }
-  if (!tqCap() || (!tqRoom() && !dqEntry(q))) { openTqAdd(q.s, q.a); return; }   // get or upgrade the queue
-  const w = dqQuestWay(q);
-  if (dqPut(d, q) === 'ok') dqPutDone(w.no ? `Queued: ${dqText(q)}. Right now ${w.no}, so sort that out before its turn or it's skipped` : w.st ? `Queued: ${dqText(q)}. Missing materials come first` : `Queued: ${dqText(q)}`);
 }
 /* 0.1.99i: each day has its own slot. In 0.1.99e to h, every day joined the same one: give each its own again, as far as there's room */
 function dqSplit() {

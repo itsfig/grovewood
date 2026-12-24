@@ -366,6 +366,9 @@ questSkip();
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
   { v: '0.1.105a', at: '2026-12-24', notes: [
+    'NEW: Pin a daily quest! Tap the pin on any daily quest to follow it in the bar at the top.',
+    'Switch between your story quest and your pinned quest: swipe the bar on phones and tablets, or use the new arrow buttons on desktop.',
+    'Daily quests: one button, Add All Daily Quests to Queue, replaces the queue button on each quest.',
     'Fixed: Pocket money, Merchant, Trader, Magnate and Tycoon counted coins you didn\'t get from selling. Stolen coins, monster coins, daily rewards, daily quests and gifts no longer count.',
     'Fixed: Other people\'s money counted coins dropped by the Ebony King. Only stolen coins count now.',
     'If you already earned one of these, you keep it. Otherwise its progress may go down.',

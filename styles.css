@@ -1911,10 +1911,18 @@ body[data-text=larger] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(sa
 .achtile{position:relative}
 .card.ach.anew,.card.ach.anew *{opacity:1!important}
 
+.npnav{display:none}
+#dqTrack .qsi{display:grid;place-items:center;overflow:hidden;background:rgba(0,0,0,.28)}#dqTrack .qsi>*{width:100%;height:100%;margin:0}#dqTrack .qsi img,#dqTrack .qsi svg{width:100%;height:100%;object-fit:contain}
+#dtNum{display:block;flex:none;color:var(--gold);font-size:13px;font-weight:700;white-space:nowrap}#dtFill{background:var(--gold)}#dtSub{color:#b9cdb7;font-size:13px}#dqTrack.compact #dtSub{display:none}
 /* 0.1.48: desktop shows the skill and quest bars side by side (no swiping), each half the width */
 @media (min-width:1024px) and (min-height:600px){
   .nowpager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;overflow:visible;scroll-snap-type:none;border-radius:0;max-width:none}
-  .nowpager:has(#qTrack[hidden]){grid-template-columns:minmax(0,1fr)}
+  /* 0.1.105a: one quest page at a time on the right, with < and > either side when there's more than one */
+  .nowpager[data-q="0"]{grid-template-columns:minmax(0,1fr)}
+  .nowpager[data-q="2"]{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;column-gap:8px}
+  .nowpager>.qpage:not(.dsel){display:none}
+  .npnav:not([hidden]){display:grid;place-items:center;align-self:center;width:36px;height:44px;padding:0;border-radius:12px;border:1px solid rgba(244,234,214,.22);background:rgba(255,255,255,.08);color:#f4ead6;cursor:pointer}
+  .npnav:hover{background:rgba(255,255,255,.16)}.npnav svg{width:18px;height:18px}
   .nowpager>.now{flex:none;min-width:0}
   #npDots{display:none!important}
 }
@@ -2110,7 +2118,6 @@ button.hbuff{font:inherit;cursor:pointer}button.hbuff:active{transform:scale(.96
 .stile .orc{display:block;font-style:normal;font-size:13px;color:var(--mute);margin-top:-2px}
 #p-shop .stile .sbtn{margin-top:auto}
 
-@media (min-width:1024px) and (min-height:600px){.nowpager{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
 #achTrack .qsi{display:grid;place-items:center;overflow:hidden}#achTrack .qsi img,#achTrack .qsi svg{width:100%;height:100%;object-fit:cover}
 #achTrack.compact #atSub{display:none}
 .achpin{margin-left:auto;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:700}
@@ -2479,8 +2486,8 @@ button.pmk:not(:disabled):active{transform:translate(-50%,-22px) scale(.96)}
 .ibprev{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;display:grid;gap:8px;max-height:44vh;overflow-y:auto}.ibprev p{margin:0;overflow-wrap:anywhere;line-height:1.45}.ibprev>b{font-size:17px}
 
 /* 0.1.98: daily quests in the Task queue */
-.dqall{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;margin:0 0 10px}.dqqb svg{width:19px;height:19px}
-.dqqb.in{color:#7fbf5a!important;border-color:rgba(127,191,90,.55)!important;font-weight:800;font-size:17px}
+.dqall{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;margin:0 0 10px}.dqpinb svg{width:19px;height:19px}
+.dqpinb.on{background:var(--gold)!important;color:var(--gold-ink)!important;border-color:var(--gold)!important}.dqpinb.on svg{fill:currentColor}
 .tqdq{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.02em;padding:2px 7px;border-radius:7px;background:rgba(232,184,74,.18);color:var(--gold);white-space:nowrap;margin-left:7px;vertical-align:1px}.tqhead b .tqdq{margin-left:0}
 @media (max-width:430px){.card.dq .qside{flex-wrap:wrap;width:88px;justify-content:flex-end}.card.dq .qside .btn:last-child:not(.dqsw){flex:1 0 100%}.card.dq .qside .dqsw{width:41px;min-height:38px}}
 .tqrow .tqdq{margin:0 6px 0 0}.tqrow small{line-height:1.6}.tqrow small span{display:inline-block}
