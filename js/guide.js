@@ -47,6 +47,9 @@ function gFight(id, say, why) {
 const gInSheet = (sel, say, why) => document.querySelector('#sheet ' + sel) ? { sel: '#sheet ' + sel, say, why } : { sel: '#sheet [data-close]', say: 'Tap Close', why: "This one can't be sold. Pick something else from your Inventory." };
 const sheetUp = () => !$('sheet').hidden;
 const gClose = () => ({ sel: '#sheet [data-close]', say: 'Tap Close', why: 'Then carry on with your quest.' });   // 0.1.95: some other window is open
+/* 0.1.104d: it only says Tap Close on windows about items, gear, monsters and places. Picking a name, your account, invites, messages
+   and update notes are the player's own business: there the guide stays quiet */
+const gMine = () => !!(sheetId || monId || nodeId) || !!document.querySelector('#sheet .eqm, #sheet [data-place]');
 /* Any pop-up that's showing (the guide steps aside for all of them, not just a few) */
 const gCover = () => [...document.querySelectorAll('#sheet, #modal, #dev, .modal, .tabsleep, .fullpop')].find(c => !c.hidden && c.getClientRects().length > 0 && getComputedStyle(c).visibility !== 'hidden');
 
@@ -148,6 +151,7 @@ function guideTarget() {
   let el = t.el || document.querySelector(t.sel);
   if (sheetUp() && !t.soft && !$('sheet').contains(el)) { t = gClose(); el = document.querySelector(t.sel); }   // the next step is behind a window: close it first
   if (!el || !el.isConnected) return null;
+  if (el.matches('#sheet [data-close]') && !gMine()) return null;
   /* hidden behind a pop-up */
   const cover = gCover();
   if (cover && !cover.contains(el)) return null;

@@ -363,7 +363,7 @@ async function loadProfile() {
     cloudUI();
     /* 0.1.83: the server renamed this player because their name wasn't allowed: ask for a new one (once per rename) */
     if (fix && CLOUD.name && S.mig?.nameFix !== fix) { S.mig = { ...S.mig, nameFix: fix }; save(); nameErr = `Your name was changed to ${CLOUD.name} because the old one wasn't allowed. Please pick a new name.`; openName(true); }
-    else if (!CLOUD.name && !CLOUD.pending) openName(true);
+    else if (!CLOUD.name && !CLOUD.pending) askName();
     else pushRank().catch(() => {});
   } catch (e) { cloudErr(e); }
 }
@@ -375,6 +375,12 @@ function nameProblem(n) {
   if (!/^[A-Za-z0-9 _-]+$/.test(n)) return 'Use only letters, numbers, spaces, - and _.';
   if (typeof nameBad === 'function' && nameBad(n)) return "That name isn't allowed. Please pick another.";   // 0.1.83
   return '';
+}
+/* 0.1.104d: one window at a time: a new player is asked for a name once Welcome back (or any other full window) is closed */
+function askName() {
+  const who = CLOUD.user?.uid; if (askName.t) return;
+  const go = () => { if (CLOUD.user?.uid !== who || CLOUD.name) return true; if (!$('modal').hidden || document.querySelector('.fullpop')) return false; openName(true); return true; };
+  if (!go()) askName.t = setInterval(() => { if (go()) { clearInterval(askName.t); askName.t = 0; } }, 300);
 }
 function openName(first) {
   sheetId = null; nameVal = nameVal || CLOUD.name || '';

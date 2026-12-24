@@ -2431,7 +2431,7 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .moved .tsbox{gap:10px}.moved img{width:min(70vw,260px);height:auto;margin:-4px auto 2px;display:block}
 .moved p strong{color:var(--ink)}.moved small{color:var(--mute);font-size:13px;line-height:1.35;margin:-4px 0 6px}.moved .mvnote{font-size:13px}
 .moved .linkbtn{color:var(--gold);background:none;border:0;text-decoration:underline;font:inherit;font-size:14px;padding:8px;min-height:0}
-body:has(#sheet:not([hidden])) .npcsay{display:none}   /* a quest speech card waits while a pop-up is open */
+body:has(#sheet:not([hidden])) .npcsay,body:has(#modal:not([hidden])) .npcsay,body:has(.fullpop) .npcsay{display:none}   /* a quest speech card waits while a pop-up is open */
 
 /* 0.1.96: all 7 daily rewards on the Events page; the next one is outlined */
 .seenall{display:block;width:100%;min-height:40px;margin:0 0 12px}.bagacts .seenall{grid-column:1/-1;margin:0}

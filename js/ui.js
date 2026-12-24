@@ -1269,7 +1269,7 @@ function npcSay(force) {
   const n = NPCS[q.npc], el = document.createElement('div'); el.className = 'npcsay'; el.setAttribute('role', 'dialog');
   el.innerHTML = `<img class="npcimg" src="${n.img}" alt="" draggable="false"><div class="npcbox"><small>${n.name}</small><p>${q.say}</p><span class="npcq"><b>${q.name}</b> · ${q.desc}</span><span class="npcbtns">${guided ? '<button class="btn gold" data-sdis="1">Got it</button>' : `<button class="btn ghost" data-sdis="1">Dismiss</button>${q.go ? '<button class="btn gold" data-sgo="1">Go</button>' : ''}`}</span></div>`;
   el.addEventListener('click', e => { const go = e.target.closest('[data-sgo]'); el.classList.add('out'); setTimeout(() => el.remove(), 250); if (go) questGoHl(q); });
-  if (guided) { const off = e => { if (!el.isConnected) return removeEventListener('pointerdown', off, true); if (!el.contains(e.target)) { removeEventListener('pointerdown', off, true); el.classList.add('out'); setTimeout(() => el.remove(), 250); } }; setTimeout(() => addEventListener('pointerdown', off, true), 400); }   // tapping what the guide points at closes it too   /* 0.1.92: Go takes you there and points at it */
+  if (guided) { const off = e => { if (!el.isConnected) return removeEventListener('pointerdown', off, true); if (el.getClientRects().length && !el.contains(e.target)) { removeEventListener('pointerdown', off, true); el.classList.add('out'); setTimeout(() => el.remove(), 250); } }; setTimeout(() => addEventListener('pointerdown', off, true), 400); }   // tapping what the guide points at closes it too   /* 0.1.92: Go takes you there and points at it */
   document.body.append(el);
 }
 if (S.set && S.set.story == null) S.set.story = true;

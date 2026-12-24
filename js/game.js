@@ -504,7 +504,7 @@ function chainSum(l) {
   return Object.values(by);
 }
 let awAll = false;   // all the loot shown, or the best of it
-const AW_LOOT = 9;
+const AW_LOOT = 9, AW_SHORT = 120; let awQuiet = 0;
 /* 0.1.101c: made for long Task queues: the totals first, one row for each skill, the most valuable loot, and every task folded away
    underneath. Only the middle scrolls, so Collect is always on screen */
 function rAway() {
@@ -551,6 +551,9 @@ function rAway() {
     ${typeof yuleReady === 'function' && yuleReady() ? `<div class="awyule"><span>🎄</span><span><b>Your daily ${YULE.hours} hours of Double XP are ready to use</b></span><button class="btn ghost awyb" data-awevent="1">Go to event</button></div>` : ''}
     ${R.capped ? `<div class="awcap"><span>⏳</span><span>You were gone <b>${dur(R.capped)}</b>, but your character only works <b>${typeof awayHours === 'function' ? hrs(awayHours()) : '8h'}</b> while you're away. ${capTip()}</span></div>` : ''}
     ${many && S.on ? `<p class="awnow">Now: ${a.doing || `${sk.verb} ${a.title || a.name}`}</p>` : ''}`;
+  /* 0.1.104d: a moment away (switching apps, signing in) isn't worth a window: just say what it brought */
+  if (R.sec < AW_SHORT && !R.died && !R.out && $('modal').hidden) { clearTimeout(awQuiet); awQuiet = setTimeout(() => { if (rep !== R || !$('modal').hidden) return; rep = null; if (xp > 0) toast(`Welcome back! +${fmt(xp)} XP while you were away`); save(); }, 500); return; }
+  clearTimeout(awQuiet);
   $('modal').hidden = false;
   if (S.set.full) setFull(false);   // coming back always starts in the normal view
 }
