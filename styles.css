@@ -2297,7 +2297,7 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .plmon{width:100%;aspect-ratio:1;border-radius:7px;background:light-dark(#efe2c6,#24382e);display:grid;place-items:center;overflow:hidden}.plmon svg{width:92%;height:92%}
 .plmon{position:relative}.plmon.dim{background:rgba(255,255,255,.06)}.plmon.dim>svg:not(.lk){filter:grayscale(1);opacity:.4}
 .plmon .lk{position:absolute;right:2px;bottom:2px;width:38%!important;height:38%!important;color:#f3e6cc;filter:drop-shadow(0 1px 1px #000)}
-.plcard b{min-height:2.4em;display:flex!important;align-items:flex-end}
+.plcard b{min-height:2.4em;display:flex!important;align-items:flex-start}
 .plq{display:grid!important;place-items:center;font-size:30px;font-weight:700;color:rgba(243,230,204,.35)}
 /* 0.1.81: Story Quests map and Daily Quests */
 .seg.qsub{margin:-4px 0 14px}

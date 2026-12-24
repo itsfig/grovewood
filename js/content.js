@@ -356,6 +356,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.103b', at: '2026-12-23', notes: [
+    'Combat areas: every area name now starts right under its picture, so names line up across the row.',
+    'Dungeons: healing faster against monsters below your level no longer works in the Ebony Castle, so bring food at any level.',
+  ] },
   { v: '0.1.103a', at: '2026-12-23', notes: [
     'The Gem stall gives far more gems: on top of the coins, 1 in 8 for an opal, and each rarer gem is half as likely as the one before.',
     'Pickpocketing gives about 40 to 55% more XP, at every target.',

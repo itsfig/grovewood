@@ -114,6 +114,7 @@ const { rankFields } = require('./rank');
     /* 0.1.101a: The Black Gate */
     { const Q = R.G('QUESTS'), i = Q.findIndex(q => q.id === 'bg7'), a = at(fresh, s => { s.qstep = i; }), b = at(a, s => { s.qstep = i + 1; s.coins = (s.coins || 0) + Q[i].reward; s.inv.helm_ebony = 1; });
       ok('castle story: the last quest pays its coins and an Ebony helmet', Q[i].prize.helm_ebony === 1 && R.rewards(a, b, () => false).coins > Q[i].reward && chk(a, b, 60).ok);
+      { const w = L => R.G(`(()=>{const o=S;S=fresh();S.skills.strength={xp:xpTo(${L})};const r=[DUN_FOES[0],CASTLE].map(a=>regenK(a,'strength')).concat(regenK(MONSTERS[0],'strength'));S=o;return JSON.stringify(r)})()`); ok('no level bonus to healing in dungeons, still there elsewhere', w(70) === '[1,1,4]'); }
       ok('castle story: the castle opens after A sharper edge', Q[R.G('CASTLE_QUEST')].id === 'bg3'); }
     ok('jewelcrafting: high levels don\'t raise the steady limit', R.bestRates(jw(70, 0)).xp === R.bestRates(fresh).xp);
     const a = jw(70, 100), b = at(a, s => { s.inv.gem_diamond = 0; s.inv.bar_gold = 0; s.inv.jw_amulet_gold_diamond = 100; s.skills.jewel.xp += 100 * (cut.xp + amu.xp) * 2; });
