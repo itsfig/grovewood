@@ -173,6 +173,8 @@ function rewards(prev, next, prizeOk) {
   if (next.mig?.gift170 && !prev.mig?.gift170) r.plat += 50;
   /* 0.1.82a's thank-you for Alpha testers (Shop prices went up) */
   if (next.mig?.gift182 && !prev.mig?.gift182) r.plat += 2000;
+  /* 0.1.102c: the first Perfect hits upgrade, free for everyone who was already playing */
+  if (next.mig?.gift102 && !prev.mig?.gift102 && next.perfUp >= 1 && !(prev.perfUp >= 1)) r.plat += G('PERF_PRICES')[0];
   return r;
 }
 

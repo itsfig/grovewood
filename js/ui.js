@@ -1487,7 +1487,7 @@ function rSettings() {
   ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${['Smaller', 'Default', 'Larger'].map((t, k) => `<button data-text="${textSteps()[k]}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
     ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}`)}
   ${grp('Notifications', typeof pushHTML === 'function' ? pushHTML() : '')}
-  ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting Started') + sw('perfect', 'Perfect hits', 'A ring closes in on what you\'re working on: tap the scene (or press Space) as it closes for +50% XP, or +50% damage in fights') + sw('story', 'Story speech cards', 'When a quest starts, the person giving it says their line in a card. Their line is always in the Journal too') + `<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device (no passwords or save data) to paste in a message to the developer.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>`)}
+  ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting Started') + sw('perfect', 'Perfect hits', `A ring closes in on what you're working on: tap the scene (or press Space) as it closes for +${perfPct()} XP, or +${perfPct()} damage in fights. Upgrade it in the Shop`) + sw('story', 'Story speech cards', 'When a quest starts, the person giving it says their line in a card. Their line is always in the Journal too') + `<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device (no passwords or save data) to paste in a message to the developer.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>`)}
   ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
     <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
     ${showCode ? `<textarea id="saveOut" readonly rows="3">${saveCode()}</textarea>` : ''}</div>
@@ -3236,6 +3236,24 @@ function gift182() {
   };
   if (!gift182.shown) { gift182.shown = 1; setTimeout(show, 2500); }
 }
+/* 0.1.102c: Perfect hits start lower and grow with upgrades. Everyone who was already playing gets the first one free. Once per save; the server knows it's a gift (functions/rules.js) */
+function gift102() {
+  if (S.mig?.gift102) return;
+  const playing = (S.stats?.played || 0) > 0 || (S.skills?.logging?.xp || 0) > 0;
+  S.mig = { ...S.mig, gift102: 1 }; if (!playing) return;
+  S.perfUp = Math.max(1, perfUp()); save(); if (view === 'shop') rShop();
+  const show = () => {
+    if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup, #daily:not([hidden]), .updwall:not([hidden])')) return setTimeout(show, 1500);
+    sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+    $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${PERF_IC}</span><div><b>A free upgrade for you</b><small>Thank you, Alpha tester!</small></div><button class="btn ghost" data-close="1">Close</button></div>
+      <p class="sdesc">Perfect hits can now be upgraded in the Shop. They start at ${perfX(0)} XP and damage and grow to ${perfX(3)}, with a chance of double loot at the end.</p>
+      <p class="sdesc">That's less to begin with than before, so your first upgrade is on us: <b>${perfX(1)}</b>, worth <span style="white-space:nowrap">${PLAT}${PERF_PRICES[0]} Platinum</span>.</p>
+      <button class="btn gold sellq" data-close="1">Thanks!</button>`;
+    $('sheet').hidden = false;
+  };
+  if (!gift102.shown) { gift102.shown = 1; setTimeout(show, 3000); }
+}
+setTimeout(gift102, 0);
 setTimeout(gift182, 0);   // after every script has loaded (it refreshes the top bar, which needs game.js)
 setTimeout(() => npcSay(), 2500);   // 0.1.58: whoever gives the current quest says their line (once per quest)
 
@@ -3268,7 +3286,7 @@ function assistFallback(quiet, why, fromQueue) {
 const assistStuck = () => !S.on && !!action()?.inputs && canMake(action()) < 1;
 setInterval(() => { try { if (booted && !document.hidden && !tabAsleep && !resuming && S.assistOwn && assistStuck() && $('modal').hidden && !document.querySelector('.updwall:not([hidden]), .banned')) { const why = `Nothing left to make ${action().name}.`; if (assistFallback(false, why)) { const o = $('outPop'); if (o) o.hidden = true; save(); } } } catch (e) {} }, 3000);
 const upTile = (attr, ic, name, own, plat, extra = '', platOnly = false) => `<button class="stile ptile" ${attr}="1"><span class="sic">${ic}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${name}</b>${own ? `<small>${extra || 'Tap to change settings'}</small>` : `<small>${PLAT}${fmt(plat)}</small><em class="orc">${platOnly ? 'Platinum only' : `or ${COIN}${fmt(plat * PLAT_COINS)}`}</em>`}<span class="btn ${own ? 'ghost' : afford(plat, platOnly) ? 'gold' : 'broke'} sbtn">${own ? 'Settings' : 'Buy'}</span></button>`;
-const newUpTiles = () => upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT, '', true) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
+const newUpTiles = () => perfTile() + upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT, '', true) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
 const segBtns = (attr, opts, cur) => `<div class="seg segn" style="--n:${opts.length}">${opts.map(([v, t]) => `<button ${attr}="${v}" aria-selected="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
 function openAssist() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
@@ -3309,6 +3327,29 @@ function openAutoGear() {
     ${S.autoGearOwn ? `<h3 class="fh">Auto-Equip</h3>${segBtns('data-agon', [['on', 'On'], ['off', 'Off']], autoGearOn() ? 'on' : 'off')}<p class="note">Turn it off when you want to choose your gear yourself.</p>` : payBtns('data-autogearbuy', AUTOGEAR_PLAT)}`;
   $('sheet').hidden = false;
 }
+/* 0.1.102c: Perfect hits: four upgrades, each a step up */
+const PERF_IC = '<svg class="perfic" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="none" stroke="#ffd76a" stroke-width="3" opacity=".45"/><circle cx="30" cy="30" r="17" fill="none" stroke="#ffd76a" stroke-width="5"/><path d="M30 19.5l2.9 7.6 7.6 2.9-7.6 2.9-2.9 7.6-2.9-7.6-7.6-2.9 7.6-2.9z" fill="#fff6d2"/></svg>';
+const perfX = n => PERF_X[n].toFixed(1) + '×';
+function perfTile() {
+  const n = perfUp(), max = PERF_PRICES.length, p = PERF_PRICES[n];
+  return `<button class="stile ptile" data-perfshop="1" aria-label="Perfect hits: ${n} of ${max} upgrades"><span class="sic">${PERF_IC}<span class="bdg tl">${n}/${max}</span>${n < max ? `<span class="bdg br">${n < max - 1 ? perfX(n + 1) : '2× loot'}</span>` : ''}</span><b>Perfect hits</b>${n < max ? `<small>${PLAT}${fmt(p)}</small><em class="orc">or ${COIN}${short(p * PLAT_COINS)}</em>` : '<small>Fully upgraded</small>'}<span class="btn ${n >= max ? 'ghost' : afford(p) ? 'gold' : 'broke'} sbtn">${n >= max ? 'View' : 'Buy'}</span></button>`;
+}
+function openPerf() {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+  const n = perfUp(), max = PERF_PRICES.length;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${PERF_IC}</span><div><b>Perfect hits</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="sdesc">Tap the scene just as the golden ring closes. A Perfect never fails, and gives more XP, or more damage in fights. Five in a row adds another ${PERF_STREAK}×.</p>
+    <ol class="perfl">${PERF_X.map((x, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : i === n + 1 ? 'next' : ''}"><i>${i <= n ? '✓' : i}</i><span><b>${perfX(i)} XP and damage</b>${i === max ? `<small>Plus a ${Math.round(PERF_LOOT * 100)}% chance of double loot</small>` : ''}</span><em>${i === n ? 'Yours now' : i < n ? '' : `${PLAT}${fmt(PERF_PRICES[i - 1])}`}</em></li>`).join('')}</ol>
+    <p class="note">Double loot: twice what you gather, twice a monster's usual drops when you beat it with a Perfect, or your materials back when crafting. Gear, gems and rare finds aren't doubled.</p>
+    ${n >= max ? '<p class="slotdone">✓ Perfect hits are fully upgraded</p>' : payBtns('data-perfbuy', PERF_PRICES[n], 'Upgrade')}`;
+  $('sheet').hidden = false;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-perfshop]')) { openPerf(); return; }
+  const b = e.target.closest('[data-perfbuy]'); if (!b) return;
+  const n = perfUp(); if (n >= PERF_PRICES.length || !pay(PERF_PRICES[n], b.dataset.perfbuy)) return;
+  S.perfUp = n + 1; save(); rTop(); if (view === 'shop') rShop(); openPerf(); sfx?.('hammer'); toast(n + 1 < PERF_PRICES.length ? `Perfect hits: ${perfX(n + 1)}` : 'Perfect hits: a chance of double loot');
+});
 function openRestock() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
   const own = S.restockOwn, rs = S.restock || {}, on = rs.on !== false;

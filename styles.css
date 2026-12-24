@@ -2694,3 +2694,14 @@ body .seg [data-qtab=events].yglow.evnew::after{content:"NEW EVENT"}
 @keyframes evtwinkle{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:.95;transform:scale(1) rotate(45deg)}}
 @media (prefers-reduced-motion:reduce){.evfx{display:none}}
 body[data-low] .evfx{display:none}
+
+/* 0.1.102c: Perfect hits in the Shop */
+.slotic .perfic{width:76%;height:76%}
+.perfl{list-style:none;margin:12px 0;padding:0;display:grid;gap:7px}
+.perfl li{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.18)}
+.perfl i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--line);color:var(--mute);font-style:normal;font-weight:800;font-size:13px}
+.perfl span{flex:1;min-width:0;display:grid;gap:1px}.perfl b{font-size:15.5px}.perfl small{color:var(--mute);font-size:13px}
+.perfl em{flex:none;display:inline-flex;align-items:center;gap:5px;font-style:normal;font-weight:700;font-size:14px}.perfl em img{width:17px;height:17px}
+.perfl .done{opacity:.6}.perfl .done i,.perfl .now i{background:#3f8a35;color:#fff}
+.perfl .now{border-color:#5da04c;background:rgba(80,150,65,.14)}.perfl .now em{color:#9be37e}
+.perfl .next{border-color:var(--gold)}.perfl .next i{background:var(--gold);color:var(--gold-ink)}

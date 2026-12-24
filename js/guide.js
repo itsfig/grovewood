@@ -56,7 +56,7 @@ const gPerfect = why => S.set.perfect !== false && S.set.scene !== false && !(S.
 const PLAY = '\u25B6\uFE0E';   // the green play button (shown as text, not an emoji)
 const GUIDES = {
   g1: () => {
-    if (doing('logging') && gSeen('chop')) return gPerfect('A golden ring closes in on the tree. Tap the picture just as it closes for +50% XP. Too early doesn\'t count, so wait for the glow.');
+    if (doing('logging') && gSeen('chop')) return gPerfect(`A golden ring closes in on the tree. Tap the picture just as it closes for +${perfPct()} XP. Too early doesn't count, so wait for the glow.`);
     return gToSkill('logging', 'Your first quest: chop 10 logs. Logging is on the Skills screen.', () => doing('logging')
       ? { sel: '#scene', say: "You're chopping!", why: `Your character keeps going on their own, even while you're away. ${typeof deskBanner !== 'undefined' && deskBanner.matches ? 'Your quest progress is in the bar at the top right' : 'Swipe the bar at the top to see your quest progress'}: 10 logs finishes this step.`, soft: true, once: 'chop' }
       : { sel: '#p-trees [data-act=normal]', say: `Tap ${PLAY} on Normal tree`, why: 'Your character will chop on their own. Logs sell for coins and are used for crafting later.' });
@@ -75,7 +75,7 @@ const GUIDES = {
     const cu = made('copper') >= 5, tin = made('tin') >= 5; if (cu && tin) return null;
     const need = cu && !tin ? 'tin' : 'copper', name = need === 'tin' ? 'Tin' : 'Copper';
     const why = cu || tin ? `That's enough ${cu ? 'Copper' : 'Tin'}! Now mine 5 ${name}. Bronze needs both.` : 'Bronze is made from Copper and Tin. Mine 5 of each to finish this step.';
-    if (doing('mining', need) || (doing('mining', 'tin') && !tin)) return gPerfect('Tap the picture just as the golden ring closes for +50% XP. It works in every skill, and gives +50% damage in fights.');
+    if (doing('mining', need) || (doing('mining', 'tin') && !tin)) return gPerfect(`Tap the picture just as the golden ring closes for +${perfPct()} XP. It works in every skill, and gives +${perfPct()} damage in fights.`);
     return gToSkill('mining', why, () => ({ sel: `#p-trees [data-act=${need}]`, say: `Tap ${PLAY} on ${name} rock`, why: cu || tin ? why : 'Start with 5 Copper. After that, 5 Tin.' }));
   },
   g6: () => own('hammer_bronze') ? null : gBuy('hammer_bronze', 'Smithing needs a hammer. The Shop sells a Bronze hammer for 25 coins.'),
@@ -107,7 +107,7 @@ const GUIDES = {
     if (card) return { el: card, say: 'Tap your Bronze helmet', why: 'Tap any gear to see its stats and equip it.' };
     return { sel: '#p-bag [data-btab=gear]', say: 'Tap Gear', why: 'Armor, weapons and tools are on the Gear tab.' };
   },
-  g10: () => doing(S.style, 'slime') ? (view === 'combat' && S.set.perfect !== false && S.set.scene !== false && !gSeen('perfFight') ? { sel: '#scene', say: 'Perfect hits work in fights too', why: 'Tap the picture just as the golden ring closes on the Slime: +50% damage.', soft: true, once: 'perfFight' } : null) : gFight('slime', `Tap ${PLAY} on Slime`, 'Slimes are the easiest monster. Your character fights on their own and heals between fights.'),
+  g10: () => doing(S.style, 'slime') ? (view === 'combat' && S.set.perfect !== false && S.set.scene !== false && !gSeen('perfFight') ? { sel: '#scene', say: 'Perfect hits work in fights too', why: `Tap the picture just as the golden ring closes on the Slime: +${perfPct()} damage.`, soft: true, once: 'perfFight' } : null) : gFight('slime', `Tap ${PLAY} on Slime`, 'Slimes are the easiest monster. Your character fights on their own and heals between fights.'),
   g11: () => doing(S.style, 'chicken') ? null : gFight('chicken', `Tap ${PLAY} on Chicken`, 'Chickens drop Raw chicken. You\'ll cook it into food that heals you. Collect 5.'),
   g12: () => {
     if (doing('cooking')) return null;

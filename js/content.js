@@ -356,6 +356,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.102c', at: '2026-12-23', notes: [
+    'NEW: upgrade your Perfect hits in the Shop! Four steps, from 1.2× XP and damage up to 1.5×, and the last one adds a 25% chance of double loot. Pay with Platinum or coins.',
+    'Perfect hits now start at 1.2× instead of 1.5×, and five in a row adds 0.1×. They still never fail. If you were already playing, your first upgrade is free: thank you for testing!',
+    'Double loot means twice what you gather, twice a monster\'s usual drops when you beat it with a Perfect, or your materials back when crafting.',
+  ] },
   { v: '0.1.102b', at: '2026-12-23', notes: [
     'Fixed: a ring or amulet inscribed for one skill, like Logging, no longer shows as an upgrade in the others.',
     'Rings and amulets are now compared by what they really do in each skill, not just by their metal and gem.',

@@ -196,6 +196,7 @@ function useCloud(cs, d, test) {
   if (!test && typeof gift157 === 'function') gift157();
   if (!test && typeof gift170 === 'function') gift170();
   if (!test && typeof gift182 === 'function') gift182();
+  if (!test && typeof gift102 === 'function') gift102();
   if (!test && typeof retiredPop === 'function') setTimeout(retiredPop, 2500);
   if (typeof questSkip === 'function') questSkip();
   restart(); applyLook(); if (typeof audioSessionSet === 'function') audioSessionSet(); rScene(); rAll(); if (view === 'settings') rSettings();

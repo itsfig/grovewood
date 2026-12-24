@@ -42,8 +42,9 @@ function attack(a, w) {
   if (foe <= 0) {
     const king = a.dun && dunFoe().id === 'eb_king';
     foe = null; downAt = performance.now();   // beaten: it falls, then comes back after RESPAWN
-    const r = grant(a, 1);
+    perfLoot = pm > 1 && perfUp() >= 4 ? PERF_LOOT : 0; let r; try { r = grant(a, 1); } finally { perfLoot = 0; }   // beaten with a Perfect hit
     if (w) {
+      if (r.twice) float(r.twice, 'perf', '34%', 300, px(200));
       /* the loot drops from the beaten monster, and its numbers rise from it */
       const mt = monTop(a), ty = parseFloat(mt.y), hy = ty + 20 / 2.4, body = { x: mt.x - 6, y: ((hy + 204 / 2.4) / 2) + '%', fall: Math.max(4, 204 / 2.4 - (hy + 204 / 2.4) / 2 - 6) };
       dropItem(a.drop, body); if (!a.look.death && !a.look.sheet) killFx();
@@ -137,7 +138,8 @@ function impact() {
       if (a.inputs && canMake(a) < 1) outOf(a);
       return;
     }
-    perfMult = pm; let r; try { r = grant(a, 1); } finally { perfMult = 1; }
+    perfMult = pm; perfLoot = pm > 1 && perfUp() >= 4 ? PERF_LOOT : 0; let r; try { r = grant(a, 1); } finally { perfMult = 1; perfLoot = 0; }
+    if (w && r.twice) float(r.twice, 'perf', '37%', 300, px(256));
     if (a.steal) { caughtAt = 0; if (w) sfx(a.range ? 'coins' : 'swipe'); }
     if (r.none) { outOf(a); return; }
     if (w && SKILL[S.act.skill]?.doneSfx) sfx(SKILL[S.act.skill].doneSfx);   /* 0.1.91a: a sound when it's done (Faith: a chime as the offering is taken; Jewelcrafting: a sparkle as the piece is finished) */
@@ -634,7 +636,8 @@ $('phpTxt').parentElement.addEventListener('animationend', e => { if (e.animatio
 /* ---------- Perfect hits (0.1.65) ----------
    While you watch a skill, a ring closes in on the spot just before the action lands: on the last swing of a
    gather or craft, or on every attack in a fight. Tap or click the scene (or press Space) as it closes for a
-   Perfect: +50% XP for that action, or +50% damage for that attack. Five or more in a row: +75%.
+   Perfect: more XP for that action, or more damage for that attack (PERF_X in js/state.js: 1.2x, up to 1.5x with the Shop's upgrades).
+   Five or more in a row: 0.1x more.
    Tap too early and that swing can't be Perfect, so mashing doesn't work. Away time is never affected. */
 const PERF_SHOW = 900, PERF_EARLY = 450, PERF_LATE = 220;   // ms: ring shows, then the tap window opens; late = until the frame lands it
 let perf = { key: '', armed: false, locked: false }, perfEl = null, perfHinted = false;
@@ -668,7 +671,7 @@ function perfFrame(now) {
   perfEl.style.setProperty('--k', k.toFixed(3));
   perfEl.classList.toggle('open', now >= t.t - PERF_EARLY && !perf.locked && !perf.armed);
   perfEl.classList.toggle('armed', perf.armed); perfEl.classList.toggle('locked', perf.locked);
-  if (!perfHinted && !S.perfHint) { perfHinted = true; S.perfHint = 1; save(); if (!(S.set.guide !== false && curQuest()?.id === 'g1')) setTimeout(() => toast('New: tap as the ring closes for a Perfect hit. +50% XP, or +50% damage in fights'), 400); }
+  if (!perfHinted && !S.perfHint) { perfHinted = true; S.perfHint = 1; save(); if (!(S.set.guide !== false && curQuest()?.id === 'g1')) setTimeout(() => toast(`New: tap as the ring closes for a Perfect hit. +${perfPct()} XP, or +${perfPct()} damage in fights`), 400); }
 }
 function perfTap(e) {
   const t = perfTarget(); if (!t) return;
@@ -691,7 +694,7 @@ function perfTake(isAction) {
   const big = S.perfStreak >= 5, sp = perfSpot();
   float(big ? `Perfect ×${S.perfStreak}!` : 'Perfect!', 'perf', (parseFloat(sp.y) - 16) + '%', 0, px(sp.x));
   if (perfEl) { perfEl.classList.remove('pop'); perfEl.getBoundingClientRect(); perfEl.classList.add('pop'); }
-  return big ? 1.75 : 1.5;
+  return PERF_X[perfUp()] + (big ? PERF_STREAK : 0);
 }
 $('scene').addEventListener('pointerdown', perfTap);
 document.addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName || '') || !perfTarget()) return; perfTap(e); });
