@@ -77,7 +77,7 @@ const { rankFields } = require('./rank');
     const want = day(1).reduce((t, q) => { const w = rwd(q); return { coins: t.coins + w.coins, xp: t.xp + w.xp }; }, { coins: 0, xp: 0 });
     const a = at(fresh, s => { s.dq = dq(0); }), b = at(fresh, s => { s.dq = dq(1, { full: { 0: 1 } }); s.coins = (s.coins || 0) + want.coins; s.skills.logging.xp += want.xp; s.plat = (s.plat || 0) + 2; });
     const rw = R.rewards(a, b, () => true);
-    ok('daily quests: a finished day pays its quests and its Platinum', rw.coins === want.coins && rw.xp === want.xp && rw.plat === 2 && !rw.why.length);
+    ok('daily quests: a finished day pays its quests and its Platinum', rw.coins === want.coins && rw.xp === want.xp && rw.plat === R.G('DQ_DAY_PLAT') && R.G('DQ_DAY_PLAT') === 10 && R.G('DQ_CARD')[7] === 50 && !rw.why.length);
     ok('daily quests: ...and that save passes', checkSave(a, b, 60, null, Date.now(), lim(a, b)).ok);
     ok('daily quests: the same quests don\'t pay twice', (() => { const r = R.rewards(b, at(b, s => { s.seen = 1; }), () => true); return r.coins === 0 && r.xp === 0 && r.plat === 0; })());
     ok('daily quests: a made-up huge goal pays no more than the most a quest can ask', (() => { const r = R.rewards(a, at(a, s => { s.dq.days[0][0] = { s: 'logging', a: acts[0], n: 1e12, p: 1e12, c: 1 }; }), () => true); return r.xp === rwd({ s: 'logging', a: acts[0], n: 1000 }).xp; })());

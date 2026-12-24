@@ -264,7 +264,7 @@ const QUESTS = [
   { id: 'ts5', npc: 'hale', say: 'The market says purses are coming home light. I blame the goblins on the road. You wouldn\'t know anything about it, would you? No? Then help me clear them out.',
     name: 'Someone to blame', desc: 'Defeat 40 Goblins', hint: 'Goblins are on the Farm. Very rarely, one drops a Thief\'s mask.', go: 'combat', goal: 40, reward: 3000, progress: () => made('goblin') },
   { id: 'ts6', npc: 'wren', say: 'Hale asked where you were. Told him we were fishing. Caught nothing, I said. That part was true. You\'re better at this than I ever was.',
-    name: 'Gone fishing', desc: 'Reach Pickpocketing level 15', hint: 'Keep stealing in Pickpocketing.', go: 'skill:pickpocketing', goal: 15, abs: true, reward: 9000, progress: () => lvl('pickpocketing').L },
+    name: 'Gone fishing', desc: 'Reach Pickpocketing level 10', hint: 'Keep stealing in Pickpocketing.', go: 'skill:pickpocketing', goal: 10, abs: true, reward: 9000, progress: () => lvl('pickpocketing').L },
   /* 0.1.101a: The Black Gate: opens the Ebony Castle (opens: 'castle'). prize: an item given when the quest is finished */
   { id: 'bg1', npc: 'hale', say: 'Look north. No, higher. There\'s smoke over the old castle, and every torch on the wall is lit. Nobody has lived up there for a hundred years. I need someone strong.',
     name: 'Smoke on the mountain', desc: 'Reach Strength level 30', hint: 'Keep fighting. The Troll Hills and Haunted Marsh give the most XP around this level.', go: 'combat', goal: 30, abs: true, reward: 2500, progress: () => lvl('strength').L },
@@ -356,6 +356,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.102e', at: '2026-12-23', notes: [
+    'Perfect hits: now and then a swing has no golden ring. Your streak is safe, so just wait for the next one. Tapping when there\'s no ring breaks your streak and spoils the next ring.',
+    'Daily Quests give far more Platinum: 10 for every full day (it was 2), and 50 for filling all 7 days of the week (it was 10). The 5 at 3 days and the 5 at 5 days stay.',
+    'Light Fingers: the last quest now asks for Pickpocketing level 10 instead of 15.',
+  ] },
   { v: '0.1.102d', at: '2026-12-23', notes: [
     'Daily Quests now has a timer for when the next ones unlock, and they appear by themselves when it runs out.',
     'Shop: Inventory space and Perfect hits now say Upgrade, and coin prices are shown exactly (1.25M instead of 1.3M).',

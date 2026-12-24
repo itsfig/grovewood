@@ -72,7 +72,7 @@ setInterval(() => {
    S.dq = { wk: Monday's date, days: { 0-6: [{ s: skill, a: action, n: goal, p: progress, c: 1 once paid }] },
             seen: { action: its counter when last looked at }, sw: { day: swaps used }, full: { day: 1 }, card: { 3/5/7: 1 } }
    ========================================================= */
-const DQ_PER_DAY = 7, DQ_DAY_PLAT = 2, DQ_CARD = { 3: 5, 5: 5, 7: 10 }, DQ_MINS = 12, DQ_SWAPS = 1, DQ_MAX = 1000;
+const DQ_PER_DAY = 7, DQ_DAY_PLAT = 10, DQ_CARD = { 3: 5, 5: 5, 7: 50 }, DQ_MINS = 12, DQ_SWAPS = 1, DQ_MAX = 1000;
 const DQ_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const dqWeek = (d = new Date()) => { const m = new Date(d); m.setHours(12, 0, 0, 0); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return dayKey(m); };
 const dqDay = (d = new Date()) => (d.getDay() + 6) % 7;
@@ -169,7 +169,7 @@ function dqTick(quiet) {
   for (const id in D.seen) if (!Object.values(D.days).some(l => l.some(q => q.a === id && !q.c))) delete D.seen[id];
   if (!paid.length) return;
   let plat = 0;
-  for (let d = 0; d < 7; d++) if (dqFull(d) && !D.full[d]) { D.full[d] = 1; plat += DQ_DAY_PLAT; }
+  for (let d = 0; d < 7; d++) if (dqFull(d) && !D.full[d]) { D.full[d] = DQ_DAY_PLAT; plat += DQ_DAY_PLAT; }   // 0.1.102e: what it paid (1: from when it was 2)
   const fulls = Object.keys(D.full).length;
   for (const t in DQ_CARD) if (fulls >= +t && !D.card[t]) { D.card[t] = 1; plat += DQ_CARD[t]; }
   if (plat) S.plat = (S.plat || 0) + plat;

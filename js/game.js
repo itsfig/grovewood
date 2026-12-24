@@ -640,7 +640,17 @@ $('phpTxt').parentElement.addEventListener('animationend', e => { if (e.animatio
    Five or more in a row: 0.1x more.
    Tap too early and that swing can't be Perfect, so mashing doesn't work. Away time is never affected. */
 const PERF_SHOW = 900, PERF_EARLY = 450, PERF_LATE = 220;   // ms: ring shows, then the tap window opens; late = until the frame lands it
-let perf = { key: '', armed: false, locked: false }, perfEl = null, perfHinted = false;
+let perf = { key: '', armed: false, locked: false, ghost: false, tapped: false }, perfEl = null, perfHinted = false;
+/* 0.1.102e: about one swing in four has no ring (never two in a row, and not before your very first Perfect).
+   Tapping where a ring would have been breaks the streak and spoils the next ring; doing it time after time spoils more and more of them.
+   Leaving one alone clears that again */
+const PERF_GHOST = 1 / 3; let perfBad = 0, perfSpoil = 0;
+function perfNew(key) {
+  if (perf.key === key) return;
+  const was = perf.ghost; if (was && !perf.tapped) { perfBad = 0; perfSpoil = 0; }
+  const ghost = S.stats.perfect > 0 && !was && Math.random() < PERF_GHOST;
+  perf = { key, armed: false, locked: !ghost && perfSpoil > 0, ghost, tapped: false }; if (perf.locked) perfSpoil--;
+}
 function perfOn() { return S.set.perfect !== false && S.set.scene !== false && S.on && watching() && !document.hidden; }
 /* the next impact that can be Perfect: { t: when it lands, key } */
 function perfTarget() {
@@ -662,8 +672,8 @@ function perfSpot() {
   return { x: 228, y: '51%' };
 }
 function perfFrame(now) {
-  const t = perfTarget(), show = t && now >= t.t - PERF_SHOW && now <= t.t + PERF_LATE;
-  if (t && perf.key !== t.key) perf = { key: t.key, armed: false, locked: false };
+  const t = perfTarget(); if (t) perfNew(t.key);
+  const show = t && !perf.ghost && now >= t.t - PERF_SHOW && now <= t.t + PERF_LATE;
   if (!show) { if (perfEl) perfEl.hidden = true; return; }
   if (!perfEl) { perfEl = document.createElement('div'); perfEl.className = 'perfring'; perfEl.innerHTML = '<i class="pr-out"></i><i class="pr-in"></i>'; $('scene').append(perfEl); }
   const sp = perfSpot(); perfEl.style.left = px(sp.x); perfEl.style.top = py(sp.y); perfEl.hidden = false;
@@ -674,21 +684,27 @@ function perfFrame(now) {
   if (!perfHinted && !S.perfHint) { perfHinted = true; S.perfHint = 1; save(); if (!(S.set.guide !== false && curQuest()?.id === 'g1')) setTimeout(() => toast(`New: tap as the ring closes for a Perfect hit. +${perfPct()} XP, or +${perfPct()} damage in fights`), 400); }
 }
 function perfTap(e) {
+  if (!e?.isTrusted) return;
   const t = perfTarget(); if (!t) return;
   const now = performance.now();
   if (now < t.t - PERF_SHOW) return;   // no ring yet: taps don't count either way
-  if (perf.key !== t.key) perf = { key: t.key, armed: false, locked: false };
+  perfNew(t.key);
+  if (e.cancelable && e.type === 'keydown') e.preventDefault();
+  if (perf.ghost) {
+    if (perf.tapped) return; perf.tapped = true; S.perfStreak = 0;
+    perfSpoil = 2 ** Math.min(6, perfBad++); const sp = perfSpot(); float('No ring!', 'miss mmiss', (parseFloat(sp.y) - 10) + '%', 0, px(sp.x)); return;
+  }
   if (perf.locked || perf.armed) return;
   if (now >= t.t - PERF_EARLY && now <= t.t + PERF_LATE) perf.armed = true;
   else { perf.locked = true; const sp = perfSpot(); float('Too early', 'miss mmiss', (parseFloat(sp.y) - 10) + '%', 0, px(sp.x)); }
-  if (e?.cancelable && e.type === 'keydown') e.preventDefault();
 }
 /* when the action lands: was it Perfect? (counts the streak; misses reset it) */
 function perfTake(isAction) {
   if (!watching() || S.set.perfect === false || S.set.scene === false) return 1;
   const key = start + ':' + (done - 1);
   if (perf.key !== key) return 1;   // this impact never had a ring on screen
-  const ok = perf.armed; perf = { key: '', armed: false, locked: false };
+  if (perf.ghost) return 1;   // no ring this time: the streak carries on
+  const ok = perf.armed; perf.armed = false; perf.locked = true;
   if (!ok) { S.perfStreak = 0; return 1; }
   S.perfStreak = (S.perfStreak || 0) + 1; S.stats.perfect = (S.stats.perfect || 0) + 1;
   const big = S.perfStreak >= 5, sp = perfSpot();

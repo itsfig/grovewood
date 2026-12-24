@@ -1389,8 +1389,8 @@ function dailyQuestsHTML() {
   return `<div class="card dqweek"><div class="dqhead"><b>This week</b><small>${fulls} of 7 days done</small></div>
       <div class="dqtimes"><span><small>Next daily quests</small><b data-evtimer="midnight">${hms(untilMidnight())}</b></span><span><small>New week</small><b>${dl ? `${dl}d ` : ''}${hl}h</b></span></div>
       <div class="dqslots">${slots}</div><div class="dqrws">${marks}</div>
-      <small class="dqnote">Finish all of a day's quests to fill its day. Missed days stay open until Sunday ends. If two days ask for the same thing, both count up together.</small></div>
-    <div class="dqdayhead"><b>${d === today ? 'Today' : DQ_DAYS[d] + (d === today - 1 ? ' (yesterday)' : '')}</b><small>${done} / ${list.length} done · ${D.full[d] ? `✓ ${PLAT}${DQ_DAY_PLAT} earned` : `all ${list.length}: ${PLAT}+${DQ_DAY_PLAT}`}</small></div>
+      <small class="dqnote">Finish all of a day's quests to fill its day and earn ${DQ_DAY_PLAT} Platinum. Fill all 7 for another ${DQ_CARD[7]}. Missed days stay open until Sunday ends. If two days ask for the same thing, both count up together.</small></div>
+    <div class="dqdayhead"><b>${d === today ? 'Today' : DQ_DAYS[d] + (d === today - 1 ? ' (yesterday)' : '')}</b><small>${done} / ${list.length} done · ${D.full[d] ? `✓ ${PLAT}${D.full[d] > 1 ? D.full[d] : 2} earned` : `all ${list.length}: ${PLAT}+${DQ_DAY_PLAT}`}</small></div>
     ${toQ > 1 || (toQ && inQ) ? `<button class="btn ghost dqall${inQ ? ' in' : ''}" data-dqqall="${d}">${inQ ? '✓ All in your Task queue' : `${TQ_ADD_IC}Queue all ${toQ}`}</button>${inQ ? '' : '<small class="dqalln">Takes one queue slot. Missing materials are gathered or made first.</small>'}` : ''}<div class="list">${cards || '<p class="note">No quests for this day.</p>'}</div>`;
 }
 /* Daily quests just paid: one pop-up for all of them */
@@ -3340,7 +3340,7 @@ function openPerf() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
   const n = perfUp(), max = PERF_PRICES.length;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${PERF_IC}</span><div><b>Perfect hits</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <p class="sdesc">Tap the scene just as the golden ring closes. A Perfect never fails, and gives more XP, or more damage in fights. Five in a row adds another ${PERF_STREAK}×.</p>
+    <p class="sdesc">Tap the scene just as the golden ring closes. A Perfect never fails, and gives more XP, or more damage in fights. Five in a row adds another ${PERF_STREAK}×. Now and then there's no ring: wait for the next one.</p>
     <ol class="perfl">${PERF_X.map((x, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : i === n + 1 ? 'next' : ''}"><i>${i <= n ? '✓' : i}</i><span><b>${perfX(i)} XP and damage</b>${i === max ? `<small>Plus a ${Math.round(PERF_LOOT * 100)}% chance of double loot</small>` : ''}</span><em>${i === n ? 'Yours now' : i < n ? '' : `${PLAT}${fmt(PERF_PRICES[i - 1])}`}</em></li>`).join('')}</ol>
     <p class="note">Double loot: twice what you gather, twice a monster's usual drops when you beat it with a Perfect, or your materials back when crafting. Gear, gems and rare finds aren't doubled.</p>
     ${n >= max ? '<p class="slotdone">✓ Perfect hits are fully upgraded</p>' : payBtns('data-perfbuy', PERF_PRICES[n], 'Upgrade')}`;
