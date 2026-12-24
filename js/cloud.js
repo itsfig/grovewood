@@ -53,7 +53,6 @@ async function cloudPush() {
     /* your row in the Rankings: the server fills in the numbers from the save it just accepted (0.1.67).
        Without the server, or if your row isn't there yet, send it from here (doesn't hold up the save) */
     if (CLOUD.name && !(r?.ok && r.ranked)) pushRank().catch(() => {}).then(() => { if (r?.ok && !r.ranked) { CLOUD.dirty = true; setTimeout(cloudPush, 1500); } });
-    pushDue();
     CLOUD.last = CLOUD.syncAt = Date.now(); CLOUD.err = ''; setSync(CLOUD.dirty ? 'pending' : 'saved'); if (view === 'settings') rSettings();
   } catch (e) { CLOUD.dirty = true; setSync('error'); cloudErr(e); }
 }
@@ -657,11 +656,12 @@ async function serverHello() {
   catch (e) { if (fnMissing(e)) CLOUD.fnOff = Date.now(); CLOCK.ok = true; }   // no answer: carry on with this device's clock
 }
 async function serverSave() {
-  const save = JSON.stringify(S);
+  const save = JSON.stringify(S), due = pushDue();   // due: when each notification should come, if they're on (0.1.104f: goes with the save, and the server keeps it)
   if (fnOn()) {
     const away = typeof awayReceipt !== 'undefined' && awayReceipt && awayReceipt.start.length < 900000 && awayReceipt.end.length < 900000 ? awayReceipt : null;   // the last time away, for the server to check (0.1.69)
     try {
-      const r = await fnCall('saveGame', { save, total: totalLvl(), ver: GAME_VERSION, by: SID, ap: typeof achPoints === 'function' ? achPoints() : 0, away });
+      const r = await fnCall('saveGame', { save, total: totalLvl(), ver: GAME_VERSION, by: SID, ap: typeof achPoints === 'function' ? achPoints() : 0, away, ...(due ? { due, hidden: document.hidden } : {}) });
+      if (r?.ok) pushPlanned(r, due);
       if (r?.ok && away && awayReceipt === away) awayReceipt = null;
       return r;
     }
@@ -706,25 +706,34 @@ function pushCan() {
   return 'ok';
 }
 const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
-/* quiet: checking an already signed-up device when the game opens, so nothing is said */
+/* 0.1.104f. iPhones only give a straight answer about permission right after a tap: asked at any other moment they can say "denied" while
+   notifications are on. So permission is only asked for on a tap, before anything else happens, and "denied" is checked by trying.
+   PN: help: show what to do about a phone that says no; sub: this device has a subscription, whatever it says about permission;
+   st: what's planned and sent (from the server); srv: the server plans them */
+const PN = { help: false, sub: false, st: null, at: 0, busy: false, srv: false, healed: 0 };
+const pushIsOn = () => !!pushKey() && pushCan() === 'ok' && (Notification.permission === 'granted' || PN.sub);
+/* quiet: checking an already signed-up device when the game opens, so nothing is asked or said */
 async function pushOn(quiet) {
-  if (!CLOUD.user) { toast('Sign in first to get notifications'); return; }
-  if (pushCan() !== 'ok') { rSettings(); return; }
-  if (!CLOUD.vapid) await serverHello();
-  if (!CLOUD.vapid) { if (!quiet) toast("Notifications aren't ready yet. Try again later"); return; }
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') { toast(perm === 'denied' ? 'Notifications are blocked. Allow them for IdleGlade in your device settings' : 'Notifications stay off'); rSettings(); return; }
+  if (!CLOUD.user) { if (!quiet) toast('Sign in first to get notifications'); return; }
+  if (pushCan() !== 'ok') { if (!quiet) rSettings(); return; }
+  let perm = quiet ? Notification.permission : await Notification.requestPermission();
+  if (Notification.permission === 'granted') perm = 'granted';
+  if (perm === 'default' && !quiet) { toast('Notifications stay off'); return; }
   try {
+    if (!CLOUD.vapid) await serverHello();
+    if (!CLOUD.vapid) { if (!quiet) toast("Notifications aren't ready yet. Try again later"); return; }
     const reg = await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
+    let sub = await reg.pushManager.getSubscription(); PN.sub = !!sub;
+    if (quiet && !sub && perm !== 'granted') { if (view === 'settings') rSettings(); return; }
     const key = b64(CLOUD.vapid), old = sub?.options?.applicationServerKey;
     if (sub && old && (old.byteLength !== key.length || new Uint8Array(old).some((v, i) => v !== key[i]))) { await sub.unsubscribe(); sub = null; }   // made for another key
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    PN.sub = true; PN.help = false;
     const id = 'd' + Array.from(sub.endpoint).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
     await fbDb.collection('push').doc(CLOUD.user.uid).set({ subs: { [id]: JSON.parse(JSON.stringify(sub)) }, active: Date.now() }, { merge: true });
-    localStorage.setItem('gw_push', id); S.set.pn ||= {}; save();
-    if (!quiet) toast('Notifications are on'); if (!quiet || view === 'settings') rSettings();
-  } catch (e) { if (!quiet) toast("Couldn't turn on notifications on this device"); }
+    localStorage.setItem('gw_push', id); S.set.pn ||= {}; save(); PN.at = 0;
+    if (!quiet) { toast('Notifications are on'); CLOUD.dirty = true; cloudPush(); } if (!quiet || view === 'settings') rSettings();
+  } catch (e) { if (quiet) return; if (perm === 'granted') toast("Couldn't turn on notifications on this device"); else { PN.help = true; rSettings(); } }
 }
 /* 0.1.70a: a test notification to your own devices, with a plain answer if it didn't arrive */
 async function pushTest() {
@@ -740,7 +749,7 @@ async function pushTest() {
   } catch (e) { toast(/not-found/.test(e?.code || '') ? 'The server is still updating. Try again in a few minutes' : `Couldn't reach the server. Try again (${String(e?.code || e?.message || 'unknown').replace('functions/', '')})`); }
 }
 async function pushOff() {
-  const id = pushKey(); localStorage.removeItem('gw_push');
+  const id = pushKey(); localStorage.removeItem('gw_push'); PN.sub = false; PN.st = null;
   try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
   if (CLOUD.user && id) try { await fbDb.collection('push').doc(CLOUD.user.uid).update({ [`subs.${id}`]: firebase.firestore.FieldValue.delete() }); } catch (e) {}
   toast('Notifications are off on this device'); rSettings();
@@ -760,36 +769,69 @@ function pushEst() {
   } catch (e) {}
   return r;
 }
-/* When each notification is due, as if you left right now. Sent with every save to your account */
+/* When each notification is due, as if you left right now: { type: { t, title?, body? } }, or null when they're off everywhere.
+   Any of your devices can say so (S.set.pn is part of the save), so playing on one without notifications keeps the times right too */
 function pushDue() {
-  if (!CLOUD.user || !pushKey() || DEVSNAP) return;
+  if (!CLOUD.user || !(pushKey() || S.set.pn) || DEVSNAP) return null;
   const now = Date.now(), want = k => (S.set.pn || {})[k] !== false, due = {};
-  const cap = now + (typeof awayHours === 'function' ? awayHours() : 8) * 3600e3, est = pushEst();
-  if (want('afk') && S.on) due.afk = { t: cap };
-  if (want('queue') && est.queue != null && now + est.queue * 1000 < cap) due.queue = { t: now + est.queue * 1000 };
-  if (want('out') && est.out != null && now + est.out * 1000 < cap) due.out = { t: now + est.out * 1000, title: 'Out of supplies', body: est.item ? `You ran out of ${est.item.toLowerCase()} and stopped.` : '' };
-  if (want('build') && typeof hJobs === 'function') {
-    const j = Object.entries(hJobs()).filter(([, x]) => x.end > now).sort((a, b) => a[1].end - b[1].end)[0];
-    if (j) due.build = { t: j[1].end, body: `Your ${(BUILDINGS.find(b => b.id === j[0])?.name || 'building').toLowerCase()} is ready in your Homestead.` };
-  }
-  if (want('daily')) { const d = new Date(); d.setHours(10, 0, 0, 0); if (!dailyState().due || d <= now) d.setDate(d.getDate() + 1); due.daily = { t: +d }; }
+  try {
+    const cap = now + (typeof awayHours === 'function' ? awayHours() : 8) * 3600e3, est = pushEst();
+    if (want('afk') && S.on) due.afk = { t: cap };
+    if (want('queue') && est.queue != null && now + est.queue * 1000 < cap) due.queue = { t: now + est.queue * 1000 };
+    if (want('out') && est.out != null && now + est.out * 1000 < cap) due.out = { t: now + est.out * 1000, title: 'Out of supplies', body: est.item ? `You ran out of ${est.item.toLowerCase()} and stopped.` : '' };
+    if (want('build') && typeof hJobs === 'function') {
+      const j = Object.entries(hJobs()).filter(([, x]) => x.end > now).sort((a, b) => a[1].end - b[1].end)[0];
+      if (j) due.build = { t: j[1].end, body: `Your ${(BUILDINGS.find(b => b.id === j[0])?.name || 'building').toLowerCase()} is ready in your Homestead.` };
+    }
+    if (want('daily')) { const d = new Date(); d.setHours(10, 0, 0, 0); if (!dailyState().due || d <= now) d.setDate(d.getDate() + 1); due.daily = { t: +d }; }
+  } catch (e) { return null; }
+  return due;
+}
+/* The server's answer to a save: push is how many of your devices it can reach (nothing at all from an older server: then this device writes the times) */
+function pushPlanned(r, due) {
+  if (!due) return;
+  if (r.push != null) { PN.srv = true; PN.at = 0; if (r.push === 0 && pushKey() && Date.now() - PN.healed > 600e3) { PN.healed = Date.now(); pushSync(); } return; }
+  if (!pushKey()) return;
   const ts = Object.values(due).map(x => x.t);
-  fbDb.collection('push').doc(CLOUD.user.uid).update({ due, next: ts.length ? Math.min(...ts) : null, active: now }).catch(() => {});
+  fbDb.collection('push').doc(CLOUD.user.uid).update({ due, next: ts.length ? Math.min(...ts) : null, active: Date.now() }).catch(() => {});
+}
+/* For Settings: what's coming and what went out */
+async function pushStatus() {
+  if (PN.busy || !PN.srv || !fbFn || Date.now() - PN.at < 20e3) return; PN.busy = true;
+  try { PN.st = await fnCall('testPush', { op: 'status', me: pushKey() }); } catch (e) {}
+  PN.at = Date.now(); PN.busy = false; const el = $('pnSt'); if (el) el.innerHTML = pushStHTML();
+}
+const pushWhen = t => { const d = new Date(t), day = x => new Date(x).toDateString(), hm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return `${day(t) === day(Date.now()) ? 'today' : day(t) === day(Date.now() + 864e5) ? 'tomorrow' : day(t) === day(Date.now() - 864e5) ? 'yesterday' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} at ${hm}`; };
+const pushName = k => k === 'later' ? 'Test' : PUSH_TYPES.find(x => x[0] === k)?.[1] || k;
+function pushStHTML() {
+  const st = PN.st; if (!st) return '<small>Looking up what\'s coming…</small>';
+  if (!st.devices) return '<small>None of your devices are signed up. Turn notifications off and on again here.</small>';
+  const nx = st.next.filter(x => x.t > Date.now() - 6e5).slice(0, 3), sn = st.sent.slice(0, 3);
+  return `<b>Coming up if you stop playing now</b>${nx.length ? nx.map(x => `<small>${pushName(x.type)}: ${pushWhen(x.t)}</small>`).join('') : '<small>Nothing planned right now</small>'}
+    <b>Last sent</b>${sn.length ? sn.map(x => `<small>${pushName(x.type)}: ${pushWhen(x.at)}${x.ok ? '' : ` · not delivered${x.code ? ` (${x.code})` : ''}`}</small>`).join('') : '<small>None yet</small>'}`;
+}
+async function pushLater() {
+  try { const r = await fnCall('testPush', { op: 'later', me: pushKey() }); toast(r.planned ? 'Close the game now. It should arrive within about 6 minutes' : 'This account has no devices for notifications. Turn them off and on again here'); PN.at = 0; pushStatus(); }
+  catch (e) { toast('Couldn\'t reach the server. Try again in a moment'); }
 }
 /* Signed in on a device that had notifications on: make sure the account still has this device */
-function pushSync() { if (pushKey() && pushCan() === 'ok' && Notification.permission === 'granted') pushOn(true).catch(() => {}); }
+function pushSync() { if (pushKey() && pushCan() === 'ok') pushOn(true).catch(() => {}); }
 function pushHTML() {
-  const can = pushCan(), on = !!pushKey() && can === 'ok' && Notification.permission === 'granted';
+  const can = pushCan(), on = pushIsOn();
   if (!CLOUD.user) return `<div class="set col"><span><b>Notifications</b><small>Sign in to get a notification when your adventurer stops, a building finishes and more.</small></span></div>`;
   if (can === 'homescreen') return `<div class="set col"><span><b>Notifications</b><small>On iPhone and iPad, add IdleGlade to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and turn notifications on here.</small></span></div>`;
   if (can === 'no') return `<div class="set col"><span><b>Notifications</b><small>This browser can't show notifications.</small></span></div>`;
-  if (!on) return `<button class="set" data-push="on"><span><b>Turn on notifications</b><small>${Notification.permission === 'denied' ? 'Blocked: allow notifications for IdleGlade in your device or browser settings first' : 'Get told when your adventurer stops, a building finishes and more'}</small></span><span class="chev">›</span></button>`;
+  if (!on) return `<button class="set" data-push="on"><span><b>Turn on notifications</b><small>Get told when your adventurer stops, a building finishes and more</small></span><span class="chev">›</span></button>`
+    + (PN.help ? `<div class="set col"><span><b>Your ${pushIOS() ? 'device' : 'browser'} said no</b><small>${pushIOS() ? 'This can happen even when they\'re on. Open Settings, then Notifications, then IdleGlade, and turn Allow Notifications off and on again. Close the game completely, open it from your Home Screen and try once more. If you see two IdleGlade entries, check both.' : 'Allow notifications for idleglade.com in your browser\'s site settings, then try again.'}</small></span></div>` : '');
+  if (PN.srv) setTimeout(pushStatus, 0);
   const pn = S.set.pn || {};
   return PUSH_TYPES.map(([k, t, d]) => `<button class="set" role="switch" aria-checked="${pn[k] !== false}" data-pn="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`).join('')
+    + (PN.srv ? `<div class="set col pnst"><span id="pnSt">${pushStHTML()}</span></div>` : '')
     + `<button class="set" data-push="test"><span><b>Send a test notification</b><small>To check it reaches this device. Close or leave the game first if your phone hides notifications from open apps</small></span><span class="chev">›</span></button>`
+    + (PN.srv ? `<button class="set" data-push="later"><span><b>Send a test in about 5 minutes</b><small>It goes the same way as the real ones. Tap this, then close the game and wait</small></span><span class="chev">›</span></button>` : '')
     + `<button class="set" data-push="off"><span><b>Turn off on this device</b></span><span class="chev">›</span></button>`;
 }
 document.addEventListener('click', e => {
-  const p = e.target.closest('[data-push]'); if (p) { const k = p.dataset.push; k === 'on' ? pushOn() : k === 'test' ? pushTest() : pushOff(); return; }
+  const p = e.target.closest('[data-push]'); if (p) { const k = p.dataset.push; k === 'on' ? pushOn() : k === 'test' ? pushTest() : k === 'later' ? pushLater() : pushOff(); return; }
   const n = e.target.closest('[data-pn]'); if (n) { S.set.pn ||= {}; S.set.pn[n.dataset.pn] = S.set.pn[n.dataset.pn] === false; save(); rSettings(); }
 });

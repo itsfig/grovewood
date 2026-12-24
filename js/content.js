@@ -361,6 +361,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.104f', at: '2026-12-24', notes: [
+    'Fixed: the game could say notifications are blocked when they were on.',
+    'Notifications are now planned by the server with every save, so they arrive more reliably. Settings shows what\'s coming up and what was sent, and can send a test the same way as the real ones.',
+  ] },
   { v: '0.1.104e', at: '2026-12-23', notes: ['Small improvements behind the scenes.'] },
   { v: '0.1.104d', at: '2026-12-23', notes: [
     'A calmer start for new players: the Quest guide no longer covers windows like picking your name or signing in, and windows don\'t open on top of each other.',

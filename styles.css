@@ -2741,3 +2741,5 @@ body[data-low] .evfx{display:none}
 .dvdrop{margin:6px 0 10px}.dvdrop>div{display:flex;justify-content:space-between;gap:10px;margin-bottom:4px}.dvdrop em{font-style:normal;font-weight:700;color:var(--mute);text-align:right}.dvdrop em.ok{color:#8fd16a}.dvdrop em.bad{color:#ff8a75}
 .dvdrop table{width:100%;border-collapse:collapse;font-size:14px}.dvdrop th,.dvdrop td{padding:5px 4px;text-align:right;border-top:1px solid var(--line)}.dvdrop th{border:0;font-size:12px;color:var(--mute)}.dvdrop td:first-child{text-align:left}
 .dveach{margin:4px 0 8px}.dveach summary{cursor:pointer;padding:6px 0;font-weight:700}.dveach>div{display:grid;padding:6px 0;border-top:1px solid var(--line)}.dveach span{color:var(--mute);font-size:13px}
+/* 0.1.104f: Settings, what notifications are coming */
+.pnst #pnSt{display:grid;gap:3px}.pnst b:not(:first-child){margin-top:8px}

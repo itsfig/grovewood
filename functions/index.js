@@ -23,6 +23,7 @@ const rules = require('./rules');
 const { makeInbox, keepMarks, giftSum } = require('./inbox');
 const { makeDiscord } = require('./discord');
 const { makeInvites, dropFake } = require('./invite');
+const { makePush } = require('./push');
 const { replay, differences } = require('./replay');
 
 /* 0.1.69: the server works out each time away again and compares (see replay.js). For now it only watches:
@@ -97,6 +98,8 @@ async function vapid() {
   });
   return VAPID;
 }
+
+const PUSH = makePush({ db, webpush, vapid, logger, site: SITE, del: admin.firestore.FieldValue.delete });   // notifications (see push.js)
 
 exports.hello = onCall(async () => ({ now: Date.now(), vapid: (await vapid()).publicKey }));
 
@@ -190,6 +193,7 @@ exports.saveGame = onCall(async req => {
     return { ok: true, now, ranked: held || !!rank?.name, held, mail: au.mailAt || 0 };
   });
   if (res.ok && inv) await INVITES.progress(uid, next, inv).catch(e => logger.error('invite not looked at', { uid, e: String(e && e.stack || e).slice(0, 400) }));
+  if (res.ok && d.due && typeof d.due === 'object') { try { const p = await PUSH.plan(uid, d.due, d.hidden === true); res.push = p ? p.devices : 0; } catch (e) { logger.error('notifications not planned', { uid, e: String(e && e.stack || e).slice(0, 300) }); } }
   if (res.ok) res.mail = await INBOX.mailAt(res.mail, adm.exists).catch(() => 0);   // changes when there's something new in their Inbox
   /* 0.1.99n: a save that drops 20 levels or more (a new game over an old one) keeps a copy of the old one with the player's backups */
   if (res.ok && lower) try {
@@ -211,58 +215,14 @@ exports.discord = onCall(req => DISCORD.handle(req));
 /* Inviting friends (0.1.104, see invite.js) */
 exports.invite = onCall(req => INVITES.handle(req));
 
-/* ---------- notifications ---------- */
-const TEXT = {
-  afk: ['Your adventurer has stopped', 'AFK time is full. Come back to collect your progress and keep going.'],
-  build: ['Building finished', 'Something in your Homestead is ready.'],
-  queue: ['Task queue finished', 'Your queued tasks are done.'],
-  out: ['Out of supplies', 'Your adventurer ran out and stopped.'],
-  daily: ['Daily reward ready', 'Your daily reward is waiting for you in the Shop.'],
-};
-const clean = (s, n) => String(s || '').replace(/[<>]/g, '').slice(0, n);
-
+/* ---------- notifications (see push.js) ---------- */
 exports.sendPush = onSchedule({ schedule: 'every 5 minutes', timeoutSeconds: 120 }, async () => {
+  try { await PUSH.sendDue(); } catch (e) { logger.error('notifications failed', { e: String(e && e.stack || e).slice(0, 400) }); }
   try { await require('./rescue')(db, admin.firestore.Timestamp, logger); } catch (e) { logger.error('rescue failed', { e: String(e && e.stack || e).slice(0, 400) }); }   // Dec 23 2026: see rescue.js
-  const now = Date.now(), q = await db.collection('push').where('next', '<=', now).limit(400).get();
-  if (q.empty) return;
-  const k = await vapid(); webpush.setVapidDetails(SITE, k.publicKey, k.privateKey);
-  await Promise.all(q.docs.map(async doc => {
-    const p = doc.data(), due = { ...(p.due || {}) }, subs = { ...(p.subs || {}) }, gone = [];
-    if (now - (p.active || 0) < 120000) return;   // they're playing right now: the next save sets new times
-    const send = Object.entries(due).filter(([type, x]) => TEXT[type] && x && x.t <= now);
-    for (const [type, x] of send) {
-      delete due[type];
-      if (now - x.t > 6 * 3600e3) continue;   // too late to be useful
-      const body = JSON.stringify({ title: clean(x.title, 60) || TEXT[type][0], body: clean(x.body, 140) || TEXT[type][1], tag: type, url: SITE });
-      await Promise.all(Object.entries(subs).map(([id, sub]) => webpush.sendNotification(sub, body, { TTL: 6 * 3600, urgency: 'normal' })
-        .catch(e => { if (e.statusCode === 404 || e.statusCode === 410) gone.push(id); else logger.warn('push failed', { uid: doc.id, code: e.statusCode }); })));
-    }
-    const left = Object.values(due).map(x => x?.t).filter(t => t > 0);
-    const upd = { due, next: left.length ? Math.min(...left) : null, sentAt: now };
-    for (const id of new Set(gone)) upd[`subs.${id}`] = admin.firestore.FieldValue.delete();
-    await doc.ref.update(upd);
-  }));
 });
-
-/* A test notification to your own devices, from Settings (0.1.71). At most one every 30 seconds.
-   Answers how many devices got it, and for any that didn't, what the phone maker's service said */
+/* From Settings: a test right away, a test the way the real ones go (op 'later'), or what's planned and sent (op 'status') */
 exports.testPush = onCall(async req => {
-  const uid = req.auth?.uid;
+  const uid = req.auth?.uid, me = String(req.data?.me || '').slice(0, 40), op = req.data?.op;
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in first');
-  /* when you last tested is kept with the server's own notes on you (audit/), not beside your devices, which only you write */
-  const ref = db.doc(`push/${uid}`), aref = db.doc(`audit/${uid}`), now = Date.now();
-  const [snap, asnap] = await Promise.all([ref.get(), aref.get()]), p = snap.exists ? snap.data() : {};
-  if (now - (asnap.data()?.pushTestAt || 0) < 30000) return { wait: true };
-  await aref.set({ pushTestAt: now }, { merge: true });
-  const subs = Object.entries(p.subs || {});
-  if (!subs.length) return { devices: 0, sent: 0, errors: [] };
-  const k = await vapid(); webpush.setVapidDetails(SITE, k.publicKey, k.privateKey);
-  const body = JSON.stringify({ title: 'Test notification', body: 'Notifications are working. You\'ll hear from us when something\'s ready.', tag: 'test', url: SITE });
-  const res = await Promise.all(subs.map(([id, sub]) => webpush.sendNotification(sub, body, { TTL: 600, urgency: 'high' })
-    .then(() => ({ id, ok: true }))
-    .catch(e => ({ id, ok: false, code: e.statusCode || 0, why: String(e.body || e.message || '').slice(0, 160) }))));
-  const upd = {};
-  for (const r of res) if (!r.ok && (r.code === 404 || r.code === 410)) upd[`subs.${r.id}`] = admin.firestore.FieldValue.delete();
-  if (Object.keys(upd).length) await ref.update(upd);
-  return { devices: subs.length, sent: res.filter(r => r.ok).length, errors: res.filter(r => !r.ok).map(r => ({ device: r.id === req.data?.me ? 'this device' : 'another device', code: r.code, why: r.why })) };
+  return op === 'status' ? PUSH.status(uid, me) : op === 'later' ? PUSH.later(uid) : PUSH.test(uid, me);
 });

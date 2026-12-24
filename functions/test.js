@@ -433,5 +433,25 @@ const { rankFields } = require('./rank');
     player('late1'); t += 8 * DAYS; ok('invite: only in the first week', (await go('late1', { op: 'join', name: 'Fig' })).err === 'old' && (await go('late1', { op: 'status' })).can === false);
     put3('bans/fig', {}); player('eve'); ok('invite: a banned player can\'t invite', (await go('eve', { op: 'join', name: 'Fig' })).err === 'nobody' && (await go('fig', { op: 'status' })).err === 'banned');
     const n1 = { mail: { [giftId(1, 'a')]: 1, [giftId(2, 'a')]: 1, [giftId(3, 'a')]: 1, pabcdefghij: 1 } }; ok('invite: made-up gift marks are taken out of a save, real ones stay', dropFake({ mail: { [giftId(1, 'a')]: 1 } }, n1, { [giftId(2, 'a')]: { plat: 50 } }).length === 1 && Object.keys(n1.mail).join() === [giftId(1, 'a'), giftId(2, 'a'), 'pabcdefghij'].join() && dropFake(null, {}, {}).length === 0); }
+  /* ---------- notifications (0.1.104f) ---------- */
+  { const { makePush } = require('./push'), P = new Map(), out = []; let t = 1.8e12, refuse = {}; const M = 60e3, H = 60 * M, DEL = {};
+    const upd = (p, v) => { const o = P.get(p); if (!o) throw new Error('no document'); for (const k in v) { if (k.startsWith('subs.')) { if (v[k] === DEL) delete o.subs[k.slice(5)]; } else o[k] = JSON.parse(JSON.stringify(v[k])); } };
+    const ref = p => ({ get: async () => ({ exists: P.has(p), data: () => (P.has(p) ? JSON.parse(JSON.stringify(P.get(p))) : undefined) }), set: async (v, o) => P.set(p, { ...(o?.merge ? P.get(p) || {} : {}), ...JSON.parse(JSON.stringify(v)) }), update: async v => upd(p, v) });
+    const d = { doc: ref, collection: c => ({ where: (k, _, v) => ({ limit: () => ({ get: async () => { const l = [...P.keys()].filter(p => p.startsWith(c + '/') && P.get(p)[k] != null && P.get(p)[k] <= v).map(p => ({ id: p.split('/')[1], ref: ref(p), data: () => JSON.parse(JSON.stringify(P.get(p))) })); return { empty: !l.length, docs: l }; } }) }) }) };
+    const push = makePush({ db: d, webpush: { setVapidDetails() {}, sendNotification: async (sub, body) => { if (refuse[sub.e]) throw Object.assign(new Error('no'), { statusCode: refuse[sub.e] }); out.push([sub.e, JSON.parse(body)]); } }, vapid: async () => ({ publicKey: 'a', privateKey: 'b' }), logger: { info() {}, warn() {}, error(m, x) { console.log('LOG', m, x); } }, site: 'https://x/', del: () => DEL, now: () => t });
+    ok('notifications: no devices, nothing planned', (await push.plan('a', { afk: { t: t + H } }, false)) === null);
+    P.set('push/a', { subs: { d1: { e: 'phone' }, d2: { e: 'pad' } }, active: t });
+    await push.plan('a', { afk: { t: t + 8 * H }, build: { t: t + 10 * M, body: 'Your <b>home</b> is ready.' }, bad: { t: t + 1 }, out: { t: 'x' }, daily: { t: t + 900 * 24 * H } }, false);
+    ok('notifications: planned with a save, only the kinds and times that make sense', Object.keys(P.get('push/a').due).join() === 'afk,build' && P.get('push/a').next === t + 10 * M);
+    await push.sendDue(); ok('notifications: nothing before its time', out.length === 0);
+    t += 11 * M; await push.sendDue(); ok('notifications: sent to every device when due, without tags in the text', out.length === 2 && out[0][1].title === 'Building finished' && out[0][1].body === 'Your bhome/b is ready.' && P.get('push/a').next === t - 11 * M + 8 * H);
+    await push.sendDue(); ok('notifications: only once', out.length === 2);
+    const st = await push.status('a', 'd1'); ok('notifications: Settings can show what is next and what went out', st.devices === 2 && st.mine && st.next[0].type === 'afk' && st.sent[0].type === 'build' && st.sent[0].ok === 2);
+    await push.plan('a', { out: { t: t + M } }, false); t += 1.5 * M; await push.sendDue(); ok('notifications: not while they are playing', out.length === 2 && P.get('push/a').due.out);
+    await push.plan('a', { out: { t: t + 1 } }, true); t += 2; await push.sendDue(); ok('notifications: right away once the game is in the background', out.length === 4 && out[3][1].tag === 'out');
+    await push.later('a'); await push.plan('a', { afk: { t: t + 8 * H } }, false); t += 1.2 * M; await push.sendDue(); ok('notifications: the test that goes the real way survives a save, and arrives while playing', out.length === 6 && out[5][1].tag === 'later' && P.get('push/a').due.afk && !P.get('push/a').due.later);
+    refuse = { pad: 410 }; await push.plan('a', { build: { t: t } }, true); await push.sendDue(); ok('notifications: a device that signed out is dropped', out.length === 7 && Object.keys(P.get('push/a').subs).join() === 'd1');
+    refuse = { phone: 403 }; t += M; const r = await push.test('a', 'd1'); ok('notifications: a test says what went wrong, and waits 30 seconds', r.sent === 0 && r.errors[0].device === 'this device' && r.errors[0].code === 403 && (await push.test('a', 'd1')).wait);
+    refuse = {}; await push.plan('a', { daily: { t: t } }, true); t += 7 * H; const n0 = out.length; await push.sendDue(); ok('notifications: more than 6 hours late is not sent', out.length === n0 && P.get('push/a').next === null); }
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
