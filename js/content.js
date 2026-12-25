@@ -365,6 +365,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.106b', at: '2026-12-25', notes: [
+    'Fixed: Welcome back could say you ran out of materials when Auto-Restock had already bought more bait. Your character was fishing the whole time, and nothing was lost.',
+    'Daily reward: the coins shown for each day are never rounded up.'] },
   { v: '0.1.106a', at: '2026-12-25', notes: [
     'Achievements and Daily Quests: you now claim your rewards yourself. Finished ones wait in the Journal with a Claim button.',
     'Daily Quests: a full day and the weekly bonuses are claimed too. Anything you have not claimed when the week ends is collected for you.',

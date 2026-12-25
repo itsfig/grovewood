@@ -474,6 +474,9 @@ function autoBuy(id, quiet) {
 }
 /* bait for a recipe that ran out (bait only: other materials are never bought) */
 const BAITS = ['worm_bait', 'fish_bait'];
+/* 0.1.106b: whether Auto-Restock can buy more of it (nothing is bought here) */
+const canRestock = a => { const need = Object.keys(a.inputs || {}).filter(id => BAITS.includes(id) && (S.inv[id] || 0) < a.inputs[id]);
+  return !!S.restockOwn && S.restock?.on !== false && typeof shopCost === 'function' && need.length > 0 && need.every(id => { const e = SHOP.find(x => x.id === id); return !!e && S.coins - shopCost(e, 1) >= (S.restock?.keep || 0); }); };
 function restockFor(a, quiet) {
   const need = Object.keys(a.inputs || {}).filter(id => BAITS.includes(id) && (S.inv[id] || 0) < a.inputs[id]);
   return need.length && need.every(id => autoBuy(id, quiet) > 0);
