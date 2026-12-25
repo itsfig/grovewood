@@ -314,7 +314,7 @@ let profTab = 'profile';
 const profUp = () => !$('sheet').hidden && !!$('sheetBody').querySelector('[data-profile]');
 function openProfile(tab) {
   if (tab) profTab = tab === 'overview' || tab === 'account' ? 'profile' : tab;
-  const signed = CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Adventurer') : 'Guest';
+  const signed = CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Adventurer') : S.nick || 'Guest';
   const t = TITLES.find(x => x.id === S.title), c = combatHTML(), y = $('sheetBody').scrollTop;
   const sync = signed ? { saved: 'Saved to your account', pending: 'Saving soon', saving: 'Saving…', error: 'Not saved yet' }[CLOUD.sync] : 'Saved on this device';
   const tabs = [['profile', 'Profile'], ['combat', 'Combat Stats'], ['records', 'Records']];
@@ -366,6 +366,7 @@ async function loadProfile() {
     if (fix && CLOUD.name && S.mig?.nameFix !== fix) { S.mig = { ...S.mig, nameFix: fix }; save(); nameErr = `Your name was changed to ${CLOUD.name} because the old one wasn't allowed. Please pick a new name.`; openName(true); }
     else if (!CLOUD.name && !CLOUD.pending) askName();
     else pushRank().catch(() => {});
+    CLOUD.profFor = CLOUD.user.uid;   // 0.1.106: the welcome screens wait for this
   } catch (e) { cloudErr(e); }
 }
 let nameErr = '', nameVal = '';
@@ -384,7 +385,7 @@ function askName() {
   if (!go()) askName.t = setInterval(() => { if (go()) { clearInterval(askName.t); askName.t = 0; } }, 300);
 }
 function openName(first) {
-  sheetId = null; nameVal = nameVal || CLOUD.name || '';
+  sheetId = null; nameVal = nameVal || CLOUD.name || S.nick || '';   // S.nick: the name a guest picked on the welcome screens (0.1.106)
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic notesic">${PERSON}</span><div><b>${first ? 'Pick your player name' : 'Change your name'}</b><small>Shown to other players in the Rankings</small></div>${first ? '' : '<button class="btn ghost" data-close="1">Close</button>'}</div>
     <form class="acform" id="nameForm"><input id="nameIn" maxlength="16" autocomplete="nickname" autocapitalize="words" placeholder="Player name" value="${esc(nameVal)}" required>
       <small class="acnote">3 to 16 letters, numbers, spaces, - or _. Each name can only be used by one player.</small>
@@ -393,11 +394,8 @@ function openName(first) {
   requestAnimationFrame(() => $('nameIn')?.focus());
 }
 document.addEventListener('input', e => { if (e.target.id === 'nameIn') nameVal = e.target.value; });
-document.addEventListener('submit', async e => {
-  if (e.target.id !== 'nameForm') return;
-  e.preventDefault();
-  const n = cleanName(nameVal), bad = nameProblem(n);
-  if (bad) { nameErr = bad; return openName(!CLOUD.name); }
+/* Takes the name for this account. Gives back '' when it worked, or what to tell the player */
+async function claimName(n) {
   const uid = CLOUD.user.uid, key = n.toLowerCase(), old = CLOUD.name?.toLowerCase();
   if (!CLOUD.name && S.rk) { delete S.rk.week; delete S.rk.month; rkBase(); }   // first time on the board: this week's and month's XP count from here
   /* full: the whole Rankings entry. Otherwise just the name and title, so the name is never blocked by the Rankings numbers;
@@ -418,13 +416,21 @@ document.addEventListener('submit', async e => {
       await claim(false);
       setTimeout(() => pushRank().catch(() => {}), 500);
     }
-    CLOUD.name = n; nameErr = ''; nameVal = ''; closeSheet(); cloudUI(); rankCache = {}; toast(`Hello, ${n}!`);
+    CLOUD.name = n; delete S.nick; cloudUI(); rankCache = {};
     if (CLOUD.fnSeen) { CLOUD.dirty = true; setTimeout(cloudPush, 800); }   // the server fills in your Rankings numbers with the next save
+    return '';
   } catch (er) {
     CLOUD.nameDiag = (CLOUD.nameDiag ? CLOUD.nameDiag + ', then ' : '') + (er.code || er.message || 'error'); try { localStorage.setItem('gw_namediag', CLOUD.nameDiag + ' (' + new Date().toLocaleString() + ')'); } catch (x) {}
-    nameErr = er.code === 'name-taken' ? 'That name is taken. Try another.' : er.code === 'permission-denied' ? "That name couldn't be saved. Try another." : 'Something went wrong. Please try again.';
-    openName(!CLOUD.name);
+    return er.code === 'name-taken' ? 'That name is taken. Try another.' : er.code === 'permission-denied' ? "That name couldn't be saved. Try another." : 'Something went wrong. Please try again.';
   }
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'nameForm') return;
+  e.preventDefault();
+  const n = cleanName(nameVal), bad = nameProblem(n);
+  if (bad) { nameErr = bad; return openName(!CLOUD.name); }
+  nameErr = await claimName(n); if (nameErr) return openName(!CLOUD.name);
+  nameVal = ''; closeSheet(); toast(`Hello, ${n}!`);
 });
 
 /* ---------- your row in the Rankings ---------- */
