@@ -16,7 +16,7 @@ const ACH_CATS = [   // each is a tile in the Journal (skill: that skill's icon,
   { id: 'pickpocketing', name: 'Pickpocketing', skill: 'pickpocketing' }, { id: 'combat', name: 'Combat', skill: 'strength' }, { id: 'quests', name: 'Quests', img: 'art/npc/bram-face.webp' }, { id: 'homestead', name: 'Homestead', img: 'art/home/b/home-3.webp' }, { id: 'wealth', name: 'Wealth', img: 'art/icons/wealth.webp' },
   { id: 'collection', name: 'Collection', img: 'art/icons/mining-helmet2.webp' }, { id: 'general', name: 'General', img: 'art/icons/trophy.webp' },
 ];
-const achPoints = () => ACHIEVEMENTS.filter(a => S.ach[a.id]).reduce((t, a) => t + a.pts, 0);
+const achPoints = () => ACHIEVEMENTS.filter(a => achGot(a.id)).reduce((t, a) => t + a.pts, 0);
 const achShown = () => ACHIEVEMENTS.filter(a => !a.hidden || S.ach[a.id]);   // hidden ones only show once earned
 const ACHIEVEMENTS = [];
 /* 0.1.60: every skill climbs the same ladder (actions, then levels to 70), plus its own feats.
@@ -365,6 +365,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.106a', at: '2026-12-25', notes: [
+    'Achievements and Daily Quests: you now claim your rewards yourself. Finished ones wait in the Journal with a Claim button.',
+    'Daily Quests: a full day and the weekly bonuses are claimed too. Anything you have not claimed when the week ends is collected for you.',
+    'The daily reward is much bigger: 2.5 times the coins, and 5 times the Platinum.',
+    'Item rarities are now based on how hard things are to get. Legendary is only for rare monster drops, diamonds and Starmetal gear. Nothing else about your items changed.',
+    'Inventory: NEW goes away by itself once you have seen the item.'] },
   { v: '0.1.106', at: '2026-12-25', notes: [
     'New welcome screens for new players: name your hero, save your progress with a free account (or later), and meet Elder Bram.',
     'You can pick your name before you sign up. If it is taken, you find out right away.',

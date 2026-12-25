@@ -392,7 +392,7 @@ function offline(opts = {}) {
     rAway();
   }
   if (start) awayReceipt = { start, to, end: JSON.stringify(S) };
-  if (typeof dqTick === 'function') setTimeout(() => { dqEnsure(); dqTick(); save(); }, 0);   // 0.1.81: daily quests finished while away pay out now (after the receipt)
+  if (typeof dqTick === 'function') setTimeout(() => { dqEnsure(); dqTick(); save(); }, 0);   // 0.1.81: daily quests finished while away are counted now (after the receipt)
 }
 function offlineCore() {
   if (typeof finishBuilds === 'function') finishBuilds(false, true);   // Homestead builds that finished while you were away (saved after the catch-up)
@@ -628,7 +628,7 @@ if (S.lastVer !== curVer) { const returning = S.stats.played > 0 || S.skills.log
   if (!S.mig?.ach160) {   // 0.1.60 added many achievements: one pop-up for the ones you'd already done
     S.mig = { ...S.mig, ach160: 1 };
     const got = ACHIEVEMENTS.filter(a => S.ach[a.id] && !had0.has(a.id));
-    if (got.length) setTimeout(() => bigPop('New achievements', `${got.length} already earned`, `+${fmt(got.reduce((t, a) => t + a.pts, 0))} achievement points · ${PLAT}+${fmt(got.reduce((t, a) => t + platOf(a), 0))} Platinum`, picIcon('art/icons/trophy.webp'), 'There are 145 achievements now. You\'d already done these ones.', 'achtab'), 3500);
+    if (got.length) setTimeout(() => bigPop('New achievements', `${got.length} already earned`, `+${fmt(got.reduce((t, a) => t + a.pts, 0))} achievement points · ${PLAT}+${fmt(got.reduce((t, a) => t + platOf(a), 0))} Platinum`, picIcon('art/icons/trophy.webp'), 'You\'d already done these ones. Claim them in the Journal.', 'achtab'), 3500);
   } }
 restart();
 rScene();

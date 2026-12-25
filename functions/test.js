@@ -88,6 +88,18 @@ const { rankFields } = require('./rank');
     ok('daily quests: the same quests don\'t pay twice', (() => { const r = R.rewards(b, at(b, s => { s.seen = 1; }), () => true); return r.coins === 0 && r.xp === 0 && r.plat === 0; })());
     ok('daily quests: a made-up huge goal pays no more than the most a quest can ask', (() => { const r = R.rewards(a, at(a, s => { s.dq.days[0][0] = { s: 'logging', a: acts[0], n: 1e12, p: 1e12, c: 1 }; }), () => true); return r.xp === rwd({ s: 'logging', a: acts[0], n: 1000 }).xp; })());
     ok('daily quests: a full day or weekly card that isn\'t really earned pays nothing', (() => { const r = R.rewards(a, at(a, s => { s.dq.full = { 0: 1 }; s.dq.card = { 7: 1 }; }), () => true); return r.plat === 0 && r.why.length === 2; })());
+    /* 0.1.106a: rewards are collected by hand */
+    { const done = at(a, s => { s.dq.days[0].forEach(q => { q.p = q.n; delete q.c; }); }), took = at(done, s => { s.dq.days[0].forEach(q => { q.c = 1; }); }), W = s => ({ ...s, dq: { ...s.dq } });
+      const r0 = R.rewards(a, done, () => true), r1 = R.rewards(done, took, () => true), r2 = R.rewards(took, took, () => true);
+      ok('collecting: a finished quest pays when it\'s collected, once', r0.coins === 0 && r0.xp === 0 && r1.coins > 0 && r1.xp > 0 && r2.coins === 0);
+      const next = at(took, s => { s.dq = { wk: 'next', days: {}, seen: {}, sw: {}, full: {}, card: {}, old: { wk: done.dq.wk, days: s.dq.days, full: { 0: 10 }, card: {} } }; }), m = new Date(); m.setDate(m.getDate() - 7);
+      const back = R.G('dqWeek')(m), D1 = at(done, s => { s.dq.wk = back; }), N1 = at(next, s => { s.dq.wk = wk; s.dq.old.wk = back; }), r3 = R.rewards(D1, N1, () => true);
+      ok('collecting: what was waiting when the week ended is paid', r3.coins === r1.coins && r3.xp === r1.xp && r3.plat === R.G('DQ_DAY_PLAT'), JSON.stringify([r3, r1]));
+      ok('collecting: ...once', (r => r.coins === 0 && r.plat === 0)(R.rewards(N1, N1, () => true)));
+      ok('collecting: ...and only for a week the server knew about', (r => r.coins === 0 && r.plat === 0)(R.rewards(at(a, s => { delete s.dq; }), N1, () => true)));
+      const id = 'log10', A = R.G('ACHIEVEMENTS').find(x => x.id === id), e0 = at(fresh, s => { s.skills.logging.xp = 5e4; }), e1 = at(e0, s => { s.ach = { ...s.ach, [id]: 'ready' }; }), e2 = at(e0, s => { s.ach = { ...s.ach, [id]: 'claimed' }; }), AP = require('./ach').achPoints;
+      ok('collecting: an achievement gives its points and Platinum when it\'s collected', R.rewards(e0, e1, () => true).plat === 0 && R.rewards(e1, e2, () => true).plat === R.G('platOf')(A) && AP(e0, e1).ap === 0 && AP(e1, e2).ap === A.pts);
+      ok('daily reward: the server\'s copy matches the game', JSON.stringify(R.DAILY_106) === JSON.stringify(R.G('DAILY'))); }
     ok('daily quests: a week that hasn\'t started yet pays nothing', R.rewards(a, at(b, s => { s.dq.wk = '2999-01-05'; }), () => true).coins === 0);
     ok('daily quests: a save that pockets the quests without the rewards being real is turned down', !checkSave(a, at(b, s => { s.coins += 5e6; }), 60, null, Date.now(), lim(a, b)).ok); }
   /* 0.1.72: Smithing pays for using bars */

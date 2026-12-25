@@ -205,4 +205,4 @@ function matValue(prev, next) {
     })()`, c);
   });
 }
-module.exports = { ctx, withSave, bestRates, barXp, matXp, matValue, rewards, G };
+module.exports = { DAILY_106, ctx, withSave, bestRates, barXp, matXp, matValue, rewards, G };

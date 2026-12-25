@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.106';
+const GAME_VERSION = 'Alpha 0.1.106a';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -55,10 +55,11 @@ const TITLES = [
   { id: 'tycoon2',   name: 'Tycoon',          c: '#8f7414', ach: 'coins10m' },
   { id: 'legend2',   name: 'Living Legend',   c: '#7a4fc0', ach: 'maxed' },
 ];
-TITLES.forEach(t => { if (t.ach) t.has = () => !!S.ach?.[t.ach]; });
+TITLES.forEach(t => { if (t.ach) t.has = () => achGot(t.ach); });
+const achGot = (id, s = S) => !!s?.ach?.[id] && s.ach[id] !== 'ready';   // 0.1.106a: earned and collected ('ready': earned, waiting to be collected)
 const titleOfAch = id => TITLES.find(t => t.ach === id);
 /* The earned title a save shows, if it really has it (used by the server; unmet: achievements it didn't accept) */
-const earnedTitle = (s, unmet) => { const t = TITLES.find(x => x.ach && x.id === s?.title); return t && s.ach?.[t.ach] && !(unmet || []).includes(t.ach) ? t.id : ''; };
+const earnedTitle = (s, unmet) => { const t = TITLES.find(x => x.ach && x.id === s?.title); return t && achGot(t.ach, s) && !(unmet || []).includes(t.ach) ? t.id : ''; };
 
 /* Rare gear: an item with `drop` (a chance per action) can drop while training its skill. Not sold in the gear shop. */
 const rareDrops = sk => Object.keys(ITEMS).filter(id => ITEMS[id].drop && ITEMS[id].skill === sk);
@@ -622,7 +623,9 @@ const SKILLS = [
 const SKILL = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 
 /* RARITY. Give any item `rarity: 'rare'` to set it by hand; otherwise it is worked out
-   from its level (gear) or sell value (resources). */
+   from its level (gear) or sell value (resources).
+   0.1.106a: Legendary is only for what's truly hard to get: rare monster drops, diamonds and Starmetal gear.
+   Before, a third of all items were (every Mithril piece, many logs, fish and bows) */
 const RARITY = {
   common:    { name: 'Common',    c: '#9a9585' },
   uncommon:  { name: 'Uncommon',  c: '#3f9a4a' },
@@ -634,8 +637,8 @@ for (const id in ITEMS) {
   const it = ITEMS[id];
   if (it.rarity) continue;
   const v = it.slot ? it.req : it.value;
-  it.rarity = it.slot ? (v >= 30 ? 'legendary' : v >= 20 ? 'epic' : v >= 10 ? 'rare' : v >= 5 ? 'uncommon' : 'common')
-                      : (v >= 70 ? 'legendary' : v >= 50 ? 'epic' : v >= 20 ? 'rare' : v >= 6 ? 'uncommon' : 'common');
+  it.rarity = it.slot ? (v >= 70 ? 'legendary' : v >= 40 ? 'epic' : v >= 30 ? 'rare' : v >= 10 ? 'uncommon' : 'common')
+                      : (v >= 100 ? 'epic' : v >= 50 ? 'rare' : v >= 15 ? 'uncommon' : 'common');
 }
 
 /* BAG CATEGORIES, in display order. Each item lands in the first one whose test matches.
@@ -720,7 +723,7 @@ SKILLS.filter(s => s.actions && !s.group).forEach(s => {
 const SUCC_V2 = { base: b => .50 + .625 * (b - .20), max: m => m >= 1 ? 1 : .80 + .375 * (m - .50), never: ['fletching'] };   // Smithing: see the line below (only Steel bars and up can fail)
 SKILLS.forEach(s => (s.actions || []).forEach(a => {
   if (a.base == null || a.hp) return;
-  const L = a.lvl + 10, tools = Object.values(ITEMS).filter(t => t.skill === s.id && t.slot === 'mainHand' && t.mods?.acc && !t.drop && !t.from && t.rarity !== 'legendary' && (t.req || 1) <= L);   // tools anyone can make or buy
+  const L = a.lvl + 10, tools = Object.values(ITEMS).filter(t => t.skill === s.id && t.slot === 'mainHand' && t.mods?.acc && !t.drop && !t.from && (t.req || 1) < 30 && (t.req || 1) <= L);   // tools anyone can make or buy
   const acc = a.tool ? ITEMS[a.tool]?.mods?.acc || 0 : Math.max(0, ...tools.map(t => t.mods.acc));
   const at = (b, m) => Math.min(1, (a.maxAt && L >= a.maxAt ? m : Math.min(m, b + (L - a.lvl) * .01)) + acc);
   const before = at(a.base, a.max);

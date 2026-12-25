@@ -65,7 +65,7 @@ function rDots() {
   { const t = document.querySelector('.tabs [data-tab=skills]'), u = any(false) || any(true); t.classList.toggle('dot', u); }   // combat lives on the Skills screen now
   document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.values(S.newItems).includes(1) || gearUpgrades().some(id => !S.upSeen?.[id]));   // new items, or better gear you haven't looked at yet
   /* Journal: a red number for quests finished and achievements earned since you last looked */
-  const jt = document.querySelector('.tabs [data-tab=quests]'), jn = (S.jNew || 0) + Object.keys(S.achNew || {}).length;   // quest news, plus achievements not looked at yet
+  const jt = document.querySelector('.tabs [data-tab=quests]'), jn = (S.jNew || 0) + achDue().length + dqDue().n;   // quest news, plus rewards waiting to be collected (0.1.106a)
   const ev = !jn && ((typeof yuleReady === 'function' && yuleReady()) || (typeof evFresh === 'function' && evFresh()));   // nothing else new, but today's 2× XP is waiting, or there's a new event
   jt.classList.toggle('dot', false); jt.classList.toggle('badge', jn > 0 || ev); jt.classList.toggle('evbadge', ev); jt.dataset.count = ev ? 'Event' : jn > 9 ? '9+' : jn;
 }
@@ -345,14 +345,14 @@ const achTrack = (() => { const b = document.createElement('button'); b.classNam
 let atLast = '';
 function rAchTrack() {
   let a = S.achPin && ACHIEVEMENTS.find(x => x.id === S.achPin);
-  if (a && S.ach[a.id]) { delete S.achPin; a = null; }   // earned: the pin comes off by itself
+  if (a && achGot(a.id)) { delete S.achPin; a = null; }   // collected: the pin comes off by itself
   const on = !!a;
   if (achTrack.hidden === on) { achTrack.hidden = !on; npSync(); }
   if (!on) { atLast = ''; return; }
   const p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
   if (atLast !== a.id) { $('atIc').innerHTML = achIcon(a).replace(/^<span class="si"[^>]*>|<\/span>$/g, ''); atLast = a.id; }
   $('atName').textContent = a.name; $('atNum').textContent = `${f(p)} / ${f(a.goal)}`; $('atFill').style.width = (p / a.goal * 100) + '%';
-  $('atSub').textContent = `${a.desc} · ${a.pts} pts`;
+  const rd = S.ach[a.id] === 'ready'; $('atSub').textContent = rd ? 'Done! Tap to claim your reward' : `${a.desc} · ${a.pts} pts`; achTrack.classList.toggle('rdy', rd);
 }
 /* 0.1.105a: a pinned daily quest gets one too, between your story quest and a pinned achievement. S.dqPin: { w: week, d: day, i: which one },
    so if you swap that quest, the new one stays pinned. The pin comes off when it's done, or when a new week starts */
@@ -371,10 +371,10 @@ function rDqTrack() {
   const key = `${q.s}:${q.a}`, n = dqNow(q), rw = dqReward(q);
   if (dtLast !== key) { $('dtIc').innerHTML = a.hp || a.steal ? miniTarget(a.look) : a.drop && ITEMS[a.drop] ? itemIcon(a.drop) : skillIcon(SKILL[q.s]); dtLast = key; }
   $('dtName').textContent = dqText(q); $('dtNum').textContent = `${fmt(n)} / ${fmt(q.n)}`; $('dtFill').style.width = (n / q.n * 100) + '%';
-  $('dtSub').textContent = `${SKILL[q.s].name} · Reward: ${fmt(rw.coins)} coins and ${fmt(rw.xp)} XP`;
+  $('dtSub').textContent = dqMet(q) ? 'Done! Tap to claim your reward' : `${SKILL[q.s].name} · Reward: ${fmt(rw.coins)} coins and ${fmt(rw.xp)} XP`; dqTrack.classList.toggle('rdy', dqMet(q));
 }
 function dqPinTo(d, i) {
-  const q = S.dq?.days?.[d]?.[i]; if (!q || q.c) return;
+  const q = S.dq?.days?.[d]?.[i]; if (!q || dqMet(q)) return;
   if (dqPinIs(d, i)) { delete S.dqPin; toast('Unpinned'); } else { S.dqPin = { w: S.dq.wk, d, i }; }
   save(); rQTrack(); rQuests();
   if (S.dqPin) { npGo(dqTrack); toast(`Pinned to the bar at the top. ${deskBanner.matches ? 'Use the arrows' : 'Swipe it'} to switch`); }
@@ -432,7 +432,7 @@ function npSync() {
 function rQuestLive() {
   if (view !== 'quests' || questTab !== 'quests') return;
   const set = (el, p, n) => { const i = el?.querySelector('.mini i'), t = el?.querySelector('.prog'), s = `${fmt(p)} / ${fmt(n)}`; if (!t || t.textContent === s) return; t.textContent = s; i.style.width = p / n * 100 + '%'; };
-  if (questSub === 'daily') { document.querySelectorAll('#p-quests [data-dqc]').forEach(el => { const [d, k] = el.dataset.dqc.split(':'), q = S.dq?.days?.[d]?.[k]; if (q && !q.c) set(el, q.p, q.n); }); return; }
+  if (questSub === 'daily') { document.querySelectorAll('#p-quests [data-dqc]').forEach(el => { const [d, k] = el.dataset.dqc.split(':'), q = S.dq?.days?.[d]?.[k]; if (q && !dqMet(q)) set(el, q.p, q.n); }); return; }
   const q = curQuest(), el = $('p-quests').querySelector('[data-qcur]'); if (q && el?.dataset.qcur === q.id) set(el, Math.min(q.goal, qProg(q)), q.goal);
 }
 function rQTrack() {
@@ -1156,13 +1156,27 @@ function bagFull(id) {
 }
 setInterval(() => { if (bagFullShown && bagUsed() < bagCap()) bagFullShown = false; }, 2000);   // room again: next time it fills, say so again
 let bagSaw = {};   // 0.1.103e: what's been on screen since you opened the Inventory. Tabs you didn't open keep their NEW badges
+/* 0.1.106a: NEW fades away by itself once the item has been on screen for a moment. Ones further down keep it until you get to them */
+let bagIO = null; const bagT = {};
+const bagIsNew = id => !!S.newItems[id] || (betterGear(id) && !S.upSeen?.[id]);
+function bagWatch() {
+  bagIO ||= new IntersectionObserver(l => l.forEach(e => { const id = e.target.dataset.item; if (e.isIntersecting) { bagSaw[id] = 1; bagT[id] ||= setTimeout(() => bagSeen(id), 1500); } else { clearTimeout(bagT[id]); delete bagT[id]; } }), { threshold: .6 });
+  bagIO.disconnect(); const on = {}; if (view === 'bag') document.querySelectorAll('#bagList [data-item]').forEach(el => { const id = el.dataset.item; if (bagIsNew(id)) { on[id] = 1; bagIO.observe(el); } });
+  for (const id in bagT) if (!on[id]) { clearTimeout(bagT[id]); delete bagT[id]; }
+}
+function bagSeen(id) {
+  if (document.hidden || document.querySelector('.modal:not([hidden]), .sheet:not([hidden]), .fullpop, #moreMenu:not([hidden])')) { bagT[id] = setTimeout(() => bagSeen(id), 1000); return; }   // something is over it
+  delete bagT[id]; if (view !== 'bag') return;
+  document.querySelector(`#bagList [data-item="${id}"]`)?.classList.add('bseen');
+  setTimeout(() => { if (!bagIsNew(id)) return; delete S.newItems[id]; if (betterGear(id)) (S.upSeen ||= {})[id] = 1; clearTimeout(bagSeen.t); bagSeen.t = setTimeout(() => { if (view === 'bag') rBag(true); rDots(); save(); }, 60); }, 450);
+}
 function rBag(live) {
   const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id] && !ITEMS[id].offBag);
   let tab = S.bagTab || 'res'; if (!BAG_TABS.some(t => t.id === tab)) tab = 'res';
   const q = bagQuery.trim().toLowerCase();
   /* A search looks through every tab */
   const shown = have.filter(id => q ? ITEMS[id].name.toLowerCase().includes(q) : bagTabOf(id) === tab);
-  bagShown = shown; shown.forEach(id => bagSaw[id] = 1);
+  bagShown = shown; if (typeof IntersectionObserver === 'undefined') shown.forEach(id => bagSaw[id] = 1); else setTimeout(bagWatch);
   const order = ['gear', 'res', 'drops'];
   const tabs = `<div class="seg segn bagtabs" role="tablist" style="--n:3">${order.map(t => BAG_TABS.find(x => x.id === t)).map(t => `<button data-btab="${t.id}" aria-selected="${!q && t.id === tab}"${have.some(id => bagTabOf(id) === t.id && (S.newItems[id] || (t.id === 'gear' && betterGear(id) && !S.upSeen?.[id]))) ? ' class="dot"' : ''}>${t.name}</button>`).join('')}</div>`;
   /* Type keeps category headings; every other sort is one list */
@@ -1207,16 +1221,44 @@ function checkAch(quiet) {
   rQuestLive();
   const got = [];
   ACHIEVEMENTS.forEach(a => { if (S.ach[a.id] === 'done') S.ach[a.id] = 'claimed';   // older saves: unclaimed ones count as earned
-    if (!S.ach[a.id] && !a.hidden && a.progress() >= a.goal) { S.ach[a.id] = 'claimed'; S.plat = (S.plat || 0) + platOf(a); (S.achNew ||= {})[a.id] = 1; got.push(a); } });
+    if (!S.ach[a.id] && !a.hidden && a.progress() >= a.goal) { S.ach[a.id] = 'ready'; got.push(a); } });   // 0.1.106a: the points, Platinum and title come when it's collected in the Journal
+  if (S.achNew) delete S.achNew;
   if (!got.length) return;
   if (!quiet) {
     if (got.length > 3) {   // a lot at once (after an update adds new ones): one pop-up for all of them
       const pts = got.reduce((t, a) => t + a.pts, 0), pl = got.reduce((t, a) => t + platOf(a), 0);
-      bigPop('Achievements unlocked', `${got.length} achievements`, `+${fmt(pts)} achievement points · ${PLAT}+${fmt(pl)} Platinum`, picIcon('art/icons/trophy.webp'), 'You\'d already done these. See them in the Journal.', 'achtab');
-    } else got.forEach(a => bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points · ${PLAT}+${platOf(a)} Platinum`, achIcon(a), titleOfAch(a.id) ? `New title: ${titleOfAch(a.id).name}. Pick it in your Profile` : a.desc, 'ach:' + a.id));
+      bigPop('Achievements unlocked', `${got.length} achievements`, `+${fmt(pts)} achievement points · ${PLAT}+${fmt(pl)} Platinum`, picIcon('art/icons/trophy.webp'), 'Claim them in the Journal.', 'achtab');
+    } else got.forEach(a => bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points · ${PLAT}+${platOf(a)} Platinum`, achIcon(a), `${titleOfAch(a.id) ? `New title: ${titleOfAch(a.id).name}` : a.desc}. Claim it in the Journal`, 'ach:' + a.id));
   }
   rDots(); if (view === 'quests') rQuests();
 }
+/* 0.1.106a: achievements earned but not collected yet, and collecting them */
+const achDue = () => ACHIEVEMENTS.filter(a => S.ach?.[a.id] === 'ready');
+function claimAch(ids, btn) {
+  const l = achDue().filter(a => ids.includes(a.id)); if (!l.length) return;
+  let pts = 0, pl = 0; l.forEach(a => { S.ach[a.id] = 'claimed'; pts += a.pts; pl += platOf(a); if (S.achPin === a.id) delete S.achPin; }); S.plat = (S.plat || 0) + pl;
+  claimShow(btn, l.map(a => document.querySelector(`#p-quests [data-achid="${a.id}"]`)), PLAT, `+${fmt(pts)} achievement points · +${fmt(pl)} Platinum`);
+  const t = l.length === 1 && titleOfAch(l[0].id); if (t) setTimeout(() => toast(`New title: ${t.name}. Pick it in your Profile`), 1800);
+}
+/* Daily quests: one, all of a day's, a full day's Platinum ('day:2') or a weekly bonus ('card:3') */
+function claimDq(what, btn) {
+  const [k, a] = what.split(':'); let g = null, pl = 0, els = [];
+  if (k === 'day') { pl = dqCollectDay(+a); } else if (k === 'card') pl = dqCollectCard(a);
+  else { const l = k === 'all' ? dqDue().q.filter(([d]) => d === +a) : [[+k, +a]]; g = dqCollect(l); els = l.map(([d, i]) => document.querySelector(`#p-quests [data-dqc="${d}:${i}"]`)); }
+  if (!pl && !g?.n) return;
+  claimShow(btn, els, pl ? PLAT : COIN, dqWords(g, pl));
+}
+/* The moment itself: coins or Platinum burst out of the button, the card lights up, then the page moves on */
+function claimShow(btn, els, ic, words) {
+  if (btn) { btn.disabled = true; const b = btn.getBoundingClientRect(), n = 12, w = document.createElement('div'); w.className = 'clburst'; w.style.cssText = `left:${b.left + b.width / 2}px;top:${b.top + b.height / 2}px`; w.setAttribute('aria-hidden', 'true');
+    w.innerHTML = Array.from({ length: n }, (_, i) => { const t = i / n * 6.283 + Math.random() * .4, d = 46 + Math.random() * 44; return `<i style="--x:${(Math.cos(t) * d).toFixed()}px;--y:${(Math.sin(t) * d - 26).toFixed()}px;animation-delay:${(i % 4) * 25}ms">${ic}</i>`; }).join('');
+    document.body.append(w); setTimeout(() => w.remove(), 1100); }
+  els.forEach(e => e?.classList.add('clgot')); try { sfx('coins'); } catch (e) {}
+  toast(words); save(); rTop(); rDots(); rQTrack(); if (typeof CLOUD !== 'undefined') CLOUD.dirty = true;
+  setTimeout(() => { checkAch(); if (view === 'quests') rQuests(); }, 750);
+}
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-achget],[data-dqget]'); if (!b || b.disabled) return; e.stopPropagation();
+  if (b.dataset.achget) claimAch(b.dataset.achget === 'all' ? achDue().map(a => a.id) : b.dataset.achget === 'cat' ? achDue().filter(a => a.cat === achCat).map(a => a.id) : [b.dataset.achget], b); else claimDq(b.dataset.dqget, b); }, true);
 let questTab = S.qstep < QUESTS.length || S.qstep == null ? 'quests' : 'ach';
 /* Quest chain: S.qstep is the current quest; it's 'ready' once its goal is met, until claimed */
 const curQuest = () => (S.qstep || 0) >= QUEST_OPEN() ? undefined : QUESTS[S.qstep || 0];   // 0.1.92: the Faith and Jewelcrafting stories wait for their release
@@ -1376,7 +1418,7 @@ function showPop() {
   const p = popQ.shift(); if (!p) { popOn = false; return; }
   popOn = true;
   let el = $('bigPop'); if (!el) { el = document.createElement('div'); el.id = 'bigPop'; el.className = 'bigpop'; document.body.append(el);
-    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g === 'dq' ? (questTab = 'quests', questSub = 'daily', go('quests')) : g === 'inbox' ? go('inbox') : g === 'achtab' ? (questTab = 'ach', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : g === 'castle' ? goThere('act:strength:ebony') : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
+    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g === 'dq' ? (questTab = 'quests', questSub = 'daily', dqView = dqDueDay(), go('quests')) : g === 'inbox' ? go('inbox') : g === 'achtab' ? (questTab = 'ach', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : g === 'castle' ? goThere('act:strength:ebony') : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
   el.dataset.go = p.go || '';
   const ach = p.go?.startsWith('ach:'); if (/quest/i.test(p.kind)) sfx('quest'); else if (ach || / unlocked$/.test(p.kind)) sfx('achievement');   // 0.1.101d: each pop-up plays its sound as it appears
   el.innerHTML = `<div class="ic">${p.icon}</div><div><small>${p.kind}</small><b>${p.name}</b>${ach && p.next ? `<span class="nx">${p.next}</span>` : ''}<span class="rw">${p.reward}</span>${!ach && p.next ? `<span class="nx">${p.next}</span>` : ''}</div>${p.go ? `<span class="btn popgo">${ach ? 'View' : 'Go'}</span>` : ''}`;
@@ -1459,72 +1501,70 @@ function storyLinesHTML() {
 function dailyQuestsHTML() {
   const D = dqEnsure();
   if (!D?.days) return `<div class="card"><div><b>Daily quests</b><small>Your device's clock looks wrong, so daily quests are paused. Set it to the right time and come back.</small></div></div>`;
-  const today = dqDay(), fulls = Object.keys(D.full).length, d = dqView != null && dqView <= today ? dqView : today;
+  const today = dqDay(), fulls = dqFulls(), due = dqDue(), d = dqView != null && dqView <= today ? dqView : today;
   const end = new Date(); end.setHours(24, 0, 0, 0); end.setDate(end.getDate() + 6 - today);
   const left = end - new Date(), dl = Math.floor(left / 864e5), hl = Math.floor(left % 864e5 / 36e5);
-  const slots = DQ_DAYS.map((nm, i) => { const l = D.days[i], open = l ? l.filter(q => !q.c).length : 0;
-    return `<button class="dqslot${D.full[i] ? ' full' : ''}${i === today ? ' today' : ''}${i === d ? ' sel' : ''}${i > today ? ' later' : ''}" data-dqday="${i}"${i > today ? ' aria-disabled="true"' : ''} aria-label="${nm}${D.full[i] ? ', all done' : l ? `, ${open} left` : ''}"><small>${nm}</small><span>${D.full[i] ? '✓' : l ? `${l.length - open}/${l.length}` : ''}</span></button>`; }).join('');
+  const slots = DQ_DAYS.map((nm, i) => { const l = D.days[i], open = l ? l.filter(q => !dqMet(q)).length : 0, wait = due.q.some(x => x[0] === i) || due.days.includes(i);
+    return `<button class="dqslot${D.full[i] ? ' full' : ''}${i === today ? ' today' : ''}${i === d ? ' sel' : ''}${i > today ? ' later' : ''}${wait ? ' dot' : ''}" data-dqday="${i}"${i > today ? ' aria-disabled="true"' : ''} aria-label="${nm}${wait ? ', rewards to claim' : ''}${D.full[i] ? ', all done' : l ? `, ${open} left` : ''}"><small>${nm}</small><span>${D.full[i] ? '✓' : l ? `${l.length - open}/${l.length}` : ''}</span></button>`; }).join('');
   const marks = DQ_DAYS.map((x, i) => `<span class="dqrw${D.full[i] ? ' got' : ''}">${PLAT}${D.full[i] > 1 ? D.full[i] : D.full[i] ? DQ_TOPUP.from : DQ_DAY_PLAT}</span>`).join('');   // 0.1.103: what each day gives
-  const bonus = Object.entries(DQ_CARD).map(([t, p]) => `<span class="${D.card[t] ? 'got' : ''}"><small>${t} days</small><b>${D.card[t] ? '✓ ' : '+'}${PLAT}${p}</b></span>`).join('');
-  const list = D.days[d] || [], swaps = DQ_SWAPS - (D.sw[d] || 0), done = list.filter(q => q.c).length;
-  const cards = list.map((q, i) => { const a = dqAct(q), r = dqReward(q); if (!a) return '';
+  const bonus = Object.entries(DQ_CARD).map(([t, p]) => due.card.includes(t) ? `<button class="btn gold clm" data-dqget="card:${t}" aria-label="Claim ${p} Platinum for ${t} full days"><small>${t} days</small><b>Claim ${PLAT}${p}</b></button>` : `<span class="${D.card[t] ? 'got' : ''}"><small>${t} days</small><b>${D.card[t] ? '✓ ' : '+'}${PLAT}${p}</b></span>`).join('');
+  const list = D.days[d] || [], swaps = DQ_SWAPS - (D.sw[d] || 0), done = list.filter(dqMet).length, ready = list.filter(q => dqMet(q) && !q.c).length;
+  const rank = q => q.c ? 2 : dqMet(q) ? 0 : 1;   // rewards to claim first, collected ones last
+  const cards = list.map((q, i) => [q, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(([q, i]) => { const a = dqAct(q), r = dqReward(q); if (!a) return '';
     const icon = a.hp || a.steal ? `<div class="ic">${miniTarget(a.look)}</div>` : a.drop && ITEMS[a.drop] ? rIcon(a.drop) : `<div class="ic">${skillIcon(SKILL[q.s])}</div>`;
-    return `<div class="card dq${q.c ? ' got' : ''}" data-dqc="${d}:${i}">${icon}<div><b>${dqText(q)}</b><small class="dqrwd">Rewards: <span class="nw">${COIN}${fmt(r.coins)}</span> · <span class="nw">${fmt(r.xp)} ${SKILL[q.s].name} XP</span></small>${q.c ? '' : `<span class="qprog"><span class="mini"><i style="width:${q.p / q.n * 100}%"></i></span><small class="prog">${fmt(q.p)} / ${fmt(q.n)}</small></span>`}</div>
-      <span class="qside">${q.c ? '<span class="pill ok">✓ Done</span>' : `${swaps > 0 ? `<button class="btn ghost dqsw" data-dqswap="${d}:${i}" aria-label="Swap for a different quest" title="Swap for a different quest (${swaps} left for this day)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg></button>` : ''}<button class="btn ghost dqsw dqpinb${dqPinIs(d, i) ? ' on' : ''}" data-dqpin="${d}:${i}" aria-pressed="${dqPinIs(d, i)}" aria-label="${dqPinIs(d, i) ? 'Unpin from the top bar' : 'Pin to the top bar'}" title="${dqPinIs(d, i) ? 'Unpin from the top bar' : 'Pin to the top bar'}">${PIN_IC}</button><button class="btn" data-dqgo="${d}:${i}" aria-label="Start: ${dqText(q)}">Go</button>`}</span></div>`; }).join('');
-  const toQ = list.filter(q => !q.c).length, inQ = !!dqPack(d);
+    return `<div class="card dq${q.c ? ' got' : dqMet(q) ? ' rdy' : ''}" data-dqc="${d}:${i}">${icon}<div><b>${dqText(q)}</b><small class="dqrwd">Rewards: <span class="nw">${COIN}${fmt(r.coins)}</span> · <span class="nw">${fmt(r.xp)} ${SKILL[q.s].name} XP</span></small>${q.c ? '' : `<span class="qprog"><span class="mini"><i style="width:${q.p / q.n * 100}%"></i></span><small class="prog">${fmt(q.p)} / ${fmt(q.n)}</small></span>`}</div>
+      <span class="qside">${q.c ? '<span class="pill ok">✓ Claimed</span>' : dqMet(q) ? `<button class="btn gold clm" data-dqget="${d}:${i}" aria-label="Claim the reward: ${dqText(q)}">Claim</button>` : `${swaps > 0 ? `<button class="btn ghost dqsw" data-dqswap="${d}:${i}" aria-label="Swap for a different quest" title="Swap for a different quest (${swaps} left for this day)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg></button>` : ''}<button class="btn ghost dqsw dqpinb${dqPinIs(d, i) ? ' on' : ''}" data-dqpin="${d}:${i}" aria-pressed="${dqPinIs(d, i)}" aria-label="${dqPinIs(d, i) ? 'Unpin from the top bar' : 'Pin to the top bar'}" title="${dqPinIs(d, i) ? 'Unpin from the top bar' : 'Pin to the top bar'}">${PIN_IC}</button><button class="btn" data-dqgo="${d}:${i}" aria-label="Start: ${dqText(q)}">Go</button>`}</span></div>`; }).join('');
+  const toQ = list.filter(q => !dqMet(q)).length, inQ = !!dqPack(d);
   return `<div class="card dqweek"><div class="dqhead"><b>This week</b><small>${fulls} of 7 days done</small></div>
       <div class="dqtimes"><span><small>Next daily quests</small><b data-evtimer="midnight">${hms(untilMidnight())}</b></span><span><small>New week</small><b>${dl ? `${dl}d ` : ''}${hl}h</b></span></div>
       <div class="dqslots">${slots}</div><div class="dqrws">${marks}</div>
       <div class="dqbon"><i>Bonus</i>${bonus}</div>
-      <small class="dqnote">Finish all of a day's quests to earn its Platinum. Full days add up to the bonuses. Missed days stay open until Sunday ends. If two days ask for the same thing, both count up together.</small></div>
+      <small class="dqnote">Finish all of a day's quests to earn its Platinum. Full days add up to the bonuses. Missed days stay open until Sunday ends, and anything you haven't claimed by then is collected for you. If two days ask for the same thing, both count up together.</small></div>
     <div class="dqdayhead"><b>${d === today ? 'Today' : DQ_DAYS[d] + (d === today - 1 ? ' (yesterday)' : '')}</b><small>${done} / ${list.length} done · ${D.full[d] ? `✓ ${PLAT}${D.full[d] > 1 ? D.full[d] : DQ_TOPUP.from} earned` : `all ${list.length}: ${PLAT}+${DQ_DAY_PLAT}`}</small></div>
-    ${toQ ? `<button class="btn ghost dqall${inQ ? ' in' : ''}" data-dqqall="${d}">${inQ ? '✓ All in your Task queue' : `${TQ_ADD_IC}Add All Daily Quests to Queue`}</button>${inQ ? '' : '<small class="dqalln">Takes one queue slot. Missing materials are gathered or made first.</small>'}` : ''}<div class="list">${cards || '<p class="note">No quests for this day.</p>'}</div>`;
+    ${due.days.includes(d) ? `<button class="btn gold clm wide clday" data-dqget="day:${d}">Claim ${PLAT}${DQ_DAY_PLAT} Platinum for a full day</button>` : ready > 1 ? `<button class="btn gold wide clday" data-dqget="all:${d}">Claim all ${ready} rewards</button>` : ''}${toQ ? `<button class="btn ghost dqall${inQ ? ' in' : ''}" data-dqqall="${d}">${inQ ? '✓ All in your Task queue' : `${TQ_ADD_IC}Add All Daily Quests to Queue`}</button>${inQ ? '' : '<small class="dqalln">Takes one queue slot. Missing materials are gathered or made first.</small>'}` : ''}<div class="list">${cards || '<p class="note">No quests for this day.</p>'}</div>`;
 }
 /* 0.1.103: the rest of the Platinum for days finished before it went up */
 setTimeout(function top() { if (typeof CLOUD !== 'undefined' && CLOUD.state === 'loading' || (CLOUD.user && !CLOCK.ok)) return setTimeout(top, 2000); const n = dqTopUp(); if (n) { save(); rTop(); if (view === 'quests') rQuests(); toast(`+${n} Platinum: Daily Quests give more now, and so do the days you've already done`); } }, 6000);
-/* Daily quests just paid: one pop-up for all of them */
-function dqPaid(paid, plat) {
-  const coins = paid.reduce((t, p) => t + p.r.coins, 0), xp = {};
-  paid.forEach(p => xp[p.q.s] = (xp[p.q.s] || 0) + p.r.xp);
-  const rw = `+${fmt(coins)} coins · ` + Object.entries(xp).map(([k, v]) => `+${fmt(v)} ${SKILL[k].name} XP`).join(' · ') + (plat ? ` · ${PLAT}+${plat} Platinum` : '');
-  bigPop(paid.length > 1 ? `${paid.length} daily quests complete` : 'Daily quest complete', paid.length > 1 ? 'Nice work' : dqText(paid[0].q), rw, TROPHY, plat ? 'A full day of daily quests!' : '', 'dq');
-  rTop(); if (view === 'quests') rQuests();
+/* Daily quests just finished: one pop-up for all of them, which leads to their rewards */
+const dqDueDay = () => { const u = dqDue(), t = dqDay(), l = [...u.q.map(x => x[0]), ...u.days]; return !l.length || l.includes(t) ? null : l[l.length - 1]; };
+function dqDone(met) {
+  const full = met.some(({ d }) => S.dq.days[d].every(dqMet));
+  bigPop(met.length > 1 ? `${met.length} daily quests complete` : 'Daily quest complete', met.length > 1 ? 'Nice work' : dqText(met[0].q), met.length > 1 ? 'Claim your rewards' : 'Claim your reward', TROPHY, full ? 'A full day of daily quests!' : '', 'dq');
+  rDots(); rQTrack(); if (view === 'quests') rQuests();
 }
 function rQuests() {
-  const seg = `<div class="seg seg3" role="tablist"><button data-qtab="quests" aria-selected="${questTab === 'quests'}">Quests</button><button data-qtab="events" aria-selected="${questTab === 'events'}"${typeof yuleReady === 'function' && yuleReady() ? ' class="yglow"' : typeof evFresh === 'function' && evFresh() ? ' class="yglow evnew"' : ''}>Events</button><button data-qtab="ach" aria-selected="${questTab === 'ach'}"${Object.keys(S.achNew || {}).length ? ' class="dot"' : ''}>Achievements</button></div>`;
+  const seg = `<div class="seg seg3" role="tablist"><button data-qtab="quests" aria-selected="${questTab === 'quests'}"${dqDue().n ? ' class="dot clw"' : ''}>Quests</button><button data-qtab="events" aria-selected="${questTab === 'events'}"${typeof yuleReady === 'function' && yuleReady() ? ' class="yglow"' : typeof evFresh === 'function' && evFresh() ? ' class="yglow evnew"' : ''}>Events</button><button data-qtab="ach" aria-selected="${questTab === 'ach'}"${achDue().length ? ' class="dot clw"' : ''}>Achievements</button></div>`;
   if (questTab === 'events') { $('p-quests').innerHTML = seg + eventsHTML(); return; }
   if (questTab === 'quests') {
-    const sub = `<div class="seg qsub" role="tablist"><button data-qsub="story" aria-selected="${questSub === 'story'}">Story Quests</button><button data-qsub="daily" aria-selected="${questSub === 'daily'}">Daily Quests</button></div>`;
+    const sub = `<div class="seg qsub" role="tablist"><button data-qsub="story" aria-selected="${questSub === 'story'}">Story Quests</button><button data-qsub="daily" aria-selected="${questSub === 'daily'}"${dqDue().n ? ' class="dot clw"' : ''}>Daily Quests</button></div>`;
     if (questSub === 'daily') { $('p-quests').innerHTML = seg + sub + dailyQuestsHTML(); return; }
     $('p-quests').innerHTML = seg + sub + questPagerHTML() + storyMapHTML() + storyLinesHTML();
     qpInit();
     return;
   }
   /* Achievements: a tile per category (how many earned, a bar, points); tap one to see its achievements */
-  const earned = ACHIEVEMENTS.filter(a => S.ach[a.id]).length, shownN = achShown().length;
+  const earned = ACHIEVEMENTS.filter(a => achGot(a.id)).length, waitN = achDue().length, shownN = achShown().length;
   const catIcon = c => c.skill ? skillIcon(SKILL[c.skill]) : picIcon(c.img);
-  const catInfo = c => { const list = achShown().filter(a => a.cat === c.id), got = list.filter(a => S.ach[a.id]);
-    return { list, got, pts: got.reduce((t, a) => t + a.pts, 0), all: list.reduce((t, a) => t + a.pts, 0) }; };
+  const catInfo = c => { const list = achShown().filter(a => a.cat === c.id), got = list.filter(a => achGot(a.id));
+    return { list, got, due: list.filter(a => S.ach[a.id] === 'ready').length, pts: got.reduce((t, a) => t + a.pts, 0), all: list.reduce((t, a) => t + a.pts, 0) }; };
   const head = `<div class="aphead"><div><small>Achievement points</small><b>${fmt(achPoints())}</b></div><div><small>Earned</small><b>${earned} / ${shownN}</b></div></div>`;
   const C = achCat && ACH_CATS.find(c => c.id === achCat);
   if (!C) {
     const tiles = ACH_CATS.map(c => { const k = catInfo(c); if (!k.list.length) return ''; const done = k.got.length === k.list.length;
-      return `<button class="achtile${done ? ' done' : ''}${k.list.some(a => S.achNew?.[a.id]) ? ' dot' : ''}" data-achcat="${c.id}">${catIcon(c)}<b>${c.name}</b><small>${k.got.length} / ${k.list.length}${done ? ' ✓' : ''}</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span><small class="atpts">${k.pts} / ${k.all} pts</small></button>`; }).join('');
-    $('p-quests').innerHTML = seg + head + `<p class="note" style="text-align:left;margin:-4px 0 12px">Achievement points count toward your rank in Rankings. Tap a category to see its achievements.</p>${Object.keys(S.achNew || {}).length ? '<button class="btn ghost seenall" data-seenall="ach">Clear all notifications</button>' : ''}<div class="achgrid">${tiles}</div>`;
+      return `<button class="achtile${done ? ' done' : ''}${k.due ? ' dot clw' : ''}" data-achcat="${c.id}">${catIcon(c)}<b>${c.name}</b><small>${k.got.length} / ${k.list.length}${done ? ' ✓' : ''}</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span><small class="atpts">${k.due ? `${k.due} to claim` : `${k.pts} / ${k.all} pts`}</small></button>`; }).join('');
+    $('p-quests').innerHTML = seg + head + `<p class="note" style="text-align:left;margin:-4px 0 12px">Achievement points count toward your rank in Rankings. Tap a category to see its achievements.</p>${waitN > 1 ? `<button class="btn gold wide clday" data-achget="all">Claim all ${waitN} achievements</button>` : ''}<div class="achgrid">${tiles}</div>`;
     return;
   }
   const k = catInfo(C);
   /* In progress first (closest to done at the top), then the ones you've earned */
   const pct = a => Math.min(1, a.progress() / a.goal);
-  const rows = [...k.list].sort((a, b) => (!!S.achNew?.[b.id] - !!S.achNew?.[a.id]) || (!!S.ach[a.id] - !!S.ach[b.id]) || pct(b) - pct(a)).map(a => {   // just earned at the top
-    const has = !!S.ach[a.id], p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
-    return `<div class="card ach${has ? ' got' : ''}${S.achNew?.[a.id] ? ' anew' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}${S.achNew?.[a.id] ? '<span class="newtag">NEW</span>' : ''}</b><small>${a.desc}</small>${titleOfAch(a.id) ? `<small class="achttl">Title: <span class="ttl" style="--tc:${titleOfAch(a.id).c}">${titleOfAch(a.id).name}</span></small>` : ''}${has ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small>${has ? '' : `<button class="achpin${S.achPin === a.id ? ' on' : ''}" data-achpin="${a.id}" aria-label="${S.achPin === a.id ? 'Unpin' : 'Pin'} ${a.name}">${S.achPin === a.id ? 'Pinned' : 'Pin'}</button>`}</span></div>`;
+  const rows = [...k.list].sort((a, b) => ((S.ach[b.id] === 'ready') - (S.ach[a.id] === 'ready')) || (achGot(a.id) - achGot(b.id)) || pct(b) - pct(a)).map(a => {   // rewards to claim at the top
+    const has = achGot(a.id), rd = S.ach[a.id] === 'ready', p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
+    return `<div class="card ach${has ? ' got' : rd ? ' rdy' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}</b><small>${a.desc}</small>${titleOfAch(a.id) ? `<small class="achttl">Title: <span class="ttl" style="--tc:${titleOfAch(a.id).c}">${titleOfAch(a.id).name}</span></small>` : ''}${has || rd ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small>${has ? '' : rd ? `<button class="btn gold clm" data-achget="${a.id}" aria-label="Claim ${a.name}">Claim</button>` : `<button class="achpin${S.achPin === a.id ? ' on' : ''}" data-achpin="${a.id}" aria-label="${S.achPin === a.id ? 'Unpin' : 'Pin'} ${a.name}">${S.achPin === a.id ? 'Pinned' : 'Pin'}</button>`}</span></div>`;
   }).join('');
   $('p-quests').innerHTML = seg + `<button class="achback" data-achcat="">‹ All achievements</button>
     <div class="achcathead">${catIcon(C)}<div><b>${C.name}</b><small>${k.got.length} / ${k.list.length} earned · ${k.pts} / ${k.all} pts</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span></div></div>
-    <div class="list">${rows}</div>`;
-  /* seen now: their NEW marks show this time, then clear (the Journal's number and tab badge too) */
-  if (k.list.some(a => S.achNew?.[a.id])) { k.list.forEach(a => delete S.achNew[a.id]); save(); setTimeout(rDots); }
+    ${k.due > 1 ? `<button class="btn gold wide clday" data-achget="cat">Claim all ${k.due}</button>` : ''}<div class="list">${rows}</div>`;
 }
 let achCat = null;   // the achievement category open in the Journal (null: the tiles)
 function statsHTML() {
@@ -1598,7 +1638,7 @@ const titleTag = () => { const t = TITLES.find(x => x.id === S.title); return t 
 const RANKS = () => [
   { id: 'total', name: 'Total level', val: () => totalLvl(), show: v => `Lv ${v}`, sub: () => `${fmt(SKILLS.reduce((t, s) => t + (S.skills[s.id]?.xp || 0), 0))} XP` },
   { id: 'gold', name: 'Total Gold', val: () => S.coins, show: v => fmt(v), coin: true },
-  { id: 'ach', name: 'Achievement points', val: () => achPoints(), show: v => `${fmt(v)} pts`, sub: () => `${ACHIEVEMENTS.filter(a => S.ach[a.id]).length} / ${achShown().length} achievements` },
+  { id: 'ach', name: 'Achievement points', val: () => achPoints(), show: v => `${fmt(v)} pts`, sub: () => `${ACHIEVEMENTS.filter(a => achGot(a.id)).length} / ${achShown().length} achievements` },
   ...[...SKILLS].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => ({ id: s.id, name: s.name, icon: s, val: () => lvl(s.id).L, show: v => `Lv ${v}`, sub: () => `${fmt(S.skills[s.id]?.xp || 0)} XP` })),
 ];
 function rRankings() {
@@ -1835,7 +1875,7 @@ function onTap(e) {
   if (d.qsub) { questSub = d.qsub; dqView = null; rQuests(); return; }
   if (d.qmap != null) { const i = +d.qmap; if (i >= 0 && i <= curMap()) { mapView = i === curMap() ? null : i; rQuests(); } return; }
   if (d.seenall) {   // 0.1.96: everything here has been seen
-    if (d.seenall === 'bag') { S.newItems = {}; gearUpgrades().forEach(id => (S.upSeen ||= {})[id] = 1); rBag(); } else { S.achNew = {}; S.jNew = 0; rQuests(); }
+    if (d.seenall === 'bag') { S.newItems = {}; gearUpgrades().forEach(id => (S.upSeen ||= {})[id] = 1); rBag(); }
     save(); rDots(); return; }
   if (d.dqday) { if (+d.dqday <= dqDay()) { dqView = +d.dqday; rQuests(); } return; }
   if (d.dqgo) { const [dd, i] = d.dqgo.split(':').map(Number); dqGo(dd, i); return; }
@@ -3198,7 +3238,7 @@ function dqSplit() {
 }
 /* The whole day in one slot. Quests of that day already waiting on their own move into it */
 function dqQueueAll(d) {
-  d = +d; const list = (S.dq?.days?.[d] || []).filter(q => !q.c && dqAct(q)); if (!list.length) return;
+  d = +d; const list = (S.dq?.days?.[d] || []).filter(q => !dqMet(q) && dqAct(q)); if (!list.length) return;
   if (dqPack(d)) { tqSig = ''; openTq(); return; }
   if (!tqCap()) { openTqAdd(list[0].s, list[0].a); return; }
   const bad = list.map(dqStop).filter(Boolean); if (bad.length === list.length) { toast(`None of these can start yet: ${bad[0]}`); return; }
