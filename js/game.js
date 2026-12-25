@@ -653,12 +653,14 @@ $('phpTxt').parentElement.addEventListener('animationend', e => { if (e.animatio
    Perfect: more XP for that action, or more damage for that attack (PERF_X in js/state.js: 1.2x, up to 1.5x with the Shop's upgrades).
    Five or more in a row: 0.1x more.
    Tap too early and that swing can't be Perfect, so mashing doesn't work. Away time is never affected. */
-const PERF_SHOW = 900, PERF_EARLY = 450, PERF_LATE = 220;   // ms: ring shows, then the tap window opens; late = until the frame lands it
+const PERF_SHOW = 900, PERF_LATE = 220, PERF_EARLY0 = 450;   // ms: ring shows, then the tap window opens; late = until the frame lands it
 let perf = { key: '', armed: false, locked: false, ghost: false, tapped: false }, perfEl = null, perfHinted = false;
 /* 0.1.102e: about one swing in four has no ring (never two in a row, and not before your very first Perfect).
    Tapping where a ring would have been breaks the streak and spoils the next ring; doing it time after time spoils more and more of them.
    Leaving one alone clears that again */
 const PERF_GHOST = 1 / 3; let perfBad = 0, perfSpoil = 0;
+/* the very first one is a little easier to land */
+const perfEarly = () => S.stats.perfect > 0 ? PERF_EARLY0 : 600;
 function perfNew(key) {
   if (perf.key === key) return;
   const was = perf.ghost; if (was && !perf.tapped) { perfBad = 0; perfSpoil = 0; }
@@ -693,7 +695,7 @@ function perfFrame(now) {
   const sp = perfSpot(); perfEl.style.left = px(sp.x); perfEl.style.top = py(sp.y); perfEl.hidden = false;
   const k = Math.max(0, Math.min(1, (t.t - now) / PERF_SHOW));   // 1 when it appears, 0 when it lands
   perfEl.style.setProperty('--k', k.toFixed(3));
-  perfEl.classList.toggle('open', now >= t.t - PERF_EARLY && !perf.locked && !perf.armed);
+  perfEl.classList.toggle('open', now >= t.t - perfEarly() && !perf.locked && !perf.armed);
   perfEl.classList.toggle('armed', perf.armed); perfEl.classList.toggle('locked', perf.locked);
   if (!perfHinted && !S.perfHint) { perfHinted = true; S.perfHint = 1; save(); if (!(S.set.guide !== false && curQuest()?.id === 'g1')) setTimeout(() => toast(`New: tap as the ring closes for a Perfect hit. +${perfPct()} XP, or +${perfPct()} damage in fights`), 400); }
 }
@@ -709,7 +711,7 @@ function perfTap(e) {
     perfSpoil = 2 ** Math.min(6, perfBad++); const sp = perfSpot(); float('No ring!', 'miss mmiss', (parseFloat(sp.y) - 10) + '%', 0, px(sp.x)); return;
   }
   if (perf.locked || perf.armed) return;
-  if (now >= t.t - PERF_EARLY && now <= t.t + PERF_LATE) perf.armed = true;
+  if (now >= t.t - perfEarly() && now <= t.t + PERF_LATE) perf.armed = true;
   else { perf.locked = true; const sp = perfSpot(); float('Too early', 'miss mmiss', (parseFloat(sp.y) - 10) + '%', 0, px(sp.x)); }
 }
 /* when the action lands: was it Perfect? (counts the streak; misses reset it) */

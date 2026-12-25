@@ -365,6 +365,11 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.105c', at: '2026-12-25', notes: [
+    'New players: the game now waits for you. Nothing starts until you pick your first tree.',
+    'Quest guide: notes stay on screen until you tap Got it, so there is always time to read them.',
+    'Quest guide: new first steps show you how to swipe to your quest at the top, how to land a Perfect hit, and where to find your Story Quests.',
+    'Fixed: the Quest guide was hidden behind the More menu, and did not highlight the Shop in it.'] },
   { v: '0.1.105b', at: '2026-12-24', notes: [
     'Daily quests: Go now starts the task right away. Before, it only opened the skill. If you\'re missing a tool or materials, it tells you what you need.',
     'Fixed: a 100% success chance is now always gold, even when your gear is what got it there.',

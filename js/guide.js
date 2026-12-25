@@ -2,7 +2,7 @@
    next thing to tap (a tab, a skill, a Start button...). Taps pass straight through to the game.
    Each quest's guide looks at where the player is right now and returns { sel or el, say },
    or null when there's nothing to tap (the character is already doing it).
-   soft: a quieter dashed ring for "just so you know" notes. once: shown until the next tap, then never again.
+   soft: a quieter dashed ring for "just so you know" notes. once: shown until Got it is tapped, then never again.
    Players can turn it off in Settings (Quest guide). */
 const gSeen = k => !!S.guideSeen?.[k];
 const gMark = k => { S.guideSeen = { ...S.guideSeen, [k]: 1 }; save(); };
@@ -59,10 +59,8 @@ const gPerfect = why => S.set.perfect !== false && S.set.scene !== false && !(S.
 const PLAY = '\u25B6\uFE0E';   // the green play button (shown as text, not an emoji)
 const GUIDES = {
   g1: () => {
-    if (doing('logging') && gSeen('chop')) return gPerfect(`A golden ring closes in on the tree. Tap the picture just as it closes for +${perfPct()} XP. Too early doesn't count, so wait for the glow.`);
-    return gToSkill('logging', 'Your first quest: chop 10 logs. Logging is on the Skills screen.', () => doing('logging')
-      ? { sel: '#scene', say: "You're chopping!", why: `Your character keeps going on their own, even while you're away. ${typeof deskBanner !== 'undefined' && deskBanner.matches ? 'Your quest progress is in the bar at the top right' : 'Swipe the bar at the top to see your quest progress'}: 10 logs finishes this step.`, soft: true, once: 'chop' }
-      : { sel: '#p-trees [data-act=normal]', say: `Tap ${PLAY} on Normal tree`, why: 'Your character will chop on their own. Logs sell for coins and are used for crafting later.' });
+    if (doing('logging')) return null;   // the first steps (gTour) take it from here
+    return gToSkill('logging', 'Your first quest: Chop 10 logs. Logging is on the Skills screen.', () => ({ sel: '#p-trees [data-act=normal]', say: `Tap ${PLAY} on Normal tree`, why: 'Your character will chop on their own. Logs sell for coins and are used for crafting later.' }));
   },
   g2: () => gTab('bag', 'Tap Inventory', 'Everything you gather goes into your Inventory. Let\'s take a look at your logs.'),
   g3: () => {
@@ -125,27 +123,63 @@ const GUIDES = {
   hk1: () => own('knife_bronze') ? null : gBuy('knife_bronze', 'Fletching needs a knife. The Shop sells one for 25 coins.'),
 };
 
+/* 0.1.105c: the first steps, shown once to a new player, one after the other: chopping, the bar at the top, a Perfect hit, then where
+   the story lives. They wait for the player: a note stays until Got it is tapped, and the swipe and the Perfect have to be done.
+   The quest itself can finish meanwhile; the next quest's guide starts when these are through */
+let gPerfAt = 0;   // when the Perfect lesson came up (a Skip button shows after a while, so nobody gets stuck)
+function gTour(q) {
+  if ((S.qstep || 0) > 2 || lineOf(q).id !== 'main1') return null;
+  const at = S.qstep || 0;
+  if (!gSeen('chop')) return doing('logging') && view === 'skill' && vs === 'logging'
+    ? { sel: '#scene', say: "You're chopping!", why: 'Your character keeps going on their own, even while you\'re away. Every log counts toward your quest.', soft: true, once: 'chop' } : null;
+  const wide = deskBanner.matches, bar = !$('qTrack').hidden;
+  if (!gSeen('swipe') && !gSeen('questbar') && bar && !wide) {
+    if (npPage() === 1) gMark('swipe');
+    else return { sel: '#nowPager', say: 'Swipe this bar to the left', why: 'Your quest is on the next page. Try it now: slide your finger across the bar.', tour: true, hand: true };
+  }
+  if (!gSeen('questbar') && bar) return { sel: '#qTrack', say: 'This is your quest', why: `It shows what to do and how far along you are.${wide ? '' : ' Swipe back any time to see your skill, or tap the dots under the bar.'}`, soft: true, once: 'questbar', tour: true };
+  const can = S.set.perfect !== false && S.set.scene !== false, won = S.stats.perfect > 0;
+  if (can && !won && !gSeen('perfect')) {
+    if (!S.on) return at ? null : GUIDES.g1();
+    if (!(view === 'skill' && vs === S.act.skill)) return S.act.skill === 'logging' ? gToSkill('logging', 'Next, learn a trick that gives you more XP.', () => null) : null;
+    gPerfAt ||= performance.now();
+    return { sel: '#scene', say: 'Hit a Perfect', why: `Just before each log drops, a golden ring closes in on the tree. Tap the picture when the two rings meet.`, tour: true, demo: true, over: true, live: true, skip: performance.now() - gPerfAt > 60000 ? 'perfect' : '' };
+  }
+  if (can && won && gPerfAt && !gSeen('perfWon')) return { sel: '#scene', say: 'Perfect! Well done', why: `That one gave ${perfX(perfUp())} XP, and a Perfect never fails. Rings show up in every skill, and in fights they add damage. Land 5 in a row for even more.`, soft: true, once: 'perfWon', tour: true, over: true, cheer: true };
+  if (at >= 1 && !gSeen('story')) {
+    if (view !== 'quests') return { ...gTab('quests', 'Tap Journal', 'That\'s where you find your Story Quests.'), tour: true };
+    if (questTab !== 'quests') return { sel: '#p-quests [data-jtab=quests], #p-quests [data-qtab=quests]', say: 'Tap Quests', why: 'Your Story Quests are in here.', tour: true };
+    if (questSub !== 'story') return { sel: '#p-quests [data-qsub=story]', say: 'Tap Story Quests', why: 'They open up more of the game as you go.', tour: true };
+    const next = QUESTS.slice(at).flatMap(x => x.unlock || []).slice(0, 3).map(id => SKILL[id].name);
+    return { sel: '#qPager', say: 'These are your Story Quests', why: `Finishing them unlocks new skills and places.${next.length ? ` Coming up: ${next.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''} Come back here any time to see what's next.`, soft: true, once: 'story', tour: true };
+  }
+  return null;
+}
+/* A note the player is still reading, or a first step they're in the middle of (pop-ups wait or stay small meanwhile) */
+const gReading = () => !guideBox.hidden && !!gNow && !!(gNow.once || gNow.key || gNow.tour);
+
 /* 0.1.95b, once: the first button in the menu goes back to what you're training. Shown the first time you're looking at
    something else while your character works, from the 4th quest on; it goes away when you tap it (or any other tab) */
 function gActive() {
   if (gSeen('nowTab') || (S.qstep || 0) < 3 || !S.on || sheetUp()) return null;
   const fight = isCombat(S.act.skill); if (fight ? view === 'combat' : view === 'skill' && vs === S.act.skill) return null;
-  return { sel: '#nowTab', say: 'This is your active skill', why: `You're still ${SKILL[S.act.skill].verb.toLowerCase()} while you look around. Tap this button any time to jump straight back.`, key: 'nowTab' };
+  return { sel: '#nowTab', say: 'This is your active skill', why: `You're still ${SKILL[S.act.skill].verb.toLowerCase()} while you look around. Tap this button any time to jump straight back.`, key: 'nowTab', once: 'nowTab' };
 }
-document.querySelector('.tabs').addEventListener('click', () => { if (gNow?.key === 'nowTab') gMark('nowTab'); }, true);
+document.querySelector('.tabs').addEventListener('click', e => { if (gNow?.key === 'nowTab' && e.target.closest('#nowTab')) gMark('nowTab'); }, true);
 
 /* ---------- drawing it ---------- */
 const guideBox = document.createElement('div');
 guideBox.id = 'guide'; guideBox.hidden = true;
-guideBox.innerHTML = '<div class="gclip"><div class="gring"></div></div><div class="gtip" role="status"><small>Quest guide</small><span class="gtx"></span><span class="gwhy"></span><i class="garr"></i></div><button class="gscroll" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><span></span></button>';
+guideBox.innerHTML = '<div class="gclip"><div class="gring"></div><i class="ghand"></i></div><div class="gtip" role="status"><i class="gdemo" aria-hidden="true"><b></b><b></b></i><small>Quest guide</small><span class="gtx"></span><span class="gwhy"></span><button class="btn gold ggot" type="button">Got it</button><i class="garr"></i></div><button class="gscroll" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><span></span></button>';
 document.body.append(guideBox);
-const gScroll = guideBox.querySelector('.gscroll'), gRing = guideBox.querySelector('.gring'), gTip = guideBox.querySelector('.gtip'), gTx = guideBox.querySelector('.gtx'), gWhy = guideBox.querySelector('.gwhy'), gArr = guideBox.querySelector('.garr');
+const gScroll = guideBox.querySelector('.gscroll'), gRing = guideBox.querySelector('.gring'), gTip = guideBox.querySelector('.gtip'), gTx = guideBox.querySelector('.gtx'), gWhy = guideBox.querySelector('.gwhy'), gArr = guideBox.querySelector('.garr'), gGot = guideBox.querySelector('.ggot'), gHand = guideBox.querySelector('.ghand');
+gGot.addEventListener('click', e => { e.stopPropagation(); const k = gNow?.once || gNow?.skip; if (k) { gMark(k); gLast = 0; gMiss = -1e4; } });
 let gNow = null, gKey = '', gSeenKey = '', gShownAt = 0, gLast = 0, gMiss = 0;
 
 function guideTarget() {
   if (S.set.guide === false) return null;
   const q = curQuest(); if (!q || !GUIDES[q.id]) return null;
-  let t; try { t = (lineOf(q).id === 'main1' && gActive()) || GUIDES[q.id](); } catch (e) { return null; }
+  let t; try { t = (lineOf(q).id === 'main1' && (gTour(q) || gActive())) || GUIDES[q.id](); } catch (e) { return null; }
   if (!t) return null;
   if (t.once && gSeen(t.once)) return null;
   let el = t.el || document.querySelector(t.sel);
@@ -173,15 +207,16 @@ function guideFrame(ts) {
     if (t || !gNow || ts - gMiss > 500) {
       const key = t ? (t.sel || t.el.dataset.item) + '|' + t.say : '';
       gNow = t;
+      const btn = t?.once ? 'Got it' : t?.skip ? 'Skip for now' : ''; if (gGot.hidden === !!btn) gGot.hidden = !btn; if (btn && gGot.textContent !== btn) { gGot.textContent = btn; gGot.classList.toggle('gold', !!t.once); gGot.classList.toggle('ghost', !t.once); }
       if (key !== gKey) {
         gKey = key;
         if (t) {
           gTx.textContent = t.say; gWhy.textContent = t.why || '';
-          guideBox.classList.toggle('soft', !!t.soft);
+          guideBox.classList.toggle('soft', !!t.soft); guideBox.classList.toggle('demo', !!t.demo); guideBox.classList.toggle('cheer', !!t.cheer); guideBox.classList.toggle('hand', !!t.hand);
           if (key !== gSeenKey) {   // a new step: note when it appeared, and bring it on screen if it's scrolled away
             gSeenKey = key; gShownAt = ts;
             const r = t.el.getBoundingClientRect();
-            const v = gVisible(t.el, r); if (!t.soft && !t.el.closest('.tabs') && v.bottom - v.top < r.height * .9) t.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            const v = gVisible(t.el, r); if ((!t.soft || t.tour || t.once === 'chop') && !t.el.closest('.tabs, .nowwrap') && v.bottom - v.top < r.height * .9) t.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
           }
         }
       }
@@ -190,6 +225,10 @@ function guideFrame(ts) {
   let el = gNow && gFind(gNow), r = el?.getBoundingClientRect(), say = gNow?.say, why = gNow?.why || '';
   /* Full screen hides the lists: point at the button that leaves full screen instead */
   if (el && document.body.hasAttribute('data-full') && !$('scene').contains(el) && !el.closest('.tabs, .top, .nowwrap, .sheet')) { el = $('fullBtn'); r = el.getBoundingClientRect(); say = 'Tap here to leave full screen'; why = 'Your next step is in the list, which full screen hides.'; }
+  /* the Perfect lesson talks along with the ring */
+  const live = gNow?.live && perfEl && !perfEl.hidden, now_ = live && perfEl.classList.contains('open'), early = live && !perf.armed && perf.locked;
+  if (now_) say = 'Now! Tap the picture'; else if (live && perf.armed) say = 'Got it!'; else if (early) say = 'A little too early'; else if (live) say = 'Wait for it…';
+  guideBox.classList.toggle('now', !!now_);
   if (!r || !r.width || !r.height) { if (!guideBox.hidden) guideBox.hidden = true; requestAnimationFrame(guideFrame); return; }   // 0.1.70: only touched when it changes (touching it every frame made the page restyle)
   if (guideBox.hidden) guideBox.hidden = false;
   if (gTx.textContent !== say) gTx.textContent = say; if (gWhy.textContent !== why) gWhy.textContent = why;
@@ -214,11 +253,16 @@ function guideFrame(ts) {
   const ca = gArea(el), gc = gRing.parentElement;   // the ring's glow stays inside the open area (never over the menu bar)
   gSet(gc, { left: ca.left + 'px', top: ca.top + 'px', width: ca.right - ca.left + 'px', height: ca.bottom - ca.top + 'px' });
   gSet(gRing, { left: r.left - pad - ca.left + 'px', top: r.top - pad - ca.top + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+  if (gNow.hand) { gSet(gHand, { left: r.left - ca.left + 34 + 'px', top: r.top + r.height / 2 - 22 - ca.top + 'px' }); const w_ = Math.max(80, r.width - 106) + 'px'; if (gHand.style.getPropertyValue('--w') !== w_) gHand.style.setProperty('--w', w_); }
   /* bubble above the target if there's room, otherwise below; kept on screen */
-  const tw = gTip.offsetWidth, th = gTip.offsetHeight, gap = 14, ar = gArea(el), topMin = Math.max(8, ar.top + 4);
+  const tw = gTip.offsetWidth, th = gTip.offsetHeight, gap = 14, ar = gArea(el), topMin = gNow.over ? 8 : Math.max(8, ar.top + 4);   // over: it may cover the bars at the top, so the picture stays clear
   const above = r.top - th - gap > topMin || r.bottom + th + gap > Math.min(innerHeight, ar.bottom) - 4;
-  const cx = r.left + r.width / 2, x = Math.max(8, Math.min(innerWidth - tw - 8, cx - tw / 2));
-  const y = above ? Math.max(topMin, r.top - th - gap) : r.bottom + gap;
+  const cx = r.left + r.width / 2; let x = Math.max(8, Math.min(innerWidth - tw - 8, cx - tw / 2));
+  let y = above ? Math.max(topMin, r.top - th - gap) : r.bottom + gap;
+  /* 0.1.105c: the More menu is open: the bubble goes beside it, never under it or over its buttons */
+  const mm = $('moreMenu'), mr = mm && !mm.hidden ? mm.getBoundingClientRect() : null, hitM = !!mr && x < mr.right && x + tw > mr.left && y < mr.bottom && y + th > mr.top;
+  if (hitM) { if (mr.top - th - 10 >= 8) y = mr.top - th - 10; else if (mr.left - tw - 10 >= 8) { x = mr.left - tw - 10; y = Math.max(8, Math.min(innerHeight - th - 8, cx && r.top + r.height / 2 - th / 2)); } else if (mr.right + tw + 10 <= innerWidth - 8) { x = mr.right + 10; y = Math.max(8, Math.min(innerHeight - th - 8, r.top + r.height / 2 - th / 2)); } else y = 8; }
+  guideBox.classList.toggle('menu', !!mr); guideBox.classList.toggle('noarr', hitM);
   gSet(gTip, { left: x + 'px', top: y + 'px' });
   gTip.classList.toggle('below', !above);
   /* 0.1.95: beside a speech card, the ring stays; the bubble waits if it would sit on top of the card */
@@ -252,6 +296,5 @@ function gVisible(el, r) {
   return { left: Math.max(r.left, a.left), right: Math.min(r.right, a.right), top: Math.max(r.top, a.top), bottom: Math.min(r.bottom, a.bottom) };
 }
 gScroll.addEventListener('click', () => gScroll._el?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
-/* "once" notes go away for good at the next tap */
-addEventListener('pointerdown', () => { if (gNow?.once && gTip.style.visibility !== 'hidden' && !document.querySelector('.npcsay') && performance.now() - gShownAt > 600) gMark(gNow.once); }, true);
+/* 0.1.105c: "once" notes stay until Got it is tapped (they used to go at the next tap, before some people had read them) */
 requestAnimationFrame(guideFrame);

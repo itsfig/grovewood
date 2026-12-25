@@ -463,7 +463,7 @@ function rNow() {
   const l = lvl(), sk = skill();
   morph($('nowIcon'), skillIcon(sk));
   const a = action(), broke = !S.on && a.inputs && canMake(a) < 1;   // a recipe you can't afford: can't resume, just say why
-  $('nowTxt').textContent = broke ? `Out of materials for ${a.name}` : S.on ? `${a.doing || `${sk.verb} ${a.name}`}` : `${sk.name} is paused`;
+  $('nowTxt').textContent = broke ? `Out of materials for ${a.name}` : S.on ? `${a.doing || `${sk.verb} ${a.name}`}` : !(S.stats.acts?.logging > 0) && !(S.qstep > 0) ? 'Ready to begin' : `${sk.name} is paused`;
   const eta = broke ? 0 : nextLvlSecs(), left = eta ? ` · ${eta < 60 ? '<1m' : `~${dur(eta)}`}` : '';
   const xpTxt = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)}${slimNow.matches ? '' : ' XP'}${left}`;
   if ($('nowXp').textContent !== xpTxt) $('nowXp').textContent = xpTxt;   // the closed bar
@@ -612,7 +612,7 @@ function skillCards(list) {
   }).join('')}</div>`;
 }
 function rSkills() {
-  const tip = S.tipDone ? '' : `<div class="tip"><b>Welcome to ${GAME_NAME}!</b><span>Your character is already at work, and keeps going while you're away for up to 8 hours. Follow the quest guide to learn your way around. The first tab in the menu always takes you to the skill you're training, and you can tap any item to see what it does.</span><button class="btn gold" data-tip="1">Got it</button></div>`;
+  const tip = S.tipDone ? '' : `<div class="tip"><b>Welcome to ${GAME_NAME}!</b><span>Pick a skill and your character gets to work. They keep going while you're away for up to 8 hours. Follow the quest guide to learn your way around. The first tab in the menu always takes you to the skill you're training, and you can tap any item to see what it does.</span><button class="btn gold" data-tip="1">Got it</button></div>`;
   /* 0.1.101c: no quest box here any more: the current quest is in the bar at the top (second page) and in the Journal */
   morph($('p-skills'), tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + (() => {   /* live skills by type, then everything not out yet in its own section */
     const live = s => s.actions && !s.soon, soon = SKILLS.filter(s => !live(s)).sort((a, b) => (b.group === 'combat') - (a.group === 'combat'));   // combat styles first, like above
@@ -1327,7 +1327,7 @@ setTimeout(() => questGift(), 2000);
 function npcSay(force) {
   const q = curQuest(); if (!q || !NPCS[q.npc] || (!force && S.qSaid === q.id)) return;
   if (S.set.story === false && !force) { S.qSaid = q.id; return; }   // turned off in Settings
-  const busy = !$('sheet').hidden || !$('modal').hidden || document.querySelector('.fullpop, .lvlup, #dev:not([hidden])') || (popOn && innerWidth >= 1024 && innerWidth < 1320);   // the last part: on smaller desktops the two would overlap
+  const busy = !$('sheet').hidden || !$('modal').hidden || (typeof gReading === 'function' && gReading()) || document.querySelector('.fullpop, .lvlup, #dev:not([hidden])') || (popOn && innerWidth >= 1024 && innerWidth < 1320);   // the last part: on smaller desktops the two would overlap
   if (busy) { clearTimeout(npcSay._t); npcSay._t = setTimeout(() => npcSay(force), 1500); return; }
   S.qSaid = q.id; save();
   if (view === 'quests' && questTab === 'quests') return;   // the Journal already shows their line on the quest card
@@ -1336,7 +1336,7 @@ function npcSay(force) {
   const n = NPCS[q.npc], el = document.createElement('div'); el.className = 'npcsay'; el.setAttribute('role', 'dialog');
   el.innerHTML = `<img class="npcimg" src="${n.img}" alt="" draggable="false"><div class="npcbox"><small>${n.name}</small><p>${q.say}</p><span class="npcq"><b>${q.name}</b> · ${q.desc}</span><span class="npcbtns">${guided ? '<button class="btn gold" data-sdis="1">Got it</button>' : `<button class="btn ghost" data-sdis="1">Dismiss</button>${q.go ? '<button class="btn gold" data-sgo="1">Go</button>' : ''}`}</span></div>`;
   el.addEventListener('click', e => { const go = e.target.closest('[data-sgo]'); el.classList.add('out'); setTimeout(() => el.remove(), 250); if (go) questGoHl(q); });
-  if (guided) { const off = e => { if (!el.isConnected) return removeEventListener('pointerdown', off, true); if (el.getClientRects().length && !el.contains(e.target)) { removeEventListener('pointerdown', off, true); el.classList.add('out'); setTimeout(() => el.remove(), 250); } }; setTimeout(() => addEventListener('pointerdown', off, true), 400); }   // tapping what the guide points at closes it too   /* 0.1.92: Go takes you there and points at it */
+  if (guided) { const off = e => { if (!el.isConnected) return removeEventListener('pointerdown', off, true); if (el.getClientRects().length && !el.contains(e.target) && gNow && gFind(gNow)?.contains(e.target)) { removeEventListener('pointerdown', off, true); el.classList.add('out'); setTimeout(() => el.remove(), 250); } }; setTimeout(() => addEventListener('pointerdown', off, true), 400); }   // tapping what the guide points at closes it too   /* 0.1.92: Go takes you there and points at it */
   document.body.append(el);
 }
 if (S.set && S.set.story == null) S.set.story = true;
@@ -2451,6 +2451,7 @@ addEventListener('focus', resumeMusic);
 
 /* ---------- level-up celebration ---------- */
 function celebrate(sk, from, to) {
+  if (typeof gReading === 'function' && gReading()) { toast(`${SKILL[sk].name} level ${to}!`); return; }   // 0.1.105c: they're reading a first-steps note
   const s = SKILL[sk], u0 = unlocks(sk, from, to).map(x => x[1]), u = u0.length > 4 ? [...u0.slice(0, 3), `and ${u0.length - 3} more`] : u0;   // a new metal unlocks a dozen things at once
   const el = document.createElement('div'); el.className = 'lvlup';
   el.innerHTML = `<div class="rays"></div><div class="lvcard">${skillIcon(s)}<small>Level up!</small><b>${to}</b><span>${s.name}</span>${u.length ? `<em>Unlocked: ${u.join(', ').replace(/, and /, ' and ')}</em>` : ''}</div>`;

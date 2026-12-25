@@ -2783,3 +2783,22 @@ body[data-low] .evfx{display:none}
 @media (max-width:359px){.rkby button{font-size:12.5px;padding:6px 7px;gap:6px}.rkic,.rkic .si{width:26px;height:26px}.rkic img{width:24px;height:24px}.rkpick b{font-size:12px}}
 @media (min-width:1240px){.rkby{grid-template-columns:repeat(4,1fr)}}
 body[data-text=larger] .rkby button{font-size:12.5px;padding:6px 7px;gap:6px;-webkit-hyphens:auto;hyphens:auto}
+
+/* 0.1.105c: Quest guide: over the More menu, notes with a Got it button, the swiping finger and the Perfect lesson */
+#guide.menu{z-index:61}
+#guide.noarr .garr{display:none}
+.gtip .ggot{pointer-events:auto;justify-self:end;min-height:40px;margin-top:8px;padding:0 18px;font-size:15px}
+.gtip .ggot[hidden]{display:none}.gtip .ggot.ghost{color:#6b5434;border-color:#d9c39a;background:none}
+.ghand{display:none;position:absolute;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.85);border:3px solid var(--gold);box-shadow:0 4px 12px rgba(0,0,0,.45);animation:ghand 1.9s cubic-bezier(.5,0,.3,1) infinite}
+#guide.hand .ghand{display:block}
+@keyframes ghand{0%{transform:translateX(var(--w));opacity:0;scale:1.25}14%{transform:translateX(var(--w));opacity:1;scale:1}66%{transform:none;opacity:1;scale:1}82%,100%{transform:none;opacity:0;scale:1.25}}
+.gdemo{display:none;position:relative;grid-row:1/4;width:64px;height:64px;margin:4px 12px 0 0;border-radius:14px;background:#2f4a26}
+.gdemo b{position:absolute;inset:0;margin:auto;width:24px;height:24px;border-radius:50%;border:3px solid #fff}
+.gdemo b+b{border-color:var(--gold);animation:gdemo 1.8s linear infinite}
+@keyframes gdemo{0%{transform:scale(2.3);opacity:0}15%{opacity:1}70%{transform:none;box-shadow:none}78%{transform:none;box-shadow:0 0 0 7px rgba(242,180,60,.55)}100%{transform:none;opacity:0;box-shadow:0 0 0 16px rgba(242,180,60,0)}}
+#guide.demo .gtip{grid-template-columns:auto 1fr;animation:none}#guide.demo .gdemo{display:block}#guide.demo .gtip .ggot{grid-column:1/-1}
+#guide.now .gtip{background:#ffe9a8;border-color:#e89a1c}#guide.now .garr{background:#ffe9a8}#guide.now .gtx{color:#8a4b00}
+#guide.cheer .gtip{animation:gcheer .5s cubic-bezier(.3,1.6,.5,1) 1}#guide.cheer .gtx{color:#3f7a2c;font-size:18px}
+@keyframes gcheer{0%{transform:scale(.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ghand,.gdemo b+b{animation-duration:3.6s}#guide.cheer .gtip{animation:none}}
+#guide:not(.cheer) .gtip:has(.ggot:not([hidden])){animation:none}

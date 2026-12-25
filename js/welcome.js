@@ -39,7 +39,8 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && $('pagePop')) { e.s
   /* the other scenes load once the game has, then they take turns */
   const more = () => { const l = [...w.querySelectorAll('image[data-href]')]; let n = l.length; l.forEach(i => { const im = new Image(); im.onload = im.onerror = () => { i.setAttribute('href', i.dataset.href); if (!--n) w.classList.add('turns'); }; im.src = i.dataset.href; }); };
   document.readyState === 'complete' ? more() : addEventListener('load', more);
-  const leave = () => { S.on = true; hits = 0; restart(); rScene(); rAll(); save();
+  /* 0.1.105c: nobody starts chopping by themselves any more: the first quest shows how to start */
+  const leave = () => { hits = 0; restart(); rScene(); rAll(); save();
      try { localStorage.removeItem('gw_new'); } catch (e) {} w.classList.add('out'); setTimeout(() => w.remove(), 450); };
   w.addEventListener('click', e => {
     const b = e.target.closest('[data-wel]'); if (!b) return;

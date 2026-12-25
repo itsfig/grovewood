@@ -26,7 +26,7 @@ function fresh() {
     },
     style: 'strength',                                // combat style picked on the Combat screen
     act: { skill: 'logging', action: 'normal' },     // what the character is doing
-    on: true,
+    on: false,                                       // 0.1.105c: a new player starts Logging themselves
     seen: 0,
     set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'whimsical', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
     seenUp: {},
