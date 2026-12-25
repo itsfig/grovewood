@@ -19,7 +19,7 @@ const dailyCoins = g => g.coins * dailyK();
 const dailyGift = g => g.plat ? `${PLAT}<b>${g.plat}</b>` : `${COIN}<b>${fmt(dailyCoins(g))}</b>`;
 /* The 7 days as tiles. After today's claim, the next one is outlined (day 7's next is a new week's day 1) */
 const dailyTiles = st => { const done = st.due ? st.day : st.day + 1, next = st.due ? st.day : (st.day + 1) % 7;
-  return DAILY.map((g, i) => `<div class="dday${i < done ? ' got' : i === next ? st.due ? ' today' : ' next' : ''}${g.plat ? ' pt' : ''}"><small>Day ${i + 1}</small><span class="dgift">${g.coins && dailyCoins(g) >= 1000 ? `${COIN}<b>${+(dailyCoins(g) / 1000).toFixed(dailyCoins(g) < 1e4 ? 1 : 0)}k</b>` : dailyGift(g)}</span>${i < done ? '<i>✓</i>' : ''}</div>`).join(''); };
+  return DAILY.map((g, i) => `<div class="dday${i < done ? ' got' : i === next ? st.due ? ' today' : ' next' : ''}${g.plat ? ' pt' : ''}"><small>Day ${i + 1}</small><span class="dgift">${g.coins && dailyCoins(g) >= 1000 ? `${COIN}<b>${Math.floor(dailyCoins(g) / 100) / 10}k</b>` : dailyGift(g)}</span>${i < done ? '<i>✓</i>' : ''}</div>`).join(''); };
 /* 0.1.102: it lives at the top of the Shop. The whole week always shows, claimed or not (0.1.102a) */
 function dailyCard() {
   const st = dailyState(), days = n => `${n} ${n === 1 ? 'day' : 'days'} in a row`;
