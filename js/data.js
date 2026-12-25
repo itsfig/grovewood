@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.106b';
+const GAME_VERSION = 'Alpha 0.1.106c';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -713,6 +713,10 @@ SKILLS.filter(s => s.actions && !s.group).forEach(s => {
     l.forEach(a => { a.swings = sw; a.xp = Math.round(perSw * sw); });
   });
 });
+/* 0.1.106c: bows pay about 20% more than arrows of the same level (the matching above had tied them): you only need one bow,
+   while arrows are used up. Mithril arrows had never been tuned, which also held the Willow longbow below the shortbow */
+const FLETCH_XP = { fl_short: 85, fl_long: 200, fl_oak: 420, fl_oak_long: 565, fl_willow_s: 640, fl_willow: 900, fl_maple_s: 1450, fl_maple: 1700, fl_yew_s: 2250, fl_yew: 2530, fl_mith: 750 };
+SKILLS.find(s => s.id === 'fletching').actions.forEach(a => { if (FLETCH_XP[a.id]) a.xp = FLETCH_XP[a.id]; if (a.id === 'fl_yew') a.swings = 7; });
 /* 0.1.54: gentler success chances. Gathering went from 60% (low tiers) to 20% (Ember) at unlock, topping out at 90% to 50%;
    now 75% to 50% at unlock, topping out at 95% to 80% (tools still add their accuracy). Cooking starts at 75% instead of 60%
    and still reaches 100% at the same levels. Fletching and making Smithing gear always succeed.

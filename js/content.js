@@ -365,6 +365,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.106c', at: '2026-12-25', notes: ['Fletching: bows now give about 20% more XP than arrows of the same level. They used to give the same.', 'Fletching: Mithril arrows give 750 XP, up from 497.', 'Fixed: the Willow longbow gave less XP than the Willow shortbow. It now gives 900, up from 497.', 'The Yew longbow gives 2,530 XP, up from 1,808, and takes 7.7 seconds to make instead of 6.6.'] },
   { v: '0.1.106b', at: '2026-12-25', notes: [
     'Task queue: a new Max button for Smithing, Cooking and other crafting. It makes as many as it can until your materials run out, then moves on to the next task.',
     'Fixed: Welcome back could say you ran out of materials when Auto-Restock had already bought more bait. Your character was fishing the whole time, and nothing was lost.',
