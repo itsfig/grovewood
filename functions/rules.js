@@ -119,6 +119,7 @@ function matXp(prev, next) {
   });
 }
 
+const DAILY_106 = [{ coins: 250 }, { coins: 500 }, { plat: 5 }, { coins: 1000 }, { plat: 10 }, { coins: 2000 }, { plat: 25 }];   // the daily reward since 0.1.106a
 /* Rewards a save collected since the last accepted one, and what they're worth.
    prizeOk(periodId, place) says whether the player really placed there (checked against the Rankings). */
 function rewards(prev, next, prizeOk) {
@@ -129,22 +130,24 @@ function rewards(prev, next, prizeOk) {
   for (let i = q0; i < q1; i++) { r.coins += QUESTS[i]?.reward || 0; for (const v of Object.values(QUESTS[i]?.xp || {})) r.xp += v; for (const [id, k] of Object.entries(QUESTS[i]?.prize || {})) r.coins += k * withSave(prev, () => vm.runInContext(`sellValue('${id}')`, c)); }   // 0.1.92: quest XP too
   for (const L of LINES) { const end = L.start + L.quests.length; if (q0 < end && q1 >= end) r.plat += STORY; }
   /* achievements newly collected: only ones the new save really meets */
-  const got = ACH.filter(a => next.ach?.[a.id] && !prev.ach?.[a.id] && !a.hidden);
-  if (got.length) withSave(next, () => { for (const a of got) { let ok = true; try { ok = a.progress() >= a.goal; } catch (e) {} if (ok) r.plat += platOf(a); else r.why.push('ach ' + a.id); } });
+  /* 0.1.106a: 'ready' is earned but not collected yet, and pays when it's collected. Some can't be true any more by then (coins held, gear owned) */
+  const paid = v => !!v && v !== 'ready', { PASSING } = require('./ach');
+  const got = ACH.filter(a => paid(next.ach?.[a.id]) && !paid(prev.ach?.[a.id]) && !a.hidden);
+  if (got.length) withSave(next, () => { for (const a of got) { let ok = true; try { ok = a.progress() >= a.goal || (prev.ach?.[a.id] === 'ready' && PASSING.test(a.id)); } catch (e) {} if (ok) r.plat += platOf(a); else r.why.push('ach ' + a.id); } });
   /* a save from before Platinum existed gets its starting Platinum */
   /* (counted from the last accepted save; any new achievements were checked above) */
   if (prev.plat == null && next.plat != null) withSave(prev, () => { r.plat += vm.runInContext(`ACHIEVEMENTS.filter(a => S.ach?.[a.id]).reduce((t, a) => t + platOf(a), 0) + QUEST_LINES.filter(L => (S.qstep || 0) >= L.start + L.quests.length).length * PLAT_STORY`, c); });
   /* the daily reward (which day of the week it was comes from the streak) */
   if (next.daily?.last && next.daily.last !== prev.daily?.last) {
-    const DAILY = G('DAILY'), g = DAILY[((next.daily.streak || 1) - 1) % 7] || {};
-    if (g.plat) r.plat += g.plat;
-    if (g.coins) r.coins += withSave(next, () => G('dailyCoins')(g));
+    const DAILY = G('DAILY'), i = ((next.daily.streak || 1) - 1) % 7, g = DAILY[i] || {}, up = DAILY_106[i] || {};   // up: the bigger ones from 0.1.106a, so the server knows them before the game does
+    if (g.plat) r.plat += Math.max(g.plat, up.plat || 0);
+    if (g.coins) r.coins += withSave(next, () => G('dailyCoins')({ coins: Math.max(g.coins, up.coins || 0) }));
   }
   /* 0.1.81: daily quests. Each one newly finished is worked out again from what it asked for (the save's numbers for
      its rewards aren't trusted), and a full day or the weekly card only counts when the save really shows it.
      Within the same week a slot that was already paid never pays again; a new week starts over. */
-  const P = prev.dq || {}, N = next.dq || {};
-  if (typeof N.wk === 'string' && N.days && typeof N.days === 'object' && !(P.wk && N.wk < P.wk) && N.wk <= G('dqWeek')(new Date(Date.now() + 864e5))) {
+  const P0 = prev.dq || {}, N0 = next.dq || {}, L0 = N0.old;
+  const dqPay = (P, N) => {
     const same = P.wk === N.wk, dqReward = G('dqReward'), list = d => (Array.isArray(N.days[d]) ? N.days[d].slice(0, 7) : []);
     const full = d => { const l = list(d); return l.length > 0 && l.every(q => q && q.c); };
     for (let d = 0; d < 7; d++) {
@@ -154,7 +157,11 @@ function rewards(prev, next, prizeOk) {
     }
     const fulls = [0, 1, 2, 3, 4, 5, 6].filter(full).length, CARD = G('DQ_CARD');
     for (const t in CARD) if (N.card?.[t] && !(same && P.card?.[t])) { if (fulls >= +t) r.plat += CARD[t]; else r.why.push('daily card ' + t); }
-  }
+  };
+  if (typeof N0.wk === 'string' && N0.days && typeof N0.days === 'object' && !(P0.wk && N0.wk < P0.wk) && N0.wk <= G('dqWeek')(new Date(Date.now() + 864e5))) dqPay(P0, N0);
+  /* 0.1.106a: what was still waiting when a week ended is collected for the player, and that week is kept in dq.old.
+     It only counts for a week the last accepted save knew about */
+  if (typeof L0?.wk === 'string' && L0.days && typeof L0.days === 'object' && L0.wk < N0.wk) { const was = P0.wk === L0.wk ? P0 : P0.old?.wk === L0.wk ? P0.old : null; if (was) dqPay(was, L0); }
   /* Homestead: Platinum for big upgrades (a cancelled build's refund needs nothing: see inBuilds in check.js) */
   const B = G('BUILDINGS'), levelCost = G('levelCost');
   for (const b of B) {

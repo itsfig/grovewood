@@ -16,7 +16,7 @@ function keepGifts(prev, next) {
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 function marks(s) {
   return {
-    ach: Object.keys(s?.ach || {}).filter(k => s.ach[k]), q: num(s?.qstep), day: typeof s?.daily?.last === 'string' ? s.daily.last.slice(0, 10) : '',
+    ach: Object.keys(s?.ach || {}).filter(k => s.ach[k] && s.ach[k] !== 'ready'), q: num(s?.qstep), day: typeof s?.daily?.last === 'string' ? s.daily.last.slice(0, 10) : '',
     home: Object.fromEntries(Object.entries(s?.home || {}).filter(([, l]) => num(l) > 0)), prz: Object.keys(s?.prz || {}).filter(k => s.prz[k] > 0),
   };
 }

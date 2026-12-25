@@ -10,7 +10,7 @@ function achPoints(prev, next, unmet = []) {
     for (const a of list) {
       let ok = true;
       if (!PASSING.test(a.id) && (was.has(a.id) || !prev?.ach?.[a.id])) { try { ok = a.progress() >= a.goal; } catch (e) {} }
-      if (ok) out.ap += a.pts; else out.unmet.push(a.id);
+      if (!ok) out.unmet.push(a.id); else if (next.ach[a.id] !== 'ready') out.ap += a.pts;   // 0.1.106a: the points come when it's collected
     }
   });
   return out;
