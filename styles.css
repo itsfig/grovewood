@@ -2839,3 +2839,7 @@ body[data-text=larger] .rkby button{font-size:12.5px;padding:6px 7px;gap:6px;-we
 .clw.dot::after{content:"CLAIM"!important;background:var(--gold);color:var(--gold-ink)}
 .dqslot.dot::after{content:"!"!important;background:var(--gold);color:var(--gold-ink);width:18px;height:18px;min-width:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:12px;line-height:1}
 .card.rdy .ptsb{color:var(--gold)}
+
+/* 0.1.106b: Max in the Task queue's add pop-up */
+.tqqs.five{grid-template-columns:repeat(4,1fr) 1.1fr;gap:6px}.tqqs .qmax{color:var(--gold);border-color:var(--gold)}.tqqs .qmax.on{background:var(--gold);color:var(--gold-ink)}
+.tqmaxn{margin:0 0 12px!important;text-align:left}

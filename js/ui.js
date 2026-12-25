@@ -1761,6 +1761,7 @@ deskBanner.addEventListener('change', () => { setCompact(); $('nowPager').scroll
 function setCompact() {
   const big = isBig();
   $('now').classList.toggle('compact', !big); $('qTrack').classList.toggle('compact', !big); achTrack.classList.toggle('compact', !big); dqTrack.classList.toggle('compact', !big); $('now').setAttribute('aria-expanded', big);
+  try { if (view === 'home') { homeFit(); homeVB(...(homeCam || AREAS[homeArea].at)); homeLater(); } } catch (e) {}   // 0.1.106b: the Homestead map takes the new space right away (it stayed short, with a gap above the menu)
 }
 const headRO = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.querySelector('.top').offsetHeight + 'px'));
 headRO.observe(document.querySelector('.top'));
@@ -2998,16 +2999,20 @@ const dqCur = e => { const D = dqKey(e); return dqList(e).find(q => q.a === (D.q
 const dqDays = e => dqKey(e).ds.length;
 /* A step that gets materials: how many of the item one go gives, on average */
 const dropPer = (a, it) => (a.drop === it ? a.qty || 1 : 0) + (a.extra || []).reduce((t, x) => t + (x.id === it ? x.p * (x.amt ? x.amt.reduce((k, w, i) => k + w * (i + 1), 0) / x.amt.reduce((k, w) => k + w, 0) : 1) : 0), 0);
+/* 0.1.106b: "Max": keep making it until the materials run out. e.max is set and its target can't be reached; it's done when nothing more can be made.
+   tqEst: about how many the materials you have now will make (failed tries use some up) */
+const tqMaxOk = a => !!a?.inputs && !a.hp && !Object.keys(a.inputs).every(id => BAITS.includes(id)), TQ_ALL = 1e9;
+const tqEst = (sk, a) => { const n = canMake(a); return n < 1 ? 0 : Math.max(1, Math.floor(n / (1 - Math.min(.9, mods(sk).save || 0)) * successFor(a, sk))); };
 const tqTgt = e => !e.dq ? e.target : e.st ? e.st.n : dqCur(e)?.n ?? e.target;
 const tqGot = e => e.dq ? (e.st ? Math.min(e.st.n, S.inv[e.st.it] || 0) : (q => q ? q.n - dqRest(q) : e.target)(dqCur(e))) : (e.done || 0) + (e.base != null && S.tqRun && e === tqHead() ? Math.max(0, (S.stats.targets[e.id] || 0) - e.base) : 0);
 const tqLeft = e => { const n = Math.max(0, tqTgt(e) - tqGot(e)); return n && e.st ? Math.ceil(n / Math.max(.01, dropPer(tqAct(e.sk, e.id) || {}, e.st.it))) : n; };   // in goes (chops, bars, kills)
 const tqOver = e => e.dq ? !dqTodo(e).length : tqDone(e);   // nothing left at all (tqDone: this step is done)
-const tqDone = e => !!e && (e.mode === 'lvl' ? lvl(e.sk).L >= e.target : tqLeft(e) <= 0);
+const tqDone = e => !!e && (e.max ? canMake(tqAct(e.sk, e.id) || {}) < 1 : e.mode === 'lvl' ? lvl(e.sk).L >= e.target : tqLeft(e) <= 0);
 const tqVerb = (sk, a) => a.hp ? 'Defeat' : ({ logging: 'Chop', mining: 'Mine', fishing: 'Catch' })[sk] || (a.inputs ? 'Make' : 'Do');   // fishing first: some fish use bait, which counts as a material
 const DAY_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const dqDayName = e => { const D = e.dq; return D.ds.length > 1 ? 'Daily quests' : S.dq?.wk === D.w && D.ds[0] === dqDay() ? 'Today\'s quests' : `${DAY_FULL[D.ds[0]]}'s quests`; };
 const tqName = e => { if (e.dq?.all) return dqDayName(e); const a = tqAct(e.sk, e.id); return a ? a.title || a.name : e.id; };
-const tqGoalTxt = e => { const a = tqAct(e.sk, e.id); if (!a) return ''; return e.mode === 'lvl' ? `Until ${SKILL[e.sk].name} level ${e.target}` : a.steal ? `Steal ${fmt(tqTgt(e))} times` : a.dun ? `Clear ${fmt(tqTgt(e))} time${tqTgt(e) === 1 ? '' : 's'}` : `${tqVerb(e.sk, a)} ${fmt(tqTgt(e))}`; };
+const tqGoalTxt = e => { const a = tqAct(e.sk, e.id); if (!a) return ''; if (e.max) return `${tqVerb(e.sk, a)} all you can`; return e.mode === 'lvl' ? `Until ${SKILL[e.sk].name} level ${e.target}` : a.steal ? `Steal ${fmt(tqTgt(e))} times` : a.dun ? `Clear ${fmt(tqTgt(e))} time${tqTgt(e) === 1 ? '' : 's'}` : `${tqVerb(e.sk, a)} ${fmt(tqTgt(e))}`; };
 const tqTag = e => !e.dq ? '' : `<i class="tqdq">${e.dq.all ? (n => `${n} quest${n === 1 ? '' : 's'} left`)(dqTodo(e).length) : dqDays(e) > 1 ? `${dqDays(e)} daily quests` : 'Daily quest'}</i>`;
 /* What a daily quest step is doing, in words: "Forge 80 Steel swords", or "Mine Coal for 80 Steel swords" */
 const dqFor = q => dqText(q).replace(/^\S+ /, '');
@@ -3018,8 +3023,8 @@ function dqStep(e) {
 }
 const plMon = a => a.name.replace(/f$/, 've') + 's';
 const tqSay = e => e.dq ? dqStep(e) : `${tqGoalTxt(e)} · ${tqName(e)}`;
-const tqProg = e => e.mode === 'lvl' ? `level ${lvl(e.sk).L} of ${e.target}` : `${fmt(Math.min(tqTgt(e), tqGot(e)))} of ${fmt(tqTgt(e))}`;
-const tqPct = e => e.mode === 'lvl' ? Math.min(100, Math.max(0, ((S.skills[e.sk]?.xp || 0) - (e.xp0 ?? S.skills[e.sk]?.xp ?? 0)) / Math.max(1, xpTo(e.target) - (e.xp0 ?? 0)) * 100)) : Math.min(100, tqGot(e) / Math.max(1, tqTgt(e)) * 100);
+const tqProg = e => e.max ? (n => `${tqGot(e) ? `${fmt(tqGot(e))} made, ` : ''}about ${fmt(n)}${tqGot(e) ? ' more' : ''}`)(tqEst(e.sk, tqAct(e.sk, e.id) || {})) : e.mode === 'lvl' ? `level ${lvl(e.sk).L} of ${e.target}` : `${fmt(Math.min(tqTgt(e), tqGot(e)))} of ${fmt(tqTgt(e))}`;
+const tqPct = e => e.max ? tqGot(e) / Math.max(1, tqGot(e) + tqEst(e.sk, tqAct(e.sk, e.id) || {})) * 100 : e.mode === 'lvl' ? Math.min(100, Math.max(0, ((S.skills[e.sk]?.xp || 0) - (e.xp0 ?? S.skills[e.sk]?.xp ?? 0)) / Math.max(1, xpTo(e.target) - (e.xp0 ?? 0)) * 100)) : Math.min(100, tqGot(e) / Math.max(1, tqTgt(e)) * 100);
 const TQ_ADD_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h11M4 12h11M4 18h7M18 14v8M14 18h8"/></svg>';
 const TQ_IC = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>';
 const TQ_PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
@@ -3115,11 +3120,12 @@ function rTq(fromAll) {
 }
 let tqOpen = false, tqSig = '';
 /* Adding a task: pick an amount or a level to reach */
+let tqMaxOn = false;   // Max is picked in the add pop-up
 let tqMode = 'n', tqFor = '';   // the task the add pop-up is for (kept here, not on the pop-up, so its buttons don't match [data-tqadd])
 const tqRoom = () => tqList().length < tqCap() + 1;   // the current task plus one per slot
 function openTqAdd(sk, id) {
   const a = tqAct(sk, id); if (!a) return;
-  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false; tqMaxOn = false; const mx = tqMode === 'n' && tqMaxOk(a);
   const cap = tqCap(), n = tqList().length, idle = !S.on && !n, L = lvl(sk).L;
   const ic = a.hp || a.steal ? `<span class="ic">${miniTarget(a.look)}</span>` : a.drop ? rIcon(a.drop) : skillIcon(SKILL[sk]);
   let body;
@@ -3132,7 +3138,7 @@ function openTqAdd(sk, id) {
     body = `<div class="seg seg2 tqmode" role="tablist"><button role="tab" data-tqmode="n" aria-selected="${tqMode === 'n'}">${a.dun ? 'Number of runs' : a.hp ? 'Number of kills' : 'Amount'}</button><button role="tab" data-tqmode="lvl" aria-selected="${tqMode === 'lvl'}">Reach a level</button></div>
       <label class="tqnum"><span>${tqMode === 'lvl' ? `${SKILL[sk].name} level to reach (now ${L})` : a.dun ? 'How many runs to finish' : a.hp ? `How many ${a.name}s to defeat` : a.steal ? 'How many times to steal' : `How many to ${a.inputs ? 'make' : 'get'}`}</span>
         <input id="tqN" type="number" inputmode="numeric" min="${tqMode === 'lvl' ? L + 1 : 1}" max="${tqMode === 'lvl' ? MAX_LVL : 99999}" value="${def}"></label>
-      <div class="tqqs${tqMode === 'lvl' ? ' three' : ''}">${(tqMode === 'lvl' ? [1, 5, 10] : a.dun ? [1, 5, 10, 25] : [50, 100, 500, 1000]).map(v => `<button class="qs" data-tqq="${v}">+${fmt(v)}</button>`).join('')}</div>
+      <div class="tqqs${tqMode === 'lvl' ? ' three' : mx ? ' five' : ''}">${(tqMode === 'lvl' ? [1, 5, 10] : a.dun ? [1, 5, 10, 25] : [50, 100, 500, 1000]).map(v => `<button class="qs" data-tqq="${v}">+${mx && v >= 1000 ? v / 1000 + 'k' : fmt(v)}</button>`).join('')}${mx ? '<button class="qs qmax" data-tqq="max" aria-pressed="false">Max</button>' : ''}</div>${mx ? '<p class="note tqmaxn" id="tqMaxN" hidden></p>' : ''}
       ${idle ? `<button class="btn gold sellq" data-tqput="${sk}:${id}">Start now</button>`
         : `<div class="tqputs"><button class="btn gold" data-tqput="${sk}:${id}">Add to queue</button><button class="btn ghost" data-tqput="${sk}:${id}" data-tqtop="1"${n ? '' : ' disabled'}>Top of queue</button></div>`}
       <p class="note">${idle ? 'Nothing is running, so it starts right away.' : tqRunning() ? 'It starts when the queue reaches it. Top of queue starts it now; the current task waits with its progress.' : 'Your queue is paused: tap Start queue in the Task queue when you\'re ready.'}</p>`;
@@ -3140,10 +3146,18 @@ function openTqAdd(sk, id) {
   $('sheetBody').innerHTML = `<div class="shead">${ic}<div><b>${a.title || a.name}</b><small>${SKILL[sk].name} · Task queue</small></div><button class="btn ghost" data-close="1">Close</button></div>${body}`;
   $('sheet').hidden = false; tqFor = `${sk}:${id}`;
 }
+function tqMaxSet(on) {
+  const b = document.querySelector('[data-tqq=max]'), i = $('tqN'), t = $('tqMaxN'); if (!b || !i) { tqMaxOn = false; return; }
+  tqMaxOn = on; b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); t.hidden = !on; if (!on) return;
+  const [sk, id] = tqFor.split(':'), n = tqEst(sk, tqAct(sk, id)); i.value = n || ''; i.placeholder = 'Max';
+  t.textContent = n ? `Keeps going until your materials run out: about ${fmt(n)} with what you have now. If you get more before then, it uses those too.` : 'You don\'t have the materials yet. It will use everything you have when the queue gets to it.';
+}
+document.addEventListener('input', e => { if (e.target.id === 'tqN' && tqMaxOn) tqMaxSet(false); });
 function tqPut(sk, id, top) {
   const a = tqAct(sk, id), L = lvl(sk).L; let t = Math.floor(+$('tqN')?.value || 0);
-  if (tqMode === 'lvl') { if (t <= L) { toast(`Pick a level above ${L}`); return; } t = Math.min(MAX_LVL, t); } else if (t < 1) { toast('Pick at least 1'); return; }
-  const e = { sk, id, mode: tqMode, target: t, done: 0 };
+  if (tqMode === 'n' && tqMaxOn && tqMaxOk(a)) t = TQ_ALL;
+  else if (tqMode === 'lvl') { if (t <= L) { toast(`Pick a level above ${L}`); return; } t = Math.min(MAX_LVL, t); } else if (t < 1) { toast('Pick at least 1'); return; }
+  const e = { sk, id, mode: tqMode, target: t, done: 0, ...(t === TQ_ALL ? { max: 1 } : {}) };
   if (!S.on && !tqList().length) { tqList().push(e); if (tqStart()) { toast(`Started: ${tqGoalTxt(e)} · ${a.name}`); closeSheet(); } else { tqList().shift(); toast(`${a.name} can't start right now`); } save(); rTq(); return; }
   if (!tqRoom()) { openTqAdd(sk, id); return; }
   if (top) { const run = tqRunning(); tqFlush(); tqList().unshift(e); if (run) { if (!tqStart()) { toast(`${a.name} can't start right now`); tqList().shift(); tqStart(); } } }
@@ -3265,20 +3279,21 @@ function tqTime(e) {
   const ok = a.hp ? 1 : Math.max(.05, successFor(a, e.sk)), one = a.dun ? dunRun(e.sk).t : a.hp ? killTime(a, e.sk) : swingsFor(a, e.sk) * swingT(e.sk);
   const tries = (e.mode === 'lvl' ? goalXp(e) / xpEach(a, e.sk) : tqLeft(e)) / ok, bait = Object.keys(a.inputs || {}).every(id => BAITS.includes(id)) && restockOn();
   const can = a.inputs && !bait ? canMake(a) / (1 - Math.min(.9, mods(e.sk).save || 0)) : Infinity;
+  if (e.max) return { t: can * one };
   let t = tries * one;
   if (e.mode === 'lvl' && e === tqHead() && typeof boostSecs === 'function') t = boostSecs(t, e.sk);   // double XP, for as long as it lasts
   return { t: Math.min(t, can * one), out: can * one < t };
 }
 const tqDur = t => t < 60 ? 'less than a minute' : dur(t);
 const tqEta = e => { const { t, out } = tqTime(e); if (!(t > 0)) return ''; return out ? `Materials run out in about ${tqDur(t)}` : `About ${tqDur(t)} left${e.dq && (e.st || dqTodo(e).some(q => dqQuestWay(q).st)) ? ', materials included' : ''}`; };
-const tqRowEta = e => { const { t, out } = tqTime(e); return out ? (t > 0 ? `About ${tqDur(t)}, until materials run out` : 'No materials yet') : t > 0 ? `About ${tqDur(t)}` : ''; };
+const tqRowEta = e => { const { t, out } = tqTime(e); return e.max && !(t > 0) ? 'Uses what you have then' : out ? (t > 0 ? `About ${tqDur(t)}, until materials run out` : 'No materials yet') : t > 0 ? `About ${tqDur(t)}` : ''; };
 /* The whole queue, in seconds. A quest that's on two queued days counts once, since doing it counts for both */
 function tqAllSecs() {
   const l = tqList(), days = l.filter(e => e.dq?.all && e.dq.w === S.dq?.wk);
   return l.filter(e => !days.includes(e)).reduce((k, e) => k + tqTime(e).t, 0) + (days.length ? tqTime({ ...days[0], dq: { ...days[0].dq, ds: days.flatMap(e => e.dq.ds) } }).t : 0);
 }
 const tqAll = () => { const l = tqList(), t = tqAllSecs(); return l.length > 1 && t > 60 ? ` · about ${dur(t)} in all` : ''; };
-const tqWait = e => e.dq?.all ? dqSort(dqTodo(e)).slice(0, 2).map(dqText).join(', ') + (dqTodo(e).length > 2 ? ` and ${dqTodo(e).length - 2} more` : '') : `${tqGoalTxt(e)}${tqGot(e) ? ` · ${tqProg(e)}` : ''}`;
+const tqWait = e => e.dq?.all ? dqSort(dqTodo(e)).slice(0, 2).map(dqText).join(', ') + (dqTodo(e).length > 2 ? ` and ${dqTodo(e).length - 2} more` : '') : `${tqGoalTxt(e)}${tqGot(e) || (e.max && canMake(tqAct(e.sk, e.id) || {}) >= 1) ? ` · ${tqProg(e)}` : ''}`;
 /* Managing the queue: the current task (running or paused, with a big play/pause button), then the rest in order */
 function openTq() {
   const cap = tqCap(), list = tqList(), h = tqHead(), run = tqRunning(), rest = list.slice(1);
@@ -3321,7 +3336,7 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if (d.tqadd) { e.stopPropagation(); const [sk, id] = d.tqadd.split(':'); openTqAdd(sk, id); return; }
   if (d.tqmode) { tqMode = d.tqmode; const [sk, id] = tqFor.split(':'); openTqAdd(sk, id); return; }
-  if (d.tqq) { const i = $('tqN'); if (!i) return; const v = (Math.floor(+i.value) || 0) + +d.tqq; i.value = tqMode === 'lvl' ? Math.min(MAX_LVL, v) : Math.min(99999, v); return; }   // the quick buttons add to the number
+  if (d.tqq) { const i = $('tqN'); if (!i) return; if (d.tqq === 'max') { tqMaxSet(!tqMaxOn); return; } tqMaxSet(false); const v = (Math.floor(+i.value) || 0) + +d.tqq; i.value = tqMode === 'lvl' ? Math.min(MAX_LVL, v) : Math.min(99999, v); return; }   // the quick buttons add to the number
   if (d.tqput) { const [sk, id] = d.tqput.split(':'); tqPut(sk, id, !!d.tqtop); return; }
   if (d.tqshop) { closeSheet(); go('shop'); openTqShop(); return; }
   if (d.tqbuy) { if (tqCap() >= TQ_MAX || d.tqbuy !== 'plat' || !pay(tqPrice(), 'plat')) return; S.qslots = tqCap() + 1; save(); rTop(); if (view === 'shop') rShop(); rTq(); openTqShop(); sfx?.('hammer'); toast(`Task queue: ${tqCap()} slot${tqCap() > 1 ? 's' : ''}`); return; }

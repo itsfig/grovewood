@@ -366,7 +366,9 @@ questSkip();
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
   { v: '0.1.106b', at: '2026-12-25', notes: [
+    'Task queue: a new Max button for Smithing, Cooking and other crafting. It makes as many as it can until your materials run out, then moves on to the next task.',
     'Fixed: Welcome back could say you ran out of materials when Auto-Restock had already bought more bait. Your character was fishing the whole time, and nothing was lost.',
+    'Fixed: on the Homestead, opening and closing the bar at the top could leave an empty strip under the map.',
     'Daily reward: the coins shown for each day are never rounded up.'] },
   { v: '0.1.106a', at: '2026-12-25', notes: [
     'Achievements and Daily Quests: you now claim your rewards yourself. Finished ones wait in the Journal with a Claim button.',

@@ -182,9 +182,11 @@ function impact() {
 /* A recipe ran out of materials: stop and say so */
 function outOf(a) {
   if (restockFor(a)) { liveActions?.(); rAll(); save(); return; }   // Auto-Restock bought more bait: carry on
+  const mx = typeof tqRunning === 'function' && tqRunning() && tqHead()?.max;   // Max in the Task queue: running out is how it finishes
   if (typeof tqRunning === 'function' && tqRunning()) { if (tqFinish() || tqBack()) { rAll(); save(); return; } }   // the Task queue moves on to the next task
   if (typeof assistFallback === 'function' && assistFallback()) { rAll(); save(); return; }   // the AFK Assistant takes over
   S.on = false; hits = 0; restart(); rScene(); rAll(); save();
+  if (mx) { toast('Task queue finished'); return; }
   outPop(a);   // pop-up with a button to go and get more
 }
 
@@ -445,7 +447,7 @@ function offlineSeg(left, g, away) {
   if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
   const out = !!a.inputs && canMake(a) < 1; if (out) S.on = false;   // used up the materials while away
   const used = tries * swing;
-  report({ sec: used, a, done: times, failed: tries - times, r, out: out && !canRestock(a) && !(typeof tqRunning === 'function' && S.tq?.length > 1), ranFor: used, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
+  report({ sec: used, a, done: times, failed: tries - times, r, out: out && !canRestock(a) && !g?.max && !(typeof tqRunning === 'function' && S.tq?.length > 1), ranFor: used, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
   return { used, out };
 }
 
