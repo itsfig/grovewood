@@ -365,6 +365,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.106e', at: '2026-12-25', notes: ['Combat: every monster now shows how many you kill per hour.', 'Fletching: you can now make Sinew from wolf meat and bear meat, not just beef. Bear meat gives 2.',
+    'Task queue: if you have the AFK Assistant, you can now see and change its settings at the bottom of the queue.',
+    'Task queue: slots you don\'t have yet now show with a lock and their price, and you can buy the next one right there.'] },
   { v: '0.1.106d', at: '2026-12-25', notes: ['Battle axes are now called greataxes, and great swords are now greatswords. Only the names changed: your gear and its stats are the same.',
     'NEW: Spruce shortbows and longbows in Fletching. Your Spruce logs finally have a use!',
     'NEW: Starmetal arrows at Fletching level 70.',

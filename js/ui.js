@@ -657,7 +657,7 @@ function actionRow(a, sk, L, active) {
   const loot = a.hp ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
     return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
   const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span>` : '';
-  const rate = dots(a.range && `${fmt(per * dropWorth(a, vs) * (typeof evShare === 'function' ? 1 + evShare('loot', vs) : 1))} coins/hr`, safe, `${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult(vs) : 1))} XP/hr`, recipe && can > 0 && `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span>`) + (recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : '');
+  const rate = dots(a.range && `${fmt(per * dropWorth(a, vs) * (typeof evShare === 'function' ? 1 + evShare('loot', vs) : 1))} coins/hr`, safe, a.hp && `${fmt(per)} kills/hr`, `${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult(vs) : 1))} XP/hr`, recipe && can > 0 && `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span>`) + (recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : '');
   /* Play to start, pause while it's the one you're doing (tap to pause) */
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : a.disabled ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Disabled for now">${LOCK}Disabled</button>`
@@ -3118,7 +3118,7 @@ function rTq(fromAll) {
   b.classList.toggle('has', !!n && !tqRunning());
   if (tqOpen && !$('sheet').hidden) openTq();
 }
-let tqOpen = false, tqSig = '';
+let tqOpen = false, tqSig = '', tqSureAt = 0;
 /* Adding a task: pick an amount or a level to reach */
 let tqMaxOn = false;   // Max is picked in the add pop-up
 let tqMode = 'n', tqFor = '';   // the task the add pop-up is for (kept here, not on the pop-up, so its buttons don't match [data-tqadd])
@@ -3294,11 +3294,17 @@ function tqAllSecs() {
 }
 const tqAll = () => { const l = tqList(), t = tqAllSecs(); return l.length > 1 && t > 60 ? ` · about ${dur(t)} in all` : ''; };
 const tqWait = e => e.dq?.all ? dqSort(dqTodo(e)).slice(0, 2).map(dqText).join(', ') + (dqTodo(e).length > 2 ? ` and ${dqTodo(e).length - 2} more` : '') : `${tqGoalTxt(e)}${tqGot(e) || (e.max && canMake(tqAct(e.sk, e.id) || {}) >= 1) ? ` · ${tqProg(e)}` : ''}`;
+/* 0.1.106e: the AFK Assistant's settings, at the end of the queue: it steps in when there's nothing left to do */
+function tqAssist() {
+  if (!S.assistOwn) return '';
+  const on = S.assist?.on !== false, x = on && assistNext();
+  return `<h3 class="psh">When there's nothing left to do</h3><button class="card tqasst" data-assist="tq"><span class="ic">${ASSIST_IC}</span><span><b>AFK Assistant</b><small>${on ? `<span class="on">On</span> · ${x ? x.a.name : 'Needs an axe or a pickaxe'}` : 'Off'}</small></span><i>Change ›</i></button>`;
+}
 /* Managing the queue: the current task (running or paused, with a big play/pause button), then the rest in order */
 function openTq() {
   const cap = tqCap(), list = tqList(), h = tqHead(), run = tqRunning(), rest = list.slice(1);
   if (h?.dq && !run) dqPlan(h, true, true);   // what it will start with
-  const sig = JSON.stringify([cap, run, h?.xp0 != null, list.map(e => [e.sk, e.id, e.mode, tqTgt(e), e.dq && [e.dq.ds.length, e.dq.q, e.st?.it, dqTodo(e).length, Object.keys(e.dq.no || {}).length]])]);
+  const sig = JSON.stringify([cap, run, h?.xp0 != null, list.map(e => [e.sk, e.id, e.mode, tqTgt(e), e.dq && [e.dq.ds.length, e.dq.q, e.st?.it, dqTodo(e).length, Object.keys(e.dq.no || {}).length]]), S.assistOwn && [S.assist, assistNext()?.a.id], cap < TQ_MAX && canPay(tqPrice(), 'plat')]);
   if (tqOpen && !$('sheet').hidden && tqSig === sig && $('sheetBody').querySelector('.tqq-root')) {   // nothing moved: just refresh the progress
     const nb = $('sheetBody').querySelector('.tqnow .nbar i'), sm = $('sheetBody').querySelector('.tqnow .tqprog');
     if (h && nb) nb.style.width = tqPct(h) + '%'; if (h && sm) sm.textContent = tqLine(h); const et = $('sheetBody').querySelector('.tqeta'), ce = $('sheetBody').querySelector('.dqrows .cur em'), cq = h?.dq && dqCur(h); if (et) et.textContent = tqEta(h); if (ce && cq) ce.textContent = `${fmt(cq.n - dqRest(cq))} / ${fmt(cq.n)}`;
@@ -3315,11 +3321,12 @@ function openTq() {
         <span class="tqhb"><small>${run ? 'Pause keeps its progress; your character keeps going.' : (h.xp0 != null ? 'Tap play to carry on where it left off.' : 'Tap play to start working through the queue.')}</small><button class="linkbtn" data-tqdel="0">Remove</button></span></div>`;
   const rows = rest.map((e, k) => { const i = k + 1; return `<div class="card tqrow"><span class="tqi">${i}</span>${e.dq?.all ? '<span class="si"><img class="siimg" src="art/icons/journal.webp" alt="" draggable="false"></span>' : skillIcon(SKILL[e.sk])}<div><b>${tqName(e)}</b><small>${tqTag(e)}<span data-tqrowp="${i}">${tqWait(e)}</span></small><small class="tqrt" data-tqrowt="${i}">${tqRowEta(e)}</small></div>
       <span class="tqbtns"><button class="qb" data-tqup="${i}" aria-label="Move up">↑</button><button class="qb" data-tqdown="${i}" aria-label="Move down"${i < list.length - 1 ? '' : ' disabled'}>↓</button><button class="qb" data-tqdel="${i}" aria-label="Remove">✕</button></span></div>`; }).join('');
-  const empty = Array.from({ length: Math.max(0, cap - rest.length) }, () => `<div class="tqempty">Empty slot · tap ${TQ_ADD_IC} next to any task to add it</div>`).join('');
-  const up = cap < TQ_MAX ? `<button class="btn ghost sellq tqupb" data-tqshop="1">${cap ? `Upgrade to ${cap + 1} slots in the Shop` : 'Get the Task queue in the Shop'}</button>` : '';
+  const empty = Array.from({ length: Math.max(0, cap - rest.length) }, () => `<div class="tqempty">Empty slot · tap ${TQ_ADD_IC} next to any task</div>`).join('');
+  /* 0.1.106e: the slots you don't have yet, locked, with their prices. The next one can be bought right here (two taps, so it's never by accident) */
+  const locked = Array.from({ length: TQ_MAX - cap }, (_, k) => { const p = TQ_PRICES[cap + k]; return `<div class="tqempty tqlock${k ? ' far' : ''}">${LOCK}<span>Slot ${cap + k + 1}</span>${k ? `<em>${PLAT}${fmt(p)}</em>` : `<button class="btn ${canPay(p, 'plat') ? 'gold' : 'ghost'} tqslotb" data-tqslot="${p}" aria-label="Buy slot ${cap + 1} for ${fmt(p)} Platinum">Buy ${PLAT}${fmt(p)}</button>`}</div>`; }).join('');
   $('sheetBody').innerHTML = `<div class="shead tqq-root"><span class="ic"><img class="iimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>${cap ? `${rest.length} of ${cap} slot${cap > 1 ? 's' : ''} waiting<span class="tqall">${tqAll()}</span>` : 'Not unlocked yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    ${cap ? status : ''}<h3 class="psh">Up next</h3>${cap ? `<div class="list">${rows}${empty}</div>` : '<p class="note" style="text-align:left">Line up jobs one after another, like “Chop 500 Oak logs, then mine Coal until level 40”. It keeps going while you\'re away.</p>'}
-    ${list.length > 1 ? `<div class="tqfoot"><button class="linkbtn" data-tqclear="1">Clear the queue</button>${run ? '<button class="linkbtn" data-tqskip="1">Skip to the next task now</button>' : ''}</div>` : ''}${up}`;
+    ${cap ? status : ''}<h3 class="psh">Up next</h3>${cap ? '' : '<p class="note" style="text-align:left">Line up jobs one after another, like “Chop 500 Oak logs, then mine Coal until level 40”. It keeps going while you\'re away.</p>'}<div class="list">${rows}${empty}${locked}</div>
+    ${list.length > 1 ? `<div class="tqfoot"><button class="linkbtn" data-tqclear="1">Clear the queue</button>${run ? '<button class="linkbtn" data-tqskip="1">Skip to the next task now</button>' : ''}</div>` : ''}${tqAssist()}`;
   $('sheet').hidden = false;
 }
 function openTqShop() {
@@ -3332,7 +3339,7 @@ function openTqShop() {
   $('sheet').hidden = false;
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tqadd],[data-tqput],[data-tqmode],[data-tqq],[data-tqshop],[data-tqbuy],[data-tqopen],[data-tqup],[data-tqdown],[data-tqdel],[data-tqclear],[data-tqskip],[data-tqgo],[data-tqstop]'); if (!t) return;
+  const t = e.target.closest('[data-tqadd],[data-tqput],[data-tqmode],[data-tqq],[data-tqshop],[data-tqbuy],[data-tqslot],[data-tqopen],[data-tqup],[data-tqdown],[data-tqdel],[data-tqclear],[data-tqskip],[data-tqgo],[data-tqstop]'); if (!t) return;
   const d = t.dataset;
   if (d.tqadd) { e.stopPropagation(); const [sk, id] = d.tqadd.split(':'); openTqAdd(sk, id); return; }
   if (d.tqmode) { tqMode = d.tqmode; const [sk, id] = tqFor.split(':'); openTqAdd(sk, id); return; }
@@ -3340,6 +3347,12 @@ document.addEventListener('click', e => {
   if (d.tqput) { const [sk, id] = d.tqput.split(':'); tqPut(sk, id, !!d.tqtop); return; }
   if (d.tqshop) { closeSheet(); go('shop'); openTqShop(); return; }
   if (d.tqbuy) { if (tqCap() >= TQ_MAX || d.tqbuy !== 'plat' || !pay(tqPrice(), 'plat')) return; S.qslots = tqCap() + 1; save(); rTop(); if (view === 'shop') rShop(); rTq(); openTqShop(); sfx?.('hammer'); toast(`Task queue: ${tqCap()} slot${tqCap() > 1 ? 's' : ''}`); return; }
+  if (d.tqslot) {
+    const p = tqPrice(); if (tqCap() >= TQ_MAX || +d.tqslot !== p) return;
+    if (!canPay(p, 'plat')) { toast(`You need ${fmt(p - (S.plat || 0))} more Platinum for this slot`); return; }
+    if (!(tqSureAt && Date.now() - tqSureAt < 4000)) { tqSureAt = Date.now(); const h = t.innerHTML; t.textContent = 'Tap again to buy'; setTimeout(() => { if (t.isConnected && Date.now() - tqSureAt >= 3900) t.innerHTML = h; }, 4000); return; }
+    tqSureAt = 0; if (!pay(p, 'plat')) return; S.qslots = tqCap() + 1; save(); rTop(); if (view === 'shop') rShop(); rTq(); tqSig = ''; openTq(); sfx?.('hammer'); toast(`Slot ${tqCap()} is yours`); return;
+  }
   if (d.tqopen) { openTq(); return; }
   const L = tqList(), run = tqRunning();
   if (d.tqgo) tqResume();
@@ -3445,6 +3458,12 @@ function assistAction(sk, pick) {
   if (pick && pick !== 'auto') { const a = SKILL[sk].actions.find(x => x.id === pick); if (a && ok(a)) return a; }
   return SKILL[sk].actions.filter(ok).sort((x, y) => y.lvl - x.lvl)[0] || null;
 }
+/* what it would switch you to right now: the skill you picked, or the other one if you can't do that */
+function assistNext() {
+  const first = S.assist?.sk || 'logging', can = k => { const x = skillOpen(k) && assistAction(k, k === first ? S.assist?.item : 'auto'); return x && !needTool(k, x) ? x : null; };
+  const sk = [first, ...ASSIST_SKILLS.filter(k => k !== first)].find(can); return sk ? { sk, a: can(sk) } : null;
+}
+let assistFrom = '';   // 'tq': opened from the Task queue, so its button goes back there
 /* fromQueue: the Task queue just finished; if its last task was already what the Assistant would pick, just carry on with it */
 function assistFallback(quiet, why, fromQueue) {
   if (!S.assistOwn || S.assist?.on === false) return false;
@@ -3466,12 +3485,12 @@ const upTile = (attr, ic, name, own, plat, extra = '', platOnly = false) => `<bu
 const newUpTiles = () => perfTile() + upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT, '', true) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
 const segBtns = (attr, opts, cur) => `<div class="seg segn" style="--n:${opts.length}">${opts.map(([v, t]) => `<button ${attr}="${v}" aria-selected="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
 function openAssist() {
-  sheetShop = false; sheetId = null; monId = null; nodeId = null;
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
   const own = S.assistOwn, as = S.assist || {}, sk = as.sk || 'logging', on = as.on !== false;
   const acts = SKILL[sk].actions.filter(a => !a.soon && !a.disabled && !a.dev && !a.inputs);
   const best = assistAction(sk, 'auto'), pick = as.item || 'auto';
   const row = (id, name, sub, ic, dis) => `<button class="card foodrow${pick === id ? ' cur' : ''}" data-asitem="${id}"${dis || !on ? ' disabled' : ''}>${ic}<div><b>${name}</b><small>${sub}</small></div><span class="tick">${pick === id ? '✓' : ''}</span></button>`;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${ASSIST_IC}</span><div><b>AFK Assistant</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${ASSIST_IC}</span><div><b>AFK Assistant</b><small>Upgrade</small></div>${assistFrom === 'tq' ? '<button class="btn ghost" data-tqopen="1">‹ Queue</button>' : '<button class="btn ghost" data-close="1">Close</button>'}</div>
     <p class="sdesc">Never sit idle. If you're knocked out in a fight, run out of materials or bait, or finish your Task queue, the Assistant switches you to Logging or Mining instead. It works while you play and while you're away.</p>
     ${own ? `<h3 class="fh">Assistant</h3>${segBtns('data-ason', [['on', 'On'], ['off', 'Off']], on ? 'on' : 'off')}
       <h3 class="fh">Fall back to</h3>${segBtns('data-assk', ASSIST_SKILLS.map(s => [s, SKILL[s].name]), sk)}
@@ -3584,7 +3603,7 @@ function openWhet() {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-autogear],[data-autogearbuy],[data-agon],[data-assist],[data-assistbuy],[data-ason],[data-assk],[data-asitem],[data-restock],[data-restockbuy],[data-rson],[data-rsamt],[data-rskeep],[data-whetpick],[data-sharpat],[data-sharpnow],[data-sharpwith],[data-openwhet]'); if (!t) return;
   const d = t.dataset;
-  if (d.assist) return openAssist();
+  if (d.assist) { assistFrom = d.assist === 'tq' ? 'tq' : ''; return openAssist(); }
   if (d.restock) return openRestock();
   if (d.autogear) return openAutoGear();
   if (d.autogearbuy) { if (S.autoGearOwn || !pay(AUTOGEAR_PLAT, d.autogearbuy)) return; S.autoGearOwn = 1; S.autoGear = true; save(); rTop(); if (view === 'shop') rShop(); openAutoGear(); sfx?.('hammer'); toast('Auto-Equip is on'); autoGear(); return; }

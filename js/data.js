@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.106d';
+const GAME_VERSION = 'Alpha 0.1.106e';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -158,14 +158,14 @@ const ITEMS = {
   small_bones: { name: 'Small bones', pl: 'Small bones', type: 'resource', value: 1,  desc: 'Left behind by small creatures. Offer them in Faith, or sell them for a coin each.', look: { iconImg: 'art/icons/new-small-bones.webp' } },
   slime_gel:   { name: 'Slime juice', pl: 'Slime juice', type: 'resource', value: 8,  desc: 'Sticky, glowing slime juice. Alchemy will use it.', look: { icon: 'gel', iconImg: 'art/icons/slime-juice.webp' } },
   raw_chicken:    { name: 'Raw chicken', pl: 'Raw chicken',    type: 'resource', value: 3, desc: 'Cook it to make Cooked chicken.', look: { iconImg: 'art/icons/raw-chicken.webp', icon: 'rawchicken' } },
-  raw_beef:       { name: 'Raw beef', pl: 'Raw beef',       type: 'resource', value: 5, desc: 'Cook it to make Cooked beef (Cooking Lv 5).', look: { iconImg: 'art/icons/raw-beef.webp', icon: 'rawbeef' } },
+  raw_beef:       { name: 'Raw beef', pl: 'Raw beef',       type: 'resource', value: 5, desc: 'Cook it to make Cooked beef (Cooking Lv 5), or make Sinew from it in Fletching.', look: { iconImg: 'art/icons/raw-beef.webp', icon: 'rawbeef' } },
   cooked_chicken: { name: 'Cooked chicken', pl: 'Cooked chicken', short: 'Chicken', type: 'resource', value: 8,  heal: 10, desc: 'Heals 10 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-chicken.webp', icon: 'cookedchicken' } },
   cooked_beef:    { name: 'Cooked beef', pl: 'Cooked beef', short: 'Beef',    type: 'resource', value: 12, heal: 15, desc: 'Heals 15 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-beef.webp', icon: 'cookedbeef' } },
   burnt_chicken:  { name: 'Burnt chicken', pl: 'Burnt chicken',  type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-chicken.webp', icon: 'burntchicken' } },
-  raw_wolf:       { name: 'Raw wolf meat', pl: 'Raw wolf meat', type: 'resource', value: 8, desc: 'Lean and gamey. Cook it to make Cooked wolf meat (Cooking Lv 15).', look: { iconImg: 'art/icons/raw-wolf.webp', icon: 'rawbeef' } },
+  raw_wolf:       { name: 'Raw wolf meat', pl: 'Raw wolf meat', type: 'resource', value: 8, desc: 'Lean and gamey. Cook it to make Cooked wolf meat (Cooking Lv 15), or make Sinew from it in Fletching.', look: { iconImg: 'art/icons/raw-wolf.webp', icon: 'rawbeef' } },
   cooked_wolf:    { name: 'Cooked wolf meat', pl: 'Cooked wolf meat', short: 'Wolf', type: 'resource', value: 16, heal: 30, desc: 'Heals 30 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-wolf.webp', icon: 'cookedbeef' } },
   burnt_wolf:     { name: 'Burnt wolf meat', pl: 'Burnt wolf meat', type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-wolf.webp', icon: 'burntbeef' } },
-  raw_bear:       { name: 'Raw bear meat', pl: 'Raw bear meat', type: 'resource', value: 12, desc: 'A thick, hearty cut. Cook it to make Cooked bear meat (Cooking Lv 22).', look: { iconImg: 'art/icons/raw-bear.webp', icon: 'rawbeef' } },
+  raw_bear:       { name: 'Raw bear meat', pl: 'Raw bear meat', type: 'resource', value: 12, desc: 'A thick, hearty cut. Cook it to make Cooked bear meat (Cooking Lv 22), or make 2 Sinew from it in Fletching.', look: { iconImg: 'art/icons/raw-bear.webp', icon: 'rawbeef' } },
   cooked_bear:    { name: 'Cooked bear meat', pl: 'Cooked bear meat', short: 'Bear', type: 'resource', value: 22, heal: 42, desc: 'Heals 42 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-bear.webp', icon: 'cookedbeef' } },
   burnt_bear:     { name: 'Burnt bear meat', pl: 'Burnt bear meat', type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-bear.webp', icon: 'burntbeef' } },
   burnt_beef:     { name: 'Burnt beef', pl: 'Burnt beef',     type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-beef.webp', icon: 'burntbeef' } },
@@ -278,7 +278,7 @@ const ITEMS = {
   /* Fletching gear */
   knife_bronze: { name: 'Fletching knife', type: 'tool', slot: 'mainHand', skill: 'fletching', req: 1, cost: 25, mods: {}, stats: { atk: 1 }, look: { iconImg: 'art/icons/knife-bronze.webp?v=2', tool: 'knife', col: '#d08a44' } },
   /* Fletched goods (Fletching). Arrows and bows are for Dexterity (ranged combat) when it arrives; for now they sell */
-  sinew:           { name: 'Sinew',      type: 'resource', value: 6,  desc: 'Tough, stringy cord taken from raw beef. Fletching twists it into bow strings.', look: { iconImg: 'art/icons/sinew.webp' } },
+  sinew:           { name: 'Sinew',      type: 'resource', value: 6,  desc: 'Tough, stringy cord taken from raw beef, wolf or bear meat. Fletching twists it into bow strings.', look: { iconImg: 'art/icons/sinew.webp' } },
   bow_string:      { name: 'Bow string', type: 'resource', value: 6,  desc: 'A strong twisted cord. Every bow needs one.', look: { iconImg: 'art/icons/bow-string.webp' } },
   fl_shafts:       { name: 'Arrow shafts', pl: 'Arrow shafts', type: 'resource', value: 0, noSell: true, desc: 'Whittled from logs. Add feathers to make headless arrows.', look: { iconImg: 'art/icons/fl-shafts.webp?v=2' } },
   fl_headless:     { name: 'Headless arrows', pl: 'Headless arrows', type: 'resource', value: 1, desc: 'Add a metal bar to tip them into proper arrows.', look: { iconImg: 'art/icons/fl-headless.webp?v=2' } },
@@ -544,7 +544,9 @@ const SKILLS = [
       { id: 'fl_moon',    group: 'Arrows', name: 'Moonsilver arrows', lvl: 50, base: 1, max: 1, swings: 4, xp: 160,  drop: 'fl_arrow_moon',  qty: 15, inputs: { fl_headless: 15, bar_moon: 1 },  look: { whittle: '#c9d3dc', bg: 'art/fletching/bg-range.webp' } },
       { id: 'fl_ember',    group: 'Arrows', name: 'Emberforged arrows', lvl: 60, base: 1, max: 1, swings: 4, xp: 260,  drop: 'fl_arrow_ember',  qty: 15, inputs: { fl_headless: 15, bar_ember: 1 },  look: { whittle: '#c9d3dc', bg: 'art/fletching/bg-range.webp' } },
       { id: 'fl_star',     group: 'Arrows', name: 'Starmetal arrows', lvl: 70, base: 1, max: 1, swings: 6, xp: 400,  drop: 'fl_arrow_star',  qty: 15, inputs: { fl_headless: 15, bar_star: 1 },  look: { whittle: '#c9d3dc', bg: 'art/fletching/bg-range.webp' } },
-      { id: 'fl_sinew',    group: 'Strings', name: 'Sinew',          lvl: 1,  base: 1, max: 1, swings: 2, xp: 4,   drop: 'sinew',           inputs: { raw_beef: 1 },   look: { whittle: '#b88850', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_sinew',    group: 'Strings', name: 'Sinew from beef', lvl: 1,  base: 1, max: 1, swings: 2, xp: 4,   drop: 'sinew',           inputs: { raw_beef: 1 },   look: { whittle: '#b88850', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_sinew_wolf', group: 'Strings', name: 'Sinew from wolf', lvl: 1, base: 1, max: 1, swings: 2, xp: 68,  drop: 'sinew',           inputs: { raw_wolf: 1 },   look: { whittle: '#b88850', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_sinew_bear', group: 'Strings', name: 'Sinew from bear', lvl: 1, base: 1, max: 1, swings: 2, xp: 68,  drop: 'sinew', qty: 2,   inputs: { raw_bear: 1 },   look: { whittle: '#b88850', bg: 'art/fletching/bg-range.webp' } },
       { id: 'fl_string',   group: 'Strings', name: 'Bow string',     lvl: 1,  base: 1, max: 1, swings: 2, xp: 6,   drop: 'bow_string',      inputs: { sinew: 1 },      look: { whittle: '#b88850', bg: 'art/fletching/bg-range.webp' } },
       { id: 'fl_short',    group: 'Bows',   name: 'Shortbow',        lvl: 1,  base: 1, max: 1, swings: 3, xp: 12,  drop: 'fl_shortbow',   inputs: { log_normal: 2, bow_string: 1 }, look: { whittle: '#b88850', bg: 'art/fletching/bg-range.webp' } },
       { id: 'fl_long',     group: 'Bows',   name: 'Longbow',         lvl: 5,  base: 1, max: 1, swings: 3, xp: 18,  drop: 'fl_longbow',      inputs: { log_normal: 2, bow_string: 1 }, look: { whittle: '#b88850', bg: 'art/fletching/bg-range.webp' } },
