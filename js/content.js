@@ -108,6 +108,19 @@ feat('collection', 'gear5', null, 'Kitted out', 'Own 15 pieces of gear', 15, 10,
 feat('collection', 'legend', null, 'Legendary', 'Own a Legendary item', 1, 25, () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]?.rarity === 'legendary').length, C1);
 [['bronze', 10, 'Bronze age'], ['iron', 15, 'Iron-clad'], ['steel', 25, 'Steel-clad'], ['mith', 35, 'Mithril guard'], ['ebony', 75, 'Ebony warden'], ['moon', 50, 'Moonlit'], ['ember', 100, 'Ember knight'], ['star', 150, 'Star knight']].forEach(([k, p, name]) => feat('collection', 'set_' + k, null, name, `Wear a full ${({ bronze: 'Bronze', iron: 'Iron', steel: 'Steel', mith: 'Mithril', ebony: 'Ebony', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' })[k]} set`, 7, p, () => setWorn(k), { img: `art/icons/armor-${k}-plate.webp` }));
 feat('collection', 'rare_all', null, 'The full collection', 'Own all 11 rare skill items', 11, 100, () => RARE_GEAR.filter(had).length, C1);
+/* THE COLLECTION LOG (0.1.107). COLLECT: every item players can get today, worked out from the game's own lists (what gathering,
+   recipes, stalls, monsters and the castle give, gems, and both shops), so anything added to the game joins by itself.
+   Coins and Favor don't count, nor do blessed copies of jewelry. S.everHad remembers all you've ever had */
+const COLLECT = (() => {
+  const s = new Set(), add = id => id && s.add(id);
+  for (const k of SKILLS) if (k.actions && !k.soon) for (const a of k.actions) if (!a.soon && !a.dev && !a.disabled && !(a.stage && STAGES.find(x => x.id === a.stage)?.soon)) { add(a.drop); add(a.fail); (a.pool || []).forEach(([id]) => add(id)); (a.extra || []).forEach(e => add(e.id)); }
+  DUN_FOES.forEach(f => { add(f.drop); (f.extra || []).forEach(e => add(e.id)); }); EBONY_GEAR.forEach(add); GEM_LIST.forEach(g => add(g.id)); SHOP.forEach(e => add(e.id));
+  for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot && it.cost > 0 && !it.noBuy && !SKILL[it.skill]?.soon) add(id); }
+  return Object.keys(ITEMS).filter(id => s.has(id) && !ITEMS[id].offBag && !ITEMS[id].soon && !ITEMS[id].insc);
+})();
+const colHas = id => !!S.everHad?.[id], colCount = () => COLLECT.reduce((t, id) => t + (colHas(id) ? 1 : 0), 0);
+if (typeof __server !== 'undefined') [[25, 10, 'Pocketful'], [50, 15, 'Packrat'], [100, 25, 'Hoarder'], [150, 50, 'Archivist'], [200, 75, 'Treasure room'], [250, 125, 'Museum piece']].forEach(([g, p, name]) => feat('collection', 'col' + g, null, name, `Find ${g} different items for your Collection Log`, g, p, colCount, C1));
+const COL_ACH = ACHIEVEMENTS.filter(a => /^col\d+$/.test(a.id));   // the rewards shown along the top of the Collection Log
 /* General */
 const T = { img: 'art/icons/trophy.webp' };
 [[25, 10, 'total25', 'Well rounded'], [50, 50, 'total50', 'Adventurer'], [100, 25, 'total100', 'Jack of all trades'], [200, 50, 'total200', 'Making a name'], [300, 50, 'total300', 'Pride of Grovewood'], [400, 100, 'total400', 'Talk of the realm'], [500, 100, 'total500', 'Local hero']].forEach(([g, p, id, name]) => feat('general', id, null, name, `Reach total level ${g}`, g, p, totalLvl, T));
