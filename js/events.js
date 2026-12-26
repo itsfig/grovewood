@@ -1,5 +1,5 @@
 /* =========================================================
-   EVENTS (Journal > Events)
+   EVENTS (More > Events)
    Limited-time events: the rotating ones (below), and Yuletide: until the end of December 31, every player
    can start 2 hours of double XP once a day, whenever they like (it keeps running while away).
    S.yule = { day: 'YYYY-MM-DD' it was last started, start: when (ms) }
@@ -72,7 +72,7 @@ function startYule() {
   if (!yuleReady()) return;
   S.yule = { day: dayKey(), start: Date.now() }; save();
   toast(`Double XP for ${YULE.hours} hours. Happy Yuletide!`);
-  boostTick(); if (view === 'quests' && questTab === 'events') rQuests(); if (typeof liveActions === 'function') liveActions();
+  boostTick(); if (view === 'events') rEvents(); if (typeof liveActions === 'function') liveActions();
 }
 const hms = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
 const untilMidnight = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return d - Date.now(); };
@@ -113,26 +113,26 @@ function boostTick() {
   const on = yuleActive(), ready = !on && yuleReady(), x = evNow(), ev = !on && !ready && x, fresh = evFresh();
   p.hidden = !on && !ready && !ev;
   p.classList.toggle('ready', ready); p.classList.toggle('ev', !!ev); if (ev) { p.style.setProperty('--evc', x.e.c); p.style.setProperty('--evd', x.e.d); }
-  /* Not started yet today: the Journal tab and its Events tab glow as a reminder */
-  document.querySelectorAll('[data-tab=quests], [data-qtab=events]').forEach(e => { e.classList.toggle('yglow', ready || fresh); e.classList.toggle('evnew', !ready && fresh); });
+  /* Not started yet today: Events glows in the menu as a reminder (and so does More, when Events is inside it) */
+  document.querySelectorAll('.tabs [data-tab=events], .tabs [data-tab=more]').forEach(e => { e.classList.toggle('yglow', ready || fresh); e.classList.toggle('evnew', !ready && fresh); });
   const sig = `${on}|${ready}|${x ? x.id + x.k : ''}|${fresh}`, was = boostTick.sig; boostTick.sig = sig;
   if (was !== sig && typeof rDots === 'function') rDots();
   p.innerHTML = on ? `2× XP · ${hms(yuleEnd() - Date.now())}` : ready ? '🎄 2× XP ready' : ev ? `${x.e.name} · ${evLeft(x.to - Date.now())}` : '';
   p.setAttribute('aria-label', ev ? `${x.e.name}: open Events` : 'Double XP: open Events');
   const put = (k, t) => document.querySelectorAll(`[data-evtimer=${k}]`).forEach(e => { if (e.textContent !== t) e.textContent = t; });
   put('boost', hms(yuleEnd() - Date.now())); put('midnight', hms(untilMidnight())); if (x) put('event', evLeft(x.to - Date.now())); put('next', evLeft(evNext(1)[0].from - Date.now()));
-  const day = dayKey(); if (boostTick.day && boostTick.day !== day && view === 'quests' && questTab === 'quests' && questSub === 'daily') { dqView = null; rQuests(); } boostTick.day = day;   // midnight: today's new daily quests
+  const day = dayKey(); if (boostTick.day && boostTick.day !== day && view === 'quests' && questSub === 'daily') { dqView = null; rQuests(); } boostTick.day = day;   // midnight: today's new daily quests
   if (was != null && was.replace(/\|\w+$/, '') !== sig.replace(/\|\w+$/, '')) {   // started, ran out, or a new day
-    if (view === 'quests' && questTab === 'events') rQuests(); else if (view === 'skills') rSkills(); else if (stageView()) rSkill();
+    if (view === 'events') rEvents(); else if (view === 'skills') rSkills(); else if (stageView()) rSkill();
   }
 }
 setInterval(boostTick, 1000); boostTick();
-$('boostPill')?.addEventListener('click', () => { questTab = 'events'; go('quests'); });
+$('boostPill')?.addEventListener('click', () => { go('events'); });
 document.addEventListener('click', e => {
   if (e.target.closest('[data-yule]')) { startYule(); document.querySelectorAll('.awyule').forEach(x => x.remove()); }
-  if (e.target.closest('[data-awevent]')) { $('ok')?.click(); questTab = 'events'; go('quests'); }   // collect what you got while away, then open the event
+  if (e.target.closest('[data-awevent]')) { $('ok')?.click(); go('events'); }   // collect what you got while away, then open the event
   const g = e.target.closest('[data-evgo]'); if (g) { go('skills'); openSkill(g.dataset.evgo); }
-  if (e.target.closest('[data-evopen]')) { questTab = 'events'; go('quests'); }
+  if (e.target.closest('[data-evopen]')) { go('events'); }
 });
 /* A heads-up when a new event starts, and once a day when today's double XP is waiting (when nothing else is open) */
 setInterval(() => {

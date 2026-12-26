@@ -21,7 +21,7 @@ function ctx() {
     document: stub(), navigator: { userAgent: 'server' }, location: { hostname: 'server', search: '', href: '' },
     addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
     innerWidth: 400, innerHeight: 800, devicePixelRatio: 1, $: stub, toast() {}, save() {}, rTop() {}, rHome() {},
-    devK: () => 1, devLuck: 1, devXp: 1, __server: 1,
+    devK: () => 1, devLuck: 1, devXp: 1,
   };
   c.window = c; c.self = c; c.globalThis = c;
   vm.createContext(c);

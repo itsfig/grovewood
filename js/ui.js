@@ -64,10 +64,10 @@ function rDots() {
   const any = combat => SKILLS.some(s => s.actions && !s.soon && (s.group === 'combat') === combat && canUpgrade(s.id));
   { const t = document.querySelector('.tabs [data-tab=skills]'), u = any(false) || any(true); t.classList.toggle('dot', u); }   // combat lives on the Skills screen now
   document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.values(S.newItems).includes(1) || gearUpgrades().some(id => !S.upSeen?.[id]));   // new items, or better gear you haven't looked at yet
-  /* Journal: a red number for quests finished and achievements earned since you last looked */
-  const jt = document.querySelector('.tabs [data-tab=quests]'), jn = (S.jNew || 0) + achDue().length + dqDue().n;   // quest news, plus rewards waiting to be collected (0.1.106a)
-  const ev = !jn && ((typeof yuleReady === 'function' && yuleReady()) || (typeof evFresh === 'function' && evFresh()));   // nothing else new, but today's 2× XP is waiting, or there's a new event
-  jt.classList.toggle('dot', false); jt.classList.toggle('badge', jn > 0 || ev); jt.classList.toggle('evbadge', ev); jt.dataset.count = ev ? 'Event' : jn > 9 ? '9+' : jn;
+  /* 0.1.107: each has its own place in the menu. Quests: quest news and daily quest rewards. Journal: achievements to claim. Events: today's 2x XP, or a new event */
+  const put = (id, n, ev) => { const t = document.querySelector(`.tabs [data-tab=${id}]`), c = ev ? 'Event' : n > 9 ? '9+' : String(n); if (t.dataset.count !== c) t.dataset.count = c; t.classList.toggle('badge', n > 0 || !!ev); t.classList.toggle('evbadge', !!ev); };
+  put('quests', (S.jNew || 0) + dqDue().n); put('journal', achDue().length);
+  put('events', 0, (typeof yuleReady === 'function' && yuleReady()) || (typeof evFresh === 'function' && evFresh()));
 }
 function modsText(m) {
   const t = [m.acc && `+${pct(m.acc)} success`, m.save && `${pct(m.save)} chance to keep materials`, m.speed && `+${pct(m.speed)} speed`, m.xp && `+${pct(m.xp)} XP`, m.dbl && `${pct(m.dbl)} double drops`].filter(Boolean);
@@ -364,7 +364,7 @@ const dqTrack = (() => { const b = document.createElement('button'); b.className
 let dtLast = '';
 function rDqTrack() {
   const D = S.dq, p = S.dqPin; let q = p && D?.wk === p.w ? D.days?.[p.d]?.[p.i] : null;
-  if (p && D?.days && (D.wk > p.w || (D.wk === p.w && (!q || q.c)))) { delete S.dqPin; q = null; if (view === 'quests' && questTab === 'quests' && questSub === 'daily') rQuests(); }
+  if (p && D?.days && (D.wk > p.w || (D.wk === p.w && (!q || q.c)))) { delete S.dqPin; q = null; if (view === 'quests' && questSub === 'daily') rQuests(); }
   const a = q && dqAct(q), on = !!a;
   if (dqTrack.hidden === on) { dqTrack.hidden = !on; npSync(); }
   if (!on) { dtLast = ''; return; }
@@ -397,7 +397,7 @@ function dqGo(d, i) {
   save(); rAll(); [$('scroller'), $('main')].forEach(e => { e.scrollTop = 0; }); scrollTo(0, 0);   // the scene first, to watch it start
 }
 function dqPinOpen() {
-  const p = S.dqPin; if (!p) return; questTab = 'quests'; questSub = 'daily'; dqView = p.d; go('quests'); rQuests();
+  const p = S.dqPin; if (!p) return; questSub = 'daily'; dqView = p.d; go('quests'); rQuests();
   requestAnimationFrame(() => { const el = document.querySelector(`#p-quests [data-dqc="${p.d}:${p.i}"]`); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); el.getBoundingClientRect(); el.classList.add('flash'); });
 }
 /* Desktop: your skill on the left and one quest page on the right, with < and > to go through them (story quest, pinned daily quest, pinned achievement).
@@ -430,7 +430,7 @@ function npSync() {
 }
 /* 0.1.92c: quest progress on the open Journal page, kept up to date as you work (only the bars and numbers change) */
 function rQuestLive() {
-  if (view !== 'quests' || questTab !== 'quests') return;
+  if (view !== 'quests') return;
   const set = (el, p, n) => { const i = el?.querySelector('.mini i'), t = el?.querySelector('.prog'), s = `${fmt(p)} / ${fmt(n)}`; if (!t || t.textContent === s) return; t.textContent = s; i.style.width = p / n * 100 + '%'; };
   if (questSub === 'daily') { document.querySelectorAll('#p-quests [data-dqc]').forEach(el => { const [d, k] = el.dataset.dqc.split(':'), q = S.dq?.days?.[d]?.[k]; if (q && !dqMet(q)) set(el, q.p, q.n); }); return; }
   const q = curQuest(), el = $('p-quests').querySelector('[data-qcur]'); if (q && el?.dataset.qcur === q.id) set(el, Math.min(q.goal, qProg(q)), q.goal);
@@ -540,7 +540,7 @@ function syncKids(a, b) {
 }
 /* Which tab is lit: the training tab on the screen of the skill you're training, Skills on any other skill */
 function rTabSel() {
-  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : (['rankings', 'settings', 'guilds', 'inbox'].includes(view) || (['home', 'shop'].includes(view) && inMore(view))) && !document.querySelector('.tabs [data-tab=more]').hidden ? 'more' : view;   // pages in the More menu light up More (when More is shown)
+  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : (['rankings', 'settings', 'guilds', 'inbox', 'events', 'journal'].includes(view) || (['home', 'shop'].includes(view) && inMore(view))) && !document.querySelector('.tabs [data-tab=more]').hidden ? 'more' : view;   // pages in the More menu light up More (when More is shown)
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
 }
 /* Under the scene: one line saying what unlocks next (health and food here when Scenery is off) */
@@ -1230,14 +1230,14 @@ function checkAch(quiet) {
       bigPop('Achievements unlocked', `${got.length} achievements`, `+${fmt(pts)} achievement points · ${PLAT}+${fmt(pl)} Platinum`, picIcon('art/icons/trophy.webp'), 'Claim them in the Journal.', 'achtab');
     } else got.forEach(a => bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points · ${PLAT}+${platOf(a)} Platinum`, achIcon(a), `${titleOfAch(a.id) ? `New title: ${titleOfAch(a.id).name}` : a.desc}. Claim it in the Journal`, 'ach:' + a.id));
   }
-  rDots(); if (view === 'quests') rQuests();
+  rDots(); if (view === 'quests' || view === 'journal') rQuests();
 }
 /* 0.1.106a: achievements earned but not collected yet, and collecting them */
 const achDue = () => ACHIEVEMENTS.filter(a => S.ach?.[a.id] === 'ready');
 function claimAch(ids, btn) {
   const l = achDue().filter(a => ids.includes(a.id)); if (!l.length) return;
   let pts = 0, pl = 0; l.forEach(a => { S.ach[a.id] = 'claimed'; pts += a.pts; pl += platOf(a); if (S.achPin === a.id) delete S.achPin; }); S.plat = (S.plat || 0) + pl;
-  claimShow(btn, l.map(a => document.querySelector(`#p-quests [data-achid="${a.id}"]`)), PLAT, `+${fmt(pts)} achievement points · +${fmt(pl)} Platinum`);
+  claimShow(btn, l.map(a => document.querySelector(`#p-journal [data-achid="${a.id}"]`)), PLAT, `+${fmt(pts)} achievement points · +${fmt(pl)} Platinum`);
   const t = l.length === 1 && titleOfAch(l[0].id); if (t) setTimeout(() => toast(`New title: ${t.name}. Pick it in your Profile`), 1800);
 }
 /* Daily quests: one, all of a day's, a full day's Platinum ('day:2') or a weekly bonus ('card:3') */
@@ -1255,11 +1255,11 @@ function claimShow(btn, els, ic, words) {
     document.body.append(w); setTimeout(() => w.remove(), 1100); }
   els.forEach(e => e?.classList.add('clgot')); try { sfx('coins'); } catch (e) {}
   toast(words); save(); rTop(); rDots(); rQTrack(); if (typeof CLOUD !== 'undefined') CLOUD.dirty = true;
-  setTimeout(() => { checkAch(); if (view === 'quests') rQuests(); }, 750);
+  setTimeout(() => { checkAch(); if (view === 'quests' || view === 'journal') { rQuests(); if (jTab === 'log') colTo(); } }, 750);
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-achget],[data-dqget]'); if (!b || b.disabled) return; e.stopPropagation();
   if (b.dataset.achget) claimAch(b.dataset.achget === 'all' ? achDue().map(a => a.id) : b.dataset.achget === 'cat' ? achDue().filter(a => a.cat === achCat).map(a => a.id) : [b.dataset.achget], b); else claimDq(b.dataset.dqget, b); }, true);
-let questTab = S.qstep < QUESTS.length || S.qstep == null ? 'quests' : 'ach';
+let jTab = 'ach';   // the Journal's open tab: 'ach' or 'log'
 /* Quest chain: S.qstep is the current quest; it's 'ready' once its goal is met, until claimed */
 const curQuest = () => (S.qstep || 0) >= QUEST_OPEN() ? undefined : QUESTS[S.qstep || 0];   // 0.1.92: the Faith and Jewelcrafting stories wait for their release
 /* Progress since the quest started (S.qbase holds the count at that moment); abs quests count everything */
@@ -1372,7 +1372,7 @@ function npcSay(force) {
   const busy = !$('sheet').hidden || !$('modal').hidden || (typeof gReading === 'function' && gReading()) || document.querySelector('.fullpop, .lvlup, #dev:not([hidden])') || (popOn && innerWidth >= 1024 && innerWidth < 1320);   // the last part: on smaller desktops the two would overlap
   if (busy) { clearTimeout(npcSay._t); npcSay._t = setTimeout(() => npcSay(force), 1500); return; }
   S.qSaid = q.id; save();
-  if (view === 'quests' && questTab === 'quests') return;   // the Journal already shows their line on the quest card
+  if (view === 'quests') return;   // the Quests page already shows their line on the quest card
   document.querySelector('.npcsay')?.remove();
   const guided = guidedQuest(q);
   const n = NPCS[q.npc], el = document.createElement('div'); el.className = 'npcsay'; el.setAttribute('role', 'dialog');
@@ -1408,7 +1408,7 @@ function checkQuest(quiet) {
 /* Open the Journal at an achievement: unfold its category, scroll to it and flash it */
 function openAch(id) {
   const a = ACHIEVEMENTS.find(x => x.id === id); if (!a) return;
-  achCat = a.cat; questTab = 'ach'; go('quests');
+  achCat = a.cat; jTab = COL_ACH.includes(a) ? 'log' : 'ach'; colCat = null; go('journal');
   requestAnimationFrame(() => { const el = document.querySelector(`[data-achid="${id}"]`); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); el.getBoundingClientRect(); el.classList.add('flash'); });
 }
 /* A big pop-up at the top of the screen for quests and achievements (tap it to go there) */
@@ -1418,7 +1418,7 @@ function showPop() {
   const p = popQ.shift(); if (!p) { popOn = false; return; }
   popOn = true;
   let el = $('bigPop'); if (!el) { el = document.createElement('div'); el.id = 'bigPop'; el.className = 'bigpop'; document.body.append(el);
-    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? (questTab = 'events', go('quests')) : g === 'dq' ? (questTab = 'quests', questSub = 'daily', dqView = dqDueDay(), go('quests')) : g === 'inbox' ? go('inbox') : g === 'achtab' ? (questTab = 'ach', go('quests')) : g.startsWith('ach:') ? openAch(g.slice(4)) : g === 'castle' ? goThere('act:strength:ebony') : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
+    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? go('events') : g === 'dq' ? (questSub = 'daily', dqView = dqDueDay(), go('quests')) : g === 'inbox' ? go('inbox') : g === 'achtab' ? (jTab = 'ach', achCat = null, go('journal')) : g.startsWith('ach:') ? openAch(g.slice(4)) : g === 'castle' ? goThere('act:strength:ebony') : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
   el.dataset.go = p.go || '';
   const ach = p.go?.startsWith('ach:'); if (/quest/i.test(p.kind)) sfx('quest'); else if (ach || / unlocked$/.test(p.kind)) sfx('achievement');   // 0.1.101d: each pop-up plays its sound as it appears
   el.innerHTML = `<div class="ic">${p.icon}</div><div><small>${p.kind}</small><b>${p.name}</b>${ach && p.next ? `<span class="nx">${p.next}</span>` : ''}<span class="rw">${p.reward}</span>${!ach && p.next ? `<span class="nx">${p.next}</span>` : ''}</div>${p.go ? `<span class="btn popgo">${ach ? 'View' : 'Go'}</span>` : ''}`;
@@ -1533,15 +1533,17 @@ function dqDone(met) {
   rDots(); rQTrack(); if (view === 'quests') rQuests();
 }
 function rQuests() {
-  const seg = `<div class="seg seg3" role="tablist"><button data-qtab="quests" aria-selected="${questTab === 'quests'}"${dqDue().n ? ' class="dot clw"' : ''}>Quests</button><button data-qtab="events" aria-selected="${questTab === 'events'}"${typeof yuleReady === 'function' && yuleReady() ? ' class="yglow"' : typeof evFresh === 'function' && evFresh() ? ' class="yglow evnew"' : ''}>Events</button><button data-qtab="ach" aria-selected="${questTab === 'ach'}"${achDue().length ? ' class="dot clw"' : ''}>Achievements</button></div>`;
-  if (questTab === 'events') { $('p-quests').innerHTML = seg + eventsHTML(); return; }
-  if (questTab === 'quests') {
-    const sub = `<div class="seg qsub" role="tablist"><button data-qsub="story" aria-selected="${questSub === 'story'}">Story Quests</button><button data-qsub="daily" aria-selected="${questSub === 'daily'}"${dqDue().n ? ' class="dot clw"' : ''}>Daily Quests</button></div>`;
-    if (questSub === 'daily') { $('p-quests').innerHTML = seg + sub + dailyQuestsHTML(); return; }
-    $('p-quests').innerHTML = seg + sub + questPagerHTML() + storyMapHTML() + storyLinesHTML();
-    qpInit();
-    return;
-  }
+  if (view === 'journal') return rJournal();   // the same news can change either page
+  const sub = `<div class="seg" role="tablist"><button data-qsub="story" aria-selected="${questSub === 'story'}">Story Quests</button><button data-qsub="daily" aria-selected="${questSub === 'daily'}"${dqDue().n ? ' class="dot clw"' : ''}>Daily Quests</button></div>`;
+  if (questSub === 'daily') { $('p-quests').innerHTML = sub + dailyQuestsHTML(); return; }
+  $('p-quests').innerHTML = sub + questPagerHTML() + storyMapHTML() + storyLinesHTML();
+  qpInit();
+}
+function rEvents() { $('p-events').innerHTML = eventsHTML(); }
+/* 0.1.107: the Journal holds what you've done: Achievements, and the Collection Log */
+function rJournal() {
+  const seg = `<div class="seg" role="tablist"><button data-qtab="ach" aria-selected="${jTab === 'ach'}"${achDue().some(a => !COL_ACH.includes(a)) ? ' class="dot clw"' : ''}>Achievements</button><button data-qtab="log" aria-selected="${jTab === 'log'}"${achDue().some(a => COL_ACH.includes(a)) ? ' class="dot clw"' : ''}>Collection Log</button></div>`;
+  if (jTab === 'log') { $('p-journal').innerHTML = seg + colHTML(); return; }
   /* Achievements: a tile per category (how many earned, a bar, points); tap one to see its achievements */
   const earned = ACHIEVEMENTS.filter(a => achGot(a.id)).length, waitN = achDue().length, shownN = achShown().length;
   const catIcon = c => c.skill ? skillIcon(SKILL[c.skill]) : picIcon(c.img);
@@ -1552,7 +1554,7 @@ function rQuests() {
   if (!C) {
     const tiles = ACH_CATS.map(c => { const k = catInfo(c); if (!k.list.length) return ''; const done = k.got.length === k.list.length;
       return `<button class="achtile${done ? ' done' : ''}${k.due ? ' dot clw' : ''}" data-achcat="${c.id}">${catIcon(c)}<b>${c.name}</b><small>${k.got.length} / ${k.list.length}${done ? ' ✓' : ''}</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span><small class="atpts">${k.due ? `${k.due} to claim` : `${k.pts} / ${k.all} pts`}</small></button>`; }).join('');
-    $('p-quests').innerHTML = seg + head + `<p class="note" style="text-align:left;margin:-4px 0 12px">Achievement points count toward your rank in Rankings. Tap a category to see its achievements.</p>${waitN > 1 ? `<button class="btn gold wide clday" data-achget="all">Claim all ${waitN} achievements</button>` : ''}<div class="achgrid">${tiles}</div>`;
+    $('p-journal').innerHTML = seg + head + `<p class="note" style="text-align:left;margin:-4px 0 12px">Achievement points count toward your rank in Rankings. Tap a category to see its achievements.</p>${waitN > 1 ? `<button class="btn gold wide clday" data-achget="all">Claim all ${waitN} achievements</button>` : ''}<div class="achgrid">${tiles}</div>`;
     return;
   }
   const k = catInfo(C);
@@ -1562,11 +1564,61 @@ function rQuests() {
     const has = achGot(a.id), rd = S.ach[a.id] === 'ready', p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
     return `<div class="card ach${has ? ' got' : rd ? ' rdy' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}</b><small>${a.desc}</small>${titleOfAch(a.id) ? `<small class="achttl">Title: <span class="ttl" style="--tc:${titleOfAch(a.id).c}">${titleOfAch(a.id).name}</span></small>` : ''}${has || rd ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small>${has ? '' : rd ? `<button class="btn gold clm" data-achget="${a.id}" aria-label="Claim ${a.name}">Claim</button>` : `<button class="achpin${S.achPin === a.id ? ' on' : ''}" data-achpin="${a.id}" aria-label="${S.achPin === a.id ? 'Unpin' : 'Pin'} ${a.name}">${S.achPin === a.id ? 'Pinned' : 'Pin'}</button>`}</span></div>`;
   }).join('');
-  $('p-quests').innerHTML = seg + `<button class="achback" data-achcat="">‹ All achievements</button>
+  $('p-journal').innerHTML = seg + `<button class="achback" data-achcat="">‹ All achievements</button>
     <div class="achcathead">${catIcon(C)}<div><b>${C.name}</b><small>${k.got.length} / ${k.list.length} earned · ${k.pts} / ${k.all} pts</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span></div></div>
     ${k.due > 1 ? `<button class="btn gold wide clday" data-achget="cat">Claim all ${k.due}</button>` : ''}<div class="list">${rows}</div>`;
 }
 let achCat = null;   // the achievement category open in the Journal (null: the tiles)
+/* THE COLLECTION LOG (0.1.107): everything you can get in the game today (COLLECT, js/content.js), in groups.
+   What you've ever had stays ticked off, even once it's sold or used up. The rewards along the top are achievements */
+let colCat = null, colShow = 'all', colSort = 'cat';   // the group open (null: the tiles), which items show, and how the log is sorted: 'cat' (the tiles), 'rar' or 'name'
+const COL_GROUPS = [
+  { id: 'gather', name: 'Logs, ores and bars', img: ITEMS.bar_steel.look.iconImg, cats: ['logs', 'ores', 'bars'] }, { id: 'gems', name: 'Gems and jewelry', skill: 'jewel', cats: ['gems'], test: id => !!ITEMS[id].jewel },
+  { id: 'food', name: 'Food and fish', skill: 'cooking', cats: ['food', 'bait'] }, { id: 'bows', name: 'Bows and arrows', skill: 'fletching', cats: ['fletchmat', 'fletched'] },
+  { id: 'drops', name: 'Monster drops', skill: 'strength', cats: ['drops'] }, { id: 'weapons', name: 'Weapons', img: 'art/icons/wep-steel-sword.webp', test: id => ITEMS[id].skill === 'strength' && ITEMS[id].type === 'weapon' },
+  { id: 'armor', name: 'Armor and shields', img: 'art/icons/wep-steel-shield.webp', test: id => ITEMS[id].skill === 'strength' && ITEMS[id].type === 'armor' }, { id: 'tools', name: 'Tools and outfits', skill: 'mining', test: id => !!ITEMS[id].slot },
+  { id: 'misc', name: 'Everything else', img: 'art/icons/trophy.webp', test: () => true }];
+let colMap = null;
+const colGroups = () => { if (!colMap) { colMap = new Map(COL_GROUPS.map(g => [g.id, []])); for (const id of COLLECT) colMap.get(COL_GROUPS.find(g => g.test?.(id) || g.cats?.includes(catOf(id))).id).push(id); } return colMap; };
+const colSecret = id => !colHas(id) && ITEMS[id].rarity === 'legendary' && !ITEMS[id].slot && catOf(id) === 'drops';   // the rarest trophies stay a surprise, as in a monster's drop list
+function colTile(id) {
+  const has = colHas(id), sec = colSecret(id);
+  return `<button class="btile coltile${has ? ' has' : ' no'}" ${sec ? `data-colsecret="${id}"` : `data-item="${id}"`} aria-label="${sec ? 'A rare drop you haven\'t found' : ITEMS[id].name + (has ? ', found' : ', not found yet')}"><span class="bti" style="--rc:${has ? rar(id).c : 'transparent'}">${sec ? '<i class="colq">?</i>' : itemIcon(id)}</span><small>${sec ? 'Rare drop' : ITEMS[id].name}</small></button>`;
+}
+/* Every item on one page: by rarity (the rarest first, each with its own count) or from A to Z */
+function colAllHTML(got, all) {
+  const show = COLLECT.filter(id => colShow === 'all' || colHas(id) === (colShow === 'got')), az = (a, b) => colSecret(a) - colSecret(b) || ITEMS[a].name.localeCompare(ITEMS[b].name);   // drops still a surprise go last, so their place doesn't give the name away
+  const grid = ids => `<div class="bgrid colgrid">${ids.map(colTile).join('')}</div>`, rarOf = id => RARITY[ITEMS[id].rarity] ? ITEMS[id].rarity : 'common';
+  const body = !show.length ? `<p class="empty">${colShow === 'got' ? 'Nothing found yet.' : 'You\'ve found everything!'}</p>` : colSort === 'name' ? grid([...show].sort(az))
+    : Object.keys(RARITY).reverse().map(r => { const ids = show.filter(id => rarOf(id) === r).sort(az), of = COLLECT.filter(id => rarOf(id) === r); return ids.length ? `<h3 class="colrar" style="--rc:${RARITY[r].c}"><b>${RARITY[r].name}</b><small>${of.filter(colHas).length} / ${of.length}</small></h3>${grid(ids)}` : ''; }).join('');
+  return segBtns('data-colshow', [['all', 'All'], ['need', `Missing ${all - got}`], ['got', `Found ${got}`]], colShow) + body;
+}
+function colHTML() {
+  const got = colCount(), all = COLLECT.length, icon = g => g.skill ? skillIcon(SKILL[g.skill]) : picIcon(g.img), G = COL_GROUPS.find(g => g.id === colCat), bar = (n, t) => `<span class="mini"><i style="width:${t ? n / t * 100 : 0}%"></i></span>`;
+  if (G) {
+    const ids = colGroups().get(G.id), n = ids.filter(colHas).length, show = ids.filter(id => colShow === 'all' || colHas(id) === (colShow === 'got'));
+    return `<button class="achback" data-colcat="">‹ Collection Log</button>
+      <div class="achcathead">${icon(G)}<div><b>${G.name}</b><small>${n} / ${ids.length} found</small>${bar(n, ids.length)}</div></div>
+      ${segBtns('data-colshow', [['all', 'All'], ['need', `Missing ${ids.length - n}`], ['got', `Found ${n}`]], colShow)}
+      ${show.length ? `<div class="bgrid colgrid">${show.map(colTile).join('')}</div>` : `<p class="empty">${colShow === 'got' ? 'Nothing found here yet.' : 'You\'ve found everything here!'}</p>`}`;
+  }
+  const next = COL_ACH.find(a => !achGot(a.id) && S.ach[a.id] !== 'ready'), due = COL_ACH.filter(a => S.ach[a.id] === 'ready');
+  const steps = COL_ACH.map(a => { const g = achGot(a.id), rd = S.ach[a.id] === 'ready', t = titleOfAch(a.id);
+    return `<div class="colstep${g ? ' got' : rd ? ' rdy' : a === next ? ' next' : ''}" data-achid="${a.id}"><b>${a.goal}</b><span>${PLAT}${platOf(a)}</span>${t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''}${rd ? `<button class="btn gold clm" data-achget="${a.id}" aria-label="Claim the reward for ${a.goal} items">Claim</button>` : `<small>${g ? '✓ Claimed' : `${Math.min(got, a.goal)} / ${a.goal}`}</small>`}</div>`; }).join('');
+  return `<div class="card colhead"><div class="colsum"><b>${got}<small> / ${all}</small></b><span>items found</span></div>${bar(got, all)}<small class="colnext">${next ? `${next.goal - got} more for your next reward` : due.length ? 'Your rewards are ready' : 'Every reward is yours'}</small></div>
+    <div class="colsteps" id="colSteps">${steps}</div>
+    <p class="note" style="text-align:left;margin:4px 0 12px">Anything you've ever had counts, even if you sold it or used it up. New items are added as the game grows.</p>
+    <div class="colsort"><span>Sort by</span>${segBtns('data-colsort', [['cat', 'Category'], ['rar', 'Rarity'], ['name', 'Name']], colSort)}</div>
+    ${colSort !== 'cat' ? colAllHTML(got, all) : `<div class="achgrid">${COL_GROUPS.map(g => { const ids = colGroups().get(g.id); if (!ids.length) return ''; const n = ids.filter(colHas).length, done = n === ids.length;
+      return `<button class="achtile${done ? ' done' : ''}" data-colcat="${g.id}">${icon(g)}<b>${g.name}</b><small>${n} / ${ids.length}${done ? ' ✓' : ''}</small>${bar(n, ids.length)}</button>`; }).join('')}</div>`}`;
+}
+const colTo = () => { const s = $('colSteps'), e = s?.querySelector('.rdy') || s?.querySelector('.next'); if (e) s.scrollLeft = e.offsetLeft - s.offsetLeft - 8; };   // the row of rewards starts at the one that matters now
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-colcat],[data-colshow],[data-colsecret],[data-colsort]'); if (!b) return; const d = b.dataset;
+  if (d.colsecret) { toast('A rare drop. Beat monsters to find out what it is'); return; }
+  if (d.colsort) { if (d.colsort === colSort) return; colSort = d.colsort; colShow = 'all'; } else if (d.colshow) colShow = d.colshow; else { colCat = d.colcat || null; colShow = 'all'; }
+  rJournal(); if (d.colcat != null) { $('main').scrollTop = 0; $('scroller').scrollTop = 0; } colTo();
+});
 function statsHTML() {
   const st = S.stats, sum = list => list.reduce((t, s) => t + (st.acts[s.id] || 0), 0);
   const best = SKILLS.filter(s => s.actions).sort((a, b) => lvl(b.id).L - lvl(a.id).L)[0];
@@ -1659,7 +1711,7 @@ function rRankings() {
 function rGuilds() {
   $('p-guilds').innerHTML = `<h2>Guilds</h2>${soon('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5zm0 4.5L9.5 9 12 15l2.5-6z"/></svg>', 'Guilds arrive with multiplayer', 'Team up with friends, share a guild bank, take on guild quests together and climb the guild rankings.')}`;
 }
-function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHome, shop: rShop, bag: rBag, quests: rQuests, rankings: rRankings, inbox: () => rInbox(), guilds: rGuilds, settings: rSettings })[view](); }
+function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHome, shop: rShop, bag: rBag, quests: rQuests, events: rEvents, journal: rJournal, rankings: rRankings, inbox: () => rInbox(), guilds: rGuilds, settings: rSettings })[view](); }
 /* The look: the gold-rimmed design (body.calm) is the game's look. ?look=off in the address shows the plain older one, to compare.
  */
 /* The name on screen and in the browser tab come from GAME_NAME */
@@ -1678,7 +1730,7 @@ setLook();
 function rAll() { rTop(); rStatus(); rSegs(); rPanel(); if (typeof rTq === 'function') rTq(true); }
 
 function go(v) {
-  if (v === 'quests' && S.jNew && questTab === 'quests') { S.jNew = 0; save(); setTimeout(rDots); }   // seeing the Quests clears their part of the number; achievements wait until you look at them
+  if (v === 'quests' && S.jNew) { S.jNew = 0; save(); setTimeout(rDots); }   // seeing the Quests clears their part of the number; achievements wait until you look at them
   if (v === 'bag') { S.stats.bagOpens = (S.stats.bagOpens || 0) + 1; checkQuest(); }
   bagSell = null;
   if (view === 'bag' && v !== 'bag') { for (const id in S.newItems) if (bagSaw[id]) delete S.newItems[id]; else S.newItems[id] = 2; bagSaw = {}; gearUpgrades().forEach(id => (S.upSeen ||= {})[id] = 1); save(); rDots(); }   // leaving the Inventory: what you saw is no longer new. The rest keeps its badge, but the tab's dot goes out
@@ -1687,11 +1739,11 @@ function go(v) {
   document.body.toggleAttribute('data-stage', stageView());
   const panel = stageView() ? 'trees' : v, tab = v === 'skill' ? 'skills' : v;
   closeMore();
-  ['skills', 'trees', 'home', 'shop', 'bag', 'quests', 'inbox', 'rankings', 'guilds', 'settings'].forEach(p => { const el = $('p-' + p); if (el) el.hidden = p !== panel; });
+  ['skills', 'trees', 'home', 'shop', 'bag', 'quests', 'events', 'journal', 'inbox', 'rankings', 'guilds', 'settings'].forEach(p => { const el = $('p-' + p); if (el) el.hidden = p !== panel; });
   if (v === 'combat') { if (vs !== S.style) skillTab = 'actions'; vs = S.style; }
   rTabSel();
   if (stageView()) { rScene(); rStatus(); rSegs(); rTop(); requestAnimationFrame(fitView); } else document.body.removeAttribute('data-other');
-  confirmReset = false; rPanel(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; scrollTo({ top: 0 }); setCompact(false);
+  confirmReset = false; rPanel(); if (v === 'journal') colTo(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; scrollTo({ top: 0 }); setCompact(false);
 }
 /* Open a skill's screen (combat styles open the Combat screen) */
 const lockMsg = id => { const q = skillLockQuest(id); return `${SKILL[id].name} unlocks when you finish the quest “${q?.name}”`; };
@@ -1883,7 +1935,7 @@ function onTap(e) {
   if (d.dqpin) { const [dd, i] = d.dqpin.split(':').map(Number); dqPinTo(dd, i); return; }
   if (d.dqqall) { dqQueueAll(+d.dqqall); return; }
   if (d.dqswap) { const [dd, i] = d.dqswap.split(':').map(Number); if (dqSwap(dd, i)) { S.tq?.forEach(e => { if (e.dq && !dqKey(e).all) e.dq.ds = e.dq.ds.filter(x => S.dq.days?.[x]?.some(q => q.a === e.dq.a && q.s === e.dq.s)); }); save(); rQTrack(); rQuests(); toast('Quest swapped'); } else toast('Nothing else to swap in yet'); return; }
-  if (d.qtab) { if (d.qtab === 'ach' && questTab === 'ach') achCat = null; questTab = d.qtab; if (d.qtab === 'quests' && S.jNew) { S.jNew = 0; save(); } rQuests(); rDots(); return; }   // tapping Achievements again goes back to the categories
+  if (d.qtab) { if (d.qtab === jTab) achCat = colCat = null; jTab = d.qtab; rJournal(); colTo(); rDots(); return; }   // tapping the open tab again goes back to its tiles
   if (d.achcat !== undefined) { achCat = d.achcat || null; rQuests(); $('main').scrollTop = 0; $('scroller').scrollTop = 0; return; }
   if (d.qgo && d.qid) { const q = QUESTS.find(x => x.id === d.qid); if (q) { questGoHl(q); return; } }
   if (d.qgo) { if (d.closeAfter) closeSheet(); questGo(d.qgo); return; }
@@ -1933,6 +1985,19 @@ function onTap(e) {
   if (sheetId) rSheet();
   save();
 }
+/* 0.1.107: buttons shrink a little while they're pressed, so a mouse near the edge of one could let go just outside it, and the
+   card behind took the click (tapping "add to queue" opened the item). A press that starts on a button and ends where that
+   button was is always that button's, even if the list was redrawn in between */
+let pressOn = null;
+document.addEventListener('pointerdown', e => { const b = e.button ? null : e.target.closest?.('button'); pressOn = b && { b, r: b.getBoundingClientRect() }; }, true);
+document.addEventListener('click', e => {
+  const p = pressOn; pressOn = null; if (!p || !e.isTrusted || !e.detail || p.b.contains(e.target)) return;
+  const { left: l, right: r, top: t, bottom: b } = p.r; if (e.clientX < l || e.clientX > r || e.clientY < t || e.clientY > b) { if (e.target.contains(p.b)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }   // slid off the button before letting go: nothing happens
+  if (e.target.closest?.('button')) return;   // another button is there now
+  e.stopImmediatePropagation(); e.preventDefault();
+  const x = p.b.isConnected ? p.b : [...document.querySelectorAll('button')].find(q => { const k = q.getBoundingClientRect(); return k.width && q.className === p.b.className && e.clientX >= k.left && e.clientX <= k.right && e.clientY >= k.top && e.clientY <= k.bottom; });
+  if (x && !x.disabled) x.click();
+}, true);
 $('main').addEventListener('click', onTap);
 $('sheet').addEventListener('click', onTap);
 $('salePop').addEventListener('click', e => { if (e.target.id === 'undoSale') undoSale(); });
@@ -2505,14 +2570,14 @@ document.querySelectorAll('.tabs button').forEach(b => {
 });
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', e => b.dataset.tab === 'now' ? (S.on && openSkill(S.act.skill)) : b.dataset.tab === 'more' ? (e.stopPropagation(), toggleMore(b)) : go(b.dataset.tab)));
 /* ---------- More menu (☰): Rankings and Settings, in a small pop-up beside the button ---------- */
-const MORE_ALL = [['home', 'Homestead'], ['shop', 'Shop'], ['inbox', 'Inbox'], ['rankings', 'Rankings'], ['settings', 'Settings']];
+const MORE_ALL = [['home', 'Homestead'], ['shop', 'Shop'], ['events', 'Events'], ['journal', 'Journal'], ['inbox', 'Inbox'], ['rankings', 'Rankings'], ['settings', 'Settings']];
 const inMore = id => document.querySelector(`.tabs [data-tab=${id}]`)?.matches('.inmore, [hidden]');
 function toggleMore(btn) {
   let m = $('moreMenu'); if (m && !m.hidden) { closeMore(); return; }
   if (!m) { m = document.createElement('div'); m.id = 'moreMenu'; m.className = 'moremenu'; m.setAttribute('role', 'menu'); document.body.append(m);
     m.addEventListener('click', e => { const t = e.target.closest('[data-more]'); if (t) { closeMore(); go(t.dataset.more); } }); }
   m.innerHTML = MORE_ALL.filter(([id]) => inMore(id)).map(([id, name]) => { const tb = document.querySelector(`.tabs [data-tab=${id}]`), src = tb?.querySelector('svg');
-    const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.up') && !tb.matches('.hnew') ? '<i class="mnew mbuild">BUILD</i>' : tb?.matches('.dot, .hnew, .badge') ? `<i class="mnew">${id === 'inbox' ? tb.dataset.count : id === 'shop' && tb.matches('.badge') ? 'REWARD' : 'NEW'}</i>` : '';
+    const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.up') && !tb.matches('.hnew') ? '<i class="mnew mbuild">BUILD</i>' : tb?.matches('.dot, .hnew, .badge') ? `<i class="mnew">${['inbox', 'journal', 'events'].includes(id) ? tb.dataset.count : id === 'shop' && tb.matches('.badge') ? 'REWARD' : 'NEW'}</i>` : '';
     return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span>${tag}</button>`; }).join('');
   m.hidden = false; btn.setAttribute('aria-expanded', 'true');
   /* place it next to the button: above a bottom bar, below a top bar, to the right of a side bar */
@@ -2711,7 +2776,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('#bagView')) { S.set.bagList = !S.set.bagList; save(); rBag(); return; }
   if (e.target.closest('[data-money]')) { openMoney(); return; }
   const g = e.target.closest('[data-money-go]'); if (!g) return;
-  closeSheet(); if (g.dataset.moneyGo === 'ach') { questTab = 'ach'; go('quests'); } else go(g.dataset.moneyGo === 'shop' ? 'shop' : 'bag');
+  closeSheet(); if (g.dataset.moneyGo === 'ach') { jTab = 'ach'; go('journal'); } else go(g.dataset.moneyGo === 'shop' ? 'shop' : 'bag');
 });
 nowTabKey = ''; rNowTab();   // labels are wrapped now, so fill the training tab in
 $('now').addEventListener('click', e => { if (e.target.closest('#nowPause') || e.target.closest('#nowQueue')) return; S.set[bigKey()] = !isBig(); setCompact(); save(); requestAnimationFrame(fitView); });
@@ -2799,7 +2864,7 @@ const roomyTabs = matchMedia('(orientation:landscape) and (min-width:700px) and 
 const slimTabs = matchMedia('(orientation:portrait) and (max-width:419px)');
 function fitTabs() {
   const roomy = roomyTabs.matches;
-  ['inbox', 'rankings', 'settings'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).hidden = !roomy);
+  ['events', 'journal', 'inbox', 'rankings', 'settings'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).hidden = !roomy);
   ['home', 'shop'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).classList.toggle('inmore', slimTabs.matches && !roomy));
   moreDot();
   document.querySelector('.tabs [data-tab=more]').hidden = roomy;
@@ -2808,9 +2873,11 @@ function fitTabs() {
 }
 /* More shows NEW when something tucked inside it is new */
 function moreDot() {
-  const n = ['home', 'shop'].some(id => { const t = document.querySelector(`.tabs [data-tab=${id}]`); return t.classList.contains('inmore') && t.matches('.dot, .hnew'); }), ib = document.querySelector('.tabs [data-tab=inbox]'), gift = document.querySelector('.tabs [data-tab=shop]').matches('.inmore.badge') ? 1 : 0, msgs = ib.matches('.badge[hidden]') ? ib.dataset.count : '', mail = !gift ? msgs : !msgs ? '1' : isNaN(+msgs) || +msgs > 8 ? '9+' : String(+msgs + 1);   // unread messages: their number, before anything else
+  const tab = id => document.querySelector(`.tabs [data-tab=${id}]`), num = id => { const t = tab(id); return t.matches('.badge[hidden]') ? parseInt(t.dataset.count) || 0 : 0; };
+  const n = ['home', 'shop'].some(id => { const t = tab(id); return t.classList.contains('inmore') && t.matches('.dot, .hnew'); });
+  const sum = num('inbox') + num('journal') + (tab('shop').matches('.inmore.badge') ? 1 : 0), ev = !sum && tab('events').matches('.badge[hidden]'), mail = sum > 9 ? '9+' : sum ? String(sum) : ev ? 'Event' : '';   // unread messages, rewards to claim and the daily reward, as one number; else an event that's waiting
   const m = document.querySelector('.tabs [data-tab=more]'), dot = n && !mail; if (m.classList.contains('dot') !== dot) m.classList.toggle('dot', dot);
-  if (mail && m.dataset.count !== mail) m.dataset.count = mail; if (m.classList.contains('badge') !== !!mail) m.classList.toggle('badge', !!mail);
+  if (mail && m.dataset.count !== mail) m.dataset.count = mail; if (m.classList.contains('badge') !== !!mail) m.classList.toggle('badge', !!mail); if (m.classList.contains('evbadge') !== ev) m.classList.toggle('evbadge', ev);
   /* 0.1.61: when the only news is a free builder with an upgrade you can afford, the badge says BUILD */
   const h = document.querySelector('.tabs [data-tab=home]'), s = document.querySelector('.tabs [data-tab=shop]');
   const build = dot && h.classList.contains('inmore') && h.matches('.up') && !h.matches('.hnew') && !(s.classList.contains('inmore') && s.matches('.dot'));
@@ -3449,7 +3516,7 @@ setTimeout(() => npcSay(), 2500);   // 0.1.58: whoever gives the current quest s
 
 /* ---------- 0.1.62 upgrades: AFK Assistant and Auto-Restock, and the whetstone menu ---------- */
 const ASSIST_PLAT = 2000, RESTOCK_PLAT = 1000, AUTOGEAR_PLAT = 1000,   // 0.1.82 (the Assistant: Platinum only)
-  ASSIST_SKILLS = ['logging', 'mining'];
+  ASSIST_SKILLS = ['logging', 'mining', 'pickpocketing'];   // 0.1.107: Pickpocketing too
 const ASSIST_IC = '<img class="bagic bagimg" src="art/icons/upgrade-assistant.webp" alt="" draggable="false">';
 const RESTOCK_IC = '<img class="bagic bagimg" src="art/icons/upgrade-restock.webp" alt="" draggable="false">';
 /* the tree or rock the Assistant picks: the one chosen if you can do it, else the best you can */
@@ -3458,7 +3525,12 @@ function assistAction(sk, pick) {
   if (pick && pick !== 'auto') { const a = SKILL[sk].actions.find(x => x.id === pick); if (a && ok(a)) return a; }
   return SKILL[sk].actions.filter(ok).sort((x, y) => y.lvl - x.lvl)[0] || null;
 }
-/* what it would switch you to right now: the skill you picked, or the other one if you can't do that */
+/* why the Assistant can't use a skill right now ('' when it can): not unlocked yet, or no tool for it */
+function assistWhy(k) {
+  if (!skillOpen(k)) return `${SKILL[k].name}: ${skillLockQuest(k) ? `finish the quest “${skillLockQuest(k).name}”` : 'not unlocked yet'}`;
+  const a = assistAction(k, 'auto'), t = a && needTool(k, a); return !a ? `${SKILL[k].name}: nothing you can do yet` : t ? `${SKILL[k].name}: you need ${/^[AEIOU]/.test(ITEMS[t].name) ? 'an' : 'a'} ${ITEMS[t].name.toLowerCase()}` : '';
+}
+/* what it would switch you to right now: the skill you picked, or another one if you can't do that */
 function assistNext() {
   const first = S.assist?.sk || 'logging', can = k => { const x = skillOpen(k) && assistAction(k, k === first ? S.assist?.item : 'auto'); return x && !needTool(k, x) ? x : null; };
   const sk = [first, ...ASSIST_SKILLS.filter(k => k !== first)].find(can); return sk ? { sk, a: can(sk) } : null;
@@ -3467,7 +3539,7 @@ let assistFrom = '';   // 'tq': opened from the Task queue, so its button goes b
 /* fromQueue: the Task queue just finished; if its last task was already what the Assistant would pick, just carry on with it */
 function assistFallback(quiet, why, fromQueue) {
   if (!S.assistOwn || S.assist?.on === false) return false;
-  /* the skill picked, or the other one if that can't be done (no axe or pickaxe, or not unlocked yet) */
+  /* the skill picked, or another one if that can't be done (no axe or pickaxe, or not unlocked yet) */
   const first = S.assist?.sk || 'logging', can = k => { const x = skillOpen(k) && assistAction(k, k === first ? S.assist?.item : 'auto'); return x && !needTool(k, x) ? x : null; };
   const sk = [first, ...ASSIST_SKILLS.filter(k => k !== first)].find(can); if (!sk) return false;
   const a = can(sk);
@@ -3483,7 +3555,7 @@ const assistStuck = () => !S.on && !!action()?.inputs && canMake(action()) < 1;
 setInterval(() => { try { if (booted && !document.hidden && !tabAsleep && !resuming && S.assistOwn && assistStuck() && $('modal').hidden && !document.querySelector('.updwall:not([hidden]), .banned')) { const why = `Nothing left to make ${action().name}.`; if (assistFallback(false, why)) { const o = $('outPop'); if (o) o.hidden = true; save(); } } } catch (e) {} }, 3000);
 const upTile = (attr, ic, name, own, plat, extra = '', platOnly = false) => `<button class="stile ptile" ${attr}="1"><span class="sic">${ic}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${name}</b>${own ? `<small>${extra || 'Tap to change settings'}</small>` : `<small>${PLAT}${fmt(plat)}</small><em class="orc">${platOnly ? 'Platinum only' : `or ${COIN}${coinsFor(plat)}`}</em>`}<span class="btn ${own ? 'ghost' : afford(plat, platOnly) ? 'gold' : 'broke'} sbtn">${own ? 'Settings' : 'Buy'}</span></button>`;
 const newUpTiles = () => perfTile() + upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT, '', true) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
-const segBtns = (attr, opts, cur) => `<div class="seg segn" style="--n:${opts.length}">${opts.map(([v, t]) => `<button ${attr}="${v}" aria-selected="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
+const segBtns = (attr, opts, cur, off = []) => `<div class="seg segn" style="--n:${opts.length}">${opts.map(([v, t]) => `<button ${attr}="${v}" aria-selected="${String(cur) === String(v)}"${off.includes(v) ? ' disabled' : ''}>${t}</button>`).join('')}</div>`;
 function openAssist() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
   const own = S.assistOwn, as = S.assist || {}, sk = as.sk || 'logging', on = as.on !== false;
@@ -3491,11 +3563,11 @@ function openAssist() {
   const best = assistAction(sk, 'auto'), pick = as.item || 'auto';
   const row = (id, name, sub, ic, dis) => `<button class="card foodrow${pick === id ? ' cur' : ''}" data-asitem="${id}"${dis || !on ? ' disabled' : ''}>${ic}<div><b>${name}</b><small>${sub}</small></div><span class="tick">${pick === id ? '✓' : ''}</span></button>`;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${ASSIST_IC}</span><div><b>AFK Assistant</b><small>Upgrade</small></div>${assistFrom === 'tq' ? '<button class="btn ghost" data-tqopen="1">‹ Queue</button>' : '<button class="btn ghost" data-close="1">Close</button>'}</div>
-    <p class="sdesc">Never sit idle. If you're knocked out in a fight, run out of materials or bait, or finish your Task queue, the Assistant switches you to Logging or Mining instead. It works while you play and while you're away.</p>
+    <p class="sdesc">Never sit idle. If you're knocked out in a fight, run out of materials or bait, or finish your Task queue, the Assistant switches you to Logging, Mining or Pickpocketing instead. It works while you play and while you're away.</p>
     ${own ? `<h3 class="fh">Assistant</h3>${segBtns('data-ason', [['on', 'On'], ['off', 'Off']], on ? 'on' : 'off')}
-      <h3 class="fh">Fall back to</h3>${segBtns('data-assk', ASSIST_SKILLS.map(s => [s, SKILL[s].name]), sk)}
-      <h3 class="fh">Gather</h3><div class="list">${row('auto', `Best ${sk === 'logging' ? 'tree' : 'rock'} I can`, best ? `Right now: ${best.name}` : `Nothing yet: you need a ${sk === 'logging' ? 'axe' : 'pickaxe'}`, '<span class="ic autoic">★</span>')}
-      ${acts.map(a => row(a.id, a.name, a.lvl > lvl(sk).L ? `Needs ${SKILL[sk].name} level ${a.lvl}` : `${SKILL[sk].name} level ${a.lvl}`, rIcon(a.drop), a.lvl > lvl(sk).L)).join('')}</div>
+      <h3 class="fh">Fall back to</h3>${segBtns('data-assk', ASSIST_SKILLS.map(s => [s, SKILL[s].name]), sk, ASSIST_SKILLS.filter(assistWhy))}${ASSIST_SKILLS.some(assistWhy) ? `<p class="note assno">${ASSIST_SKILLS.map(assistWhy).filter(Boolean).join('<br>')}</p>` : ''}
+      <h3 class="fh">${SKILL[sk].steal ? 'Target' : 'Gather'}</h3><div class="list">${row('auto', `Best ${({ logging: 'tree', mining: 'rock' })[sk] || 'target'} I can`, best && !assistWhy(sk) ? `Right now: ${best.name}` : `Nothing yet. ${assistWhy(sk)}`, '<span class="ic autoic">★</span>')}
+      ${acts.map(a => row(a.id, a.name, a.lvl > lvl(sk).L ? `Needs ${SKILL[sk].name} level ${a.lvl}` : `${SKILL[sk].name} level ${a.lvl}`, a.steal ? `<div class="ic">${miniTarget(a.look)}</div>` : rIcon(a.drop), a.lvl > lvl(sk).L)).join('')}</div>
       <p class="note">The Task queue always goes first, then whatever you were doing before it. The Assistant only steps in when neither can carry on.</p>`
     : payBtns('data-assistbuy', ASSIST_PLAT, 'Buy', false)}`;
   $('sheet').hidden = false;
@@ -3611,7 +3683,7 @@ document.addEventListener('click', e => {
   if (d.assistbuy) { if (S.assistOwn || d.assistbuy !== 'plat' || !pay(ASSIST_PLAT, 'plat')) return; S.assistOwn = 1; S.assist = { sk: 'logging', item: 'auto' }; const went = !S.on && assistFallback(false); save(); rTop(); if (view === 'shop') rShop(); openAssist(); sfx?.('hammer'); if (!went) toast('The AFK Assistant is ready'); return; }   // standing idle when you buy it: it starts right away
   if (d.restockbuy) { if (S.restockOwn || !pay(RESTOCK_PLAT, d.restockbuy)) return; S.restockOwn = 1; S.restock = { on: true, amount: 100, keep: 0 }; save(); rTop(); if (view === 'shop') rShop(); openRestock(); sfx?.('hammer'); toast('Auto-Restock is on'); return; }
   if (d.ason) { S.assist = { ...S.assist, on: d.ason === 'on' }; if (d.ason === 'on' && !S.on) assistFallback(false); save(); return openAssist(); }
-  if (d.assk) { S.assist = { ...S.assist, sk: d.assk, item: 'auto' }; save(); return openAssist(); }
+  if (d.assk) { if (assistWhy(d.assk)) return; S.assist = { ...S.assist, sk: d.assk, item: 'auto' }; save(); return openAssist(); }
   if (d.asitem) { S.assist = { ...S.assist, item: d.asitem }; save(); return openAssist(); }
   if (d.rson) { S.restock = { ...S.restock, on: d.rson === 'on' }; save(); return openRestock(); }
   if (d.rsamt) { S.restock = { ...S.restock, amount: +d.rsamt }; save(); return openRestock(); }

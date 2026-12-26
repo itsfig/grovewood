@@ -187,7 +187,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.mail) openMail(d.mail);
   else if (d.mailclaim) claimMail(d.mailclaim, b);
-  else if (d.mailgo) { closeSheet(); questTab = 'events'; go('quests'); }
+  else if (d.mailgo) { closeSheet(); go('events'); }
   else if (d.iball) { S.mailRead ||= {}; for (const i of inboxItems()) if (!i.gift) { if (i.id === 'notes') notesRead(); else if (i.id === 'talk') S.talkSeen = INBOX.mine[INBOX.mine.length - 1].at; else S.mailRead[i.id] = 1; } save(); inboxDot(); rInbox(); }
   else if (d.ibtab) { INBOX.tab = d.ibtab; INBOX.sent = null; INBOX.sure = ''; rInbox(); }
   else if (d.ibto) { DRAFT.to = d.ibto; rInbox(); }

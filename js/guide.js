@@ -147,8 +147,7 @@ function gTour(q) {
   }
   if (can && won && gPerfAt && !gSeen('perfWon')) return { sel: '#scene', say: 'Perfect! Well done', why: `That one gave ${perfX(perfUp())} XP, and a Perfect never fails. Rings show up in every skill, and in fights they add damage. Land 5 in a row for even more.`, soft: true, once: 'perfWon', tour: true, over: true, cheer: true };
   if (at >= 1 && !gSeen('story')) {
-    if (view !== 'quests') return { ...gTab('quests', 'Tap Journal', 'That\'s where you find your Story Quests.'), tour: true };
-    if (questTab !== 'quests') return { sel: '#p-quests [data-jtab=quests], #p-quests [data-qtab=quests]', say: 'Tap Quests', why: 'Your Story Quests are in here.', tour: true };
+    if (view !== 'quests') return { ...gTab('quests', 'Tap Quests', 'That\'s where you find your Story Quests.'), tour: true };
     if (questSub !== 'story') return { sel: '#p-quests [data-qsub=story]', say: 'Tap Story Quests', why: 'They open up more of the game as you go.', tour: true };
     const next = QUESTS.slice(at).flatMap(x => x.unlock || []).slice(0, 3).map(id => SKILL[id].name);
     return { sel: '#qPager', say: 'These are your Story Quests', why: `Finishing them unlocks new skills and places.${next.length ? ` Coming up: ${next.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''} Come back here any time to see what's next.`, soft: true, once: 'story', tour: true };

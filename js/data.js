@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.106e';
+const GAME_VERSION = 'Alpha 0.1.107';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -51,6 +51,7 @@ const TITLES = [
   { id: 'hunter2',   name: 'Treasure Hunter', c: '#b8661a', ach: 'rare_all' },
   { id: 'builder2',  name: 'Master Builder',  c: '#7d5a3a', ach: 'h_all' },
   { id: 'ebonyking', name: 'Ebony King',      c: '#54466e', ach: 'castle1000' },
+  { id: 'curator',   name: 'Curator',         c: '#4a7fa8', ach: 'col250' },
   { id: 'slayer2',   name: 'Slayer',          c: '#b0382e', ach: 'kill100k' },
   { id: 'tycoon2',   name: 'Tycoon',          c: '#8f7414', ach: 'coins10m' },
   { id: 'legend2',   name: 'Living Legend',   c: '#7a4fc0', ach: 'maxed' },

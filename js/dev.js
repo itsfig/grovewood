@@ -270,7 +270,7 @@ $('dev').addEventListener('click', e => {
   if (a === 'homeunlock') { const L = HOME_LINE(); S.qstep = L.start + L.quests.length; S.qbase = {}; homeTab(); toast('Homestead unlocked'); }
   /* Daily reward: pretend a day has passed (streak kept), or start over */
   if (a === 'dailynext') { const y = new Date(); y.setDate(y.getDate() - 1); S.daily = { ...S.daily, last: dayKey(y) }; closeDev(); go('shop'); dailyDot(); return; }
-  if (a === 'event') { evDev = $('dvEv').value; closeDev(); questTab = 'events'; go('quests'); boostTick(); if (evNow()) { const x = evNow(); bigPop('New event', x.e.name, x.e.sum, x.e.fx.luck ? '<span class="si evall">✦</span>' : skillIcon(SKILLS.find(s => evPerk(x.e, s.id))), `Until ${evDay(x.to)}. Tap to see it.`, 'events'); } return; }   // 0.1.102
+  if (a === 'event') { evDev = $('dvEv').value; closeDev(); go('events'); boostTick(); if (evNow()) { const x = evNow(); bigPop('New event', x.e.name, x.e.sum, x.e.fx.luck ? '<span class="si evall">✦</span>' : skillIcon(SKILLS.find(s => evPerk(x.e, s.id))), `Until ${evDay(x.to)}. Tap to see it.`, 'events'); } return; }   // 0.1.102
   if (a === 'dailyreset') { S.daily = {}; toast('Daily streak reset'); }
   if (a === 'flags') { S.newItems = {}; S.seenUp = {}; S.locked = {}; }
   /* Fill to the limit leaves out what you're gathering now, so its next drop shows the pop-up */

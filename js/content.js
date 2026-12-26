@@ -119,7 +119,7 @@ const COLLECT = (() => {
   return Object.keys(ITEMS).filter(id => s.has(id) && !ITEMS[id].offBag && !ITEMS[id].soon && !ITEMS[id].insc);
 })();
 const colHas = id => !!S.everHad?.[id], colCount = () => COLLECT.reduce((t, id) => t + (colHas(id) ? 1 : 0), 0);
-if (typeof __server !== 'undefined') [[25, 10, 'Pocketful'], [50, 15, 'Packrat'], [100, 25, 'Hoarder'], [150, 50, 'Archivist'], [200, 75, 'Treasure room'], [250, 125, 'Museum piece']].forEach(([g, p, name]) => feat('collection', 'col' + g, null, name, `Find ${g} different items for your Collection Log`, g, p, colCount, C1));
+[[25, 10, 'Pocketful'], [50, 15, 'Packrat'], [100, 25, 'Hoarder'], [150, 50, 'Archivist'], [200, 75, 'Treasure room'], [250, 125, 'Museum piece']].forEach(([g, p, name]) => feat('collection', 'col' + g, null, name, `Find ${g} different items for your Collection Log`, g, p, colCount, C1));
 const COL_ACH = ACHIEVEMENTS.filter(a => /^col\d+$/.test(a.id));   // the rewards shown along the top of the Collection Log
 /* General */
 const T = { img: 'art/icons/trophy.webp' };
@@ -378,6 +378,12 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.107', at: '2026-12-26', notes: ['NEW: the Collection Log! It tracks every item you can find in the game, 267 so far. Everything you\'ve ever owned already counts, even if you sold it. Find it in the Journal.',
+    'Collection Log rewards: claim Platinum at 25, 50, 100, 150, 200 and 250 items, plus the new Curator title at 250. Sort it by category, rarity or name, and tap an item to see how to get it.',
+    'Quests now has its own button in the menu, where the Journal used to be. Story Quests and Daily Quests are both there.',
+    'Events and the Journal are now in the More menu. On bigger screens they have their own buttons. The Journal holds your Achievements and Collection Log.',
+    'AFK Assistant: Pickpocketing is now a choice, next to Logging and Mining. Skills you can\'t use yet are greyed out, with the reason below.',
+    'Fixed: on a computer, clicking near the edge of the add to queue button opened the item instead. Other buttons on cards had the same problem, and they are fixed too.'] },
   { v: '0.1.106e', at: '2026-12-25', notes: ['Combat: every monster now shows how many you kill per hour.', 'Fletching: you can now make Sinew from wolf meat and bear meat, not just beef. Bear meat gives 2.',
     'Task queue: if you have the AFK Assistant, you can now see and change its settings at the bottom of the queue.',
     'Task queue: slots you don\'t have yet now show with a lock and their price, and you can buy the next one right there.'] },
