@@ -365,6 +365,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.106d', at: '2026-12-25', notes: ['Battle axes are now called greataxes, and great swords are now greatswords. Only the names changed: your gear and its stats are the same.',
+    'NEW: Spruce shortbows and longbows in Fletching. Your Spruce logs finally have a use!',
+    'NEW: Starmetal arrows at Fletching level 70.',
+    'You can now make better bows sooner. Every wood is 10 levels apart: Oak from level 10, Willow 20, Maple 30, Spruce 40 and Yew 50. Longbows come 5 levels after shortbows.'] },
   { v: '0.1.106c', at: '2026-12-25', notes: ['Fletching: bows now give about 20% more XP than arrows of the same level. They used to give the same.', 'Fletching: Mithril arrows give 750 XP, up from 497.', 'Fixed: the Willow longbow gave less XP than the Willow shortbow. It now gives 900, up from 497.', 'The Yew longbow gives 2,530 XP, up from 1,808, and takes 7.7 seconds to make instead of 6.6.'] },
   { v: '0.1.106b', at: '2026-12-25', notes: [
     'Task queue: a new Max button for Smithing, Cooking and other crafting. It makes as many as it can until your materials run out, then moves on to the next task.',
@@ -1340,6 +1344,7 @@ const FLAVOR = {
   fl_arrow_bronze: 'Simple, straight and pointy. Everything an arrow needs to be.',
   fl_arrow_iron: 'Heavier tips for a meaner hit.',
   fl_arrow_steel: 'Sleek, sharp and dangerously well made.',
+  fl_arrow_star: 'They twinkle in the quiver. They twinkle a lot more in the air.',
   fl_shortbow: 'Small, light and easy to draw. A great first bow.',
   fl_oak_bow: 'Sturdy oak with a satisfying twang.',
   fl_willow_bow: 'Long, springy and graceful. The willow finally stopped weeping.',
@@ -1349,6 +1354,8 @@ const FLAVOR = {
   fl_oak_longbow: 'Heavy, honest oak. Pull hard.',
   fl_willow_short: 'Light enough to carry all day, quick enough to matter.',
   fl_maple_short: 'Warm red maple with a lovely snap.',
+  fl_spruce_short: 'Smells like a pine forest every time you draw it.',
+  fl_spruce_bow: 'Straight-grained, light and stronger than it looks.',
   fl_yew_short: 'Small, dark and deadly. Hard to put down.',
   sword_training: 'Blunt, wooden and mostly good for practice. Still stings, though.',
   sword_bronze: 'Your first real blade. Shiny, if a little soft.',

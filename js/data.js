@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.106c';
+const GAME_VERSION = 'Alpha 0.1.106d';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -288,6 +288,7 @@ const ITEMS = {
   fl_arrow_mith:   { name: 'Mithril arrows', pl: 'Mithril arrows', type: 'resource', value: 10, desc: 'Light mithril arrows that fly true, for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-arrow-mith.webp' } },
   fl_arrow_moon:   { name: 'Moonsilver arrows', pl: 'Moonsilver arrows', type: 'resource', value: 14, desc: 'Arrows tipped with glowing moonsilver, for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-arrow-moon.webp' } },
   fl_arrow_ember:  { name: 'Emberforged arrows', pl: 'Emberforged arrows', type: 'resource', value: 28, desc: 'Arrows with smouldering emberforged tips, for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-arrow-ember.webp' } },
+  fl_arrow_star:   { name: 'Starmetal arrows', pl: 'Starmetal arrows', type: 'resource', value: 40, desc: 'The finest arrows there are, tipped with starmetal, for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/fl-arrow-star.webp' } },
   fl_shortbow:     { name: 'Shortbow',        type: 'resource', value: 10,  desc: 'A simple bow. Dexterity (ranged combat) will put it to use when it arrives.', look: { iconImg: 'art/icons/bow-shortbow.webp' } },
   fl_oak_bow:      { name: 'Oak shortbow',    type: 'resource', value: 40,  desc: 'A sturdy oak bow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-oak-shortbow.webp' } },
   fl_willow_bow:   { name: 'Willow longbow',  type: 'resource', value: 90,  desc: 'A springy willow longbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-willow-longbow.webp' } },
@@ -297,6 +298,8 @@ const ITEMS = {
   fl_oak_longbow:  { name: 'Oak longbow',     type: 'resource', value: 55,  desc: 'A long oak bow with a strong pull, for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-oak-longbow.webp' } },
   fl_willow_short: { name: 'Willow shortbow', type: 'resource', value: 70,  desc: 'A quick, light willow bow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-willow-shortbow.webp' } },
   fl_maple_short:  { name: 'Maple shortbow',  type: 'resource', value: 150, desc: 'A handsome maple shortbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-maple-shortbow.webp' } },
+  fl_spruce_short: { name: 'Spruce shortbow', type: 'resource', value: 200, desc: 'A light, springy spruce shortbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-spruce-shortbow.webp' } },
+  fl_spruce_bow:   { name: 'Spruce longbow',  type: 'resource', value: 240, desc: 'A tall spruce longbow for Dexterity (ranged combat), coming later.', look: { iconImg: 'art/icons/bow-spruce-longbow.webp' } },
   fl_yew_short:    { name: 'Yew shortbow',    type: 'resource', value: 270, desc: 'A swift yew shortbow. Dexterity (ranged combat) will put it to use when it arrives.', look: { iconImg: 'art/icons/bow-yew-shortbow.webp' } },
   /* Strength gear: atk adds damage per hit */
   sword_training: { name: 'Training sword', type: 'weapon', slot: 'mainHand', skill: 'strength', spd: 1, req: 1,  cost: 25,    mods: {}, stats: { atk: 2 },  look: { layer: 'art/hero/fight/sword-training2.webp', iconImg: 'art/icons/wep-training-sword.webp', tool: 'sword', col: '#c9b48a' } },
@@ -366,8 +369,8 @@ const WEAPONS = [
   { p: 'dagger',  name: 'dagger',     bars: 1, off: 0, k: .5,  spd: .7,  atk: .6,  acc: .2, desc: 'Quick and accurate: many light hits.' },
   { p: 'sword',   name: 'sword',      bars: 2, off: 4, k: 1,   spd: 1,   atk: 1,   desc: 'Balanced in speed and damage.' },
   { p: 'whammer', name: 'warhammer',  bars: 3, off: 6, k: 1.4, spd: 1.4, atk: 1.4, critDmg: .25, desc: 'Slow, heavy blows, and its critical hits land even harder.' },
-  { p: 'gsword',  name: 'great sword', bars: 4, off: 8, k: 1.8, spd: 1.3, atk: 1.75, two: true, desc: 'Two-handed: big hits, but no hand left for a shield.' },
-  { p: 'baxe',    name: 'battle axe', bars: 4, off: 9, k: 2,   spd: 1.6, atk: 2.1, crit: .03, two: true, desc: 'Two-handed: the hardest hits of all and the slowest, with no hand left for a shield.' },
+  { p: 'gsword',  name: 'greatsword', bars: 4, off: 8, k: 1.8, spd: 1.3, atk: 1.75, two: true, desc: 'Two-handed: big hits, but no hand left for a shield.' },
+  { p: 'baxe',    name: 'greataxe', bars: 4, off: 9, k: 2,   spd: 1.6, atk: 2.1, crit: .03, two: true, desc: 'Two-handed: the hardest hits of all and the slowest, with no hand left for a shield.' },
 ];
 const ARMOR = [
   { p: 'helm',   name: 'helmet',    slot: 'head',    bars: 1, off: 1,  k: .5,  def: .6, desc: 'Protects your head.' },
@@ -540,18 +543,21 @@ const SKILLS = [
       { id: 'fl_mith',     group: 'Arrows', name: 'Mithril arrows',  lvl: 30, base: 1, max: 1, swings: 4, xp: 120, drop: 'fl_arrow_mith',  qty: 15, inputs: { fl_headless: 15, bar_mith: 1 },  look: { whittle: '#c9d3dc', bg: 'art/fletching/bg-range.webp' } },
       { id: 'fl_moon',    group: 'Arrows', name: 'Moonsilver arrows', lvl: 50, base: 1, max: 1, swings: 4, xp: 160,  drop: 'fl_arrow_moon',  qty: 15, inputs: { fl_headless: 15, bar_moon: 1 },  look: { whittle: '#c9d3dc', bg: 'art/fletching/bg-range.webp' } },
       { id: 'fl_ember',    group: 'Arrows', name: 'Emberforged arrows', lvl: 60, base: 1, max: 1, swings: 4, xp: 260,  drop: 'fl_arrow_ember',  qty: 15, inputs: { fl_headless: 15, bar_ember: 1 },  look: { whittle: '#c9d3dc', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_star',     group: 'Arrows', name: 'Starmetal arrows', lvl: 70, base: 1, max: 1, swings: 6, xp: 400,  drop: 'fl_arrow_star',  qty: 15, inputs: { fl_headless: 15, bar_star: 1 },  look: { whittle: '#c9d3dc', bg: 'art/fletching/bg-range.webp' } },
       { id: 'fl_sinew',    group: 'Strings', name: 'Sinew',          lvl: 1,  base: 1, max: 1, swings: 2, xp: 4,   drop: 'sinew',           inputs: { raw_beef: 1 },   look: { whittle: '#b88850', bg: 'art/fletching/bg-range.webp' } },
       { id: 'fl_string',   group: 'Strings', name: 'Bow string',     lvl: 1,  base: 1, max: 1, swings: 2, xp: 6,   drop: 'bow_string',      inputs: { sinew: 1 },      look: { whittle: '#b88850', bg: 'art/fletching/bg-range.webp' } },
       { id: 'fl_short',    group: 'Bows',   name: 'Shortbow',        lvl: 1,  base: 1, max: 1, swings: 3, xp: 12,  drop: 'fl_shortbow',   inputs: { log_normal: 2, bow_string: 1 }, look: { whittle: '#b88850', bg: 'art/fletching/bg-range.webp' } },
       { id: 'fl_long',     group: 'Bows',   name: 'Longbow',         lvl: 5,  base: 1, max: 1, swings: 3, xp: 18,  drop: 'fl_longbow',      inputs: { log_normal: 2, bow_string: 1 }, look: { whittle: '#b88850', bg: 'art/fletching/bg-range.webp' } },
-      { id: 'fl_oak',      group: 'Bows',   name: 'Oak shortbow',    lvl: 15, base: 1, max: 1, swings: 4, xp: 30,  drop: 'fl_oak_bow',    inputs: { log_oak: 2, bow_string: 1 },    look: { whittle: '#a0703a', bg: 'art/fletching/bg-range.webp' } },
-      { id: 'fl_oak_long', group: 'Bows',   name: 'Oak longbow',     lvl: 20, base: 1, max: 1, swings: 4, xp: 38,  drop: 'fl_oak_longbow',  inputs: { log_oak: 2, bow_string: 1 },    look: { whittle: '#a0703a', bg: 'art/fletching/bg-range.webp' } },
-      { id: 'fl_willow_s', group: 'Bows',   name: 'Willow shortbow', lvl: 25, base: 1, max: 1, swings: 4, xp: 45,  drop: 'fl_willow_short', inputs: { log_willow: 2, bow_string: 1 }, look: { whittle: '#c8b070', bg: 'art/fletching/bg-range.webp' } },
-      { id: 'fl_willow',   group: 'Bows',   name: 'Willow longbow',  lvl: 30, base: 1, max: 1, swings: 5, xp: 55,  drop: 'fl_willow_bow', inputs: { log_willow: 2, bow_string: 1 }, look: { whittle: '#c8b070', bg: 'art/fletching/bg-range.webp' } },
-      { id: 'fl_maple_s',  group: 'Bows',   name: 'Maple shortbow',  lvl: 40, base: 1, max: 1, swings: 6, xp: 80,  drop: 'fl_maple_short',  inputs: { log_maple: 2, bow_string: 1 },  look: { whittle: '#c0582a', bg: 'art/fletching/bg-range.webp' } },
-      { id: 'fl_maple',    group: 'Bows',   name: 'Maple longbow',   lvl: 45, base: 1, max: 1, swings: 6, xp: 95,  drop: 'fl_maple_bow',  inputs: { log_maple: 2, bow_string: 1 },  look: { whittle: '#c0582a', bg: 'art/fletching/bg-range.webp' } },
-      { id: 'fl_yew_s',    group: 'Bows',   name: 'Yew shortbow',    lvl: 55, base: 1, max: 1, swings: 7, xp: 140, drop: 'fl_yew_short',    inputs: { log_yew: 2, bow_string: 1 },    look: { whittle: '#4f6e5a', bg: 'art/fletching/bg-range.webp' } },
-      { id: 'fl_yew',      group: 'Bows',   name: 'Yew longbow',     lvl: 60, base: 1, max: 1, swings: 8, xp: 170, drop: 'fl_yew_bow',    inputs: { log_yew: 2, bow_string: 1 },    look: { whittle: '#4f6e5a', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_oak',      group: 'Bows',   name: 'Oak shortbow',    lvl: 10, base: 1, max: 1, swings: 4, xp: 30,  drop: 'fl_oak_bow',    inputs: { log_oak: 2, bow_string: 1 },    look: { whittle: '#a0703a', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_oak_long', group: 'Bows',   name: 'Oak longbow',     lvl: 15, base: 1, max: 1, swings: 4, xp: 38,  drop: 'fl_oak_longbow',  inputs: { log_oak: 2, bow_string: 1 },    look: { whittle: '#a0703a', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_willow_s', group: 'Bows',   name: 'Willow shortbow', lvl: 20, base: 1, max: 1, swings: 4, xp: 45,  drop: 'fl_willow_short', inputs: { log_willow: 2, bow_string: 1 }, look: { whittle: '#c8b070', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_willow',   group: 'Bows',   name: 'Willow longbow',  lvl: 25, base: 1, max: 1, swings: 5, xp: 55,  drop: 'fl_willow_bow', inputs: { log_willow: 2, bow_string: 1 }, look: { whittle: '#c8b070', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_maple_s',  group: 'Bows',   name: 'Maple shortbow',  lvl: 30, base: 1, max: 1, swings: 6, xp: 80,  drop: 'fl_maple_short',  inputs: { log_maple: 2, bow_string: 1 },  look: { whittle: '#c0582a', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_maple',    group: 'Bows',   name: 'Maple longbow',   lvl: 35, base: 1, max: 1, swings: 6, xp: 95,  drop: 'fl_maple_bow',  inputs: { log_maple: 2, bow_string: 1 },  look: { whittle: '#c0582a', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_spruce_s', group: 'Bows',   name: 'Spruce shortbow', lvl: 40, base: 1, max: 1, swings: 7, xp: 110, drop: 'fl_spruce_short', inputs: { log_spruce: 2, bow_string: 1 }, look: { whittle: '#7d9484', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_spruce',   group: 'Bows',   name: 'Spruce longbow',  lvl: 45, base: 1, max: 1, swings: 7, xp: 125, drop: 'fl_spruce_bow',   inputs: { log_spruce: 2, bow_string: 1 }, look: { whittle: '#7d9484', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_yew_s',    group: 'Bows',   name: 'Yew shortbow',    lvl: 50, base: 1, max: 1, swings: 7, xp: 140, drop: 'fl_yew_short',    inputs: { log_yew: 2, bow_string: 1 },    look: { whittle: '#4f6e5a', bg: 'art/fletching/bg-range.webp' } },
+      { id: 'fl_yew',      group: 'Bows',   name: 'Yew longbow',     lvl: 55, base: 1, max: 1, swings: 8, xp: 170, drop: 'fl_yew_bow',    inputs: { log_yew: 2, bow_string: 1 },    look: { whittle: '#4f6e5a', bg: 'art/fletching/bg-range.webp' } },
     ],
     icon: '<path d="M6 26L25 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M28 4l-2.5 9-6.5-6.5z"/><path d="M5 27l1.5-7 3.5 3.5zM5 27l7-1.5-3.5-3.5z"/>' },
   { id: 'mining', gear: 'list', iconImg: 'art/icons/skill-mining.webp', name: 'Mining', gearName: 'Mining', verb: 'Mining', heroBase: 'art/hero/log2-base.webp', heroRect: [98, 62.8, 144.5], bareBody: true, scene: 'cave', indoor: true, fx: 'stone', actionsLabel: 'Rocks', toolLabel: 'Pickaxes', actions: ROCKS, d: 'Mine ores and coal to smelt into bars', c: '#6b7280',
@@ -715,8 +721,9 @@ SKILLS.filter(s => s.actions && !s.group).forEach(s => {
 });
 /* 0.1.106c: bows pay about 20% more than arrows of the same level (the matching above had tied them): you only need one bow,
    while arrows are used up. Mithril arrows had never been tuned, which also held the Willow longbow below the shortbow */
-const FLETCH_XP = { fl_short: 85, fl_long: 200, fl_oak: 420, fl_oak_long: 565, fl_willow_s: 640, fl_willow: 900, fl_maple_s: 1450, fl_maple: 1700, fl_yew_s: 2250, fl_yew: 2530, fl_mith: 750 };
-SKILLS.find(s => s.id === 'fletching').actions.forEach(a => { if (FLETCH_XP[a.id]) a.xp = FLETCH_XP[a.id]; if (a.id === 'fl_yew') a.swings = 7; });
+const BOW_SWINGS = { fl_iron: 3, fl_steel: 4, fl_mith: 5, fl_moon: 4, fl_ember: 6, fl_star: 6, fl_maple_s: 6, fl_maple: 6, fl_spruce_s: 7, fl_spruce: 7, fl_yew_s: 7, fl_yew: 7 };
+const FLETCH_XP = { fl_short: 85, fl_long: 200, fl_oak: 420, fl_oak_long: 565, fl_willow_s: 640, fl_willow: 900, fl_maple_s: 1450, fl_maple: 1700, fl_spruce_s: 2050, fl_spruce: 2150, fl_yew_s: 2250, fl_yew: 2530, fl_iron: 235, fl_steel: 469, fl_mith: 750, fl_moon: 1033, fl_ember: 1808, fl_star: 2070 };   // 0.1.106d: arrows too, so moving a bow to another level doesn't change the arrows at that level
+SKILLS.find(s => s.id === 'fletching').actions.forEach(a => { if (FLETCH_XP[a.id]) a.xp = FLETCH_XP[a.id]; if (BOW_SWINGS[a.id]) a.swings = BOW_SWINGS[a.id]; });
 /* 0.1.54: gentler success chances. Gathering went from 60% (low tiers) to 20% (Ember) at unlock, topping out at 90% to 50%;
    now 75% to 50% at unlock, topping out at 95% to 80% (tools still add their accuracy). Cooking starts at 75% instead of 60%
    and still reaches 100% at the same levels. Fletching and making Smithing gear always succeed.
