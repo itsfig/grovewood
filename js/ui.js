@@ -540,7 +540,7 @@ function syncKids(a, b) {
 }
 /* Which tab is lit: the training tab on the screen of the skill you're training, Skills on any other skill */
 function rTabSel() {
-  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : (['rankings', 'settings', 'guilds', 'inbox', 'events', 'journal'].includes(view) || (['home', 'shop'].includes(view) && inMore(view))) && !document.querySelector('.tabs [data-tab=more]').hidden ? 'more' : view;   // pages in the More menu light up More (when More is shown)
+  const tab = stageView() ? (S.on && vs === S.act.skill ? 'now' : 'skills') : (view === 'guilds' || (['rankings', 'settings', 'inbox', 'events', 'journal', 'wiki', 'home', 'shop'].includes(view) && inMore(view))) && !document.querySelector('.tabs [data-tab=more]').hidden ? 'more' : view;   // pages in the More menu light up More (when More is shown)
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
 }
 /* Under the scene: one line saying what unlocks next (health and food here when Scenery is off) */
@@ -1711,7 +1711,7 @@ function rRankings() {
 function rGuilds() {
   $('p-guilds').innerHTML = `<h2>Guilds</h2>${soon('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5zm0 4.5L9.5 9 12 15l2.5-6z"/></svg>', 'Guilds arrive with multiplayer', 'Team up with friends, share a guild bank, take on guild quests together and climb the guild rankings.')}`;
 }
-function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHome, shop: rShop, bag: rBag, quests: rQuests, events: rEvents, journal: rJournal, rankings: rRankings, inbox: () => rInbox(), guilds: rGuilds, settings: rSettings })[view](); }
+function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHome, shop: rShop, bag: rBag, quests: rQuests, events: rEvents, journal: rJournal, wiki: () => rWiki(), rankings: rRankings, inbox: () => rInbox(), guilds: rGuilds, settings: rSettings })[view](); }
 /* The look: the gold-rimmed design (body.calm) is the game's look. ?look=off in the address shows the plain older one, to compare.
  */
 /* The name on screen and in the browser tab come from GAME_NAME */
@@ -1739,7 +1739,7 @@ function go(v) {
   document.body.toggleAttribute('data-stage', stageView());
   const panel = stageView() ? 'trees' : v, tab = v === 'skill' ? 'skills' : v;
   closeMore();
-  ['skills', 'trees', 'home', 'shop', 'bag', 'quests', 'events', 'journal', 'inbox', 'rankings', 'guilds', 'settings'].forEach(p => { const el = $('p-' + p); if (el) el.hidden = p !== panel; });
+  ['skills', 'trees', 'home', 'shop', 'bag', 'quests', 'events', 'journal', 'wiki', 'inbox', 'rankings', 'guilds', 'settings'].forEach(p => { const el = $('p-' + p); if (el) el.hidden = p !== panel; });
   if (v === 'combat') { if (vs !== S.style) skillTab = 'actions'; vs = S.style; }
   rTabSel();
   if (stageView()) { rScene(); rStatus(); rSegs(); rTop(); requestAnimationFrame(fitView); } else document.body.removeAttribute('data-other');
@@ -2570,7 +2570,7 @@ document.querySelectorAll('.tabs button').forEach(b => {
 });
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', e => b.dataset.tab === 'now' ? (S.on && openSkill(S.act.skill)) : b.dataset.tab === 'more' ? (e.stopPropagation(), toggleMore(b)) : go(b.dataset.tab)));
 /* ---------- More menu (☰): Rankings and Settings, in a small pop-up beside the button ---------- */
-const MORE_ALL = [['home', 'Homestead'], ['shop', 'Shop'], ['events', 'Events'], ['journal', 'Journal'], ['inbox', 'Inbox'], ['rankings', 'Rankings'], ['settings', 'Settings']];
+const MORE_ALL = [['home', 'Homestead'], ['shop', 'Shop'], ['events', 'Events'], ['journal', 'Journal'], ['wiki', 'Guide'], ['inbox', 'Inbox'], ['rankings', 'Rankings'], ['settings', 'Settings']];
 const inMore = id => document.querySelector(`.tabs [data-tab=${id}]`)?.matches('.inmore, [hidden]');
 function toggleMore(btn) {
   let m = $('moreMenu'); if (m && !m.hidden) { closeMore(); return; }
@@ -2864,12 +2864,21 @@ const roomyTabs = matchMedia('(orientation:landscape) and (min-width:700px) and 
 const slimTabs = matchMedia('(orientation:portrait) and (max-width:419px)');
 function fitTabs() {
   const roomy = roomyTabs.matches;
-  ['events', 'journal', 'inbox', 'rankings', 'settings'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).hidden = !roomy);
+  ['events', 'journal', 'wiki', 'inbox', 'rankings', 'settings'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).hidden = !roomy);
   ['home', 'shop'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).classList.toggle('inmore', slimTabs.matches && !roomy));
   moreDot();
-  document.querySelector('.tabs [data-tab=more]').hidden = roomy;
-  if (roomy) closeMore();
+  const more = document.querySelector('.tabs [data-tab=more]'); more.hidden = roomy;
+  if (roomy) { closeMore(); tuckTabs(more); }
   rTabSel();
+}
+/* 0.1.108: when the buttons don't all fit on one row (or one column), the ones used least go under More, two or more at a time */
+function tuckTabs(more) {
+  const bar = document.querySelector('.tabs'), cs = getComputedStyle(bar), col = cs.flexDirection === 'column', px = x => parseFloat(x) || 0, all = [...bar.children], size = b => { const m = getComputedStyle(b); return col ? b.offsetHeight + px(m.marginTop) + px(m.marginBottom) : b.offsetWidth; };
+  const room = col ? bar.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom) : bar.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight), gap = px(col ? cs.rowGap : cs.columnGap);
+  const fits = () => { const on = all.filter(b => !b.hidden); return on.reduce((n, b) => n + (b.dataset.tab === 'now' && !col ? Math.max(170, size(b)) : size(b)) + gap, -gap) <= room; };   // the first button always has room for the longest skill name
+  if (room <= 0 || fits()) return;
+  more.hidden = false; const go = ['settings', 'rankings', 'wiki', 'inbox', 'events', 'journal'];
+  for (let i = 0; i < go.length && (i < 2 || !fits()); i++) document.querySelector(`.tabs [data-tab=${go[i]}]`).hidden = true;
 }
 /* More shows NEW when something tucked inside it is new */
 function moreDot() {
@@ -2885,6 +2894,7 @@ function moreDot() {
 }
 new MutationObserver(moreDot).observe(document.querySelector('.tabs'), { subtree: true, attributeFilter: ['class', 'hidden', 'data-count'] });
 roomyTabs.addEventListener('change', fitTabs); slimTabs.addEventListener('change', fitTabs); fitTabs();
+if (navigator.userAgent !== 'server') { let w = ''; new ResizeObserver(([e]) => { const n = Math.round(e.contentRect.width) + 'x' + Math.round(e.contentRect.height); if (n !== w && roomyTabs.matches) { w = n; requestAnimationFrame(fitTabs); } }).observe(document.querySelector('.tabs')); document.fonts?.ready.then(fitTabs); }
 addEventListener('resize', () => document.querySelectorAll('.cats').forEach(catsFade));
 
 /* No zooming: Safari ignores the page's "no zoom" setting, so pinches are stopped here too (double-tap zoom is off in styles.css) */

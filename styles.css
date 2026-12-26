@@ -2871,3 +2871,26 @@ body.calm #p-journal .seg button,body.calm #p-quests .seg button{overflow:visibl
 .coltile.no{opacity:1;cursor:pointer}
 .colsort{display:flex;align-items:center;gap:10px;margin:0 0 12px}.colsort>span{color:var(--mute);font-size:14px;white-space:nowrap}.colsort .seg{flex:1;margin:0}
 .colrar{display:flex;align-items:baseline;gap:8px;margin:18px 0 0;font-size:17px}.colrar b{color:var(--rc)}.colrar small{color:var(--mute);font-size:14px;font-weight:600}
+
+/* 0.1.108: the Guide, and the (i) at the top right of every skill's scene */
+.sceneinfo{position:absolute;right:8px;top:8px;z-index:4;width:36px;height:36px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(10,20,15,.55);color:#f6e6be;border:0;cursor:pointer}
+.sceneinfo::after{content:"";position:absolute;inset:-6px}.sceneinfo svg{width:24px;height:24px}.sceneinfo:hover{color:#ffd76a}
+.wktop{margin:4px 0 10px}.wktop h1{font:700 26px/1.1 Cinzel,Georgia,serif;color:var(--gold);margin:0 0 4px}.wktop small{color:var(--mute);font-size:14px}
+#wkQ{display:block;box-sizing:border-box;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:46px;width:100%}#wkBody>.list:first-child{margin-top:12px}
+.wkh{margin:22px 0 8px;font-size:18px;font-weight:800;color:var(--ink)}#wkBody>.wkh:first-child{margin-top:16px}
+.wkcard{display:block;padding:14px 16px}.wkl{margin:0;padding:0 0 0 18px;display:grid;gap:8px;line-height:1.4}.wkl li::marker{color:var(--gold)}
+.card.wkrow,.card.wkmat{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);padding:10px 12px}
+.card.wkrow>div:not(.ic),.card.wkmat>div:not(.ic){flex:1;min-width:0;display:grid;gap:2px}.wkrow small,.wkmat small{color:var(--mute);line-height:1.3}.wkrow .ic,.wkmat .ic{flex:none}
+button.wkrow{cursor:pointer}[data-item].wkrow,[data-mon].wkrow,[data-wk].wkrow,.wkmat [data-item],.wkmat [data-mon]{cursor:pointer}
+.wkrow.no>.ic{filter:grayscale(1);opacity:.6}.wkrow.no b{color:var(--mute)}
+.wkok{flex:none;color:#7ccf66;font-weight:800}.wklk{flex:none;color:var(--mute);opacity:.7}.wklk svg{width:18px;height:18px}.wkarr{flex:none;color:var(--mute);font-size:22px}
+.wkmore{font-style:normal;opacity:.8}
+.wkins{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.wkin{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:2px 9px 2px 5px;border-radius:9px;background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.wkin .iimg,.wkin svg{width:22px;height:22px}
+.wklv{margin:0 0 16px}.wklv h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px}.wklv h3 span{padding:3px 11px;border-radius:99px;background:rgba(232,184,74,.16);color:var(--gold);font-weight:800}.wklv h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.wklv.next h3 span{background:var(--gold);color:var(--gold-ink)}.wklv h3 em{font-style:normal;color:var(--gold);font-size:13px;font-weight:700}
+.wkkinds{display:flex;gap:8px;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none}.wkkinds::-webkit-scrollbar{display:none}
+.wkkinds button{flex:none;min-height:40px;padding:0 16px;border-radius:99px;background:#231910;border:1px solid var(--line);color:#d9c49a;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.wkkinds button[aria-pressed=true]{background:linear-gradient(180deg,#6b5428,#4c3b1b);color:#fff2cc;border-color:var(--gold)}
+.wkall{float:right}
+.achcathead .btn{flex:none}
+/* the top menu uses the whole width, and its buttons never squeeze into each other */
+@media (min-width:1024px) and (min-height:600px){body .tabs,body:not([data-stage]) .tabs,body[data-stage][data-full] .tabs,body[data-stack][data-stage] .tabs{padding-left:16px;padding-right:16px}.tabs button{flex:none}}
