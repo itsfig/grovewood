@@ -378,6 +378,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.108a', at: '2026-12-26', notes: ['Skills: unlocked skills no longer show a description, so there\'s less to scroll. To read about a skill, open it and tap the i button'] },
   { v: '0.1.108', at: '2026-12-26', notes: ['New: the Guide, under More. It explains how every skill works, what unlocks at each level and where to get what you need', 'Search the Guide for any skill, monster or item', 'The Guide also covers the basics: time away, Perfect hits, food, whetstones, the Task queue, the Homestead and the Ebony Castle', 'Tap the new i button at the top right of any skill\'s picture to open its guide'] },
   { v: '0.1.107', at: '2026-12-26', notes: ['NEW: the Collection Log! It tracks every item you can find in the game, 267 so far. Everything you\'ve ever owned already counts, even if you sold it. Find it in the Journal.',
     'Collection Log rewards: claim Platinum at 25, 50, 100, 150, 200 and 250 items, plus the new Curator title at 250. Sort it by category, rarity or name, and tap an item to see how to get it.',

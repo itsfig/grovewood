@@ -606,8 +606,8 @@ function skillCards(list) {
     const live = !!s.actions && !s.soon, l = lvl(s.id), active = live && S.on && S.act.skill === s.id;
     return `<button class="sk${live ? (active ? ' on' : '') : ' soon'}${live && canUpgrade(s.id) ? ' dot' : ''}" ${live ? `data-skill="${s.id}"` : 'disabled'}>
       <span class="row">${skillIcon(s)}${live ? `<span class="lv"><small>Level</small><b>${l.L}</b></span>` : `<span class="lock">${LOCK}</span>`}</span>
-      <span><span class="nm">${s.name}${live && active ? '<span class="pill">Active</span>' : ''}${live && typeof evTag === 'function' ? evTag(s.id) : ''}</span><small class="d">${s.d}</small></span>
-      ${live ? '' : '<span class="soonlbl">Coming soon</span>'}<span${live ? '' : ' hidden'}><span class="mini"><i style="width:${l.into / l.next * 100}%"></i></span>${live ? `<span class="xpl">${l.max ? '<span>Max level</span>' : `<span>${fmt(l.into)} / ${fmt(l.next)} XP</span><span>Lv ${l.L + 1}</span>`}</span>` : ''}</span>
+      <span><span class="nm">${s.name}${live && active ? '<span class="vh">Active</span>' : ''}${live && typeof evTag === 'function' ? evTag(s.id) : ''}</span>${live ? '' : `<small class="d">${s.d}</small>`}</span>
+      ${live ? '' : '<span class="soonlbl">Coming soon</span>'}<span${live ? ' class="skbar"' : ' hidden'}><span class="mini"><i style="width:${l.into / l.next * 100}%"></i></span>${live ? `<span class="xpl">${l.max ? '<span>Max level</span>' : `<span>${fmt(l.into)} / ${fmt(l.next)} XP</span><span>Lv ${l.L + 1}</span>`}</span>` : ''}</span>
     </button>`;
   }).join('')}</div>`;
 }
