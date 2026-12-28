@@ -110,7 +110,14 @@ const LK = (() => {
     });
     return c;
   }
-  return { sheet, load };
+  /* one drawn layer of a skill's hero (js/acts.js) in this look. mk: its mask, or null when nothing in it changes colour */
+  function layer(im, mk, x, y, w, h, look, ref) {
+    const [cv, t, d] = px(im, x, y, w, h); if (!mk) return cv;
+    const R = LOOK_REF[look.h], own = lookKey(look); if (layer.key !== own) { layer.key = own; layer.luts = {}; for (const q in LOOK_PART) { const p = LOOK_PART[q]; layer.luts[q] = lut(R[p] || LOOK_REF.both[p], lookColor(p, look[p])[2], p === 'eyes'); } }
+    recolor(d, px(mk, x, y, w, h)[2], layer.luts, skinTone(ref, lookColor('skin', look.skin)[2], look.skin)); t.putImageData(d, 0, 0); return cv;
+  }
+  const lookKey = l => Object.values(l).join();
+  return { sheet, load, layer, canvas, lookKey };
 })();
 
 /* ---------- a hero standing in a place ----------

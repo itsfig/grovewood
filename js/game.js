@@ -118,19 +118,20 @@ function impact() {
   const w = watching(), fight = !!a.hp;
   if (fight) { attack(a, w); return; }
   hits++;
-  if (w && !a.steal && (!castMode() || hits >= swingsFor(a))) { if (fight) { hitFx(dmg(S.act.skill, a)); sfx(skill().hitSfx); } else { chips(skill().fx); sfx(skill().fx); } shake(); }   // casting a rod: just one splash, at the catch
+  if (w && !a.steal && !(actHas(S.act.skill) && ACTS[actKey(S.act.skill, a)].every === 'try' && !castMode()) && (!castMode() || hits >= swingsFor(a))) { if (fight) { hitFx(dmg(S.act.skill, a)); sfx(skill().hitSfx); } else { chips(skill().fx); sfx(skill().fx); } shake(); }   // casting a rod: just one splash, at the catch
   if (hits >= swingsFor(a)) {
     hits = 0;
     /* the full set of swings is done: one roll decides whether the log comes off */
     const pm = perfTake(true);   // a Perfect never fails (0.1.65a)
     if (pm === 1 && Math.random() >= successFor(a)) {   // failed: a recipe loses its materials
+      actWon = { at: performance.now(), ok: false, id: '' };
       if (a.fail) S.stats.burnt = (S.stats.burnt || 0) + 1;
       if (a.steal) { S.stats.caught = (S.stats.caught || 0) + 1; caughtAt = performance.now(); }
       if (a.inputs) { spend(a, 1); liveActions(); }
       if (w) {
         if (a.look?.anvil) { anvilItem('fail'); const t = ANV_TOP(); float('Failed', 'miss mmiss', t.y, 0, px(t.x)); }   // the metal crumbles off the anvil
         else if (a.steal) { float(a.look.mark ? 'Caught!' : 'Spotted!', 'miss mmiss', a.look.mark ? '17%' : '11%', 0, px(a.look.mark ? 236 : 252)); sfx('miss'); }
-        else float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss', a.look?.pan ? '50%' : '16%', 0, a.look?.pan ? px(206) : undefined);
+        else float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss', a.look?.pan ? '50%' : '16%', 0, a.look?.pan ? px(192) : undefined);
         rSegs();
       }
       if (a.fail) { panOut = a.fail; panUntil = performance.now() + 700; }   // the burnt food shows in the pan
@@ -139,6 +140,7 @@ function impact() {
       return;
     }
     perfMult = pm; perfLoot = pm > 1 && perfUp() >= 4 ? PERF_LOOT : 0; let r; try { r = grant(a, 1); } finally { perfMult = 1; perfLoot = 0; }
+    actWon = { at: performance.now(), ok: !r.none, id: r.drop || a.drop };
     if (w && r.twice) float(r.twice, 'perf', '37%', 300, px(256));
     if (a.steal) { caughtAt = 0; if (w) sfx(a.range ? 'coins' : 'swipe'); }
     if (r.none) { outOf(a); return; }
@@ -154,25 +156,26 @@ function impact() {
       if (sk === 'faith') {}
       else if (a.steal) {   // it goes from the hand into his pocket, and the numbers rise over whoever (or whatever) he took it from
         const tx = px(a.look.mark ? 236 : 252);
-        dropItem(r.drop, { x: STEAL_AT.x, y: STEAL_AT.y, fall: 0, dx: -58 }, 'grab');
+        if (!actHas(sk)) dropItem(r.drop, { x: STEAL_AT.x, y: STEAL_AT.y, fall: 0, dx: -58 }, 'grab');   // the new heroes hold it in their hand
         float(`+${r.n} ${plural(r.drop, r.n)}`, '', a.look.mark ? '15%' : '12%', 80, tx); float(`+${r.x} XP`, 'xp', a.look.mark ? '23%' : '20%', 240, tx);
         (r.extra || []).forEach((e, i) => float(`+${e.n} ${plural(e.id, e.n)}`, '', (a.look.mark ? 31 : 28) + 8 * i + '%', 320, tx));
       }
       else if (sk === 'jewel') dropItem(a.drop, { x: spot.x - 9, y: (spot.y - 8) / 2.4 + '%', fall: (206 - spot.y) / 2.4 - 3 }, 'small');
-      else if (anv) anvilItem('made', a.drop); else if (hold) dropItem(a.drop, { x: hold.x, y: hold.y / 2.4 + '%', fall: (204 - hold.y) / 2.4 - 6 }); else if (!pan) dropItem(a.drop);
+      else if (anv) anvilItem('made', a.drop); else if (hold) dropItem(a.drop, { x: hold.x, y: hold.y / 2.4 + '%', fall: (204 - hold.y) / 2.4 - 6 }); else if (!pan && !(sk === 'fishing' && actHas(sk))) dropItem(a.drop);   // the new heroes: the fish is in the net or on the line
       if (fight) killFx();
       const fishy = !pan && !a.steal && $('scene').classList.contains('fish');   // fishing: the numbers come off the fish once it's up in the air
       if (a.steal) {}
+      else if (sk === 'fishing' && actHas(sk)) { const p = actSpot(sk, a), y = parseFloat(p.y) - 30; if (/pole/.test(a.tool)) p.x += 42; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 200, px(p.x + 14)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 380, px(p.x + 14)); }   // over the net or the float
       else if (fishy) { float(`+${r.n} ${plural(a.drop, r.n)}`, '', FISH_END.y, 560, px(FISH_END.x)); float(`+${r.x} XP`, 'xp', (parseFloat(FISH_END.y) + 9) + '%', 760, px(FISH_END.x)); }
       else if (anv) { const t = ANV_TOP(); float(`+${r.n} ${plural(a.drop, r.n)}`, '', t.y, 120, px(t.x)); float(`+${r.x} XP`, 'xp', (parseFloat(t.y) + 9) + '%', 300, px(t.x)); }   // rising from the new bar
       else if (pan) {
-      float(`+${r.n} ${plural(a.drop, r.n)}`, '', '50%', 0, px(206));
-      float(`+${r.x} XP`, 'xp', '58%', 250, px(206));
+      float(`+${r.n} ${plural(a.drop, r.n)}`, '', '50%', 0, px(192));
+      float(`+${r.x} XP`, 'xp', '58%', 250, px(192));
       }
       else if (spot) { const y = (spot.y - 14) / 2.4; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 300, px(spot.x)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 460, px(spot.x)); }   // over the basin, or over the gem
       else if (hold) { const y = 204 / 2.4 - 8; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 480, px(hold.x)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 640, px(hold.x)); }   // rising from where it landed
       else { const l = LAND(); float(`+${r.n} ${plural(a.drop, r.n)}`, '', l.y, 480, px(l.x)); float(`+${r.x} XP`, 'xp', (parseFloat(l.y) + 9) + '%', 640, px(l.x)); }   // rising from the log or ore where it lands
-      (r.extra || []).filter(e => e.id.startsWith('gem_')).forEach((e, i) => { const l = LAND(); setTimeout(() => dropItem(e.id), 200); float(`+${e.n} ${plural(e.id, e.n)}!`, 'gemf', (parseFloat(l.y) - 9 - 9 * i) + '%', 800, px(l.x)); });   // a gem pops out too
+      (a.steal ? [] : r.extra || []).filter(e => e.id.startsWith('gem_')).forEach((e, i) => { const l = LAND(); setTimeout(() => dropItem(e.id), 200); float(`+${e.n} ${plural(e.id, e.n)}!`, 'gemf', (parseFloat(l.y) - 9 - 9 * i) + '%', 800, px(l.x)); });   // a gem pops out too
     }
     after(r);
     if (a.inputs && canMake(a) < 1) outOf(a);
@@ -242,6 +245,7 @@ function markFrame(now) {
   if (el.dataset.f != f) { el.dataset.f = f; el.setAttribute('x', -512 * f); }
 }
 function heroFrame(now) {
+  if (actHas(vs)) { actFrame(now); return; }
   const els = document.querySelectorAll('#hero .frames'); if (!els.length) return;
   const p = S.on && watching() && !downAt ? (((now - start) / (swingT() * 1000)) % 1 + 1) % 1 : 0;
   let i = 0;
@@ -274,11 +278,11 @@ function panFood(i, now) {
 /* Fletching: the log (or whatever the recipe uses) is held in the empty fist and moves with it each frame */
 const HOLD_AT = [[349, 276], [347, 275], [345, 276], [342, 278], [351, 276]];   // the empty fist's middle in each 512 x 512 frame
 const HOLD_OFF = [10, -36];   // the log stands up out of the fist, which grips its lower end
-function holdPt() { const r = SKILL.fletching.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + (349 + HOLD_OFF[0]) * k, y: r[1] + (276 + HOLD_OFF[1]) * k }; }   // in scene units
+function holdPt() { if (actHas('fletching')) return actPt('fletching', [449, 432]); const r = SKILL.fletching.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + (349 + HOLD_OFF[0]) * k, y: r[1] + (276 + HOLD_OFF[1]) * k }; }   // in scene units
 const holdSrc = id => ITEMS[id]?.look?.iconImg || ITEMS[id]?.look?.img || '';
 /* 0.1.86a: Jewelcrafting: the gem being worked on sits on the bench's pad, under the chisel (it doesn't move with the hand) */
 const JEWEL_GEM_AT = [274, 318];   /* 0.1.90d: on the pad, right under the chisel tip (the bench moved right) */
-const jewelSpot = () => { const r = SKILL.jewel.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + JEWEL_GEM_AT[0] * k, y: r[1] + (JEWEL_GEM_AT[1] - 20) * k }; };   // 0.1.90d: the gem on the bench, in scene units
+const jewelSpot = () => { if (actHas('jewel')) return actPt('jewel', [521, 484]); const r = SKILL.jewel.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + JEWEL_GEM_AT[0] * k, y: r[1] + (JEWEL_GEM_AT[1] - 20) * k }; };   // 0.1.90d: the gem on the bench, in scene units
 /* 0.1.90b: Faith: where the cupped palms are in each 512 x 512 frame (from the art's offering_anchors.json, moved with the frame); the bone's bottom middle sits there. Gone on the release (frames 4 and 5) */
 const FAITH_HOLD_AT = [[273, 232], [276, 177], [334, 191], null, null];
 function holdItem(i) {
@@ -679,7 +683,8 @@ function perfTarget() {
   return { t: start + (done + IMPACT) * swingT() * 1000, key: start + ':' + done };
 }
 function perfSpot() {
-  const a = action();
+  const a = action(), hit = actSpot(S.act.skill, a);
+  if (hit) return hit;
   if (a.hp) { const m = monTop(a); return { x: m.x, y: (parseFloat(m.y) + 18) + '%' }; }
   if (a.look?.anvil) return ANV_TOP();
   if (a.look?.pan || S.act.skill === 'cooking') return { x: 204, y: '71%' };

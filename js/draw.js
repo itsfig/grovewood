@@ -4,6 +4,7 @@
    The character is built in layers from the equipped items'
    `look`, so new gear shows up without new drawing code.
    ========================================================= */
+if (navigator.userAgent === 'server') Object.assign(globalThis, { actHas: () => false, actSpot: () => null, actWon: null });   // the server plays without the animations in js/acts.js
 
 /* ---------- scenery: one backdrop per skill (SKILLS[].scene) ----------
    Scenes are drawn from x=-360 to x=720 (three screens wide) so the
@@ -160,10 +161,10 @@ function preloadArt(sk) {
   const s = SKILL[sk]; if (!s?.actions) return;
   const stage = typeof shown === 'function' && vs === sk ? shown().stage : null;
   const L = lvl(sk).L, acts = (s.group === 'combat' ? s.actions.filter(a => a.stage === (stage || action().stage)) : s.actions).filter(a => a.lvl <= L || a.id === S.act.action);   // only what you can use now: locked ones load when you get there
-  const urls = [s.heroBase];
+  const act = actHas(sk); if (act) actWarm(sk); const urls = [act ? null : s.heroBase];
   if (stage === 'ebony' || S.act.action === 'ebony') { const nx = DUN_ROOMS[((S.dun?.room | 0) + 1) % DUN_ROOMS.length]; urls.push(nx.bg, nx.look.sheet); }   // the next room
   acts.filter(a => !a.soon).forEach(a => urls.push(a.look?.mark, a.look?.stall, a.look?.img, a.look?.bg, a.look?.sheet, a.look?.attack, a.look?.death));
-  Object.values(loadout(sk)).forEach(id => { const k = ITEMS[id]?.look; if (k) urls.push(k.layer, k.sprite, k.full, k.base); });
+  Object.values(loadout(sk)).forEach(id => { const k = ITEMS[id]?.look; if (k && !act) urls.push(k.layer, k.sprite, k.full, k.base); });
   /* The pictures for where you are now are fetched ahead and kept, so switching to them is quick. Only this place's are kept,
      so phones don't run short of memory. (0.1.70o: no longer unpacked ahead with decode(): iPhones could then skip drawing
      a picture that was still being unpacked, and leave the scene empty) */
@@ -206,10 +207,10 @@ function rockSVG(k) {
     <path d="M222 117q-7 6 0 12z" fill="#b8b2a4"/>`;
 }
 /* Smithing anvil with a glowing piece of metal on it */
-const ANV = { x: 194, y: 177, w: 68, r: 2.305 };   // anvil placement in the scene (r = width / height)   // anvil placement in the scene
+const ANV = { x: 157.8, y: 165.1, w: 87.4, r: 2.31 };   // anvil placement in the scene (r = width / height)   // anvil placement in the scene
 function anvilSVG(k) {
   /* Hand-painted anvil, sized so the hammer's strike frame lands on its face, with the hot metal on top */
-  if (k.img) return `<g transform="translate(${ANV.x} ${ANV.y})"><image href="${k.img}" width="${ANV.w}" height="${ANV.w / ANV.r}"/></g><g id="anvItem" class="anvitem"></g>`;   // what's being worked lies on top (see anvilItem in ui.js)
+  if (k.img) return `<g transform="translate(${ANV.x} ${ANV.y})"><image href="art/hero/act/prop-anvil.webp" width="${ANV.w}" height="${ANV.w / ANV.r}"/></g><g id="anvItem" class="anvitem"></g>`;   // what's being worked lies on top (see anvilItem in ui.js)
   return `<path d="M232 204h52l-6-22h-40z" fill="#3a3f46"/><rect x="242" y="150" width="32" height="32" fill="#4a4f57"/>
     <path d="M202 128h86v12h-14l-8 12h-42l-8-12h-14z" fill="#5a6069"/><path d="M202 128q-14 2-22 8h22z" fill="#5a6069"/><rect x="202" y="128" width="86" height="3" fill="#7a818a"/>
     <rect x="214" y="121" width="34" height="7" rx="2" fill="${k.glow}" style="filter:drop-shadow(0 0 5px ${k.glow})" class="flick"/>
@@ -218,7 +219,7 @@ function anvilSVG(k) {
 /* Cooking: a campfire with food roasting on a spit */
 /* Pan cooking: a small campfire right under the frying pan (the food itself rides in the pan, see heroFrame) */
 const panFireSVG = () => `<ellipse cx="206" cy="207" rx="28" ry="4" fill="#000" opacity=".25"/><image class="pfire" href="art/cooking/fire.webp" x="174" y="148.5" width="64" height="64"/>`;   // your campfire, right under the pan
-const fireSVG = k => k.pan ? panFireSVG() : `<ellipse cx="256" cy="205" rx="34" ry="5" fill="#000" opacity=".2"/>
+const fireSVG = k => k.pan ? (actHas('cooking') ? actProp('cooking') : panFireSVG()) : `<ellipse cx="256" cy="205" rx="34" ry="5" fill="#000" opacity=".2"/>
   <g fill="#8a8478"><ellipse cx="228" cy="201" rx="7" ry="5"/><ellipse cx="284" cy="201" rx="7" ry="5"/><ellipse cx="244" cy="204" rx="6" ry="4"/><ellipse cx="270" cy="204" rx="6" ry="4"/></g>
   <rect x="230" y="192" width="52" height="8" rx="4" fill="#6b4423" transform="rotate(-14 256 196)"/><rect x="230" y="192" width="52" height="8" rx="4" fill="#7a5030" transform="rotate(14 256 196)"/>
   <g class="flames"><path class="flame f1" d="M256 196q-20-10-12-34q4 12 10 13q2-14-4-26q24 14 18 47z" fill="#ff7a2a"/><path class="flame f2" d="M257 196q-11-6-6-20q3 7 7 7q1-8-2-14q13 9 9 27z" fill="#ffd27a"/></g>
@@ -233,7 +234,7 @@ const benchSVG = k => `<ellipse cx="214" cy="206" rx="30" ry="4" fill="#000" opa
   <rect x="196" y="163" width="40" height="5" rx="2.5" fill="${k.bench}" stroke="#3a2416" stroke-width="1" transform="rotate(-6 216 165)"/>
   <g fill="#e8c89a"><path d="M240 204q4-3 8 0q-4 2-8 0z"/><path d="M186 205q3-3 7 0q-3 2-7 0z"/></g>`;
 /* 0.1.90c: Faith: the stone offering basin, standing on the floor to the right; its rim sits just under the hands held out */
-const BASIN = { x: 186, y: 206, w: 82, r: 1.037 };   // left edge, floor line, width (r = width / height)
+const BASIN = { x: 188, y: 206, w: 82, r: 1.037 };   // left edge, floor line, width (r = width / height)
 const basinSVG = k => `<ellipse cx="${BASIN.x + BASIN.w / 2}" cy="${BASIN.y - 1}" rx="${BASIN.w * .42}" ry="3.5" fill="#000" opacity=".22"/><image href="${k.basin}" x="${BASIN.x}" y="${BASIN.y - BASIN.w / BASIN.r}" width="${BASIN.w}" height="${BASIN.w / BASIN.r}"/>`;
 /* 0.1.100: Pickpocketing: a person with his back to you (markFrame in game.js turns him round when he catches you), or a market stall. fit: standing still inside the 512 frame */
 const MARK = { x: 163, y: 61.2, s: 144.5 }, STALL = { x: 164, y: 37.5, s: 174 };
@@ -436,6 +437,7 @@ function dollHero(wear, layers, [x, y, s]) {
   return `<ellipse cx="152" cy="205" rx="30" ry="5" fill="#000" opacity=".18"/><svg data-doll="${key}" data-plain="${layers.filter(Boolean).join('|')}" x="${x - DOLL_PAD * k}" y="${y - DOLL_PAD * k}" width="${w}" height="${w}" viewBox="0 0 ${DOLL_W} ${DOLL_W}" overflow="hidden">${dollPic(key, layers.filter(Boolean).join('|'))}</svg>`;
 }
 function heroSVG(sk) {
+  if (actHas(sk)) return heroAct(sk, shown());   // the new heroes (js/acts.js)
   const ld = loadout(sk);
   const tool = ITEMS[ld.mainHand || (sk === vs && shown()?.tool)]?.look || {};   // Fishing before your first catch: the tool this spot uses
   const skill = typeof sk === 'string' ? SKILL[sk] : sk;

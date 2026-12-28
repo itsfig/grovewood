@@ -228,7 +228,7 @@ const artAgain = () => { if (document.hidden) return; $('scene').querySelectorAl
 addEventListener('online', artAgain); document.addEventListener('visibilitychange', artAgain);
 /* Smithing: what you're working lies on the anvil (the ores or bars going in), turns into what you made, or crumbles away on a fail */
 let anvTimer = 0;
-const ANV_SPOT = { x: ANV.x + ANV.w * .42, y: ANV.y + 5.5 };   // where pieces rest on the anvil's face (their bottom centre), under the hammer's strike
+const ANV_SPOT = { x: ANV.x + ANV.w * .43, y: ANV.y + 5.5 };   // where pieces rest on the anvil's face (their bottom centre), under the hammer's strike
 function anvilItem(mode, id) {
   const el = document.getElementById('anvItem'), a = shown();
   if (!el || !a?.look?.anvil) return;
@@ -862,6 +862,7 @@ function rEquip() { $('sheetBody').innerHTML = `<div class="eqm">${eqSlot ? eqPi
 const EQ_MID = { logging: 164, mining: 164, strength: 165, smithing: 164, fletching: 173, fishing: 178, cooking: 157 };   // Fishing and Cooking lean a little to keep the rod and the knees off the slots
 /* The character as they look in this skill, standing still */
 function eqHero(sk) {
+  if (actHas(sk)) return heroActStill(sk);
   const bare = !SKILL[sk].heroBase && !ITEMS[loadout(sk).mainHand]?.look?.full;   // these skills' art comes with the tool in hand: without one, they stand empty-handed
   const art = bare ? layerHero([SKILL.mining.heroBase], SKILL.mining.heroRect) : heroSVG(sk);
   return `<svg class="eqhero" viewBox="${(EQ_MID[sk] || 164) - (sk === 'strength' && ITEMS[loadout(sk).legs]?.look?.part ? 60 : 56)} 62 112 148" aria-hidden="true">${art.replace(/<image id="panFood"[^>]*\/>/, '').replace('<g id="holdItem"></g>', '').replace(/class="frames"/g, 'x="0"')}</svg>`;
@@ -1881,12 +1882,12 @@ function sfx(kind) {
 }
 /* Bits that fly off with each swing: wood chips, stone chips or forge sparks */
 function chips(kind) {
-  if (!S.set.fx) return;
-  if (kind === 'stone') bits('#b8b2a4', 6, -40, 14);
-  else if (kind === 'splash') { bits('#d6f0fb', 6, -34, 8); bits('#7cc0e0', 3, -24, 18); }
+  if (!S.set.fx) return; const at = (kind === 'stone' || kind === 'wood' || kind === 'splash') && actSpot(vs, action()) || undefined;
+  if (kind === 'stone') bits('#b8b2a4', 6, -40, 14, at);
+  else if (kind === 'splash') { bits('#d6f0fb', 6, -34, 8, at); bits('#7cc0e0', 3, -24, 18, at); }
   else if (kind === 'sparks') { bits('#ffd27a', 5, -30, 30); bits('#ff8a3d', 4, -20, 40); }
   else if (kind === 'shave' && SKILL[vs]?.hold) bits('#e8c98e', 4, -10, 24, { x: 192, y: '60%' });   // wood shavings off the knife, at the fist
-  else bits('#f3d9a8', 5, -38, 12);
+  else bits('#f3d9a8', 5, -38, 12, at);
 }
 function shake() { if (!S.set.fx || S.set.low) return; const g = $('tree'); g.classList.remove('hit'); g.getBoundingClientRect(); g.classList.add('hit'); }
 let dmgN = 0;
