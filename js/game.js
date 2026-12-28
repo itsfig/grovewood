@@ -165,7 +165,7 @@ function impact() {
       if (fight) killFx();
       const fishy = !pan && !a.steal && $('scene').classList.contains('fish');   // fishing: the numbers come off the fish once it's up in the air
       if (a.steal) {}
-      else if (sk === 'fishing' && actHas(sk)) { const p = actSpot(sk, a), y = parseFloat(p.y) - 30; if (/pole/.test(a.tool)) p.x += 42; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 200, px(p.x + 14)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 380, px(p.x + 14)); }   // over the net or the float
+      else if (sk === 'fishing' && actHas(sk)) { const p = actSpot(sk, a), y = parseFloat(p.y) - 30; if (a.tool !== 'fish_net') p.x += 42; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 200, px(p.x + 14)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 380, px(p.x + 14)); }   // over the net or the float
       else if (fishy) { float(`+${r.n} ${plural(a.drop, r.n)}`, '', FISH_END.y, 560, px(FISH_END.x)); float(`+${r.x} XP`, 'xp', (parseFloat(FISH_END.y) + 9) + '%', 760, px(FISH_END.x)); }
       else if (anv) { const t = ANV_TOP(); float(`+${r.n} ${plural(a.drop, r.n)}`, '', t.y, 120, px(t.x)); float(`+${r.x} XP`, 'xp', (parseFloat(t.y) + 9) + '%', 300, px(t.x)); }   // rising from the new bar
       else if (pan) {
