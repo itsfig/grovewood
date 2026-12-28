@@ -2897,3 +2897,34 @@ button.wkrow{cursor:pointer}[data-item].wkrow,[data-mon].wkrow,[data-wk].wkrow,.
 /* 0.1.108a: unlocked skill cards have no description; the XP bars line up along the bottom */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sk:not(.soon){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}.sk .skbar{margin-top:auto}
+
+/* making your hero (js/look.js): in the welcome screens, over the game, and the hero in the profile */
+.welcome:has(.w-hero) .welpic{display:none}
+.welcome:has(.w-hero) .welcard{height:100%;max-height:860px;width:min(100%,560px);overflow:hidden}
+.welstep.w-hero{flex:1;min-height:0;padding:0;gap:0;display:flex;flex-direction:column}
+.hmstage{position:relative;flex:1 1 0;min-height:210px;overflow:hidden;border-radius:20px 20px 0 0;background:#5f8a4c}.hmstage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hmstage::after{content:"";position:absolute;inset:auto 0 -1px;height:30px;background:linear-gradient(transparent,#2a2018);pointer-events:none}
+.hmwho{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;background:rgba(28,20,12,.84);border:1.5px solid rgba(232,184,74,.55);border-radius:16px;padding:4px}
+.hmwho button{min-width:104px;min-height:44px;border-radius:12px;font-weight:600;font-size:17px;color:#f1e4c8}.hmk button{font-family:inherit;border:0;cursor:pointer;touch-action:manipulation}.hmwho button{background:none}
+.hmk .hmwho [aria-pressed=true],.hmk .hmtabs [aria-pressed=true]{background:#f2b43c;color:#2e2014}
+.hmload{position:absolute;inset:0;display:grid;place-content:center;gap:12px;margin:0;padding:20px;background:rgba(42,32,24,.86);color:#f1e4c8}.hmload[hidden]{display:none}
+.hmpan{flex:none;display:grid;gap:10px;padding:8px 16px 16px}
+.w-hero .hmt{min-height:28px;margin:0;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:23px}
+.w-hero .hmt.hmlk{font:500 17px/1.25 Fredoka,system-ui,sans-serif;letter-spacing:0;color:#f1e4c8}.hmt svg{flex:none;width:20px;height:20px;color:#f2b43c}.hmt b{color:#f2c766}
+.hmtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.hmtabs button{min-height:44px;padding:0 2px;border-radius:12px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px rgba(232,184,74,.28);color:#f1e4c8;font-weight:600;font-size:16px}
+.hmsw{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;height:106px;align-content:start}.hmsw.five{grid-template-columns:repeat(5,1fr)}
+.hmsw button{position:relative;height:48px;border-radius:14px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.4),inset 0 4px 0 rgba(255,255,255,.14)}.hmsw [aria-pressed=true]{outline:3px solid #f2b43c;outline-offset:2px}
+.hmk button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hmsw i{position:absolute;right:-5px;bottom:-5px;width:26px;height:26px;border-radius:50%;background:#2a2018;border:1.5px solid #f2b43c;color:#f2b43c;display:grid;place-items:center}.hmsw i svg{width:15px;height:15px}
+.hmrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}.welstep .hmrow .btn,.welstep .hmrow .btn.ghost{min-height:50px;font-size:17px;padding:0 8px}
+.w-hero .welback,.hmx{position:absolute;left:10px;top:12px;width:44px;height:44px;border-radius:14px;z-index:1;background:rgba(28,20,12,.84)!important;box-shadow:inset 0 0 0 1.5px rgba(232,184,74,.55)}.hmpop{outline:none}.w-hero .weldots{padding-top:2px}
+.hmnote{margin:0;font-size:15px;line-height:1.4;color:#e6d6b5;text-align:center}.hmnote b{color:#f2c766}
+.hmx{left:auto;right:10px;display:grid;place-items:center;color:#e8c36a}
+.welcome.hmpop{z-index:80}
+@media (max-width:480px){.hmpan{padding:6px 14px 14px}}
+@media (max-height:680px) and (max-width:559px){.hmpan{gap:8px;padding-bottom:10px}.hmsw{height:96px;gap:8px}.hmsw button{height:44px}.hmstage{min-height:200px}.hmnote{font-size:14px}.hmnote span{display:none}.weldots{min-height:0}.w-hero .hmt{font-size:20px;min-height:25px}}
+/* a phone held sideways: the hero beside the colours, so everything fits */
+@media (max-height:560px) and (min-width:560px){.welcome:has(.w-hero) .welcard{display:flex;width:min(100%,860px)}.welstep.w-hero{flex-direction:row;align-self:stretch;padding:0}.hmstage{flex:1 1 42%;min-height:0;border-radius:20px 0 0 20px}.hmstage::after{display:none}.hmpan{flex:1 1 58%;align-content:center;gap:8px;padding:10px 14px}.hmtabs button{min-height:40px}.hmsw{height:90px;gap:8px}.hmsw button{height:41px}.welstep .hmrow .btn,.welstep .hmrow .btn.ghost{min-height:44px}.w-hero .hmt{font-size:19px;min-height:24px}.hmwho button{min-width:84px}}
+.phero{position:relative;height:270px;margin:0 0 14px;border-radius:18px;overflow:hidden;background:#5f8a4c;box-shadow:inset 0 0 0 1.5px var(--gl,var(--line))}.phero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.phero .btn{position:absolute;right:12px;bottom:12px;min-height:44px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.welme{position:absolute;inset:0;width:100%;height:100%;display:none}.welcome.step .mine .welme{display:block}.welcome.step .mine>svg{display:none}
+.welcome.step .welpic:has(.welme){height:clamp(120px,24dvh,220px)}

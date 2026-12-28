@@ -320,7 +320,7 @@ function openProfile(tab) {
   const tabs = [['profile', 'Profile'], ['combat', 'Combat Stats'], ['records', 'Records']];
   const titles = [{ id: '', name: 'No title' }, ...TITLES.filter(x => x.has())];
   const body = {
-    profile: `<h3 class="sth">Title</h3><p class="phint">Shown beside your name in Rankings</p>
+    profile: `<div class="phero" id="profHero"><button class="btn gold" type="button" data-look="1">Change look</button></div><h3 class="sth">Title</h3><p class="phint">Shown beside your name in Rankings</p>
       <div class="tchips" role="radiogroup" aria-label="Title">${titles.map(x => `<button class="chip2" role="radio" aria-pressed="${(S.title || '') === x.id}" aria-checked="${(S.title || '') === x.id}" data-title="${x.id || 'none'}">${x.c ? `<span class="ttl" style="--tc:${x.c}">${x.name}</span>` : x.name}</button>`).join('')}</div>
       ${lockedTitles()}${typeof inviteRow === 'function' ? inviteRow() : ''}
       <h3 class="sth">Account</h3>${accountHTML().replace('<h2>Account</h2>', '')}`,
@@ -334,7 +334,7 @@ function openProfile(tab) {
       ${S.set.dev ? `<button class="btn pfb" type="button" data-opendev="1" aria-label="Dev Menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a2 2 0 0 0 3.2 3.2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span>Dev Menu</span></button>` : ''}<button class="btn ghost pclose" data-close="1" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
     <div class="seg ptabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-ptab="${k}" aria-selected="${profTab === k}">${n}</button>`).join('')}</div>
     <div class="pbody">${body}</div>`;
-  $('sheet').hidden = false;
+  $('sheet').hidden = false; profHero();
   if (!tab) $('sheetBody').scrollTop = y;   // a refresh keeps your place
 }
 /* Titles still to earn, each with the achievement that gives it */

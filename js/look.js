@@ -1,0 +1,207 @@
+/* The new heroes' looks: skin, hair, eyes and clothes.
+   Each hero has one picture with every part drawn in rows (12 frames each), and a mask of the same size that says what every dot is:
+   red = which part, green = how much it is skin, blue = the shaved side of his head. The colours are worked out here, on the
+   player's own device, so any mix of colours needs no extra downloads. */
+
+const LOOK_ART = {
+  /* the relaxed pose for making a hero and for profiles. rows: [x, y, w, h in the picture, x, y on the hero], back to front */
+  idle: { src: 'art/hero/look/idle-', w: 164, h: 384, foot: 380, face: [88, 84], ms: [300, 310, 310, 310, 280, 80, 80, 80, 300, 330, 330, 300], rows: {"m":[[0,339,93,129,4,163],[0,642,22,46,109,54],[0,0,126,337,32,44],[266,642,14,4,97,98],[436,642,41,16,79,74],[930,642,42,10,77,68],[0,470,121,105,23,8],[0,577,108,63,29,108]],"f":[[0,342,93,133,5,158],[0,590,83,62,44,56],[0,0,124,340,35,41],[0,711,13,7,98,95],[158,711,41,16,78,70],[652,711,42,10,77,65],[0,477,132,111,15,13],[0,654,104,55,30,113]]} },
+};
+/* how light and warm each drawing's own skin is, and the colours its parts were drawn in */
+const LOOK_REF = {
+  m: { skin: [78.857, 20.172, 30.734], hair: [141, 90, 61], eyes: [96, 86, 74], cape: [80, 80, 70] },
+  f: { skin: [81.458, 17.375, 25.734], hair: [98, 64, 49], eyes: [86, 112, 70], cape: [70, 89, 95] },
+  both: { shirt: [205, 178, 152], tunic: [116, 76, 52], pants: [93, 71, 58], leather: [114, 75, 52] },
+};
+const LOOK_PART = { 1: 'hair', 2: 'eyes', 3: 'cape', 4: 'shirt', 5: 'tunic', 6: 'pants', 7: 'leather', 8: 'leather' };
+
+/* ---------- the colours ----------
+   [id, name, colour, how it's earned]. No 4th value: free for everyone. 'quest': a quest reward. 'dye': made with a dye */
+const DYES = [['white', 'White', '#dcd8d0', 'dye'], ['red', 'Red', '#a22f2f', 'dye'], ['gold', 'Gold', '#cf942f', 'dye'], ['teal', 'Teal', '#2f7f7a', 'dye'], ['blue', 'Blue', '#2f4f9a', 'dye'], ['purple', 'Purple', '#6a3a94', 'dye'], ['pink', 'Pink', '#c26a93', 'dye'], ['black', 'Black', '#262229', 'dye']];
+const LOOKS = {
+  skin: { name: 'Skin', face: 1, of: [['1', 'Very light', '#ffe0cc'], ['2', 'Light', '#f9bf99'], ['3', 'Light tan', '#e2ab82'], ['4', 'Tan', '#c0865c'], ['5', 'Medium brown', '#ad744a'], ['6', 'Brown', '#99633f'], ['7', 'Dark brown', '#744833'], ['8', 'Very dark brown', '#573324'], ['vampire', 'Vampire White', '#e6e3ec', 'quest'], ['goblin', 'Goblin Green', '#7fa650', 'quest']] },
+  hair: { name: 'Hair', face: 1, of: [['black', 'Black', '#1f2028'], ['dark', 'Dark brown', '#3b2a22'], ['chestnut', 'Chestnut', '#624031'], ['brown', 'Light brown', '#8d5a3d'], ['ginger', 'Ginger', '#b9552b'], ['blonde', 'Blonde', '#d9b064'], ['white', 'White', '#c9ccd4'], ['red', 'Red', '#8f2f2a'], ['pink', 'Pink', '#d2809f'], ['purple', 'Purple', '#7d56a8'], ['blue', 'Blue', '#4a78b0'], ['green', 'Green', '#4f8a68']] },
+  eyes: { name: 'Eyes', face: 1, of: [['brown', 'Brown', '#7c5238'], ['dark', 'Dark brown', '#4a2f20'], ['green', 'Green', '#6f9246'], ['teal', 'Teal', '#3f8f7c'], ['blue', 'Blue', '#4f88c4'], ['gray', 'Gray', '#8c95a3'], ['pink', 'Pink', '#d27fb0'], ['indigo', 'Indigo', '#5a6fd0'], ['lime', 'Lime', '#a7c94a'], ['vampire', 'Vampire Red', '#e3262f', 'quest'], ['valkyrie', 'Valkyrie Gold', '#ffc832', 'quest'], ['phantom', 'Phantom Purple', '#a45cf5', 'quest']] },
+  cape: { name: 'Cape', of: [['moss', 'Moss gray', '#4b5046'], ['slate', 'Slate', '#46595f'], ['brown', 'Brown', '#6b4630'], ['tan', 'Tan', '#8f8068'], ...DYES] },
+  tunic: { name: 'Tunic', of: [['brown', 'Brown', '#744c34'], ['gray', 'Gray', '#5d5d66'], ['green', 'Green', '#3f5f3a'], ['tan', 'Tan', '#9a8262'], ...DYES] },
+  shirt: { name: 'Shirt', of: [['cream', 'Cream', '#cdb298'], ['gray', 'Gray', '#8f8f96'], ['brown', 'Brown', '#7a5a42'], ['green', 'Green', '#66775a'], ...DYES] },
+  pants: { name: 'Pants', of: [['brown', 'Brown', '#5d473a'], ['gray', 'Gray', '#4b4b52'], ['green', 'Green', '#3f5038'], ['tan', 'Tan', '#8a7354'], ...DYES] },
+  leather: { name: 'Leather', of: [['brown', 'Brown', '#724b34'], ['dark', 'Dark brown', '#3f2a1e'], ['gray', 'Gray', '#5a5f68'], ['tan', 'Tan', '#9a6a3c'], ...DYES] },
+};
+const LOOK_DEF = {
+  m: { h: 'm', skin: '2', hair: 'brown', eyes: 'brown', cape: 'moss', tunic: 'brown', shirt: 'cream', pants: 'brown', leather: 'brown' },
+  f: { h: 'f', skin: '2', hair: 'chestnut', eyes: 'green', cape: 'slate', tunic: 'brown', shirt: 'cream', pants: 'brown', leather: 'brown' },
+};
+const LOOK_SOON = { quest: true, dye: true };   // neither is in the game yet: turned off with the first quest that gives a colour, and with Alchemy's dyes
+const lookColor = (part, id) => LOOKS[part].of.find(c => c[0] === id);
+const lookFree = (part, id) => { const c = lookColor(part, id); return !!c && (!c[3] || !!S.looks?.[part + ':' + id]); };   // S.looks: the colours this player has earned
+/* a look that's safe to show: every part known, and (for your own hero) only colours you have */
+function cleanLook(l, own = true) {
+  const d = LOOK_DEF[l?.h === 'f' ? 'f' : 'm'], o = { h: d.h };
+  for (const p in LOOKS) o[p] = l && lookColor(p, l[p]) && (!own || lookFree(p, l[p])) ? l[p] : d[p];
+  return o;
+}
+
+/* ---------- working out the colours ---------- */
+const LK = (() => {
+  const lin = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; lin[i] = c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }
+  const gam = new Uint8ClampedArray(4097); for (let i = 0; i < 4097; i++) { const c = i / 4096; gam[i] = 255 * (c <= .0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - .055) + .5; }
+  const f = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, fi = t => t ** 3 > .008856 ? t ** 3 : (t - 16 / 116) / 7.787, sm = (x, a, b) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const lab = (r, g, b) => { r = lin[r]; g = lin[g]; b = lin[b]; const x = f((.412453 * r + .35758 * g + .180423 * b) / .950456), y0 = .212671 * r + .71516 * g + .072169 * b, y = f(y0), z = f((.019334 * r + .119193 * g + .950227 * b) / 1.088754); return [y0 > .008856 ? 116 * y - 16 : 903.3 * y0, 500 * (x - y), 200 * (y - z)]; };
+  const out = c => gam[Math.min(4096, Math.max(0, Math.round(c * 4096)))];
+  const hex = s => [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16));
+
+  /* one part in a new colour, keeping the drawing's own light and shade */
+  function lut(ref, c, eye) {
+    const rl = ref[0] * .3 + ref[1] * .59 + ref[2] * .11, o = new Uint8ClampedArray(768); c = hex(c);
+    if (Math.abs(c[0] - ref[0]) + Math.abs(c[1] - ref[1]) + Math.abs(c[2] - ref[2]) < 6) return null;   // the colour it was drawn in
+    for (let y = 0; y < 256; y++) { const u = y / rl; for (let k = 0; k < 3; k++) o[y * 3 + k] = u <= 1 ? c[k] * u ** .95 + (eye ? 0 : 5 * u * (1 - u)) : c[k] + (255 - c[k]) * Math.min(1, (u - 1) * .42); }
+    return o;
+  }
+  /* skin: its own shading, blush and shine on the new tone. Real skin stays warm even where it shines; Vampire and Goblin skin doesn't have to */
+  function skinTone(ref, c, id) {
+    if (id === '2') return null;
+    const [L0, a0, b0] = ref, t = lab(...hex(c)), dark = sm(74 - t[0], 0, 40), odd = isNaN(id), k = odd ? (id === 'goblin' ? .3 : .45) : .62 - .12 * dark, p = 1 + .12 * dark, q = 1 + .3 * dark;
+    const stub = Math.min(1.08, Math.max(.42, (t[0] + 6) / (L0 + 6))) - 1;
+    return { stub, px(d, i, w) {
+      const [L, a, b] = lab(d[i], d[i + 1], d[i + 2]), u = L / L0, v = Math.min(u, 1), e = v ** .8;
+      let nL = u <= 1 ? t[0] * u ** p : t[0] + (L - L0) * q, na = t[1] * e + (a - a0 * v) * k, nb = t[2] * e + (b - b0 * v) * k;
+      if (!odd) { na = Math.max(na, t[1] * e * .6); nb = Math.max(nb, t[2] * e * .72); }
+      nL = Math.min(100, Math.max(0, L + (nL - L) * w)); na = a + (na - a) * w; nb = b + (nb - b) * w;
+      const y = nL > 7.9996 ? (nL + 16) / 116 : 7.787 * nL / 903.3 + 16 / 116, x = fi(y + na / 500) * .950456, z = fi(y - nb / 200) * 1.088754, Y = fi(y);
+      return [out(3.240479 * x - 1.53715 * Y - .498535 * z), out(-.969256 * x + 1.875991 * Y + .041556 * z), out(.055648 * x - .204043 * Y + 1.057311 * z)];
+    } };
+  }
+  function recolor(img, mask, luts, skin) {
+    const d = img.data, m = mask.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const part = Math.round(m[i] / 20), w = m[i + 1] / 255, g = m[i + 2] / 255, l = luts[part], y = Math.round(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) * 3, hair = part === 1;
+      const t = skin && w > .003 ? skin.px(d, i, w) : null;
+      if (hair) {
+        const r = l ? l[y] : d[i], gg = l ? l[y + 1] : d[i + 1], b = l ? l[y + 2] : d[i + 2], T = t || [d[i], d[i + 1], d[i + 2]], s = skin ? skin.stub * .85 : 0, s1 = 1 + s * g, s2 = 1 + s * g * (1 - w);
+        d[i] = (r * (1 - w) + T[0] * s1 * w) * s2; d[i + 1] = (gg * (1 - w) + T[1] * s1 * w) * s2; d[i + 2] = (b * (1 - w) + T[2] * s1 * w) * s2;
+      } else {
+        if (t) { d[i] = t[0]; d[i + 1] = t[1]; d[i + 2] = t[2]; }
+        if (l) { const q = t ? Math.round(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) * 3 : y; d[i] = l[q]; d[i + 1] = l[q + 1]; d[i + 2] = l[q + 2]; }
+      }
+    }
+  }
+
+  const pics = {};
+  const load = src => pics[src] || (pics[src] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete pics[src]; no(new Error('picture')); }; i.src = src; }));
+  const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const px = (im, x, y, w, h) => { const c = canvas(w, h), t = c.getContext('2d', { willReadFrequently: true }); t.drawImage(im, x, y, w, h, 0, 0, w, h); return [c, t, t.getImageData(0, 0, w, h)]; };
+  /* which colours each row needs, so changing the cape doesn't redo the face */
+  const USES = [['cape'], ['hair'], ['skin', 'shirt', 'tunic', 'pants', 'leather'], ['skin'], ['skin', 'eyes'], ['skin'], ['skin', 'hair'], ['cape']], parts = {};
+  /* the finished hero: one canvas with the 12 frames side by side */
+  async function sheet(anim, look) {
+    const A = LOOK_ART[anim], h = look.h, [im, mk] = await Promise.all([load(A.src + h + '.webp'), load(A.src + h + '-mask.webp')]);
+    const c = canvas(A.w * 12, A.h), x = c.getContext('2d'), R = LOOK_REF[h];
+    A.rows[h].forEach((r, n) => {
+      const slot = anim + h + n, key = USES[n].map(p => look[p]).join();
+      if (parts[slot]?.key !== key) {
+        const [cv, t, d] = px(im, r[0], r[1], r[2] * 12, r[3]), m = px(mk, r[0], r[1], r[2] * 12, r[3])[2], luts = {};
+        for (const q in LOOK_PART) { const p = LOOK_PART[q]; if (USES[n].includes(p)) luts[q] = lut(R[p] || LOOK_REF.both[p], lookColor(p, look[p])[2], p === 'eyes'); }
+        recolor(d, m, luts, USES[n].includes('skin') ? skinTone(R.skin, lookColor('skin', look.skin)[2], look.skin) : null);
+        t.putImageData(d, 0, 0); parts[slot] = { key, cv };
+      }
+      for (let i = 0; i < 12; i++) x.drawImage(parts[slot].cv, i * r[2], 0, r[2], r[3], i * A.w + r[4], r[5], r[2], r[3]);
+    });
+    return c;
+  }
+  return { sheet, load };
+})();
+
+/* ---------- a hero standing in a place ----------
+   heroStage(canvas): .show(look), .zoom(1 for the face, 0 for the whole hero), .stop() */
+function heroStage(cv, { bg = 'art/logging/bg2-normal.webp', top = 16, foot = 26, at = .5, face = 0, near = 168 } = {}) {
+  const A = LOOK_ART.idle, x = cv.getContext('2d'), SUM = A.ms.reduce((a, b) => a + b), still = matchMedia('(prefers-reduced-motion:reduce)').matches; let pic = null, back = null, job = 0, z = face, to = face, last = '', on = true;
+  if (bg) LK.load(bg).then(i => { back = i; last = ''; }).catch(() => {});
+  const draw = now => {
+    if (!on) return; if (!cv.isConnected) { on = false; return; } requestAnimationFrame(draw);
+    const r = cv.getBoundingClientRect(); if (!r.width) return;
+    const q = Math.min(3, devicePixelRatio || 1), W = Math.round(r.width * q), H = Math.round(r.height * q); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; last = ''; }
+    z = still || Math.abs(to - z) < .003 ? to : z + (to - z) * .16;
+    let t = still ? 0 : now % SUM, i = 0; while (t >= A.ms[i] && i < 11) t -= A.ms[i++];
+    const key = i + '|' + z.toFixed(3) + '|' + job; if (key === last) return; last = key;   // nothing moved: no work
+    const T = top * q, G = H - foot * q, s0 = (G - T) / (A.foot - 8), s1 = Math.max(s0, Math.min((H - T) / near, W / 160)), s = s0 * (s1 / s0) ** z, cy = (G + ((H + T) / 2 - G) * z) - (A.foot + (A.face[1] - A.foot) * z) * s, cx = W * at - (82 + (A.face[0] - 82) * z) * s;
+    x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    if (back) { const k = Math.max(W / (back.width * .4), H / (back.height * .9)) * (1 + .5 * z), w = back.width * k, h = back.height * k; x.drawImage(back, W * .5 - w * .49, Math.min(0, Math.max(H - h, G - h * .86 + H * .14 * z)), w, h); }
+    if (pic) { x.fillStyle = 'rgba(20,30,10,.3)'; x.beginPath(); x.ellipse(cx + 88 * s, cy + (A.foot - 3) * s, 62 * s, 8 * s, 0, 0, 7); x.fill(); x.drawImage(pic, i * A.w, 0, A.w, A.h, cx, cy, A.w * s, A.h * s); }
+  };
+  requestAnimationFrame(draw);
+  return { zoom(v) { to = v; }, stop() { on = false; }, live: () => on, async show(look) { const me = ++job, c = await LK.sheet('idle', look); if (me === job) { pic = c; last = ''; } return me === job; } };
+}
+
+/* ---------- making a hero ----------
+   heroMaker(box, { look, title, next, done, back }): puts the whole screen in a box. done(look) gets the finished look */
+const LOOK_IC = {
+  quest: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.500a5 5 0 0 1 10 0V10h.5A1.500 1.500 0 0 1 19 11.500v8a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19.500v-8A1.500 1.500 0 0 1 6.500 10H7Zm2.400 0h5.200V7.500a2.600 2.600 0 0 0-5.200 0V10Z" fill="currentColor"/></svg>',
+  dye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c3.600 4.600 6.500 8 6.500 11.800a6.500 6.500 0 0 1-13 0C5.500 10.500 8.400 7.100 12 2.500Z" fill="currentColor"/></svg>',
+};
+function heroMaker(box, { look, title = 'Create your hero', next = 'Next', done, head = '' }) {
+  const L = { m: { ...LOOK_DEF.m }, f: { ...LOOK_DEF.f } }; let h = look?.h || (Math.random() < .5 ? 'm' : 'f'), tab = 'skin', msg = '', busy = false; if (look) L[h] = cleanLook(look);
+  const good = { m: { ...L.m }, f: { ...L.f } };   // the last colours they can really have
+  box.classList.add('hmk');
+  box.innerHTML = `<div class="hmstage"><canvas role="img" aria-label="Your hero"></canvas><p class="hmload" role="status" hidden></p><div class="hmwho" role="group" aria-label="Hero"><button type="button" data-hm="m">Male</button><button type="button" data-hm="f">Female</button></div></div>
+    <div class="hmpan">${head}<h2 class="hmt" aria-live="polite"></h2><div class="hmtabs" role="group" aria-label="What to change"></div><div class="hmsw" role="group"></div><div class="hmrow"><button class="btn ghost" type="button" data-hmrnd="1">Surprise me</button><button class="btn gold" type="button" data-hmok="1">${next}</button></div></div>`;
+  const q = s => box.querySelector(s), stage = heroStage(q('canvas'), { top: 70 });
+  const show = async () => { try { await stage.show(L[h]); q('.hmload').hidden = true; } catch (e) { q('.hmload').hidden = false; q('.hmload').innerHTML = 'Your hero couldn\'t load. Check your connection.<button class="btn ghost" type="button" data-hmagain="1">Try again</button>'; } };
+  const ui = () => {
+    box.querySelectorAll('[data-hm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hm === h));
+    q('.hmtabs').innerHTML = Object.entries(LOOKS).map(([k, p]) => `<button type="button" data-hmtab="${k}" aria-pressed="${k === tab}">${p.name}</button>`).join('');
+    const P = LOOKS[tab], n = P.of.length, c = lookColor(tab, L[h][tab]), lk = c[3] && !lookFree(tab, c[0]);
+    q('.hmsw').className = 'hmsw' + (n === 10 ? ' five' : ''); q('.hmsw').setAttribute('aria-label', P.name + ' color');
+    q('.hmsw').innerHTML = P.of.map(([id, name, col, how]) => `<button type="button" data-hmc="${id}" aria-pressed="${L[h][tab] === id}" aria-label="${name}${how && !lookFree(tab, id) ? LOOK_SOON[how] ? ', coming later' : how === 'dye' ? ', needs a dye' : ', a quest reward' : ''}" style="background:${col}">${how && !lookFree(tab, id) ? `<i>${LOOK_IC[how]}</i>` : ''}</button>`).join('');
+    q('.hmt').className = 'hmt' + (msg || lk ? ' hmlk' : ''); q('.hmt').innerHTML = msg ? `<span>${msg}</span>` : !lk ? title : LOOK_IC[c[3]] + `<span>${LOOK_SOON[c[3]] ? `<b>${c[1]} ${c[3] === 'dye' ? 'dye' : P.name.toLowerCase()}</b>: coming later` : c[3] === 'dye' ? `Needs <b>${c[1]} dye</b>` : `<b>${c[1]} ${P.name.toLowerCase()}</b>: quest reward`}</span>`;
+    stage.zoom(P.face ? 1 : 0);
+  };
+  const tap = e => {
+    const b = e.target.closest('button'), d = b?.dataset; if (!b) return; msg = '';
+    if (d.hm) { h = d.hm; ui(); show(); }
+    else if (d.hmtab) { tab = d.hmtab; ui(); q(`[data-hmtab="${tab}"]`).focus({ preventScroll: true }); }
+    else if (d.hmc) { L[h][tab] = d.hmc; if (lookFree(tab, d.hmc)) good[h][tab] = d.hmc; ui(); show(); q(`[data-hmc="${d.hmc}"]`).focus({ preventScroll: true }); }
+    else if (d.hmrnd) { for (const p in LOOKS) { const f = LOOKS[p].of.filter(c => lookFree(p, c[0])); good[h][p] = L[h][p] = f[Math.floor(Math.random() * f.length)][0]; } ui(); stage.zoom(0); show(); }
+    else if (d.hmagain) show();
+    else if (d.hmok) {
+      const bad = Object.keys(LOOKS).filter(p => !lookFree(p, L[h][p]));   // trying on a colour they don't have yet
+      if (bad.length) { L[h] = { ...good[h] }; tab = bad.includes(tab) ? tab : bad[0]; msg = 'Not yours yet. Your last color is back.'; ui(); show(); return; }
+      if (!busy) { busy = true; stage.stop(); done({ ...L[h] }); }
+    }
+  };
+  box.addEventListener('click', tap); ui(); stage.zoom(0); show();
+  return { end() { stage.stop(); box.removeEventListener('click', tap); box.classList.remove('hmk'); } };
+}
+
+/* ---------- where it's used ---------- */
+/* the whole screen, over the game: once for everyone who played before there were looks, and from the profile */
+function openMaker({ first = false, then } = {}) {
+  document.querySelector('.hmpop')?.remove(); const from = document.activeElement;
+  const el = document.createElement('div'); el.className = 'fullpop welcome hmpop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', first ? 'Create your hero' : 'Change your look');
+  el.innerHTML = '<div class="welcard"><div class="welstep w-hero"></div></div>'; document.body.append(el);
+  const shut = () => { m.end(); el.classList.add('out'); setTimeout(() => el.remove(), 400); document.removeEventListener('keydown', key, true); try { from?.focus?.({ preventScroll: true }); } catch (e) {} };
+  const m = heroMaker(el.querySelector('.welstep'), { look: S.look || null, title: first ? 'Create your hero' : 'Change your look', next: first ? 'Done' : 'Save',
+    head: first ? '<p class="hmnote"><b>The heroes have a new look!</b> Make yours. <span>You can change it any time in your profile.</span></p>' : '<button class="hmx" type="button" data-hmx="1" aria-label="Close without saving"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>',
+    done: l => { S.look = l; save(); shut(); then?.(); } });
+  const key = e => { if (e.key === 'Escape' && !first) { e.stopPropagation(); shut(); } }; document.addEventListener('keydown', key, true);
+  el.addEventListener('click', e => { if (e.target.closest('[data-hmx]')) shut(); });
+  el.tabIndex = -1; el.focus({ preventScroll: true });
+}
+/* your hero at the top of your profile. The same canvas is kept while the pop-up redraws, so it doesn't blink */
+const PROF_HERO = { cv: null, st: null, was: '' };
+function profHero() {
+  const at = document.getElementById('profHero'); if (!at) return; const P = PROF_HERO, l = cleanLook(S.look);
+  if (!P.cv || !P.st.live()) { P.cv = document.createElement('canvas'); P.cv.setAttribute('role', 'img'); P.cv.setAttribute('aria-label', 'Your hero'); P.was = ''; at.prepend(P.cv); P.st = heroStage(P.cv, { top: 14, foot: 20 }); } else at.prepend(P.cv);
+  const k = JSON.stringify(l); if (k !== P.was) { P.was = k; P.st.show(l).catch(() => { P.was = ''; at.hidden = true; }); }
+}
+if (navigator.userAgent !== 'server') {
+  document.addEventListener('click', e => { if (e.target.closest('[data-look]')) openMaker({ then: () => { if (typeof profUp === 'function' && profUp()) openProfile(); } }); });
+  /* players from before: once, when nothing else is on the screen */
+  addEventListener('load', () => { const t = setInterval(() => {
+    if (S.look) return clearInterval(t);
+    if (window.BOOT_FAIL || document.hidden || document.getElementById('welcome') || !$('splash').hidden || document.querySelector('.modal:not([hidden]), .sheet:not([hidden]), .fullpop, .lvlup, #daily:not([hidden]), .updwall:not([hidden]), .tabsleep:not([hidden])')) return;
+    if (typeof CLOUD !== 'undefined' && CLOUD.state === 'loading') return;   // the account's save may already have a look
+    clearInterval(t); openMaker({ first: true });
+  }, 700); });
+}
