@@ -378,6 +378,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.108c', at: '2026-12-28', notes: ['Several rare drops at once, like after time away, now share one pop-up that lists them all. They used to cover each other', 'Tap a rare drop in the list to see the item', 'Fixed: players coming back after a long break could see "Something went wrong" when the game opened'] },
   { v: '0.1.108b', at: '2026-12-26', notes: ['Collection Log: Weapons, and Armor and shields, now come first', 'Collection Log: weapons, armor and tools are split by material, each with its own count', 'Collection Log: food is split into cooked, raw and burnt, and bows, arrows, gems, jewelry, logs, ores and bars have their own parts too'] },
   { v: '0.1.108a', at: '2026-12-26', notes: ['Skills: unlocked skills no longer show a description, so there\'s less to scroll. To read about a skill, open it and tap the i button'] },
   { v: '0.1.108', at: '2026-12-26', notes: ['New: the Guide, under More. It explains how every skill works, what unlocks at each level and where to get what you need', 'Search the Guide for any skill, monster or item', 'The Guide also covers the basics: time away, Perfect hits, food, whetstones, the Task queue, the Homestead and the Ebony Castle', 'Tap the new i button at the top right of any skill\'s picture to open its guide'] },
