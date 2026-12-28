@@ -54,7 +54,8 @@ const upgrades = s => { const U = UPGRADES, n = v => (num(v) ? Math.max(0, v) : 
   let t = 0; for (let i = 0; i < bags; i++) t += U.bag(i);
   for (let i = 0; i < qs; i++) t += U.queue[i];
   for (let i = 0; i < Math.min(U.perf.length, Math.floor(n(s.perfUp))); i++) t += U.perf[i];   // 0.1.102c
-  return t + Math.min(U.builders, n(s.builders)) * U.builder + (s.assistOwn ? U.assist : 0) + (s.restockOwn ? U.restock : 0) + (s.autoGearOwn ? U.autogear : 0); };
+  return t + Math.min(U.builders, n(s.builders)) * U.builder + (s.assistOwn ? U.assist : 0) + (s.restockOwn ? U.restock : 0) + (s.autoGearOwn ? U.autogear : 0)
+    + Object.entries(game().ITEMS).reduce((u, [id, it]) => u + (it.plat && n(s.inv?.[id]) > 0 ? it.plat * n(s.inv[id]) : 0), 0); };   // skilling gloves
 const paidInCoins = s => (num(s.stats?.platCoins) ? Math.max(0, s.stats.platCoins) : 0);
 
 /* Something no real save can hold */

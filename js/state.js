@@ -645,7 +645,8 @@ function grant(a, times) {
     for (const id in a.inputs) S.inv[id] -= a.inputs[id] * used;
   }
   let n = times;
-  for (let i = 0; i < times; i++) if (Math.random() < m.dbl) n++;
+  const dbl2 = Math.floor(m.dbl), dblP = m.dbl - dbl2; n += dbl2 * times;   // skilling gloves: always double, with any chance from jewelry or blessings on top
+  for (let i = 0; i < times; i++) if (Math.random() < dblP) n++;
   n *= a.qty || 1;   // batch recipes (15 arrows a go)
   /* 0.1.102: rotating events (js/events.js). ev: 0 when there's nothing extra, 1 when there is, and in between for time away that it only partly covers */
   const ev = k => typeof evShare === 'function' ? evShare(k, sk) : 0, evLoot = ev('loot'), evBones = a.hp ? ev('bones') : 0, evLuck = 1 + ev('luck'), more = (k, f) => f && k ? k + rolls(k, f) : k;

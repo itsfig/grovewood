@@ -102,11 +102,11 @@ function matXp(prev, next) {
     return vm.runInContext(`(() => {
       let t = 0; const has = id => S.inv?.[id] || 0, had = id => __had[id] || 0;
       if (typeof JEWEL_ACTIONS !== 'undefined') {
-        const L = lvl('jewel').L, m = mods('jewel'), k = (1 + (m.xp || 0)) / (1 - Math.min(.5, m.save || 0));
+        const L = lvl('jewel').L, m = mods('jewel'), k = (1 + (m.xp || 0)) / (1 - Math.min(.5, m.save || 0)), two = 1 + (m.dbl || 0);   // two: Jeweler's gloves make double
         for (const g of GEM_LIST) {
           const cut = 'gem_cut_' + g.id.slice(4), cutA = JEWEL_ACTIONS.find(a => a.drop === cut);
           const best = Math.max(0, ...JEWEL_ACTIONS.filter(a => a.inputs?.[cut] && (a.lvl || 1) <= L).map(a => a.xp));
-          const uncut = Math.max(0, had(g.id) - has(g.id)), cutUsed = Math.max(0, had(cut) + uncut - has(cut));
+          const uncut = Math.max(0, had(g.id) - has(g.id)), cutUsed = Math.max(0, had(cut) + uncut * two - has(cut));
           t += (uncut * (cutA ? cutA.xp : 0) + cutUsed * best) * k;
         }
       }
@@ -193,12 +193,12 @@ function matValue(prev, next) {
     const c = ctx(); c.__had = JSON.parse(JSON.stringify(prev?.inv || {}));
     return vm.runInContext(`(() => {
       if (typeof JEWEL_ACTIONS === 'undefined') return 0;
-      let t = 0;
+      let t = 0; const two = 1 + (mods('jewel').dbl || 0);   // Jeweler's gloves: double for the same materials
       for (const a of JEWEL_ACTIONS) {
         /* cut gems often get set straight away, so count cutting by the uncut gems used up; jewelry by what's new */
         const up = a.group === 'Gems' ? Object.keys(a.inputs || {})[0] : null;
-        const made = up ? Math.max(0, (__had[up] || 0) - (S.inv?.[up] || 0)) : Math.max(0, (S.inv?.[a.drop] || 0) - (__had[a.drop] || 0)); if (!made) continue;
-        const inp = Object.entries(a.inputs || {}).reduce((s, [i, q]) => s + q * (ITEMS[i]?.value || 0), 0);
+        const made = up ? two * Math.max(0, (__had[up] || 0) - (S.inv?.[up] || 0)) : Math.max(0, (S.inv?.[a.drop] || 0) - (__had[a.drop] || 0)); if (!made) continue;
+        const inp = Object.entries(a.inputs || {}).reduce((s, [i, q]) => s + q * (ITEMS[i]?.value || 0), 0) / two;
         t += made * Math.max(0, sellValue(a.drop) - inp);
       }
       return t;
