@@ -380,8 +380,8 @@ const WEAPONS = [
   { p: 'dagger',  name: 'dagger',     bars: 1, off: 0, k: .5,  spd: .7,  atk: .48, acc: .2, crit: .2, solo: true, desc: 'Fast and accurate, and lands far more critical hits than any other weapon. Can\'t be used with a shield.' },
   { p: 'sword',   name: 'sword',      bars: 2, off: 4, k: 1,   spd: 1,   atk: 1,   desc: 'Balanced in speed and damage.' },
   { p: 'whammer', name: 'warhammer',  bars: 3, off: 6, k: 1.4, spd: 1.4, atk: 1.4, critDmg: .25, desc: 'Slow, heavy blows, and its critical hits land even harder.' },
-  { p: 'gsword',  name: 'greatsword', bars: 4, off: 8, k: 1.8, spd: 1.3, atk: 1.75, two: true, desc: 'Two-handed: big hits, but no hand left for a shield.' },
-  { p: 'baxe',    name: 'greataxe', bars: 4, off: 9, k: 2,   spd: 1.6, atk: 2.1, crit: .03, two: true, desc: 'Two-handed: the hardest hits of all and the slowest, with no hand left for a shield.' },
+  { p: 'gsword',  name: 'greatsword', bars: 4, off: 8, k: 1.8, spd: 1.3, atk: 1.9, two: true, desc: 'Two-handed: big hits, but no hand left for a shield.' },
+  { p: 'baxe',    name: 'greataxe', bars: 4, off: 9, k: 2,   spd: 1.6, atk: 2.4, crit: .03, two: true, desc: 'Two-handed: the hardest hits of all and the slowest, with no hand left for a shield.' },
 ];
 const ARMOR = [
   { p: 'helm',   name: 'helmet',    slot: 'head',    bars: 1, off: 1,  k: .5,  def: .6, desc: 'Protects your head.' },
