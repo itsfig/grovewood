@@ -2213,15 +2213,29 @@ function popAside(el) {
   card.style.left = left + 'px'; card.style.top = Math.max(8, top) + 'px';
   const g = document.createElement('i'); g.className = 'lvglow'; sc.append(g); setTimeout(() => g.remove(), 1600);
 }
-/* A rare gear drop: tell the player right away */
-function rareFound(id) {
-  const it = ITEMS[id]; if (!it) return;
-  const r = rar(id);
-  const el = document.createElement('div'); el.className = 'lvlup rarepop';
-  el.innerHTML = `<div class="rays"></div><div class="lvcard rarecard"><span class="rareic">${itemIcon(id)}</span><small>Rare drop!</small><b class="rarenm">${it.name}</b>${r ? `<span style="color:${r.c}">${r.name}</span>` : ''}<em>${it.slot ? 'Equip it from your Inventory' : 'Added to your Inventory'}</em></div>`;
-  el.querySelector('.lvcard').addEventListener('click', () => { el.remove(); openSheet(id); });   // tap it to see the item
-  document.body.append(el); popAside(el); setTimeout(() => el.remove(), 4200);
-  sfx('rare');
+/* Big cards in the middle take turns, so they never cover each other. Banners beside the scene stack on their own (popAside) */
+let cardOn = null; const cardQ = [];
+function popCard(el, ms, snd, over) {   // over: a full window (Welcome back) is open, so the card goes on top of it with the window dimmed
+  if (cardOn) { cardQ.push([el, ms, snd, over]); return; }
+  document.body.append(el); if (over && !$('modal').hidden) el.classList.add('lvover'); else popAside(el);
+  const mid = !el.classList.contains('lvside'); if (mid) cardOn = el;
+  el.done = () => { if (el.gone) return; el.gone = true; el.remove(); if (mid) { cardOn = null; if (cardQ.length) popCard(...cardQ.shift()); } };
+  setTimeout(el.done, ms); if (snd) sfx(snd);
+}
+/* A rare gear drop: tell the player right away. Several at once (after time away) share one card, the best first */
+let rareGot = {}, rareT = 0;
+function rareFound(id) { if (!ITEMS[id]) return; rareGot[id] = (rareGot[id] || 0) + 1; clearTimeout(rareT); rareT = setTimeout(rareShow, 250); }
+function rareShow() {
+  const got = rareGot, rank = i => Object.values(RARITY).indexOf(rar(i)), ids = Object.keys(got).sort((a, b) => rank(b) - rank(a) || ITEMS[b].value - ITEMS[a].value), all = ids.reduce((t, id) => t + got[id], 0); rareGot = {}; if (!all) return;
+  const el = document.createElement('div'), id = ids[0], it = ITEMS[id], r = rar(id), many = ids.length > 1, nm = i => ITEMS[i].name + (got[i] > 1 ? ` ×${got[i]}` : ''), top = ids.slice(0, ids.length > 5 ? 4 : 5), more = all - top.reduce((t, i) => t + got[i], 0);
+  const over = !$('modal').hidden, head = all > 1 ? `${all} rare drops!` : 'Rare drop!', list = many && (over || !stageView());
+  el.className = 'lvlup rarepop';
+  el.innerHTML = `<div class="rays"></div><div class="lvcard rarecard${list ? ' rarelist' : ''}">` + (list
+    ? `<small>${head}</small>${top.map(i => { const q = rar(i); return `<button class="rarerow" data-rare="${i}"><span class="rareic">${itemIcon(i)}</span><span class="rarent"><strong>${nm(i)}</strong>${q ? `<i style="color:${q.c}">${q.name}</i>` : ''}</span></button>`; }).join('')}${more ? `<em>and ${more} more</em>` : ''}<em>They're in your Inventory</em>`
+    : `<span class="rareic">${itemIcon(id)}</span><small>${head}</small><b class="rarenm">${nm(id)}</b>${r ? `<span style="color:${r.c}">${r.name}</span>` : ''}<em>${many ? `Also: ${ids.slice(1).map(nm).join(', ')}` : it.slot ? 'Equip it from your Inventory' : 'Added to your Inventory'}</em>`) + '</div>';
+  el.querySelector('.lvcard').addEventListener('click', e => { const t = e.target.closest('[data-rare]')?.dataset.rare || (list ? null : id); el.done(); if (t) openSheet(t); });   // tap it to see the item
+  popCard(el, list ? 4200 + 700 * (top.length - 1) : 4200, 'rare', over);
+  if (list) el.style.animationDuration = 4200 + 700 * (top.length - 1) + 'ms';
 }
 function sellN(id, n) {
   if (S.locked[id]) return;
@@ -2589,7 +2603,7 @@ function celebrate(sk, from, to) {
   const s = SKILL[sk], u0 = unlocks(sk, from, to).map(x => x[1]), u = u0.length > 4 ? [...u0.slice(0, 3), `and ${u0.length - 3} more`] : u0;   // a new metal unlocks a dozen things at once
   const el = document.createElement('div'); el.className = 'lvlup';
   el.innerHTML = `<div class="rays"></div><div class="lvcard">${skillIcon(s)}<small>Level up!</small><b>${to}</b><span>${s.name}</span>${u.length ? `<em>Unlocked: ${u.join(', ').replace(/, and /, ' and ')}</em>` : ''}</div>`;
-  document.body.append(el); popAside(el); setTimeout(() => el.remove(), 3000); sfx('levelup');
+  popCard(el, 3000, 'levelup');
 }
 /* Wrap each menu label so narrow desktop columns can show icons only (label stays as the tooltip and accessible name) */
 document.querySelectorAll('.tabs button').forEach(b => {
@@ -3477,12 +3491,13 @@ document.addEventListener('click', e => { if (e.target.closest('[data-close]')) 
 rTq();
 
 /* 0.1.57d: a thank-you for everyone already playing, so they can try the Task queue. New saves start with it marked as given */
+const rTopSoon = () => document.readyState === 'loading' ? addEventListener('load', () => rTop()) : rTop();
 function gift157() {
   if (S.mig?.gift157) return;
   const playing = (S.stats?.played || 0) > 0 || (S.skills?.logging?.xp || 0) > 0;
   S.mig = { ...S.mig, gift157: 1 };
   if (playing) {
-    S.plat = (S.plat || 0) + 100; save(); rTop();
+    S.plat = (S.plat || 0) + 100; save(); rTopSoon();
     const show = () => {
       if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup')) return setTimeout(show, 1500);   // after the Welcome back and other pop-ups
       sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
@@ -3501,7 +3516,7 @@ function gift170() {
   const playing = (S.stats?.played || 0) > 0 || (S.skills?.logging?.xp || 0) > 0;
   S.mig = { ...S.mig, gift170: 1 };
   if (!playing) return;
-  S.plat = (S.plat || 0) + 50; save(); rTop();
+  S.plat = (S.plat || 0) + 50; save(); rTopSoon();
   const show = () => {
     if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup, #daily:not([hidden])')) return setTimeout(show, 1500);   // after the Welcome back, daily reward and other pop-ups
     sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
@@ -3520,7 +3535,7 @@ function gift182() {
   const playing = (S.stats?.played || 0) > 0 || (S.skills?.logging?.xp || 0) > 0;
   S.mig = { ...S.mig, gift182: 1 };
   if (!playing) return;
-  S.plat = (S.plat || 0) + 2000; save(); rTop();
+  S.plat = (S.plat || 0) + 2000; save(); rTopSoon();
   const show = () => {
     if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup, #daily:not([hidden])')) return setTimeout(show, 1500);
     sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;

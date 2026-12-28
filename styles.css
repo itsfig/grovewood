@@ -1858,6 +1858,13 @@ body[data-text=larger] .sbox{max-height:calc((var(--appH,100dvh) - 24px - env(sa
 @keyframes fpIn{from{opacity:0}to{opacity:1}}
 /* Rare drop: a celebration like levelling up, with the item */
 .rarepop{animation-duration:4.2s;z-index:65}.rarepop .lvcard{pointer-events:auto;cursor:pointer}
+/* 0.1.108c: several rare drops at once share one card */
+.lvover{background:rgba(10,6,3,.72)}
+.rarelist{gap:8px;padding:16px 16px 14px;width:min(340px,calc(100vw - 40px))}.rarelist small{font-size:20px;font-weight:700;color:var(--gold);margin-bottom:2px}
+.rarerow{display:flex;align-items:center;gap:12px;width:100%;padding:7px 10px;border:1px solid rgba(232,184,74,.35);border-radius:14px;background:rgba(0,0,0,.2);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rarecard.rarelist .rareic{flex:none;width:50px;height:50px;border-radius:12px;margin:0}.rarecard.rarelist .rareic>*,.rarecard.rarelist .rareic img{width:40px;height:40px}
+.rarelist .rarent{display:grid;min-width:0;line-height:1.25}.rarent strong{font-size:17px;color:var(--gold)}.rarent i{font-style:normal;font-size:14px;font-weight:600}
+.rarelist em{margin-top:0}
 /* 0.1.105b: the same pop-ups as a banner beside the scene, so they never cover the rings (js/ui.js: popAside) */
 .lvside{display:block}
 .lvside .lvcard{position:absolute;grid-template-columns:auto minmax(0,1fr) auto;column-gap:16px;row-gap:0;align-content:center;align-items:center;justify-items:start;text-align:left;padding:10px 22px 10px 14px;border-radius:18px;overflow:hidden;box-shadow:0 0 22px rgba(242,180,60,.45),0 10px 28px rgba(0,0,0,.45);animation:lvside .45s cubic-bezier(.2,1.5,.4,1)}
