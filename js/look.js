@@ -192,7 +192,7 @@ function openMaker({ first = false, then } = {}) {
 const PROF_HERO = { cv: null, st: null, was: '' };
 function profHero() {
   const at = document.getElementById('profHero'); if (!at) return; const P = PROF_HERO, l = cleanLook(S.look);
-  if (!P.cv || !P.st.live()) { P.cv = document.createElement('canvas'); P.cv.setAttribute('role', 'img'); P.cv.setAttribute('aria-label', 'Your hero'); P.was = ''; at.prepend(P.cv); P.st = heroStage(P.cv, { top: 14, foot: 20 }); } else at.prepend(P.cv);
+  if (!P.cv || !P.st.live()) { P.cv = document.createElement('canvas'); P.cv.setAttribute('role', 'img'); P.cv.setAttribute('aria-label', 'Your hero'); P.was = ''; at.prepend(P.cv); P.st = heroStage(P.cv, { top: 14, foot: 20, at: .33 }); } else at.prepend(P.cv);
   const k = JSON.stringify(l); if (k !== P.was) { P.was = k; P.st.show(l).catch(() => { P.was = ''; at.hidden = true; }); }
 }
 if (navigator.userAgent !== 'server') {
