@@ -30,6 +30,9 @@ function ctx() {
   /* helpers the rules use that live in the game's screen code (js/ui.js): the same one-liners */
   vm.runInContext(`var isCombat = id => SKILL[id]?.group === 'combat', fmt = n => String(n), plural = s => s + 's';`, c);
   vm.runInContext(`var __use = s => { S = s; FORGE_SELL = null; if (typeof regInsc === 'function') regInsc(s); };`, c);
+  /* 0.1.109 made the game slower. The limits still go by the XP before that (xpWas), so nobody on an older version, and no guest who
+     levelled up under the old rates and signs up later, is taken for a cheater */
+  vm.runInContext(`for (const s of SKILLS) for (const a of s.actions || []) if (a.xpWas) a.xp = a.xpWas; for (const f of DUN_FOES) if (f.xpWas) f.xp = f.xpWas;`, c);
   return (CTX = c);
 }
 /* Run fn inside the game with this save loaded (a copy, so nothing the rules do can change it) */

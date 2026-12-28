@@ -60,7 +60,7 @@ const { rankFields } = require('./rank');
   /* 0.1.105: Ebony Castle clears on the Rankings */
   { const cl = (xp, n) => rankFields({ skills: { strength: { xp } }, stats: { targets: { ebony: n } } }, null, null, null, Date.now(), 0).fields.c_ebony;
     ok('rankings: castle clears count', cl(3e6, 52) === 52 && cl(3e6, 0) === 0);
-    ok('rankings: castle clears need the XP they give', cl(3e6, 99999) < 300 && cl(1000, 50) === 0 && cl(3e6, 'x') === 0); }
+    ok('rankings: castle clears need the XP they give', cl(3e6, 99999) < 500 && cl(1000, 50) === 0 && cl(3e6, 'x') === 0); }
   /* 0.1.92: Faith and Jewelcrafting are out for everyone */
   { const live = R.G('liveSkills')().map(s => s.id);
     ok('release: the server counts Faith and Jewelcrafting as live skills', live.includes('faith') && live.includes('jewel'));
@@ -251,6 +251,9 @@ const { rankFields } = require('./rank');
   ok('rules: a real 1st place pays its prize', checkSave(fresh, prize, 60, null, Date.now(), { ...lim(fresh, prize), rw: R.rewards(fresh, prize, (id, p) => id === 'w2970' && p === 1) }).ok);
   ok('rules: a made-up 1st place does not', !checkSave(fresh, prize, 60, null, Date.now(), { ...lim(fresh, prize), rw: R.rewards(fresh, prize, () => false) }).ok);
 }
+/* 0.1.109: the slower pace: every action keeps what it gave before for the limits, and they still go by it */
+{ const vm = require('vm'), c = require('./rules').ctx(), all = vm.runInContext("SKILLS.flatMap(s => s.actions || []).filter(a => !a.dun && a.xp).map(a => [a.id, a.xp, a.xpWas])", c), g = require('./replay').ctx(), now = Object.fromEntries(vm.runInContext("SKILLS.flatMap(s => s.actions || []).filter(a => !a.dun && a.xp).map(a => [a.id, a.xp])", g));
+  ok('pace: the limits go by the XP from before', all.length > 100 && all.every(([id, x, w]) => x === w && now[id] <= w) && now.redwood < all.find(a => a[0] === 'redwood')[1] * .5, JSON.stringify(all.filter(([id, x, w]) => x !== w || now[id] > w).slice(0, 5))); }
 /* 0.1.69: catch-ups recorded in the game (Chrome) come out the same when the server works them out again */
 { const { replay, differences } = require('./replay'), recs = require('./fixtures/away.json');
   recs.forEach((r, i) => ok(`replay: recorded catch-up ${i + 1} matches`, differences(JSON.parse(r.end), JSON.parse(replay(r.start, r.to))).length === 0));

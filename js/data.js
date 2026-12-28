@@ -891,6 +891,31 @@ DUN_ROOMS.forEach(r => { r.look = { ...foeOf(r).look, bg: r.bg }; });
 const dunAt = () => { let i = 0; try { i = S.dun?.room | 0; } catch (e) {} return DUN_ROOMS[i] || DUN_ROOMS[0]; };   // (S isn't there yet while the game starts)
 const dunFoe = () => foeOf(dunAt());
 const CASTLE = { id: 'ebony', dun: true, stage: 'ebony', lvl: 30, best: 40, title: 'The Ebony Castle' };
+/* ---------- THE PACE OF THE GAME (0.1.109) ----------
+   How much of its old XP everything gives, by the level it opens at (straight lines between the points). To make the whole game
+   faster or slower, change these and nothing else. The first ten levels stay about as quick as they were; from level 50 on,
+   levels take about 2.5 to 3 times as long. The points are fitted so a new tree, rock, fish, target or recipe that used to beat
+   the one before it still does. Logging and Mining take about 170 hours to level 80 with plain tools, about half that with good gear.
+   Smithing goes by metal. Fights were already the slowest, so they slow down less.
+   xpWas: what it gave before, which the server's limits still go by for now (functions/rules.js) */
+const PACE = {
+  logging:       [[1, 1], [20, .5], [30, .445], [40, .395], [50, .375], [60, .36], [70, .33]],
+  mining:        [[1, 1], [10, .62], [20, .51], [30, .445], [50, .437], [60, .39], [70, .33]],
+  fishing:       [[1, 1], [5, .96], [10, .78], [15, .64], [20, .57], [25, .525], [30, .475], [40, .415]],
+  pickpocketing: [[1, 1], [5, .95], [10, .82], [20, .61], [40, .4]],
+  cooking:       [[1, 1], [5, .96], [10, .8], [15, .64], [20, .55], [22, .525], [25, .51], [30, .46], [40, .415]],
+  fletching:     [[1, 1], [5, .96], [10, .84], [15, .69], [20, .62], [25, .56], [30, .45], [35, .395], [40, .39], [45, .38], [50, .37], [55, .34], [70, .33]],
+  arrows:        [[1, 1], [10, .75], [20, .56], [30, .46], [50, .38], [60, .36], [70, .34]],   // always a bit under the bows
+  faith:         [[1, 1], [5, .96], [15, .7], [30, .51], [35, .44], [45, .36]],
+  jewel:         [[1, .9], [5, .8], [10, .65], [15, .55], [20, .47], [25, .42], [30, .4]],
+  combat:        [[1, 1], [10, 1], [20, .85], [40, .65], [50, .6]],
+};
+const PACE_METAL = { bronze: 1, iron: .75, steel: .62, mith: .52, moon: .44, ember: .34, star: .33 };
+const paceAt = (sk, L) => { const P = PACE[sk]; for (let i = 1; i < P.length; i++) if (L <= P[i][0]) { const [a, x] = P[i - 1], [b, y] = P[i]; return x + (y - x) * (L - a) / (b - a); } return P[P.length - 1][1]; };
+{ const slow = (a, k) => { if (!(a.xp > 0)) return; a.xpWas = a.xp; a.xp = Math.max(1, Math.round(a.xp * k)); };
+  for (const s of SKILLS) if (s.actions && PACE[s.id]) s.actions.forEach(a => slow(a, paceAt(a.group === 'Arrows' ? 'arrows' : s.id, a.lvl || 1)));
+  RECIPES.forEach(a => slow(a, PACE_METAL[a.id.split('_').pop()] ?? PACE_METAL.mith));   // Silver and Gold bars: like Mithril's
+  [...MONSTERS, ...DUN_FOES].forEach(m => slow(m, paceAt('combat', m.lvl))); }
 /* 0.1.105: dungeons the Rankings count clears for. id: the counter in stats.targets (Rankings field c_<id>); xp: what one clear gives. A new dungeon is one more line here */
 const CLEARS = [{ id: 'ebony', name: 'Ebony Castle', pic: 'art/icons/dungeon-ebony-v1.webp', lvl: CASTLE.lvl, xp: DUN_ROOMS.reduce((t, r) => t + foeOf(r).xp * r.n, 0) }];
 for (const k of ['name', 'hp', 'xp', 'evade', 'hit', 'spd', 'drop', 'range', 'flat', 'extra']) Object.defineProperty(CASTLE, k, { enumerable: true, get: () => dunFoe()[k] });
