@@ -24,7 +24,7 @@ const WAR_SLOTS = { legs: 'legs', boots: 'feet', chest: 'body', gloves: 'hands',
 
 /* the pictures to stack, from back to front. An empty slot shows his own clothes there; an open helmet shows his face */
 function warPlan(K, look, ld) {
-  const k = K.slice(3), W = WAR[k], h = look.h, gear = ld.mainHand && ITEMS[ld.mainHand] ? warMetal(ld.mainHand) : '', off = !W.two && ld.offHand && ITEMS[ld.offHand] ? warMetal(ld.offHand) : '';
+  const k = K.slice(3), W = WAR[k], h = look.h, gear = ld.mainHand && ITEMS[ld.mainHand] ? warMetal(ld.mainHand) : '', off = !W.two && k !== 'dagger' && ld.offHand && ITEMS[ld.offHand] ? warMetal(ld.offHand) : '';
   const wear = {}; for (const s in WAR_SLOTS) { const m = ITEMS[ld[WAR_SLOTS[s]]]?.look?.part; if (m) wear[s] = m; }
   const p = W.two ? 'g' : off ? 's' : k === 'dagger' ? 'd' : 'h', L = [], armed = Object.keys(wear).length > 0;
   const own = n => WAR_ART[`${p}-${h}-${n}`] && L.push({ n: `${p}-${h}-${n}` }), plate = (s, n = s) => { const m = wear[s], a = `${p}-${m}-${n}`, b = WAR_ART[a] ? a : `${a}-${h}`; if (WAR_ART[b]) L.push({ n: b, m }); }, open = () => wear.helmet && !WAR_OWN.includes(wear.helmet);
@@ -74,8 +74,8 @@ async function warDraw(P, look) {
 
 /* ---------- the streak behind the blade, and the flash where it lands ---------- */
 let warHit = { at: -1e9, ok: false, crit: false };   // the last blow (attack() in game.js)
-const warBlade = (p, k, u) => {   // the blade between two frames: a smooth curve through the frames around it (a dagger used with a shield is shorter than a sword)
-  const B = WAR_AT.blade[p], P = i => { const [q, t] = B[Math.max(3, Math.min(9, i))]; return [q[0], q[1], Math.hypot(t[0] - q[0], t[1] - q[1]) * (k === 'dagger' ? .62 : 1), Math.atan2(t[1] - q[1], t[0] - q[0])]; }, a = Math.floor(u), v = u - a, K = [a - 1, a, a + 1, a + 2].map(P);
+const warBlade = (p, k, u) => {   // the blade between two frames: a smooth curve through the frames around it
+  const B = WAR_AT.blade[p], P = i => { const [q, t] = B[Math.max(3, Math.min(9, i))]; return [q[0], q[1], Math.hypot(t[0] - q[0], t[1] - q[1]), Math.atan2(t[1] - q[1], t[0] - q[0])]; }, a = Math.floor(u), v = u - a, K = [a - 1, a, a + 1, a + 2].map(P);
   return [0, 1, 2, 3].map(n => { const [o, r, q, e] = K.map(x => x[n]); return .5 * (2 * r + (q - o) * v + (2 * o - 5 * r + 4 * q - e) * v * v + (3 * r - o - 3 * q + e) * v ** 3); });
 };
 function warFx(g, top, s, K, now) {
@@ -98,7 +98,7 @@ function warFx(g, top, s, K, now) {
   }
   const dt = now - warHit.at;
   if (s !== null && dt >= 0 && dt < 260 && warHit.ok && S.set.fx && !S.set.low) {   // it landed: a star, a ring and the cut
-    const [b, e] = WAR_AT.blade[p][7], q = p !== 'd' && k === 'dagger' ? [e[0] - 18, e[1] - 24] : p === 'd' ? [e[0] + 8, e[1]] : [b[0] + (e[0] - b[0]) * .9 + 14, b[1] + (e[1] - b[1]) * .9 - 26], o = actPt(K, [q[0], q[1] + 131]), cr = warHit.crit, big = (W.big || 1) * (p === 'd' ? .75 : 1) * (cr ? 1.35 : 1), hot = cr ? '#ffb636' : `rgb(${c})`;
+    const [b, e] = WAR_AT.blade[p][7], q = p === 'd' ? [e[0] + 8, e[1]] : [b[0] + (e[0] - b[0]) * .9 + 14, b[1] + (e[1] - b[1]) * .9 - 26], o = actPt(K, [q[0], q[1] + 131]), cr = warHit.crit, big = (W.big || 1) * (p === 'd' ? .75 : 1) * (cr ? 1.35 : 1), hot = cr ? '#ffb636' : `rgb(${c})`;
     const v = 1 - dt / 260, r = (4 + 21 * big * (1 - v ** 2.4)), w = 1 - dt / 170;
     h += `<circle cx="${o.x}" cy="${o.y}" r="${r.toFixed(1)}" fill="none" stroke="${hot}" stroke-width="${(3 * v + .3).toFixed(1)}" opacity="${v.toFixed(2)}"/>`;
     if (w > 0) { const R = 19 * big * (.5 + .6 * Math.sin(Math.min(1, (1 - w) * 1.5) * 1.57)) * Math.sqrt(w), star = (R2, col) => `<path transform="translate(${o.x.toFixed(1)} ${o.y.toFixed(1)}) rotate(${(warHit.at % 90).toFixed(0)})" fill="${col}" d="M${Array.from({ length: 16 }, (_, i) => { const l = R2 * (i % 2 ? .26 : i % 4 ? .66 : 1); return (Math.cos(i / 8 * Math.PI) * l).toFixed(1) + ' ' + (Math.sin(i / 8 * Math.PI) * l).toFixed(1); }).join('L')}Z"/>`; h += star(R, hot) + star(R * .62, '#fff'); }

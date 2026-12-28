@@ -377,7 +377,7 @@ const FORGE_METALS = [
 ];
 /* off: Smithing levels above the metal's bar; k: share of the metal's sword price (and Attack, for weapons) */
 const WEAPONS = [
-  { p: 'dagger',  name: 'dagger',     bars: 1, off: 0, k: .5,  spd: .7,  atk: .6,  acc: .2, desc: 'Quick and accurate: many light hits.' },
+  { p: 'dagger',  name: 'dagger',     bars: 1, off: 0, k: .5,  spd: .7,  atk: .6,  acc: .2, solo: true, desc: 'Quick and accurate: many light hits. Can\'t be used with a shield.' },
   { p: 'sword',   name: 'sword',      bars: 2, off: 4, k: 1,   spd: 1,   atk: 1,   desc: 'Balanced in speed and damage.' },
   { p: 'whammer', name: 'warhammer',  bars: 3, off: 6, k: 1.4, spd: 1.4, atk: 1.4, critDmg: .25, desc: 'Slow, heavy blows, and its critical hits land even harder.' },
   { p: 'gsword',  name: 'greatsword', bars: 4, off: 8, k: 1.8, spd: 1.3, atk: 1.75, two: true, desc: 'Two-handed: big hits, but no hand left for a shield.' },
@@ -405,7 +405,7 @@ FORGE_METALS.forEach(m => {
     if (pc.acc) st.acc = Math.round(pc.acc * (4 + m.req));   // 0.1.75: daggers add about 20% to the Accuracy you have when you can wear them
     if (pc.crit) st.crit = pc.crit; if (pc.critDmg) st.critDmg = pc.critDmg;
     ITEMS[id] = { ...(old || {}), name, ...(pc.many ? { pl: name } : {}), type: pc.weapon ? 'weapon' : 'armor', slot: pc.weapon ? 'mainHand' : pc.slot, skill: 'strength',
-      ...(pc.weapon ? { spd: pc.spd, wkind: pc.p } : {}), ...(pc.two ? { twoHand: true } : {}),
+      ...(pc.weapon ? { spd: pc.spd, wkind: pc.p } : {}), ...(pc.two ? { twoHand: true } : {}), ...(pc.solo ? { noShield: true } : {}),
       noBuy: true,                                                  // 0.1.55q: weapons and armor are forged, never bought
       req: m.req, cost: Math.round(m.cost * pc.k / 5) * 5,
       mods: {}, stats: st, desc: pc.desc, look, ...(m.drop ? { from: m.drop, rarity: 'epic' } : {}) };

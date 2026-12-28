@@ -185,6 +185,8 @@ const { rankFields } = require('./rank');
     for (const [name, [cost, f]] of Object.entries(all)) {
       ok(`upgrades: ${name} bought with Platinum or coins is fine`, chk(rich, at(rich, s => { f(s); s.plat -= cost; })) && chk(rich, at(rich, s => { f(s); s.coins -= cost * 1000; s.stats.platCoins = cost * 1000; })));
       ok(`upgrades: ${name} that wasn't paid for is turned down`, !chk(rich, at(rich, f), null)); }
+    { const r = JSON.parse(vm.runInContext(`(() => { const was = S, o = {}; S = mergeSave(JSON.parse(${JSON.stringify(JSON.stringify(at(rich, s => { s.skills.strength.xp = 1e6; Object.assign(s.inv, { dagger_iron: 1, sword_iron: 1, gsword_iron: 1, shield_iron: 1 }); s.load.strength = { mainHand: 'dagger_iron', offHand: 'shield_iron' }; })))})); const L = () => S.load.strength; o.load = L().offHand; o.on = equip('shield_iron'); equip('sword_iron'); o.sword = equip('shield_iron') && L().offHand; equip('dagger_iron'); o.dagger = L().offHand; equip('sword_iron'); equip('shield_iron'); equip('gsword_iron'); o.two = L().offHand; o.kept = S.inv.shield_iron; S = was; return JSON.stringify(o); })()`, RP));
+      ok('shields: not with a dagger or a two-handed weapon, and never lost', r.load === null && r.on === false && r.sword === 'shield_iron' && r.dagger === null && r.two === null && r.kept === 1); }
     /* gathering gloves: 1,000 Platinum each, double drops, the same XP */
     { const IT = R.G('ITEMS'), gl = Object.keys(IT).filter(id => IT[id].plat);
       ok('gloves: only gathering skills have the 2x ones, 1,000 Platinum each, never sold', gl.join() === 'fish_gloves' && gl.every(id => R.G('GATHER_SKILLS').includes(IT[id].skill)) && gl.every(id => IT[id].plat === 1000 && IT[id].noSell));

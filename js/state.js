@@ -162,6 +162,8 @@ function mergeSave(d) {
   if (n.title && !TITLES.some(t => t.id === n.title)) n.title = 'alpha';   // 0.1.103d: the titles became much harder to earn, so the old ones are gone
   /* 0.0.93: quests now count from when they start, so start Getting started over (coins already paid are kept) */
   if (!n.mig?.quests93) { n.qstep = 0; n.qbase = {}; n.mig = { ...n.mig, quests93: 1 }; }
+  /* daggers can't be used with a shield any more: it goes back to the Inventory */
+  if (n.load?.strength?.offHand && ITEMS[n.load.strength.mainHand]?.noShield) n.load.strength.offHand = null;
   /* 0.0.79: everyone gets the Training shield, worn if the shield slot was empty */
   if (!n.mig?.tshield79) {
     n.inv.shield_training = Math.max(1, n.inv.shield_training || 0);
@@ -313,12 +315,13 @@ function stats(sk = S.act.skill) {
 const meetsReq = id => !!ITEMS[id]?.jewel || lvl(ITEMS[id].skill).L >= ITEMS[id].req;   // jewelry: anyone can wear it
 /* 0.1.86: a ring or amulet goes on in any skill (sk), as many skills at once as you have copies */
 const jewelWorn = id => Object.values(S.load || {}).reduce((t, l) => t + Object.values(l || {}).filter(x => x === id).length, 0);
+const shieldless = id => !!(ITEMS[id]?.twoHand || ITEMS[id]?.noShield);   // two-handed weapons and daggers: no shield with them
 function equip(id, sk) {
   if (!(S.inv[id] > 0) || !meetsReq(id) || ITEMS[id]?.disabled) return false; const it = ITEMS[id], ld = loadout(it.jewel ? sk || S.act.skill : it.skill);
   if (it.jewel) { if (ld[it.slot] === id) return true; if (jewelWorn(id) >= S.inv[id]) { if (typeof toast === 'function') toast(`All your ${it.name}s are worn in other skills`); return false; } ld[it.slot] = id; return true; }
-  /* Two-handed weapons need both hands: a shield comes off when one goes on, and can't go on while one is held */
-  if (it.slot === 'offHand' && ITEMS[ld.mainHand]?.twoHand) { if (typeof toast === 'function') toast(`Your ${ITEMS[ld.mainHand].name} needs both hands. Equip a one-handed weapon to use a shield`); return false; }
-  if (it.twoHand && ld.offHand) { ld.offHand = null; if (typeof toast === 'function') toast('Shield taken off: two-handed weapons need both hands'); }
+  /* Two-handed weapons need both hands, and daggers are used without a shield: it comes off when one goes on, and can't go on while one is held */
+  if (it.slot === 'offHand' && shieldless(ld.mainHand)) { const w = ITEMS[ld.mainHand]; if (typeof toast === 'function') toast(w.twoHand ? `Your ${w.name} needs both hands. Equip a sword or warhammer to use a shield` : `Daggers can't be used with a shield. Equip a sword or warhammer first`); return false; }
+  if (shieldless(id) && ld.offHand) { ld.offHand = null; if (typeof toast === 'function') toast(it.twoHand ? 'Shield taken off: two-handed weapons need both hands' : 'Shield taken off: daggers can\'t be used with one'); }
   ld[it.slot] = id; return true;
 }
 /* Tools and bodies are always worn (equipping another swaps them); hats, belts and shields can be taken off in the Bag */
@@ -362,7 +365,7 @@ function betterGear(id) {
   if (!it?.slot || it.disabled || !SKILL[it.skill]?.gear || bySpot(it) || !(S.inv[id] > 0) || !meetsReq(id) || isEquipped(id)) return false;
   const cur = ITEMS[loadout(it.skill)[it.slot]];
   if (it.wkind && cur?.wkind && it.wkind !== cur.wkind) return false;   // a different kind of weapon is a choice, not an upgrade
-  if (it.slot === 'offHand' && ITEMS[loadout(it.skill).mainHand]?.twoHand) return false;   // no hand free for a shield
+  if (it.slot === 'offHand' && shieldless(loadout(it.skill).mainHand)) return false;   // no shield with this weapon
   return !cur || gearScore(it) > gearScore(cur);
 }
 const gearUpgrades = () => Object.keys(S.inv).filter(betterGear);

@@ -837,10 +837,10 @@ const byBest = sk => (a, b) => eqScore(b, sk) - eqScore(a, sk);
 /* The best thing you own and can use for a slot, if it beats what's there now */
 function eqBetter(sk, slot) {
   const cur = loadout(sk)[slot];
-  if (slot === 'offHand' && ITEMS[loadout(sk).mainHand]?.twoHand) return null;
+  if (slot === 'offHand' && shieldless(loadout(sk).mainHand)) return null;
   const own = eqAll(sk, slot).filter(id => S.inv[id] > 0 && meetsReq(id) && !bySpot(ITEMS[id]) && !(ITEMS[id].jewel && id !== cur && (spareOf(id) < 1 || !jewelFits(id, sk))));   // a ring worn in another skill isn't free
   if (isCombat(sk) && slot === 'mainHand') {   // the best metal you own: your kind of weapon first, then one that keeps your hands as they are (so a shield stays on), then a sword
-    const c = ITEMS[cur], like = id => (c?.wkind && ITEMS[id].wkind === c.wkind ? 4 : 0) + (!!ITEMS[id].twoHand === !!c?.twoHand ? 2 : 0) + (ITEMS[id].wkind === 'sword' ? 1 : 0);
+    const c = ITEMS[cur], like = id => (c?.wkind && ITEMS[id].wkind === c.wkind ? 4 : 0) + (shieldless(id) === shieldless(cur) ? 2 : 0) + (ITEMS[id].wkind === 'sword' ? 1 : 0);
     const w = own.sort((a, b) => rankHere(b) - rankHere(a) || like(b) - like(a))[0];
     return w && (!cur || rankHere(w) > rankHere(cur)) ? w : null;
   }
@@ -905,11 +905,11 @@ function eqPickHTML(sk, slot) {
   const cur = loadout(sk)[slot] || null, all = eqAll(sk, slot), spot = all.some(id => bySpot(ITEMS[id])), auto = !spot && autoGearOn() && !JEWEL_SLOTS.includes(slot), hand = slot === 'mainHand' || slot === 'offHand';
   const row = (id, cls, btn, sub = '') => `<div class="eqr ${cls}" data-item="${id}">${rIcon(id)}<div><b>${ITEMS[id].name}</b><small>${eqGives(id, spot ? null : cur)}</small>${sub}</div>${btn}</div>`;
   const own = all.filter(id => S.inv[id] > 0 && id !== cur).sort(byBest(sk)), best = [cur, ...own].filter(Boolean).sort(byBest(sk))[0];
-  const wk = isCombat(sk) && slot === 'mainHand' ? ITEMS[cur || best]?.wkind || 'sword' : null, both = slot === 'offHand' && ITEMS[loadout(sk).mainHand]?.twoHand ? ITEMS[loadout(sk).mainHand].name : '';   // the next weapon to aim for is the same kind; both: a weapon that needs both hands
+  const wk = isCombat(sk) && slot === 'mainHand' ? ITEMS[cur || best]?.wkind || 'sword' : null, both = slot === 'offHand' && shieldless(loadout(sk).mainHand) ? ITEMS[loadout(sk).mainHand].name : '';   // the next weapon to aim for is the same kind; both: a weapon that can't be used with a shield
   const next = all.filter(id => eqGet(id) && !(S.inv[id] > 0) && id !== cur && (wk ? ITEMS[id].wkind === wk && (!best || metalRank(id) > metalRank(best)) : !best || eqScore(id, sk) > eqScore(best, sk))).sort((a, b) => eqScore(a, sk) - eqScore(b, sk))[0];
   const btn = id => spot || both || (auto && meetsReq(id) && !wk) ? '' : meetsReq(id) ? `<button class="btn ${cur && (wk ? metalRank(id) <= metalRank(cur) : eqScore(id, sk) <= eqScore(cur, sk)) ? 'ghost' : 'gold'}" data-eqput="${id}">Equip</button>` : `<button class="btn ghost" disabled>Lv ${ITEMS[id].req}</button>`;
   return `<div class="eqtop"><button class="eqx" data-eqback="1" aria-label="Back">‹</button><b class="eqt">${eqName(sk, slot)}</b><button class="eqx" data-close="1" aria-label="Close">✕</button></div>
-    ${spot ? '<p class="eqnote">The right tool is equipped automatically at each fishing spot.</p>' : both ? `<p class="eqnote">Your ${both} needs both hands, so you can't hold a shield with it.</p>` : auto ? `<p class="eqnote">${wk ? 'Auto-Equip is on: it always uses your best metal. You can still pick another kind of weapon.' : 'Auto-Equip is on, so your best gear goes on by itself.'}</p>` : ''}
+    ${spot ? '<p class="eqnote">The right tool is equipped automatically at each fishing spot.</p>' : both ? `<p class="eqnote">${ITEMS[loadout(sk).mainHand].twoHand ? `Your ${both} needs both hands, so you can't hold a shield with it.` : 'Daggers can\'t be used with a shield. Equip a sword or warhammer to use one.'}</p>` : auto ? `<p class="eqnote">${wk ? 'Auto-Equip is on: it always uses your best metal. You can still pick another kind of weapon.' : 'Auto-Equip is on, so your best gear goes on by itself.'}</p>` : ''}
     ${cur ? `<h3 class="eqh">${hand ? 'Using now' : 'Wearing now'}</h3>${row(cur, 'on', removable(slot, sk) && !auto ? `<button class="btn ghost" data-eqoff="${slot}">Take off</button>` : '')}` : ''}
     <h3 class="eqh">${cur ? 'Also in your Inventory' : 'In your Inventory'}</h3>${own.map(id => row(id, meetsReq(id) ? '' : 'far', btn(id))).join('') || `<p class="eqnone">${cur ? 'Nothing else for this slot.' : 'Nothing for this slot yet.'}</p>`}
     ${next ? `<h3 class="eqh">${best ? 'Next upgrade' : 'What to get first'}</h3><div class="eqnext">${row(next, 'far', '', meetsReq(next) ? '' : `<small>Needs ${SKILL[sk].name} Lv ${ITEMS[next].req}</small>`)}${sourcesOf(next).map(x => `<span class="srcl"><span>${x.t}</span>${x.go ? `<button class="gothere" data-gothere="${x.go}">Go there</button>` : ''}</span>`).join('')}</div>` : ''}`;
@@ -1004,8 +1004,8 @@ const COIN = '<img class="coin" src="art/icons/gold.webp" alt="" draggable="fals
 const rar = id => RARITY[ITEMS[id].rarity] || RARITY.common;
 const rIcon = (id, cls = 'ic') => `<div class="${cls} rf" style="--rc:${rar(id).c}">${itemIcon(id)}${handTag(id)}</div>`;
 /* 0.1.99j: melee weapons say how many hands they need */
-const handTag = id => { const it = ITEMS[id]; return it?.type === 'weapon' && it.skill === 'strength' ? `<i class="hnd${it.twoHand ? ' two' : ''}" title="${it.twoHand ? 'Two-handed: no shield' : 'One-handed: leaves a hand for a shield'}">${it.twoHand ? '2H' : '1H'}</i>` : ''; };
-const handTxt = it => it.type === 'weapon' && it.skill === 'strength' && (it.twoHand ? 'Two-handed (2H)' : 'One-handed (1H)');
+const handTag = id => { const it = ITEMS[id]; return it?.type === 'weapon' && it.skill === 'strength' ? `<i class="hnd${it.twoHand ? ' two' : ''}" title="${it.twoHand ? 'Two-handed: no shield' : it.noShield ? 'One-handed: no shield' : 'One-handed: leaves a hand for a shield'}">${it.twoHand ? '2H' : '1H'}</i>` : ''; };
+const handTxt = it => it.type === 'weapon' && it.skill === 'strength' && (it.twoHand ? 'Two-handed (2H)' : 'One-handed (1H)' + (it.noShield ? ', no shield' : ''));
 const PLAY_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.7-6.8a1 1 0 0 0 0-1.8L9.5 4.3A1 1 0 0 0 8 5.2z"/></svg>';
 const PAUSE_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>';
 const HEART = '<svg class="hrt" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.2 1.6-2 3.2-3.2 5.3-3.2 3.7 0 5.7 3.9 4.3 7.2C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>';
@@ -2655,7 +2655,7 @@ function shopBuy(id, packs) {
   if (!addItem(id, n * e.pack)) return;   // inventory full: nothing bought
   const paid = shopCost(e, n); S.coins -= paid;
   if (e.daily) { if ((S.shopDay || {}).day !== dayKey()) S.shopDay = { day: dayKey() }; S.shopDay[id] = (S.shopDay[id] || 0) + n * e.pack; }
-  if (e.tool) { const it = ITEMS[id]; const sl = it.slot || 'mainHand', ld = S.load[it.skill]; if (!bySpot(it) && !(S.inv[ld?.[sl]] > 0) && !(sl === 'offHand' && ITEMS[ld?.mainHand]?.twoHand)) S.load[it.skill] = { ...ld, [sl]: id }; restart?.(); }   // a tool goes straight into your hand
+  if (e.tool) { const it = ITEMS[id]; const sl = it.slot || 'mainHand', ld = S.load[it.skill]; if (!bySpot(it) && !(S.inv[ld?.[sl]] > 0) && !(sl === 'offHand' && shieldless(ld?.mainHand))) S.load[it.skill] = { ...ld, [sl]: id }; restart?.(); }   // a tool goes straight into your hand
   toast(`Bought ${fmt(n * e.pack)} ${plural(id, n * e.pack)} for ${fmt(paid)} coins${bulkOff(e, n * e.pack) ? ` (${bulkOff(e, n * e.pack) * 100}% off)` : ''}`);
   save(); rTop(); rShop(); if (view === 'bag') rBag(true);
 }
