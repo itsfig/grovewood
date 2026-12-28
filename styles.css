@@ -2928,3 +2928,13 @@ button.wkrow{cursor:pointer}[data-item].wkrow,[data-mon].wkrow,[data-wk].wkrow,.
 .phero{position:relative;height:270px;margin:0 0 14px;border-radius:18px;overflow:hidden;background:#5f8a4c;box-shadow:inset 0 0 0 1.5px var(--gl,var(--line))}.phero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.phero .btn{position:absolute;right:12px;bottom:12px;min-height:44px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 .welme{position:absolute;inset:0;width:100%;height:100%;display:none}.welcome.step .mine .welme{display:block}.welcome.step .mine>svg{display:none}
 .welcome.step .welpic:has(.welme){height:clamp(120px,24dvh,220px)}
+
+/* 0.1.109: small round pictures of each player's hero (faceTag in js/look.js), and the hero in a player's pop-up */
+.lkf{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--gold);color:#2a1a08;font-weight:800;font-size:19px;line-height:1}
+.lkf[data-face]:has(img),.shead .lkf.ic.pav[data-face]:has(img),.phead .lkf.pav[data-face]:has(img){background:radial-gradient(circle at 50% 35%,#6f8a5c,#2f3f2b);box-shadow:inset 0 0 0 2px rgba(242,180,60,.75)}
+.lkf img{width:100%;height:100%;object-fit:cover;display:block}
+.board .brow{grid-template-columns:40px 44px minmax(0,1fr) auto;gap:10px;padding:11px 12px}.board .medal{width:38px;height:38px}
+.board .lkf.no{background:light-dark(#efe2c6,#4a3a28);color:var(--mute)}
+.shead .lkf.pav{border-radius:50%;width:64px;height:64px;font-size:26px}
+.lkidle{display:block;width:100%;height:222px}
+@media (max-width:360px){.board .brow{grid-template-columns:34px 38px minmax(0,1fr) auto;gap:8px}.board .medal{width:32px;height:32px;font-size:13px}.board .lkf{width:38px;height:38px}}

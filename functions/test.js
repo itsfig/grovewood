@@ -386,6 +386,10 @@ const { rankFields } = require('./rank');
     ok('look: gear a player doesn\'t own never shows', !look({ ...s0, inv: { [w]: 1 } }).s.head && !look({ load: { strength: { mainHand: ax } }, inv: { [ax]: 1 } }).s.mainHand);
     ok('look: a hidden piece is left out', !look({ ...s0, rkLook: { off: { strength: { head: 1 } } } }).s.head);
     ok('look: another skill, none, or hidden', look({ ...s0, rkLook: { k: 'logging' } }).s.mainHand === ax && JSON.stringify(look({ ...s0, rkLook: { k: 'none' } })) === '{"k":"none"}' && look({ ...s0, rkLook: { k: 'hide' } }).k === 'hide');
+    { const L = { h: 'f', skin: '6', hair: 'pink', eyes: 'blue', cape: 'tan', tunic: 'gray', shirt: 'cream', pants: 'brown', leather: 'dark' };
+      ok('look: the hero\'s own colours go with it', look({ ...s0, look: L }).l === 'f.6.pink.blue.tan.gray.cream.brown.dark' && look({ ...s0, look: L, rkLook: { k: 'none' } }).l.startsWith('f.6'));
+      ok('look: colours that aren\'t earned, or don\'t exist, never show', look({ ...s0, look: { ...L, skin: 'vampire', cape: 'red', hair: '<b>', tunic: { a: 1 } }, looks: { 'skin:vampire': 1, 'cape:red': 1 } }).l === 'f.2.chestnut.blue.slate.brown.cream.brown.dark');
+      ok('look: hidden, or no hero made yet, sends no colours', !look({ ...s0, look: L, rkLook: { k: 'hide' } }).l && !look(s0).l && !look({ ...s0, look: 'x' }).l); }
     ok('look: a made-up choice falls back to Strength', look({ ...s0, rkLook: { k: 'constructor' } }).k === 'strength' && look({}).k === 'strength'); }
   { const vm = require('vm'), { ctx } = require('./rules');   // 0.1.99m: an inscribed ring survives opening the game, whichever skill wears it
     const kept = sk => { const c = ctx(); c.__sk = sk; return vm.runInContext(`(() => { const id = 'jw_ring_gold_opal~scholar~7'; delete ITEMS[id]; const d = JSON.parse(JSON.stringify(fresh())); d.inv[id] = 1; d.load[__sk] = { ...d.load[__sk], ring: id }; const n = mergeSave(d); return n.inv[id] === 1 && n.load[__sk].ring === id; })()`, c); };

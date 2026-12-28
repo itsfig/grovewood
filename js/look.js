@@ -34,13 +34,16 @@ const LOOK_DEF = {
 };
 const LOOK_SOON = { quest: true, dye: true };   // neither is in the game yet: turned off with the first quest that gives a colour, and with Alchemy's dyes
 const lookColor = (part, id) => LOOKS[part].of.find(c => c[0] === id);
-const lookFree = (part, id) => { const c = lookColor(part, id); return !!c && (!c[3] || !!S.looks?.[part + ':' + id]); };   // S.looks: the colours this player has earned
+const lookFree = (part, id, s = S) => { const c = lookColor(part, id); return !!c && (!c[3] || !LOOK_SOON[c[3]] && !!s.looks?.[part + ':' + id]); };   // S.looks: the colours this player has earned
 /* a look that's safe to show: every part known, and (for your own hero) only colours you have */
-function cleanLook(l, own = true) {
+function cleanLook(l, own = true, s = S) {
   const d = LOOK_DEF[l?.h === 'f' ? 'f' : 'm'], o = { h: d.h };
-  for (const p in LOOKS) o[p] = l && lookColor(p, l[p]) && (!own || lookFree(p, l[p])) ? l[p] : d[p];
+  for (const p in LOOKS) o[p] = l && lookColor(p, l[p]) && (!own || lookFree(p, l[p], s)) ? l[p] : d[p];
   return o;
 }
+/* a look as one short line for the Rankings, and back. Everyone's device works out the picture itself */
+const packLook = s => s?.look && typeof s.look === 'object' ? Object.values(cleanLook(s.look, true, s)).join('.') : '';
+function readLook(t) { const v = typeof t === 'string' ? t.split('.') : []; if (v[0] !== 'm' && v[0] !== 'f') return null; const o = { h: v[0] }; Object.keys(LOOKS).forEach((p, i) => { o[p] = v[i + 1]; }); return cleanLook(o, false); }
 
 /* ---------- working out the colours ---------- */
 const LK = (() => {
@@ -117,7 +120,19 @@ const LK = (() => {
     recolor(d, px(mk, x, y, w, h)[2], layer.luts, skinTone(ref, lookColor('skin', look.skin)[2], look.skin)); t.putImageData(d, 0, 0); return cv;
   }
   const lookKey = l => Object.values(l).join();
-  return { sheet, load, layer, canvas, lookKey };
+  /* just the face, for the small round pictures: a square canvas, from the first frame */
+  const FACE = [24, 6, 126];
+  async function face(look) {
+    const A = LOOK_ART.idle, h = look.h, [im, mk] = await Promise.all([load(A.src + h + '.webp'), load(A.src + h + '-mask.webp')]), R = LOOK_REF[h], [fx, fy, n] = FACE, c = canvas(n, n), x = c.getContext('2d');
+    const luts = {}; for (const q in LOOK_PART) { const p = LOOK_PART[q]; luts[q] = lut(R[p] || LOOK_REF.both[p], lookColor(p, look[p])[2], p === 'eyes'); }
+    const skin = skinTone(R.skin, lookColor('skin', look.skin)[2], look.skin);
+    A.rows[h].forEach(([sx, sy, w, hh, dx, dy]) => {
+      const x0 = Math.max(dx, fx), y0 = Math.max(dy, fy), W = Math.min(dx + w, fx + n) - x0, H = Math.min(dy + hh, fy + n) - y0; if (W <= 0 || H <= 0) return;
+      const [cv, t, d] = px(im, sx + x0 - dx, sy + y0 - dy, W, H); recolor(d, px(mk, sx + x0 - dx, sy + y0 - dy, W, H)[2], luts, skin); t.putImageData(d, 0, 0); x.drawImage(cv, x0 - fx, y0 - fy);
+    });
+    return c;
+  }
+  return { sheet, face, load, layer, canvas, lookKey };
 })();
 
 /* ---------- a hero standing in a place ----------
@@ -190,11 +205,29 @@ function openMaker({ first = false, then } = {}) {
   const shut = () => { m.end(); el.classList.add('out'); setTimeout(() => el.remove(), 400); document.removeEventListener('keydown', key, true); try { from?.focus?.({ preventScroll: true }); } catch (e) {} };
   const m = heroMaker(el.querySelector('.welstep'), { look: S.look || null, title: first ? 'Create your hero' : 'Change your look', next: first ? 'Done' : 'Save',
     head: first ? '<p class="hmnote"><b>The heroes have a new look!</b> Make yours. <span>You can change it any time in your profile.</span></p>' : '<button class="hmx" type="button" data-hmx="1" aria-label="Close without saving"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>',
-    done: l => { S.look = l; save(); shut(); then?.(); } });
+    done: l => { S.look = l; save(); shut(); then?.(); if (typeof cloudChip === 'function') cloudChip(); } });
   const key = e => { if (e.key === 'Escape' && !first) { e.stopPropagation(); shut(); } }; document.addEventListener('keydown', key, true);
   el.addEventListener('click', e => { if (e.target.closest('[data-hmx]')) shut(); });
   el.tabIndex = -1; el.focus({ preventScroll: true });
 }
+/* ---------- small round pictures of a player's hero ----------
+   faceTag(look, letter, class) goes in the page: it shows the letter until facesOn() has drawn the hero over it. One picture for each look, kept */
+const FACES = new Map();
+const faceTag = (look, letter, cls = '') => look ? `<span class="lkf ${cls}" data-face="${Object.values(look).join('.')}">${FACES.get(Object.values(look).join('.')) ? `<img src="${FACES.get(Object.values(look).join('.'))}" alt="" draggable="false">` : letter}</span>` : `<span class="lkf no ${cls}">${letter}</span>`;
+let facesBusy = false;
+async function facesOn() {
+  if (facesBusy) return; facesBusy = true;
+  try {
+    for (let el; (el = document.querySelector('.lkf[data-face]:not(:has(img)):not([data-bad])'));) {
+      const k = el.dataset.face, look = readLook(k); let u = FACES.get(k);
+      try { if (!u) { const c = await LK.face(look); u = c.toDataURL('image/png'); FACES.set(k, u); if (FACES.size > 120) FACES.delete(FACES.keys().next().value); await new Promise(ok => setTimeout(ok, 0)); } } catch (e) { u = ''; }
+      document.querySelectorAll(`.lkf[data-face="${k}"]`).forEach(x => { if (u) { if (!x.querySelector('img')) x.innerHTML = `<img src="${u}" alt="" draggable="false">`; } else x.dataset.bad = '1'; });
+    }
+  } catch (e) {} finally { facesBusy = false; }
+}
+/* what a player's Rankings entry says about their hero: { k: the skill they show, s: gear, look } */
+const myFace = () => S.look ? cleanLook(S.look) : null;
+function rankHero(d) { let L = null; try { L = JSON.parse(d.eq || ''); } catch (e) {} return L && typeof L === 'object' ? { k: L.k, s: L.s, look: readLook(L.l) } : null; }
 /* your hero at the top of your profile. The same canvas is kept while the pop-up redraws, so it doesn't blink */
 const PROF_HERO = { cv: null, st: null, was: '' };
 function profHero() {

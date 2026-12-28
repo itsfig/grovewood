@@ -7,7 +7,7 @@
    None of the game's screens run here: anything that would touch the page is a harmless stand-in. */
 const vm = require('vm'), fs = require('fs'), path = require('path');
 
-const FILES = ['data.js', 'state.js', 'content.js', 'daily.js', 'home.js'];
+const FILES = ['data.js', 'state.js', 'content.js', 'daily.js', 'home.js', 'look.js'];
 let CTX = null;
 function ctx() {
   if (CTX) return CTX;

@@ -302,8 +302,8 @@ function cloudChip() {
   const on = CLOUD.state === 'in' || CLOUD.state === 'out';
   c.hidden = !on; if (!on) return;
   const n = CLOUD.name || CLOUD.user?.displayName || CLOUD.user?.email || '';
-  c.innerHTML = CLOUD.state === 'in' ? `<span class="acav">${esc((n[0] || '?').toUpperCase())}</span><i class="acsync ${CLOUD.sync}"></i>` : `${PERSON}<b>Sign in</b>`;
-  c.classList.toggle('in', CLOUD.state === 'in');
+  c.innerHTML = CLOUD.state === 'in' ? `${faceTag(myFace(), esc((n[0] || '?').toUpperCase()), 'acav')}<i class="acsync ${CLOUD.sync}"></i>` : `${PERSON}<b>Sign in</b>`;
+  c.classList.toggle('in', CLOUD.state === 'in'); facesOn();
   c.setAttribute('aria-label', CLOUD.state === 'in' ? `Account: ${n}. ${{ saved: 'Progress saved', pending: 'Saving soon', saving: 'Saving', error: 'Not saved: offline or a problem' }[CLOUD.sync]}` : 'Sign in to save your progress');
 }
 const acctSheetUp = () => !$('sheet').hidden && !!$('sheetBody').querySelector('[data-acctsheet]');   // the account pop-up is the one showing
@@ -329,12 +329,12 @@ function openProfile(tab) {
   }[profTab];
   sheetId = null;
   $('sheetBody').innerHTML = `<i data-profile data-acctsheet hidden></i>
-    <div class="phead"><span class="pav big">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span>
+    <div class="phead">${faceTag(myFace(), signed ? esc((nm[0] || '?').toUpperCase()) : PERSON, 'pav big')}
       <div><b>${esc(nm)}${t ? ` <span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''}</b><small>Total level ${totalLvl()} · ${dur(S.stats.played || 0)} played</small><small class="psync ${signed ? CLOUD.sync : 'local'}">${sync}</small></div>
       ${S.set.dev ? `<button class="btn pfb" type="button" data-opendev="1" aria-label="Dev Menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a2 2 0 0 0 3.2 3.2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span>Dev Menu</span></button>` : ''}<button class="btn ghost pclose" data-close="1" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
     <div class="seg ptabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-ptab="${k}" aria-selected="${profTab === k}">${n}</button>`).join('')}</div>
     <div class="pbody">${body}</div>`;
-  $('sheet').hidden = false; profHero();
+  $('sheet').hidden = false; profHero(); facesOn();
   if (!tab) $('sheetBody').scrollTop = y;   // a refresh keeps your place
 }
 /* Titles still to earn, each with the achievement that gives it */
@@ -569,7 +569,7 @@ rRankings = function () {
   if ((!c || Date.now() - c.t > 60e3) && rankBusy !== b.id && CLOUD.state !== 'loading') loadBoard(b);
   const medal = i => i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : `<span class="medal">#${i + 1}</span>`;
   const ttl = d => { const t = rowTitle(d); return t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''; };
-  const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}" ${mine ? '' : ` role="button" tabindex="0" data-rkp="${d.id}" aria-label="See ${esc(d.name || 'Adventurer')}'s stats"`}>${i == null ? '<span class="medal">You</span>' : medal(i)}<span class="who"><b>${esc(d.name || 'Adventurer')}</b>${ttl(d)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span>${b.sub ? `<small>${b.sub(d)}</small>` : ''}</span></div>`;
+  const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}" ${mine ? '' : ` role="button" tabindex="0" data-rkp="${d.id}" aria-label="See ${esc(d.name || 'Adventurer')}'s stats"`}>${i == null ? '<span class="medal">You</span>' : medal(i)}${faceTag(mine ? myFace() : rankHero(d)?.look, esc((d.name || 'A')[0].toUpperCase()))}<span class="who"><b>${esc(d.name || 'Adventurer')}</b>${ttl(d)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span>${b.sub ? `<small>${b.sub(d)}</small>` : ''}</span></div>`;
   let body;
   if (c?.err) body = `<p class="note">The Rankings couldn't load. Check your connection.</p><button class="btn ghost" data-rkreload="1">Try again</button>`;
   else if (!c) body = '<p class="note">Loading the Rankings…</p>';
@@ -593,7 +593,7 @@ rRankings = function () {
         gap = `${fmt(n)} ${n === 1 ? unit[1] : unit[2]} to #${to}`;
       } else if (per && i < 0) gap = 'Gain XP to get on the board';
       if (b.some && !mine[b.field]) gap = 'Clear it once to get on the board';
-      body = `<div class="brow me mepin" role="button" tabindex="0" data-rkp="me" aria-label="See your stats"><span class="medal mepos">${i >= 0 ? '#' + (i + 1) : rows.length >= 50 ? '50+' : '–'}</span><span class="who"><b>You</b><small class="megap">${gap}</small></span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(mine)}</span>${b.sub ? `<small>${b.sub(mine)}</small>` : ''}</span></div>` + body;
+      body = `<div class="brow me mepin" role="button" tabindex="0" data-rkp="me" aria-label="See your stats"><span class="medal mepos">${i >= 0 ? '#' + (i + 1) : rows.length >= 50 ? '50+' : '–'}</span>${faceTag(myFace(), esc((CLOUD.name || 'Y')[0].toUpperCase()))}<span class="who"><b>You</b><small class="megap">${gap}</small></span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(mine)}</span>${b.sub ? `<small>${b.sub(mine)}</small>` : ''}</span></div>` + body;
     }
     if (per && !c.rows.length) body = `<p class="note">No one has gained XP this ${rkScope} yet. Get going!</p>`;
   }
@@ -602,6 +602,7 @@ rRankings = function () {
     : CLOUD.held ? `<div class="tip acask"><b>You're not on the board yet</b><span>We check some new accounts before they join the Rankings. Your progress is saved and you can keep playing as normal. Questions? Ask us on Discord.</span></div>`
     : `<p class="note" style="text-align:left">Top 50 players. Your place updates when your progress saves.${c ? ` Updated ${dur(Math.max(1, (Date.now() - c.t) / 1000))} ago.` : ''}</p>`;
   $('p-rankings').innerHTML = `<div class="rkhead"><h2>Rankings</h2><button class="btn ghost rkre" data-rkreload="1" aria-label="Refresh">↻</button></div>${scopes}${per ? perHead(rkScope) : rkByHTML(list, b)}<div class="board">${body}</div>${foot}`;
+  facesOn();
   if (per) lastWinners(rkScope);
 };
 async function loadBoard(b) {
@@ -619,8 +620,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-rkreload]'
 function myRankDoc() { const tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), d = { name: CLOUD.name || 'You', title: myTitle(), tl: totalLvl(), tx, gold: wealth(), ap: achPoints(), qd: S.qstep || 0, jn: joinedAt(), eq: rankLook(S) }; LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0); CLEARS.forEach(c => d['c_' + c.id] = S.stats.targets[c.id] || 0); return d; }
 /* 0.1.99: the player's character with the gear they show (see rankLook in state.js) */
 function lookHTML(d, mine) {
-  let L = null; try { L = JSON.parse(d.eq || ''); } catch (e) {}
-  const k = L && typeof L === 'object' ? L.k : null, real = hasKey(SKILL, k || '') && SKILL[k].actions, sk = real ? k : 'strength';
+  const L = rankHero(d), look = (mine ? myFace() : L?.look) || cleanLook(null), k = L ? L.k : null, real = hasKey(SKILL, k || '') && SKILL[k].actions, sk = real ? k : 'strength';
   let pick = '';
   if (mine) {
     const list = eqSkills().filter(s => slotsOf(s.id).length), opt = (v, t) => `<option value="${v}"${v === k ? ' selected' : ''}>${t}</option>`;
@@ -634,8 +634,7 @@ function lookHTML(d, mine) {
   const all = mine && real ? lookGear(S, k, true) : gear;   // your own hidden pieces stay in the pop-up, faded, so you can bring them back
   const tile = slot => { const i = all[slot]; if (!i) return ''; const off = !gear[slot];
     return `<button class="eqs lks${off ? ' off' : ''}" data-look="${slot}" data-lookid="${i}" style="--rc:${rar(i).c}" aria-label="${esc(ITEMS[i].name)}${mine ? (off ? ', hidden. Tap to show' : '. Tap to hide') : ''}" title="${esc(ITEMS[i].name)}"><span class="iw">${itemIcon(i)}</span></button>`; };
-  const col = l => `<div class="eqcol">${l.map(tile).join('')}</div>`, was = S.load[sk];
-  let hero; try { S.load[sk] = gear; hero = eqHero(sk); } finally { S.load[sk] = was; }   // drawn with their gear, then yours is put straight back
+  const col = l => `<div class="eqcol">${l.map(tile).join('')}</div>`, hero = real ? eqHero(sk, { gear, look }) : '<canvas class="lkidle" id="lkIdle" role="img" aria-label="Their hero"></canvas>';   // no equipment: the hero just stands there (openPlayer starts it)
   return `<div class="eqm lkm"><div class="eqst">${col(EQ_SIDES[0])}<div class="eqmid">${hero}${tile('feet')}</div>${col(EQ_SIDES[1])}</div></div>${pick}`;
 }
 document.addEventListener('change', e => { if (e.target.id !== 'lkPick') return; S.rkLook = { ...S.rkLook, k: e.target.value }; save(); openPlayer('me'); });
@@ -648,14 +647,15 @@ document.addEventListener('click', e => {
 function openPlayer(id) {
   const me = CLOUD.user?.uid, d = id === 'me' || id === me ? myRankDoc() : Object.values(rankCache).flatMap(c => c.rows || []).find(r => r.id === id); if (!d) return;
   sheetId = null; monId = null; nodeId = null;
-  const t = rowTitle(d), stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+  const t = rowTitle(d), own = id === 'me' || (!!me && id === me), stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
   const skills = [...LIVE_SKILLS()].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => { const x = d['x_' + s.id] || 0;
     return `<div class="card prow">${skillIcon(s)}<div><b>${s.name}</b><small>${fmt(x)} XP</small></div><span class="plv">Lv ${lvlFrom(x).L}</span></div>`; }).join('');
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic pav">${esc((d.name || 'A')[0].toUpperCase())}</span><div><b>${esc(d.name || 'Adventurer')}</b><small>${t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : 'Player'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    ${lookHTML(d, id === 'me' || (!!me && id === me))}
+  $('sheetBody').innerHTML = `<div class="shead">${faceTag(own ? myFace() : rankHero(d)?.look, esc((d.name || 'A')[0].toUpperCase()), 'ic pav')}<div><b>${esc(d.name || 'Adventurer')}</b><small>${t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : 'Player'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    ${lookHTML(d, own)}
     <div class="slist pstats">${stat('Date joined', d.jn ? new Date(d.jn).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—')}${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString('en-US'))}${stat('Total Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}${stat('Quests completed', d.qd != null ? fmt(d.qd) : '—')}${CLEARS.filter(c => d['c_' + c.id] > 0).map(c => stat(`${c.name} clears`, fmt(d['c_' + c.id]))).join('')}</div>
     <h3 class="psh">Skills</h3><div class="list pskills">${skills}</div>`;
-  $('sheet').hidden = false;
+  $('sheet').hidden = false; facesOn();
+  const c = $('lkIdle'); if (c) heroStage(c, { bg: null, top: 6, foot: 14 }).show((own ? myFace() : rankHero(d)?.look) || cleanLook(null)).catch(() => {});
 }
 document.addEventListener('click', e => { const r = e.target.closest('[data-rkp]'); if (r && view === 'rankings') openPlayer(r.dataset.rkp); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = e.target.closest?.('[data-rkp]'); if (r) openPlayer(r.dataset.rkp); } });

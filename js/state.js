@@ -735,4 +735,5 @@ function lookGear(s, k, all) {
   }
   return out;
 }
-const rankLook = s => { const k = lookSkill(s); return JSON.stringify(k === 'none' || k === 'hide' ? { k } : { k, s: lookGear(s, k) }); };
+/* k: the skill whose gear shows. s: that gear. l: the hero's own look (js/look.js), left out until they've made one */
+const rankLook = s => { const k = lookSkill(s), l = k !== 'hide' && typeof packLook === 'function' ? packLook(s) : ''; return JSON.stringify({ k, ...(k === 'none' || k === 'hide' ? {} : { s: lookGear(s, k) }), ...(l ? { l } : {}) }); };

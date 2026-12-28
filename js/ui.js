@@ -861,8 +861,8 @@ function rEquip() { $('sheetBody').innerHTML = `<div class="eqm">${eqSlot ? eqPi
 /* Where the character's middle is in each skill's art (measured), so they stand in the center of the pop-up; 62 leaves room above their hair */
 const EQ_MID = { logging: 164, mining: 164, strength: 165, smithing: 164, fletching: 173, fishing: 178, cooking: 157 };   // Fishing and Cooking lean a little to keep the rod and the knees off the slots
 /* The character as they look in this skill, standing still */
-function eqHero(sk) {
-  if (actHas(sk)) return heroActStill(sk);
+function eqHero(sk, who) {   // who: another player ({ gear, look })
+  if (actHas(sk)) return heroActStill(sk, who);
   const bare = !SKILL[sk].heroBase && !ITEMS[loadout(sk).mainHand]?.look?.full;   // these skills' art comes with the tool in hand: without one, they stand empty-handed
   const art = bare ? layerHero([SKILL.mining.heroBase], SKILL.mining.heroRect) : heroSVG(sk);
   return `<svg class="eqhero" viewBox="${(EQ_MID[sk] || 164) - (sk === 'strength' && ITEMS[loadout(sk).legs]?.look?.part ? 60 : 56)} 62 112 148" aria-hidden="true">${art.replace(/<image id="panFood"[^>]*\/>/, '').replace('<g id="holdItem"></g>', '').replace(/class="frames"/g, 'x="0"')}</svg>`;

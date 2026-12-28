@@ -38,7 +38,7 @@ const ACTS = {
   pick:      { ms: [560, 140, 120, 110, 100, 100, 110, 90, 90, 90, 130, 150], hit: 1330, every: 'try', once: true, front: 1, x: () => 29, wear: l => [l.head === 'pick_mask', l.body === 'pick_robe'] },
 };
 const ACT_S = .335, ACT_Y = 203 - 620 * ACT_S;   // the size of the art in the scene, and where its top is: feet on the ground line
-const actKey = (sk, a) => sk === 'strength' ? 'war' + warKind(loadout(sk)) : sk === 'pickpocketing' ? 'pick' : sk === 'fishing' ? (/harpoon/.test(a?.tool || '') ? 'harpoon' : /pole/.test(a?.tool || '') ? 'pole' : 'net') : ACTS[sk] ? sk : '';
+const actKey = (sk, a, ld = loadout(sk)) => sk === 'strength' ? 'war' + warKind(ld) : sk === 'pickpocketing' ? 'pick' : sk === 'fishing' ? (/harpoon/.test(a?.tool || '') ? 'harpoon' : /pole/.test(a?.tool || '') ? 'pole' : 'net') : ACTS[sk] ? sk : '';
 const actHas = sk => typeof sk === 'string' && (sk === 'strength' || !!ACT_ART[actKey(sk, sk === vs ? shown() : null)]);   // is this skill's new art in the game?
 const actPt = (K, p, a) => ({ x: ACTS[K].x(a) + p[0] * ACT_S, y: ACT_Y + p[1] * ACT_S });   // a point of the art, in the scene
 
@@ -99,9 +99,9 @@ function heroAct(sk, a) {
 }
 /* the hero standing still, for the gear pop-up. They stand in the middle of the box */
 const ACT_MID = { logging: 160, mining: 142, smithing: 118, cooking: 134, net: 126, pole: 132, harpoon: 126, fletching: 178, faith: 146, jewel: 134, pick: 162 };
-function heroActStill(sk) {
-  const a = sk === vs ? shown() : null, K = actKey(sk, a || (sk === 'fishing' ? { tool: loadout(sk).mainHand } : null)), look = cleanLook(S.look), ld = loadout(sk), P = actPlan(K, look, ld), p = actPics.get(P.key), mid = ACTS[K].x(a) - ACTS[K].x(null) + ACT_MID[K];
-  if (!p?.url) actMake(K, look, ld).then(q => q.ready).then(() => { const el = document.querySelector(`.eqhero[data-wait="${CSS.escape(P.key)}"]`); if (el) el.outerHTML = heroActStill(sk); }).catch(() => {});
+function heroActStill(sk, who = null) {   // who: another player's { gear, look }, or yours when it's left out
+  const ld = who?.gear || loadout(sk), a = !who && sk === vs ? shown() : null, K = actKey(sk, a || (sk === 'fishing' ? { tool: ld.mainHand } : null), ld), look = who?.look || cleanLook(S.look), P = actPlan(K, look, ld), p = actPics.get(P.key), mid = ACTS[K].x(a) - ACTS[K].x(null) + ACT_MID[K];
+  if (!p?.url) actMake(K, look, ld).then(q => q.ready).then(() => { const el = document.querySelector(`.eqhero[data-wait="${CSS.escape(P.key)}"]`); if (el) el.outerHTML = heroActStill(sk, who); }).catch(() => {});
   const [b, f] = p?.url || [], x = ACTS[K].x(a);
   return `<svg class="eqhero" ${b ? '' : `data-wait="${P.key}" `}viewBox="${K === 'net' || K === 'cooking' ? `${mid - 50} 62 120 150` : `${mid - 56} 66 112 144`}" aria-hidden="true">${b ? actPic(K, P.A, b, x, 'acts') + actPic(K, P.A, f, x, 'acts') : ''}</svg>`;
 }
