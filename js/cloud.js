@@ -619,7 +619,14 @@ document.addEventListener('click', e => { if (e.target.closest('[data-rkreload]'
 /* Tap a player: everything the Rankings know about them */
 function myRankDoc() { const tx = LIVE_SKILLS().reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0), d = { name: CLOUD.name || 'You', title: myTitle(), tl: totalLvl(), tx, gold: wealth(), ap: achPoints(), qd: S.qstep || 0, jn: joinedAt(), eq: rankLook(S) }; LIVE_SKILLS().forEach(s => d['x_' + s.id] = S.skills[s.id]?.xp || 0); CLEARS.forEach(c => d['c_' + c.id] = S.stats.targets[c.id] || 0); return d; }
 /* 0.1.99: the player's character with the gear they show (see rankLook in state.js) */
+const RANK_GEAR = false;   // false: players show as just their hero, in their own clothes. true: with the equipment they picked, too
 function lookHTML(d, mine) {
+  if (!RANK_GEAR) {
+    const k = rankHero(d)?.k, hide = k === 'hide';
+    const pick = mine ? `<label class="lkpick"><span>Others see</span><select id="lkPick" aria-label="What other players see"><option value=""${hide ? '' : ' selected'}>Your hero</option><option value="hide"${hide ? ' selected' : ''}>Nothing</option></select></label>` : '';
+    if (hide) return mine ? pick + '<p class="note lknote">Your hero is hidden from other players.</p>' : '';
+    return `<div class="eqm lkm"><div class="eqst lkone"><canvas class="lkidle" id="lkIdle" role="img" aria-label="${mine ? 'Your' : 'Their'} hero"></canvas></div></div>${pick}`;
+  }
   const L = rankHero(d), look = (mine ? myFace() : L?.look) || cleanLook(null), k = L ? L.k : null, real = hasKey(SKILL, k || '') && SKILL[k].actions, sk = real ? k : 'strength';
   let pick = '';
   if (mine) {
@@ -637,7 +644,7 @@ function lookHTML(d, mine) {
   const col = l => `<div class="eqcol">${l.map(tile).join('')}</div>`, hero = real ? eqHero(sk, { gear, look }) : '<canvas class="lkidle" id="lkIdle" role="img" aria-label="Their hero"></canvas>';   // no equipment: the hero just stands there (openPlayer starts it)
   return `<div class="eqm lkm"><div class="eqst">${col(EQ_SIDES[0])}<div class="eqmid">${hero}${tile('feet')}</div>${col(EQ_SIDES[1])}</div></div>${pick}`;
 }
-document.addEventListener('change', e => { if (e.target.id !== 'lkPick') return; S.rkLook = { ...S.rkLook, k: e.target.value }; save(); openPlayer('me'); });
+document.addEventListener('change', e => { if (e.target.id !== 'lkPick') return; S.rkLook = { ...S.rkLook, k: e.target.value || undefined }; save(); openPlayer('me'); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-look]'); if (!b) return; const slot = b.dataset.look, it = ITEMS[b.dataset.lookid];
   if (!$('lkPick')) { if (it) toast(it.name); return; }
