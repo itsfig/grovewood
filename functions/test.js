@@ -185,12 +185,12 @@ const { rankFields } = require('./rank');
     for (const [name, [cost, f]] of Object.entries(all)) {
       ok(`upgrades: ${name} bought with Platinum or coins is fine`, chk(rich, at(rich, s => { f(s); s.plat -= cost; })) && chk(rich, at(rich, s => { f(s); s.coins -= cost * 1000; s.stats.platCoins = cost * 1000; })));
       ok(`upgrades: ${name} that wasn't paid for is turned down`, !chk(rich, at(rich, f), null)); }
-    /* skilling gloves: 1,000 Platinum each, double drops, the same XP */
+    /* gathering gloves: 1,000 Platinum each, double drops, the same XP */
     { const IT = R.G('ITEMS'), gl = Object.keys(IT).filter(id => IT[id].plat);
-      ok('gloves: Fishing, Fletching and Jewelcrafting, 1,000 Platinum each, never sold', gl.join() === 'fish_gloves,fletch_gloves,jewel_gloves' && gl.every(id => IT[id].plat === 1000 && IT[id].noSell));
+      ok('gloves: only gathering skills have the 2x ones, 1,000 Platinum each, never sold', gl.join() === 'fish_gloves' && gl.every(id => R.G('GATHER_SKILLS').includes(IT[id].skill)) && gl.every(id => IT[id].plat === 1000 && IT[id].noSell));
       for (const id of gl) ok(`gloves: ${id} has to be paid for`, chk(rich, at(rich, s => { s.inv[id] = 1; s.plat -= 1000; })) && !chk(rich, at(rich, s => { s.inv[id] = 1; }), null) && !chk(rich, at(rich, s => { s.inv[id] = 1; s.plat -= 100; }), null));
-      const run = on => JSON.parse(vm.runInContext(`(() => { const was = S; S = JSON.parse(${JSON.stringify(JSON.stringify(rich))}); S.act = { skill: 'fletching', action: 'fl_shafts' }; S.inv.log_normal = 500; S.inv.knife_bronze = 1; S.load.fletching = { mainHand: 'knife_bronze' }; if (${on}) { S.inv.fletch_gloves = 1; S.load.fletching.hands = 'fletch_gloves'; } const x0 = S.skills.fletching.xp, r = grant(action(), 100); const o = { n: r.n, x: S.skills.fletching.xp - x0, left: S.inv.log_normal }; S = was; return JSON.stringify(o); })()`, RP)), g0 = run(false), g1 = run(true);
-      ok('gloves: twice as much, for the same XP and materials', g0.n > 0 && g1.n === g0.n * 2 && g1.x === g0.x && g1.left === g0.left); }
+      const run = on => JSON.parse(vm.runInContext(`(() => { const was = S; S = JSON.parse(${JSON.stringify(JSON.stringify(rich))}); S.act = { skill: 'fishing', action: 'f_herring' }; S.inv.worm_bait = 500; S.inv.fish_pole = 1; S.load.fishing = { mainHand: 'fish_pole' }; if (${on}) { S.inv.fish_gloves = 1; S.load.fishing.hands = 'fish_gloves'; } const x0 = S.skills.fishing.xp, r = grant(action(), 100); const o = { n: r.n, x: S.skills.fishing.xp - x0, left: S.inv.worm_bait }; S = was; return JSON.stringify(o); })()`, RP)), g0 = run(false), g1 = run(true);
+      ok('gloves: twice as much, for the same XP and bait', g0.n > 0 && g1.n === g0.n * 2 && g1.x === g0.x && g1.left === g0.left); }
     ok('upgrades: saying it was paid in coins without paying is turned down', !chk(rich, at(rich, s => { s.assistOwn = 1; s.stats.platCoins = 250000; }), null));
     ok('upgrades: paying too little is turned down', !chk(rich, at(rich, s => { s.assistOwn = 1; s.plat -= 100; }), null));
     ok('upgrades: everything at once, paid both ways, is fine', chk(rich, at(rich, s => { for (const k in all) all[k][1](s); s.plat -= 2400; s.coins -= 3e6; s.stats.platCoins = 3e6; })));

@@ -2660,15 +2660,15 @@ function shopBuy(id, packs) {
   save(); rTop(); rShop(); if (view === 'bag') rBag(true);
 }
 let shopQuery = '';
-/* Skilling gloves: 2x drops in one skill, for Platinum only. One pair each, yours for good */
+/* Gathering gloves: 2x drops in one gathering skill, for Platinum only. One pair each, yours for good */
 const GLOVES = Object.keys(ITEMS).filter(id => ITEMS[id].plat);
-const gloveTiles = q => { const l = GLOVES.filter(id => !q || ITEMS[id].name.toLowerCase().includes(q)); return l.length ? `<h3 class="shoph">Skilling gloves</h3><div class="stiles">${l.map(id => { const it = ITEMS[id], own = S.inv[id] > 0;
+const gloveTiles = q => { const l = GLOVES.filter(id => !q || ITEMS[id].name.toLowerCase().includes(q)); return l.length ? `<h3 class="shoph">Gathering gloves</h3><div class="stiles">${l.map(id => { const it = ITEMS[id], own = S.inv[id] > 0;
   return `<button class="stile ptile" data-glove="${id}"><span class="sic">${itemIcon(id)}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${it.name}</b>${own ? `<small>2x ${SKILL[it.skill].name} drops</small>` : `<small>${PLAT}${fmt(it.plat)}</small><em class="orc">Platinum only</em>`}<span class="btn ${own ? 'ghost' : skillOpen(it.skill) && afford(it.plat, true) ? 'gold' : 'broke'} sbtn">${own ? 'Owned' : 'Buy'}</span></button>`; }).join('')}</div>` : ''; };
 function openGlove(id, done) {
   const it = ITEMS[id], sk = SKILL[it.skill], own = S.inv[id] > 0, open = skillOpen(it.skill), on = loadout(it.skill)[it.slot] === id;
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
-  $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b>${it.name}</b><small>Skilling gloves</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <p class="sdesc">Wear them for 2x drops in ${sk.name}: ${({ fishing: 'every catch gives two fish', fletching: 'everything you make comes out double', jewel: 'every gem you cut and every piece you make comes out double' })[it.skill] || 'everything comes out double'}. XP stays the same. They never wear out.</p>
+  $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b>${it.name}</b><small>Gathering gloves</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="sdesc">Wear them for 2x drops in ${sk.name}: ${it.skill === 'fishing' ? 'every catch gives two fish' : 'everything you gather comes out double'}. XP stays the same. They never wear out.</p>
     ${done ? `<p class="slotdone">✓ ${on ? 'Bought, and already on your hands' : 'Bought'}</p>` : own ? `<p class="slotdone">✓ You own these${on ? ' and you\'re wearing them' : ''}</p>` : ''}
     ${own ? (on ? '' : `<button class="btn gold sellq" data-equip="${id}">Equip</button>`) : open ? payBtns('data-glovebuy="' + id + '" data-how', it.plat, 'Buy', false) : `<button class="btn ghost sellq" disabled>Unlock ${sk.name} first</button>`}`;
   $('sheet').hidden = false;
