@@ -38,8 +38,8 @@ const ACTS = {
   pick:      { ms: [560, 140, 120, 110, 100, 100, 110, 90, 90, 90, 130, 150], hit: 1330, every: 'try', once: true, front: 1, x: () => 29, wear: l => [l.head === 'pick_mask', l.body === 'pick_robe'] },
 };
 const ACT_S = .335, ACT_Y = 203 - 620 * ACT_S;   // the size of the art in the scene, and where its top is: feet on the ground line
-const actKey = (sk, a) => sk === 'pickpocketing' ? 'pick' : sk === 'fishing' ? (/harpoon/.test(a?.tool || '') ? 'harpoon' : /pole/.test(a?.tool || '') ? 'pole' : 'net') : ACTS[sk] ? sk : '';
-const actHas = sk => typeof sk === 'string' && !!ACT_ART[actKey(sk, sk === vs ? shown() : null)];   // is this skill's new art in the game?
+const actKey = (sk, a) => sk === 'strength' ? 'war' + warKind(loadout(sk)) : sk === 'pickpocketing' ? 'pick' : sk === 'fishing' ? (/harpoon/.test(a?.tool || '') ? 'harpoon' : /pole/.test(a?.tool || '') ? 'pole' : 'net') : ACTS[sk] ? sk : '';
+const actHas = sk => typeof sk === 'string' && (sk === 'strength' || !!ACT_ART[actKey(sk, sk === vs ? shown() : null)]);   // is this skill's new art in the game?
 const actPt = (K, p, a) => ({ x: ACTS[K].x(a) + p[0] * ACT_S, y: ACT_Y + p[1] * ACT_S });   // a point of the art, in the scene
 
 /* where the tool lands: the chips fly from here, and the tap circle sits on it */
@@ -50,9 +50,10 @@ function actSpot(sk, a) {
 }
 
 /* ---------- putting the hero together ---------- */
-const ACT_KEEP = 5; const actPics = new Map();   // finished pictures: key -> { back, front } addresses, the last few kept
+const ACT_KEEP = 4; const actPics = new Map();   // finished pictures: key -> { back, front } addresses, the last few kept
 const actUrl = cv => new Promise((ok, no) => cv.toBlob(b => b ? ok(URL.createObjectURL(b)) : no(new Error('picture')), 'image/png'));
 function actPlan(K, look, ld) {
+  if (K.startsWith('war')) return warPlan(K, look, ld);   // fights: js/war.js
   const C = ACTS[K], A = ACT_ART[K][look.h], bits = C.wear(ld).map(v => v ? 1 : 0).join(''), tool = C.tool ? C.tool(ld) : 'yes', sw = A.swap[tool] || {};
   let ids = A.combo[bits].map(n => sw[n] ?? n), n = ids.length; const back = C.back ?? (C.front ? n - C.front : n);
   if (C.skip) ids = ids.map((id, i) => i === n - C.skip ? -1 : id);   // Fletching: the wood is put in by what's being made
@@ -60,18 +61,19 @@ function actPlan(K, look, ld) {
   return { A, ids, back, key: [K, LK.lookKey(look), bits, tool].join('|') };
 }
 async function actMake(K, look, ld) {
-  const { A, ids, back, key } = actPlan(K, look, ld); let p = actPics.get(key); if (p) { actPics.delete(key); actPics.set(key, p); return p; }
-  p = { key, url: null, ready: null }; actPics.set(key, p);
+  const P = actPlan(K, look, ld), { A, ids, back, key } = P; let p = actPics.get(key); if (p) { actPics.delete(key); actPics.set(key, p); return p; }
+  p = { key, url: null, ready: null, p: P.p }; actPics.set(key, p);
   p.ready = (async () => {
+    let cvs; if (P.war) cvs = await warDraw(P, look); else {
     const src = `art/hero/act/${K}-${look.h}`, core = Object.fromEntries(A.core.map(r => [r[0], r])), want = ids.filter(n => n >= 0), solo = want.filter(n => !core[n] && A.one[n]);
     const load = u => LK.load(u + '.webp'), [ci, cm, ...rest] = await Promise.all([load(src), A.core.some(r => r[7]) ? load(src + '-mask') : null, ...solo.flatMap(n => [load(`${src}-${n}`), A.one[n][4] ? load(`${src}-${n}-mask`) : null])]);
-    const cvs = [LK.canvas(A.w * 12, A.h), back < ids.length ? LK.canvas(A.w * 12, A.h) : null], cx = cvs.map(c => c?.getContext('2d'));
+    cvs = [LK.canvas(A.w * 12, A.h), back < ids.length ? LK.canvas(A.w * 12, A.h) : null]; const cx = cvs.map(c => c?.getContext('2d'));
     ids.forEach((n, i) => {
       if (n < 0) return; const c = core[n], o = A.one[n], g = cx[i < back ? 0 : 1]; if (!c && !o) return; let cv, w, h, dx, dy;
       if (c) { [, , , w, h, dx, dy] = c; cv = LK.layer(ci, c[7] ? cm : null, c[1], c[2], w * 12, h, look, A.ref); } else { [w, h, dx, dy] = o; const q = solo.indexOf(n) * 2; cv = LK.layer(rest[q], rest[q + 1], 0, 0, w * 12, h, look, A.ref); }
       for (let f = 0; f < 12; f++) g.drawImage(cv, f * w, 0, w, h, f * A.w + dx, dy, w, h);
       cv.width = 0;   // give the memory back right away
-    });
+    }); }
     p.url = [await actUrl(cvs[0]), cvs[1] ? await actUrl(cvs[1]) : '']; cvs.forEach(c => { if (c) c.width = 0; });
     await Promise.all(p.url.filter(Boolean).map(u => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; (p.img ||= []).push(i); })));
     return p;
@@ -86,12 +88,14 @@ const actProp = K => { const q = ACT_PROP[K]; if (!q) return ''; const p = actPt
 const ACT_SHADE = { cooking: 122, net: 128, pole: 128, harpoon: 128, fletching: 170, faith: 142, jewel: 129, pick: 160, smithing: 122 };
 const actShade = (K, a) => `<ellipse cx="${ACT_SHADE[K] || ACTS[K].x(a) + 132}" cy="204" rx="${K === 'fletching' ? 42 : 32}" ry="5" fill="#000" opacity=".2"/>`;
 const actPic = (K, A, u, x, cls = 'actf') => u ? `<svg x="${x + A.x * ACT_S}" y="${ACT_Y + A.y * ACT_S}" width="${A.w * ACT_S}" height="${A.h * ACT_S}" viewBox="0 0 ${A.w} ${A.h}" overflow="hidden"><image class="${cls}" data-w="${A.w}" x="0" width="${A.w * 12}" height="${A.h}" preserveAspectRatio="none" href="${u}"/></svg>` : '';
+const actLast = {};   // what each skill showed last
 /* the hero of a skill, for the scene. Drawn as soon as it's ready (it's usually ready already) */
 function heroAct(sk, a) {
   const K = actKey(sk, a), look = cleanLook(S.look), ld = loadout(sk), P = actPlan(K, look, ld), p = actPics.get(P.key), x = ACTS[K].x(a);
   if (!p?.url) actMake(K, look, ld).then(q => q.ready).then(() => { if (vs === sk && $('hero').querySelector(`[data-wait="${CSS.escape(P.key)}"]`)) rScene(); }).catch(() => setTimeout(() => { if (vs === sk && $('hero').querySelector('[data-wait]')) rScene(); }, 2500));
-  const [b, f] = p?.url || [];
-  return `<g ${b ? 'data-act' : 'data-wait'}="${P.key}">${actShade(K, a)}${K === 'jewel' && b ? actPic(K, P.A, b, x) + actProp(K) : (b ? actPic(K, P.A, b, x) : '')}<g id="actItem"></g>${b ? actPic(K, P.A, f, x) : ''}<g id="actTop"></g></g>`;
+  /* new gear or a new look: the old picture stays up until the new one is ready */
+  const L = actLast[sk], old = !p?.url && L && actPics.get(L.P.key)?.url, use = p?.url || old || [], Q = old ? L.P : P, X = old ? L.x : x, [b, f] = use; if (p?.url) actLast[sk] = { P, x };
+  return `<g ${b ? `data-act="${Q.key}"` : ''} ${p?.url ? '' : `data-wait="${P.key}"`}>${actShade(K, a)}${K === 'jewel' && b ? actPic(K, Q.A, b, X) + actProp(K) : (b ? actPic(K, Q.A, b, X) : '')}<g id="actItem"></g>${b ? actPic(K, Q.A, f, X, Q.war ? 'actf actgl' : 'actf') : ''}<g id="actTop"></g></g>`;
 }
 /* the hero standing still, for the gear pop-up. They stand in the middle of the box */
 const ACT_MID = { logging: 160, mining: 142, smithing: 118, cooking: 134, net: 126, pole: 132, harpoon: 126, fletching: 178, faith: 146, jewel: 134, pick: 162 };
@@ -117,13 +121,15 @@ function actTimes(K, L) {
 /* where in the loop we are: { f: frame, u: how far through it (0 to 1), t: ms, dt: ms since the last hit, last: this loop ends the try } */
 function actNow(K, now) {
   if (!S.on || !watching()) return null;
-  const T = swingT() * 1000, C = ACTS[K]; let L, land, n = 1;
+  const T = swingT() * 1000, C = ACTS[K], war = K.startsWith('war'); let L, land, n = 1;
   if (C.every === 'swing') { L = T; land = start + (Math.floor((now - start) / T - IMPACT) + 1 + IMPACT) * T; }
   else {
     const sw = swingsFor(action()), all = sw * T, nat = C.ms.reduce((t, v) => t + v, 0); n = C.once ? 1 : Math.max(1, Math.round(all / nat)); L = all / n;
     land = start + (done + (sw - hits) - 1 + IMPACT) * T; while (land - L > now) land -= L;   // the next hit
   }
-  const q = actTimes(K, L), t = (((q.hit - (land - now)) % q.L) + q.L) % q.L; let f = 11; while (f && q.st[f] > t) f--;
+  const q = actTimes(K, L); let t = (((q.hit - (land - now)) % q.L) + q.L) % q.L;
+  if (war) { if (downAt) { t = q.hit + now - downAt; if (t >= q.L) t = 0; } else if (now < start || land - start < T && land - now > q.hit) t = 0; }   // the monster is down: he finishes his swing and waits; the first swing starts from standing
+   let f = 11; while (f && q.st[f] > t) f--;
   return { f, u: (t - q.st[f]) / ((q.st[f + 1] ?? q.L) - q.st[f]), t, dt: L - (land - now), L, q, land };
 }
 let actHitN = 0;
@@ -134,7 +140,7 @@ function actFrame(now) {
   root.querySelectorAll('.actf').forEach(el => { if (el.dataset.f != f) { el.dataset.f = f; el.setAttribute('x', -el.dataset.w * f); } });
   /* the hits of a try's own loops: chips and sound when the tool lands, not once a swing */
   if (s && ACTS[K].every === 'try') { const h = Math.round(s.land - s.L); if (actHitN && h - actHitN > s.L * .5 && s.dt < 200) actHit(K); actHitN = h; }
-  const g = $('actItem'), top = $('actTop'); if (g) ACT_ITEM[K]?.(g, top, s, f, a, now);
+  const g = $('actItem'), top = $('actTop'); if (g) K.startsWith('war') ? warFx(g, top, s, K, now) : ACT_ITEM[K]?.(g, top, s, f, a, now);
 }
 function actHit(K) { if (K === 'pick' || K === 'faith' || K === 'net' || K === 'pole' || K === 'harpoon') return; const fx = SKILL[vs].fx; chips(fx); sfx(fx); }
 /* caught: he snatches his hand back and straightens up */

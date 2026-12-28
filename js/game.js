@@ -36,8 +36,8 @@ function attack(a, w) {
   { const now = performance.now(), dt = lastWear ? Math.min(10, (now - lastWear) / 1000) : 0; lastWear = now;   // the weapon wears as you fight
     const st = wearTick(dt); if (st && w) { float('Sharpened', 'heal', '22%', 0, px(150)); rSegs(); } }
   const pm = perfTake(false);   // a Perfect always lands (0.1.65b)
-  if (pm > 1 || Math.random() < hitChance(a)) { let d = Math.max(1, Math.round(rollHit(S.act.skill, a) * pm)); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit(S.act.skill, a) * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
-  else if (w) { float('Miss', 'miss mmiss', '30%', 0, px(259)); sfx('miss'); } else hitPop(0);
+  if (pm > 1 || Math.random() < hitChance(a)) { let d = Math.max(1, Math.round(rollHit(S.act.skill, a) * pm)); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; warHit = { at: performance.now(), ok: true, crit }; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit(S.act.skill, a) * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
+  else if (warHit = { at: performance.now(), ok: false, crit: false }, w) { float('Miss', 'miss mmiss', '30%', 0, px(259)); sfx('miss'); } else hitPop(0);
   if (a.dun) dunState().hp = Math.max(0, foe);
   if (foe <= 0) {
     const king = a.dun && dunFoe().id === 'eb_king';

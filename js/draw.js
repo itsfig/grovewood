@@ -4,7 +4,7 @@
    The character is built in layers from the equipped items'
    `look`, so new gear shows up without new drawing code.
    ========================================================= */
-if (navigator.userAgent === 'server') Object.assign(globalThis, { actHas: () => false, actSpot: () => null, actWon: null });   // the server plays without the animations in js/acts.js
+if (navigator.userAgent === 'server') Object.assign(globalThis, { actHas: () => false, actSpot: () => null, actWon: null, warHit: null });   // the server plays without the animations in js/acts.js
 
 /* ---------- scenery: one backdrop per skill (SKILLS[].scene) ----------
    Scenes are drawn from x=-360 to x=720 (three screens wide) so the
