@@ -50,7 +50,7 @@ function actSpot(sk, a) {
 }
 
 /* ---------- putting the hero together ---------- */
-const ACT_KEEP = 4; const actPics = new Map();   // finished pictures: key -> { back, front } addresses, the last few kept
+const ACT_KEEP = 14, ACT_OPEN = 3, actPics = new Map();   // finished pictures: key -> { back, front } addresses, the last few kept
 const actUrl = cv => new Promise((ok, no) => cv.toBlob(b => b ? ok(URL.createObjectURL(b)) : no(new Error('picture')), 'image/png'));
 function actPlan(K, look, ld) {
   if (K.startsWith('war')) return warPlan(K, look, ld);   // fights: js/war.js
@@ -60,42 +60,58 @@ function actPlan(K, look, ld) {
   if (!tool && C.hold) ids = ids.map((id, i) => i === n - C.hold ? -1 : id);   // no tool yet: empty hands
   return { A, ids, back, key: [K, LK.lookKey(look), bits, tool].join('|') };
 }
-async function actMake(K, look, ld) {
-  const P = actPlan(K, look, ld), { A, ids, back, key } = P; let p = actPics.get(key); if (p) { actPics.delete(key); actPics.set(key, p); return p; }
+/* N: how many frames. 1 is quick: the hero standing there, shown while the whole animation is being made (heroAct) */
+async function actMake(K, look, ld, N = 12) {
+  const P = actPlan(K, look, ld), { A, ids, back } = P, key = N > 1 ? P.key : P.key + '|1'; let p = actPics.get(key); if (p) { actPics.delete(key); actPics.set(key, p); if (p.url && !p.img) p.ready = actOpen(p).then(() => p); return p; }
   p = { key, url: null, ready: null, p: P.p }; actPics.set(key, p);
   p.ready = (async () => {
-    let cvs; if (P.war) cvs = await warDraw(P, look); else {
+    let cvs; if (P.war) cvs = await warDraw(P, look, N); else {
     const src = `art/hero/act/${K}-${look.h}`, core = Object.fromEntries(A.core.map(r => [r[0], r])), want = ids.filter(n => n >= 0), solo = want.filter(n => !core[n] && A.one[n]);
     const load = u => LK.load(u + '.webp'), [ci, cm, ...rest] = await Promise.all([load(src), A.core.some(r => r[7]) ? load(src + '-mask') : null, ...solo.flatMap(n => [load(`${src}-${n}`), A.one[n][4] ? load(`${src}-${n}-mask`) : null])]);
-    cvs = [LK.canvas(A.w * 12, A.h), back < ids.length ? LK.canvas(A.w * 12, A.h) : null]; const cx = cvs.map(c => c?.getContext('2d'));
-    ids.forEach((n, i) => {
-      if (n < 0) return; const c = core[n], o = A.one[n], g = cx[i < back ? 0 : 1]; if (!c && !o) return; let cv, w, h, dx, dy;
-      if (c) { [, , , w, h, dx, dy] = c; cv = LK.layer(ci, c[7] ? cm : null, c[1], c[2], w * 12, h, look, A.ref); } else { [w, h, dx, dy] = o; const q = solo.indexOf(n) * 2; cv = LK.layer(rest[q], rest[q + 1], 0, 0, w * 12, h, look, A.ref); }
-      for (let f = 0; f < 12; f++) g.drawImage(cv, f * w, 0, w, h, f * A.w + dx, dy, w, h);
+    cvs = [LK.canvas(A.w * N, A.h), back < ids.length ? LK.canvas(A.w * N, A.h) : null]; const cx = cvs.map(c => c?.getContext('2d'));
+    for (const [i, n] of ids.entries()) {
+      const c = core[n], o = A.one[n], g = cx[i < back ? 0 : 1]; if (n < 0 || !c && !o) continue; if (N > 1 && i) await actRest(0);   // a breath between the parts, so the game never freezes
+      let cv, w, h, dx, dy;
+      if (c) { [, , , w, h, dx, dy] = c; cv = LK.layer(ci, c[7] ? cm : null, c[1], c[2], w * N, h, look, A.ref); } else { [w, h, dx, dy] = o; const q = solo.indexOf(n) * 2; cv = LK.layer(rest[q], rest[q + 1], 0, 0, w * N, h, look, A.ref); }
+      for (let f = 0; f < N; f++) g.drawImage(cv, f * w, 0, w, h, f * A.w + dx, dy, w, h);
       cv.width = 0;   // give the memory back right away
-    }); }
+    } }
     p.url = [await actUrl(cvs[0]), cvs[1] ? await actUrl(cvs[1]) : '']; cvs.forEach(c => { if (c) c.width = 0; });
-    await Promise.all(p.url.filter(Boolean).map(u => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; (p.img ||= []).push(i); })));
+    await actOpen(p);
     return p;
   })();
   p.ready.catch(() => { if (actPics.get(key) === p) actPics.delete(key); });
   for (const [k, v] of actPics) { if (actPics.size <= ACT_KEEP) break; if (k !== key && v.url && !document.querySelector(`[data-act="${CSS.escape(k)}"]`)) { actPics.delete(k); v.url.forEach(u => u && URL.revokeObjectURL(u)); } }
   return p;
 }
+/* loads a finished picture into memory, ready to show. Only the last few stay open; the others are kept packed (about 2 MB each) */
+function actOpen(p) {
+  p.img = []; const r = Promise.all(p.url.filter(Boolean).map(u => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; p.img.push(i); })));
+  [...actPics.values()].filter(q => q.img && q !== p).reverse().slice(ACT_OPEN - 1).forEach(q => { q.img = null; });
+  return r;
+}
 /* things that stand in the scene with the hero: [picture, x, y, w, h in the art] */
 const ACT_PROP = { smithing: ['anvil', 479, 507, 261, 113], cooking: ['stove', 474, 523, 176, 98], jewel: ['bench', 469, 465, 280, 155] };
 const actProp = K => { const q = ACT_PROP[K]; if (!q) return ''; const p = actPt(K, [q[1], q[2]]); return `<image href="art/hero/act/prop-${q[0]}.webp" x="${p.x}" y="${p.y}" width="${q[3] * ACT_S}" height="${q[4] * ACT_S}"/>`; };
 const ACT_SHADE = { cooking: 122, net: 128, pole: 128, harpoon: 128, fletching: 170, faith: 142, jewel: 129, pick: 160, smithing: 122 };
 const actShade = (K, a) => `<ellipse cx="${ACT_SHADE[K] || ACTS[K].x(a) + 132}" cy="204" rx="${K === 'fletching' ? 42 : 32}" ry="5" fill="#000" opacity=".2"/>`;
-const actPic = (K, A, u, x, cls = 'actf') => u ? `<svg x="${x + A.x * ACT_S}" y="${ACT_Y + A.y * ACT_S}" width="${A.w * ACT_S}" height="${A.h * ACT_S}" viewBox="0 0 ${A.w} ${A.h}" overflow="hidden"><image class="${cls}" data-w="${A.w}" x="0" width="${A.w * 12}" height="${A.h}" preserveAspectRatio="none" href="${u}"/></svg>` : '';
+const actPic = (K, A, u, x, cls = 'actf', n = 12) => u ? `<svg x="${x + A.x * ACT_S}" y="${ACT_Y + A.y * ACT_S}" width="${A.w * ACT_S}" height="${A.h * ACT_S}" viewBox="0 0 ${A.w} ${A.h}" overflow="hidden"><image class="${cls}" data-w="${A.w}" x="0" width="${A.w * n}" height="${A.h}" preserveAspectRatio="none" href="${u}"/></svg>` : '';
+const actBusy = new Set(), actRest = ms => new Promise(ok => setTimeout(ok, ms));
+const actDrop = k => { const p = actPics.get(k); if (p?.url) { actPics.delete(k); p.url.forEach(u => u && URL.revokeObjectURL(u)); } };
 const actLast = {};   // what each skill showed last
 /* the hero of a skill, for the scene. Drawn as soon as it's ready (it's usually ready already) */
 function heroAct(sk, a) {
   const K = actKey(sk, a), look = cleanLook(S.look), ld = loadout(sk), P = actPlan(K, look, ld), p = actPics.get(P.key), x = ACTS[K].x(a);
-  if (!p?.url) actMake(K, look, ld).then(q => q.ready).then(() => { if (vs === sk && $('hero').querySelector(`[data-wait="${CSS.escape(P.key)}"]`)) rScene(); }).catch(() => setTimeout(() => { if (vs === sk && $('hero').querySelector('[data-wait]')) rScene(); }, 2500));
-  /* new gear or a new look: the old picture stays up until the new one is ready */
-  const L = actLast[sk], old = !p?.url && L && actPics.get(L.P.key)?.url, use = p?.url || old || [], Q = old ? L.P : P, X = old ? L.x : x, [b, f] = use; if (p?.url) actLast[sk] = { P, x };
-  return `<g ${b ? `data-act="${Q.key}"` : ''} ${p?.url ? '' : `data-wait="${P.key}"`}>${actShade(K, a)}${K === 'jewel' && b ? actPic(K, Q.A, b, X) + actProp(K) : (b ? actPic(K, Q.A, b, X) : '')}<g id="actItem"></g>${b ? actPic(K, Q.A, f, X, Q.war ? 'actf actgl' : 'actf') : ''}<g id="actTop"></g></g>`;
+  if (!p?.url && !actBusy.has(P.key)) {
+    actBusy.add(P.key); const show = () => { if (vs === sk && $('hero').querySelector(`[data-wait="${CSS.escape(P.key)}"]`)) rScene(); };
+    (async () => {
+      if (!actPics.get(actLast[sk]?.P.key)?.url) { await (await actMake(K, look, ld, 1)).ready; show(); await actRest(40); }   // the still first
+      await (await actMake(K, look, ld)).ready; actBusy.delete(P.key); show(); actDrop(P.key + '|1');
+    })().catch(() => setTimeout(() => { actBusy.delete(P.key); show(); }, 2500));
+  }
+  /* new gear or a new look: the old picture stays up until the new one is ready. The first time, it's the hero standing still */
+  const L = actLast[sk], old = !p?.url && L && actPics.get(L.P.key)?.url, still = !p?.url && !old && actPics.get(P.key + '|1')?.url, [b, f] = p?.url || old || still || [], Q = old ? L.P : P, X = old ? L.x : x, n = still ? 1 : 12, c = still ? 'acts' : 'actf'; if (p?.url) actLast[sk] = { P, x };
+  return `<g ${b && !still ? `data-act="${Q.key}"` : ''} ${p?.url ? '' : `data-wait="${P.key}"`}>${actShade(K, a)}${b ? actPic(K, Q.A, b, X, c, n) + (K === 'jewel' ? actProp(K) : '') : ''}<g id="actItem"></g>${b ? actPic(K, Q.A, f, X, Q.war ? c + ' actgl' : c, n) : ''}<g id="actTop"></g></g>`;
 }
 /* the hero standing still, for the gear pop-up. They stand in the middle of the box */
 const ACT_MID = { logging: 160, mining: 142, smithing: 118, cooking: 134, net: 126, pole: 132, harpoon: 126, fletching: 178, faith: 146, jewel: 134, pick: 162 };
@@ -106,7 +122,8 @@ function heroActStill(sk, who = null) {   // who: another player's { gear, look 
   return `<svg class="eqhero" ${b ? '' : `data-wait="${P.key}" `}viewBox="${K === 'net' || K === 'cooking' ? `${mid - 50} 62 120 150` : `${mid - 56} 66 112 144`}" aria-hidden="true">${b ? actPic(K, P.A, b, x, 'acts') + actPic(K, P.A, f, x, 'acts') : ''}</svg>`;
 }
 /* before you open a skill, or when the look or the gear changes */
-const actWarm = sk => { const a = sk === vs ? shown() : null, K = actKey(sk, a); if (K) actMake(K, cleanLook(S.look), loadout(sk)).then(p => p.ready).catch(() => {}); };
+const actWarm = sk => { const a = sk === vs ? shown() : null, K = actKey(sk, a); if (!K) return; const look = cleanLook(S.look), ld = loadout(sk), full = () => actMake(K, look, ld).then(p => p.ready);
+  (sk === vs ? actMake(K, look, ld, 1).then(p => p.ready).then(() => actRest(60)).then(full) : full()).catch(() => {}); };   // the skill you're opening: the still first (heroAct)
 
 /* ---------- playing it ---------- */
 let actWon = { at: -1e9, ok: false, id: '' };   // how the last try went (impact() in game.js)

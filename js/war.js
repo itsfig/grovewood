@@ -47,28 +47,29 @@ function warPlan(K, look, ld) {
   return { war: true, p, L, k, gear, A: { x, y: y + 131, w, h: H }, key: [K, LK.lookKey(look), p, gear, off, ...Object.keys(WAR_SLOTS).map(s => wear[s] || '')].join('|') };
 }
 /* puts them together: one picture for the hero, and one with only what shines, which fades in and out over it */
-async function warDraw(P, look) {
+async function warDraw(P, look, N = 12) {
   const src = 'art/hero/war/', [px, py, w, h] = WAR_POSE[P.p], pics = await Promise.all(P.L.map(async l => l.pic ? [await LK.load(src + l.pic + '.webp')] : Promise.all([LK.load(src + l.n + '.webp'), WAR_ART[l.n][4] ? LK.load(src + l.n + '-mask.webp') : null])));
-  const cv = LK.canvas(w * 12, h), g = cv.getContext('2d'), shiny = P.L.some(l => WAR_SHINE[l.m] && !l.pic), gv = shiny ? LK.canvas(w * 12, h) : null, z = gv?.getContext('2d'); g.imageSmoothingQuality = 'high';
-  P.L.forEach((l, i) => {
+  const cv = LK.canvas(w * N, h), g = cv.getContext('2d'), shiny = P.L.some(l => WAR_SHINE[l.m] && !l.pic), gv = shiny ? LK.canvas(w * N, h) : null, z = gv?.getContext('2d'); g.imageSmoothingQuality = 'high';
+  const part = (l, i) => {
     const [im, mk] = pics[i];
     if (l.pic) {
       const [pw, ph, ax, ay, turn] = l.at === 'shield' ? [120, 160, 60, 80, 0] : WAR[l.k].pic, at = l.at === 'shield' ? WAR_AT.shield : WAR_AT.hand[P.p], glow = WAR_METAL[l.m][1];
-      for (let f = 0; f < 12; f++) for (const c of z ? [g, z] : [g]) {
+      for (let f = 0; f < N; f++) for (const c of z ? [g, z] : [g]) {
         c.save(); c.beginPath(); c.rect(f * w, 0, w, h); c.clip(); c.translate(f * w + at[f][0] - px, at[f][1] - py); c.rotate(at[f][2] + turn);
         if (c === z) c.globalCompositeOperation = 'destination-out'; else if (glow) { c.shadowColor = glow; c.shadowBlur = 9; c.drawImage(im, -ax, -ay, pw, ph); c.shadowBlur = 0; c.shadowColor = 'transparent'; }
         c.drawImage(im, -ax, -ay, pw, ph); c.restore();
       }
       return;
     }
-    const [lw, lh, dx, dy] = WAR_ART[l.n], c = LK.layer(im, mk, 0, 0, lw * 12, lh, look, WAR_AT.ref[look.h]), put = (q, s) => { for (let f = 0; f < 12; f++) q.drawImage(s, f * lw, 0, lw, lh, f * w + dx - px, dy - py, lw, lh); };
+    const [lw, lh, dx, dy] = WAR_ART[l.n], c = LK.layer(im, mk, 0, 0, lw * N, lh, look, WAR_AT.ref[look.h]), put = (q, s) => { for (let f = 0; f < N; f++) q.drawImage(s, f * lw, 0, lw, lh, f * w + dx - px, dy - py, lw, lh); };
     put(g, c); if (!z) return;
     z.globalCompositeOperation = 'destination-out'; put(z, c); z.globalCompositeOperation = 'source-over';
     const S = WAR_SHINE[l.m]; if (!S) return;
-    const t = c.getContext('2d'), I = t.getImageData(0, 0, lw * 12, lh), d = I.data; for (let q = 0; q < d.length; q += 4) if (d[q + 3] < 200 || !S[0](d[q], d[q + 1], d[q + 2])) d[q + 3] = 0; t.putImageData(I, 0, 0);
-    for (let f = 0; f < 12; f++) { z.save(); z.beginPath(); z.rect(f * w, 0, w, h); z.clip(); z.shadowColor = S[1]; for (const b of [11, 5]) { z.shadowBlur = b; z.drawImage(c, f * lw, 0, lw, lh, f * w + dx - px, dy - py, lw, lh); } z.restore(); }
+    const t = c.getContext('2d'), I = t.getImageData(0, 0, lw * N, lh), d = I.data; for (let q = 0; q < d.length; q += 4) if (d[q + 3] < 200 || !S[0](d[q], d[q + 1], d[q + 2])) d[q + 3] = 0; t.putImageData(I, 0, 0);
+    for (let f = 0; f < N; f++) { z.save(); z.beginPath(); z.rect(f * w, 0, w, h); z.clip(); z.shadowColor = S[1]; for (const b of [11, 5]) { z.shadowBlur = b; z.drawImage(c, f * lw, 0, lw, lh, f * w + dx - px, dy - py, lw, lh); } z.restore(); }
     c.width = 0;
-  });
+  };
+  for (const [i, l] of P.L.entries()) { if (N > 1 && i) await actRest(0); part(l, i); }
   return [cv, gv];
 }
 

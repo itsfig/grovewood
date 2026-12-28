@@ -3500,12 +3500,14 @@ document.addEventListener('click', e => { if (e.target.closest('[data-close]')) 
 rTq();
 
 /* 0.1.57d: a thank-you for everyone already playing, so they can try the Task queue. New saves start with it marked as given */
+/* these gifts run while the game is still loading: the top bar is drawn once everything is there */
+const rTopSoon = () => document.readyState === 'loading' ? addEventListener('load', () => rTop()) : rTop();
 function gift157() {
   if (S.mig?.gift157) return;
   const playing = (S.stats?.played || 0) > 0 || (S.skills?.logging?.xp || 0) > 0;
   S.mig = { ...S.mig, gift157: 1 };
   if (playing) {
-    S.plat = (S.plat || 0) + 100; save(); rTop();
+    S.plat = (S.plat || 0) + 100; save(); rTopSoon();
     const show = () => {
       if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup')) return setTimeout(show, 1500);   // after the Welcome back and other pop-ups
       sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
@@ -3524,7 +3526,7 @@ function gift170() {
   const playing = (S.stats?.played || 0) > 0 || (S.skills?.logging?.xp || 0) > 0;
   S.mig = { ...S.mig, gift170: 1 };
   if (!playing) return;
-  S.plat = (S.plat || 0) + 50; save(); rTop();
+  S.plat = (S.plat || 0) + 50; save(); rTopSoon();
   const show = () => {
     if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup, #daily:not([hidden])')) return setTimeout(show, 1500);   // after the Welcome back, daily reward and other pop-ups
     sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
@@ -3543,7 +3545,7 @@ function gift182() {
   const playing = (S.stats?.played || 0) > 0 || (S.skills?.logging?.xp || 0) > 0;
   S.mig = { ...S.mig, gift182: 1 };
   if (!playing) return;
-  S.plat = (S.plat || 0) + 2000; save(); rTop();
+  S.plat = (S.plat || 0) + 2000; save(); rTopSoon();
   const show = () => {
     if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup, #daily:not([hidden])')) return setTimeout(show, 1500);
     sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;

@@ -92,7 +92,7 @@ const LK = (() => {
   }
 
   const pics = {};
-  const load = src => pics[src] || (pics[src] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete pics[src]; no(new Error('picture')); }; i.src = src; }));
+  const load = src => pics[src] || (pics[src] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); let again = 0; i.onerror = () => { if (!again++) { setTimeout(() => { i.src = src + (src.includes('?') ? '&' : '?') + 'r=1'; }, 500); return; } delete pics[src]; no(new Error('picture')); }; i.src = src; }));   // a picture that fails is asked for once more, straight from the site (sw.js)
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const px = (im, x, y, w, h) => { const c = canvas(w, h), t = c.getContext('2d', { willReadFrequently: true }); t.drawImage(im, x, y, w, h, 0, 0, w, h); return [c, t, t.getImageData(0, 0, w, h)]; };
   /* which colours each row needs, so changing the cape doesn't redo the face */
