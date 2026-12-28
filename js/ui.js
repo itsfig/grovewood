@@ -896,10 +896,10 @@ function eqMainHTML(sk) {
 function eqGives(id, cur) {
   if (ITEMS[id]?.jewel) return jewelText(id, eqSk);   // 0.1.86
   const it = ITEMS[id], key = isCombat(it.skill) ? (it.slot === 'mainHand' ? 'atk' : 'def') : null, m = modsText(it.mods || {});
-  const t = [key && it.stats?.[key] && `${key === 'atk' ? 'Attack' : 'Defense'} +${it.stats[key]}`, key === 'atk' && it.spd && `Attack speed ${it.spd}s`, m !== 'No bonus' && m].filter(Boolean).join(' · ') || 'No bonus';
-  if (!cur || cur === id || (key === 'atk' && ITEMS[cur].spd !== it.spd)) return t;   // weapons with different speeds can't be compared by Attack alone
+  const t = [key && it.stats?.[key] && `${key === 'atk' ? 'Attack' : 'Defense'} +${it.stats[key]}`, key === 'atk' && it.spd && `Attack speed ${it.spd}s`, m !== 'No bonus' && m].filter(Boolean).join(' · ') || 'No bonus', crit = key === 'atk' && it.stats?.crit ? ` · Critical chance +${pct(it.stats.crit)}` : '';
+  if (!cur || cur === id || (key === 'atk' && ITEMS[cur].spd !== it.spd)) return t + crit;   // weapons with different speeds can't be compared by Attack alone
   const val = x => (key ? ITEMS[x].stats?.[key] : ITEMS[x].mods?.acc) || 0, x = val(id) - val(cur);
-  return t + (Math.abs(x) < 1e-9 ? '' : ` <span class="${x > 0 ? 'upv' : 'dnv'}">${x > 0 ? '▲' : '▼'} ${key ? Math.abs(x) : pct(Math.abs(x))}</span>`);
+  return t + (Math.abs(x) < 1e-9 ? '' : ` <span class="${x > 0 ? 'upv' : 'dnv'}">${x > 0 ? '▲' : '▼'} ${key ? Math.abs(x) : pct(Math.abs(x))}</span>`) + crit;
 }
 function eqPickHTML(sk, slot) {
   const cur = loadout(sk)[slot] || null, all = eqAll(sk, slot), spot = all.some(id => bySpot(ITEMS[id])), auto = !spot && autoGearOn() && !JEWEL_SLOTS.includes(slot), hand = slot === 'mainHand' || slot === 'offHand';
@@ -2278,7 +2278,7 @@ function rSheet() {
     const combat = isCombat(it.skill), sl = SLOTS.find(x => x.id === it.slot), ld = loadout(it.skill), eq = ld[it.slot] === id, meets = meetsReq(id);
     kind = `${sk.gearName || sk.name} ${it.slot === 'mainHand' ? (combat ? 'weapon' : 'tool') : sl.name.toLowerCase() + ' gear'}`;
     const m = modsText(it.mods || {});
-    chips = [handTxt(it), combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `Attack speed ${it.spd}s`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.def && `Defense +${it.stats.def} (${+(it.stats.def * .25).toFixed(2)}% damage reduction)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, !own && !(it.drop || it.from) && it.cost ? `Costs ${fmt(it.cost)} coins` : ''].filter(Boolean);
+    chips = [handTxt(it), combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `Attack speed ${it.spd}s`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.crit && `Critical chance +${pct(it.stats.crit)}`, combat && it.stats?.critDmg && `Critical damage +${pct(it.stats.critDmg)}`, combat && it.stats?.def && `Defense +${it.stats.def} (${+(it.stats.def * .25).toFixed(2)}% damage reduction)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, !own && !(it.drop || it.from) && it.cost ? `Costs ${fmt(it.cost)} coins` : ''].filter(Boolean);
     const sv = sellValue(id);
     const spare = own ? spareOf(id) : 0;
     const sellBtn = own && spare && !S.locked[id] && sv ? `<button class="btn" data-sellgear="${id}">Sell 1 · ${COIN}${fmt(sv)}</button>${spare > 1 ? `<button class="btn" data-sellspare="${id}">Sell ${fmt(spare)} ${eq ? 'spare' : ''} · ${COIN}${fmt(sv * spare)}</button>` : ''}` : '';

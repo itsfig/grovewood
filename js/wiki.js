@@ -54,7 +54,7 @@ function wkUnlocks(sk) {
   if (sk === 'faith') BLESSINGS.forEach(b => out.push({ lvl: b.lvl, kind: 'Blessings', b }));
   return out.sort((x, y) => x.lvl - y.lvl || !!x.id - !!y.id);
 }
-const wkStats = it => { const m = modsText(it.mods || {}); return [it.stats?.atk && `Attack +${it.stats.atk}`, it.stats?.def && `Defense +${it.stats.def}`, it.stats && it.spd && `${it.spd}s a hit`, m !== 'No bonus' && m].filter(Boolean).join(' · '); };
+const wkStats = it => { const m = modsText(it.mods || {}); return [it.stats?.atk && `Attack +${it.stats.atk}`, it.stats?.def && `Defense +${it.stats.def}`, it.stats && it.spd && `${it.spd}s a hit`, it.stats?.crit && `+${pct(it.stats.crit)} critical chance`, it.stats?.critDmg && `+${pct(it.stats.critDmg)} critical damage`, m !== 'No bonus' && m].filter(Boolean).join(' · '); };
 function wkRow(sk, u) {
   const L = lvl(sk).L, no = L < u.lvl ? ' no' : '', mark = no ? `<span class="wklk">${LOCK}</span>` : '<span class="wkok">✓</span>';
   if (u.b) return `<div class="card wkrow${no}"><div class="ic">${picIcon(`art/icons/${BLESS_IC[u.b.id] || 'skill-faith'}.webp`)}</div><div><b>${u.b.name}</b><small>${u.b.d}: +${wkPct(u.b.a)}, up to +${wkPct(u.b.b)} at level 80</small><small>${u.b.cost} Favor a minute</small></div>${mark}</div>`;

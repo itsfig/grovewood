@@ -377,7 +377,7 @@ const FORGE_METALS = [
 ];
 /* off: Smithing levels above the metal's bar; k: share of the metal's sword price (and Attack, for weapons) */
 const WEAPONS = [
-  { p: 'dagger',  name: 'dagger',     bars: 1, off: 0, k: .5,  spd: .7,  atk: .6,  acc: .2, solo: true, desc: 'Quick and accurate: many light hits. Can\'t be used with a shield.' },
+  { p: 'dagger',  name: 'dagger',     bars: 1, off: 0, k: .5,  spd: .7,  atk: .48, acc: .2, crit: .2, solo: true, desc: 'Fast and accurate, and lands far more critical hits than any other weapon. Can\'t be used with a shield.' },
   { p: 'sword',   name: 'sword',      bars: 2, off: 4, k: 1,   spd: 1,   atk: 1,   desc: 'Balanced in speed and damage.' },
   { p: 'whammer', name: 'warhammer',  bars: 3, off: 6, k: 1.4, spd: 1.4, atk: 1.4, critDmg: .25, desc: 'Slow, heavy blows, and its critical hits land even harder.' },
   { p: 'gsword',  name: 'greatsword', bars: 4, off: 8, k: 1.8, spd: 1.3, atk: 1.75, two: true, desc: 'Two-handed: big hits, but no hand left for a shield.' },
