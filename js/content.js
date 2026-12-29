@@ -379,6 +379,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.109e', at: '2026-12-29', notes: ['Inventory: rings, amulets, Jewelcrafting gear and Faith gear have their own headings now, instead of all being under Other', 'Mining: gems are found twice as often', 'Jewelcrafting: cutting gems and making jewelry give less XP, now that the Gem stall gives so many gems. Nobody loses any XP or levels they already have'] },
   { v: '0.1.109d', at: '2026-12-29', notes: ['Daily quests: much more XP for smelting bars and for mining Silver and Gold', 'Daily quests: twice the XP for Mining, Logging, Fishing and Pickpocketing', 'Silver and Gold ores and bars now give far more XP all the time, close to Mithril', 'Quests you already have but haven\'t collected pay the new amounts too'] },
   { v: '0.1.109c', at: '2026-12-28', notes: ['On the Rankings, players with no title now line up with everyone else', 'The first Story Quests map is now the same size as the second', 'Opening the Guide from the menu now always takes you to its front page'] },
   { v: '0.1.109b', at: '2026-12-28', notes: ['Fixed: the Rankings could be dragged sideways', 'Better spacing around your title in your profile'] },

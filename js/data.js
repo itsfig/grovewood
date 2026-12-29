@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.109d';
+const GAME_VERSION = 'Alpha 0.1.109e';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -678,6 +678,8 @@ const BAG_CATS = [
   { id: 'melee',     name: 'Strength gear',        test: it => it.slot && it.skill === 'strength' },
   { id: 'ranged',    name: 'Ranged gear',       test: it => it.slot && it.skill === 'dexterity' },
   { id: 'magic',     name: 'Magic gear',        test: it => it.slot && it.skill === 'spirit' },
+  { id: 'rings',     name: 'Rings',             test: it => it.slot === 'ring' },
+  { id: 'amulets',   name: 'Amulets',           test: it => it.slot === 'amulet' },
   { id: 'logging',   name: 'Logging gear',      test: it => it.slot && it.skill === 'logging' },
   { id: 'mininggear', name: 'Mining gear',      test: it => it.slot && it.skill === 'mining' },
   { id: 'smithgear', name: 'Smithing gear',     test: it => it.slot && it.skill === 'smithing' },
@@ -687,6 +689,8 @@ const BAG_CATS = [
   { id: 'fletchgear', name: 'Fletching gear',   test: it => it.slot && it.skill === 'fletching' },
   { id: 'other',     name: 'Other',             one: 'Item',             test: () => true },
 ];
+/* 0.1.109e: every skill gets its own gear heading, so a new skill's outfit never ends up under Other */
+for (const s of SKILLS) if (!BAG_CATS.some(c => c.name === s.name + ' gear' || c.test({ slot: 'body', skill: s.id }, '') && c.id !== 'other')) BAG_CATS.splice(-1, 0, { id: 'gear_' + s.id, name: s.name + ' gear', test: it => it.slot && it.skill === s.id });
 const catOf = id => BAG_CATS.find(c => c.test(ITEMS[id], id)).id;
 
 /* The Shop: supplies bought with coins. pack: how many you get per buy; daily: most you can buy a day */
@@ -773,8 +777,8 @@ const MON_XP_K = .4;
 MONSTERS.forEach(m => { m.xp = Math.max(1, Math.round(m.xp * MON_XP_K)); });
 /* Gems: every ore mined has a small chance of a gem. Higher rocks lean toward the rarer gems
    (the odds slide from the Copper column at Lv 1 to the Ember column at Lv 60) */
-const GEM_P = 1 / 150;
-/* 0.1.90f: the chance of a gem grows with how long the rock takes to mine (3 swings: 1 in 150), so you find gems at about
+const GEM_P = 1 / 75;   // 0.1.109e: twice as often (was 1 in 150)
+/* 0.1.90f: the chance of a gem grows with how long the rock takes to mine (3 swings: 1 in 75), so you find gems at about
    the same pace at every rock instead of fewer as you level up */
 const gemP = a => GEM_P * Math.max(3, a?.swings || 3) / 3;
 const gemOdds = rock => { const f = Math.min(1, Math.max(0, (rock.lvl - 1) / 59)); return GEM_LIST.map(g => [g.id, g.low + (g.high - g.low) * f]); };
@@ -914,6 +918,8 @@ const PACE_METAL = { bronze: 1, iron: .75, steel: .62, mith: .52, moon: .44, emb
 const paceAt = (sk, L) => { const P = PACE[sk]; for (let i = 1; i < P.length; i++) if (L <= P[i][0]) { const [a, x] = P[i - 1], [b, y] = P[i]; return x + (y - x) * (L - a) / (b - a); } return P[P.length - 1][1]; };
 { const slow = (a, k) => { if (!(a.xp > 0)) return; a.xpWas = a.xp; a.xp = Math.max(1, Math.round(a.xp * k)); };
   for (const s of SKILLS) if (s.actions && PACE[s.id]) s.actions.forEach(a => slow(a, paceAt(a.group === 'Arrows' ? 'arrows' : s.id, a.lvl || 1)));
+  /* 0.1.109e: 20x XP a gem (0.1.90f) was for when only Mining had them. The Gem stall gives about 15x as many, so a gem gives about a third of that now (level 80 in about 140 hours), about as fast as Smithing and Fletching with the gathering counted */
+  JEWEL_ACTIONS.forEach(a => { a.xp = Math.max(1, Math.round(a.xp * .336)); });
   RECIPES.forEach(a => slow(a, PACE_METAL[a.id.split('_').pop()] ?? PACE_METAL.mith));   // Silver and Gold bars: like Mithril's
   [...MONSTERS, ...DUN_FOES].forEach(m => slow(m, paceAt('combat', m.lvl)));
   /* 0.1.109d: Silver and Gold still gave the little XP they had when they were only for selling. Now they're close to Mithril's (never better than the best ore for your level) */
