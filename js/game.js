@@ -83,7 +83,8 @@ function hurtFx() {
 }
 /* Archers: one arrow or bolt gone. Says so when a kind runs out and the next best takes over */
 function shotUsed() {
-  const id = ammoNow(); S.inv[id] -= 1; S.stats.shots = (S.stats.shots || 0) + 1;
+  const id = ammoNow(); S.stats.shots = (S.stats.shots || 0) + 1; if (Math.random() < ammoBack()) return;   // the Hunter's Quiver
+  S.inv[id] -= 1;
   if (S.inv[id] > 0) return; const next = ammoNow(); if (next) toast(`Out of ${plural(id, 2)}. Now using ${plural(next, 2)}`);
 }
 /* No bow, or nothing left to shoot: the Task queue or the AFK Assistant carries on, or the fight stops */
@@ -198,6 +199,7 @@ function impact() {
 }
 /* A recipe ran out of materials: stop and say so */
 function outOf(a) {
+  if (a.once && onceWhy(a) === 'have') { onceMade(a); return; }
   if (restockFor(a)) { liveActions?.(); rAll(); save(); return; }   // Auto-Restock bought more bait: carry on
   const mx = typeof tqRunning === 'function' && tqRunning() && tqHead()?.max;   // Max in the Task queue: running out is how it finishes
   if (typeof tqRunning === 'function' && tqRunning()) { if (tqFinish() || tqBack()) { rAll(); save(); return; } }   // the Task queue moves on to the next task
@@ -205,6 +207,14 @@ function outOf(a) {
   S.on = false; hits = 0; restart(); rScene(); rAll(); save();
   if (mx) { toast('Task queue finished'); return; }
   outPop(a);   // pop-up with a button to go and get more
+}
+
+/* 0.1.113: something you only make once is finished: a pop-up, then the Task queue carries on, or you stop */
+function onceMade(a) {
+  bigPop('You made it', ITEMS[a.drop].name, a.drop === 'hunter_quiver' ? `${pct(ammoBack())} of your arrows and bolts now come back` : 'One of a kind', itemIcon(a.drop), 'Tap to see it', a.drop === 'hunter_quiver' ? 'quiver' : 'bag');
+  if (typeof tqRunning === 'function' && tqRunning() && (tqFinish() || tqBack())) { rAll(); save(); return; }
+  if (typeof assistFallback === 'function' && assistFallback(false, `Your ${ITEMS[a.drop].name} is finished.`)) { rAll(); save(); return; }
+  S.on = false; onceTidy();
 }
 
 /* Many swings at once (the tab was in the background) */
@@ -441,7 +451,7 @@ function offlineRun() {
     if (!S.on) {
       if (r.out && restockFor(action(), true)) { S.on = true; continue; }   // Auto-Restock bought more bait
       if (r.out && g && (tqFinish(true) || tqBack(true))) continue;   // out of materials: next in the queue, if any
-      if (r.out && typeof assistFallback === 'function' && assistFallback(true, action().hp ? `Ran out of ${ammoKind()}s.` : `Ran out of materials for ${action().name}.`)) continue;
+      if (r.out && typeof assistFallback === 'function' && assistFallback(true, action().hp ? `Ran out of ${ammoKind()}s.` : onceWhy(action()) === 'have' ? `Finished your ${action().name}.` : `Ran out of materials for ${action().name}.`)) continue;
       break;
     }
     if (!g || !r.used) break;   // no goal: this task had all the time
@@ -465,7 +475,7 @@ function offlineSeg(left, g, away) {
   if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
   const out = !!a.inputs && canMake(a) < 1; if (out) S.on = false;   // used up the materials while away
   const used = tries * swing;
-  report({ sec: used, a, done: times, failed: tries - times, r, out: out && !canRestock(a) && !g?.max && !(typeof tqRunning === 'function' && S.tq?.length > 1), ranFor: used, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
+  report({ sec: used, a, done: times, failed: tries - times, r, out: out && onceWhy(a) !== 'have' && !canRestock(a) && !g?.max && !(typeof tqRunning === 'function' && S.tq?.length > 1), ranFor: used, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
   return { used, out };
 }
 

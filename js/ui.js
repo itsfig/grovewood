@@ -463,7 +463,7 @@ function rNow() {
   const l = lvl(), sk = skill();
   morph($('nowIcon'), skillIcon(sk));
   const a = action(), broke = !S.on && a.inputs && canMake(a) < 1;   // a recipe you can't afford: can't resume, just say why
-  $('nowTxt').textContent = broke ? `Out of materials for ${a.name}` : S.on ? `${a.doing || `${sk.verb} ${a.name}`}` : !(S.stats.acts?.logging > 0) && !(S.qstep > 0) ? 'Ready to begin' : `${sk.name} is paused`;
+  $('nowTxt').textContent = broke ? onceWhy(a) === 'have' ? `${a.name} finished` : `Out of materials for ${a.name}` : S.on ? `${a.doing || `${sk.verb} ${a.name}`}` : !(S.stats.acts?.logging > 0) && !(S.qstep > 0) ? 'Ready to begin' : `${sk.name} is paused`;
   const eta = broke ? 0 : nextLvlSecs(), left = eta ? ` · ${eta < 60 ? '<1m' : `~${dur(eta)}`}` : '';
   const xpTxt = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)}${slimNow.matches ? '' : ' XP'}${left}`;
   if ($('nowXp').textContent !== xpTxt) $('nowXp').textContent = xpTxt;   // the closed bar
@@ -639,7 +639,7 @@ const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => { const short = (
 const actSkill = a => a._sk || (a._sk = SKILLS.find(s => s.actions?.includes(a))?.id || S.act.skill);
 const shortSig = a => (!a.hp && needTool(actSkill(a), a) ? 't' : '') + Object.entries(a.inputs || {}).map(([id, q]) => (S.inv[id] || 0) < q ? 1 : 0).join('');
 function actionRow(a, sk, L, active) {
-  const soon = !!a.soon, lock = soon || !!a.disabled || L < a.lvl, cur = active && a.id === S.act.action, away = a.lvl - L;   // soon: coming in a future update
+  const why1 = a.once || a.recipe ? onceWhy(a) : '', soon = !!a.soon, lock = soon || !!a.disabled || L < a.lvl || !!why1, cur = active && a.id === S.act.action, away = a.lvl - L;   // soon: coming in a future update
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
   const gold = a.base != null && (a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) || pct(p) === '100%');   // the success chance is gold once your level can't raise it, or it's at 100% with your gear (0.1.105b)
   const dr = a.hp && drainOf(a, vs);
@@ -666,15 +666,17 @@ function actionRow(a, sk, L, active) {
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : a.disabled ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Disabled for now">${LOCK}Disabled</button>`
     : soon ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Coming soon">${LOCK}Soon</button>`
+    : why1 === 'have' ? (a.drop === 'hunter_quiver' ? '<button class="btn gold" data-quiver="1">View</button>' : '<span class="pill ok">✓ Made</span>')
+    : why1 === 'recipe' && sideShown(sideOf(a.recipe)) ? '<button class="btn" data-sidego="1">Quest</button>'
     : lock ? `<button class="btn ghost lkbtn" disabled aria-label="Unlocks at level ${a.lvl}">${LOCK}Lv ${a.lvl}</button>`
     : (!a.hp && needTool(sk, a)) || (recipe && can < 1) ? `<span class="missing" role="status">Missing<br>${!a.hp && needTool(sk, a) && !(recipe && can < 1) ? 'tool' : 'items'}</span>`   // not a button: the Get more pills beside what's missing take you there
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : a.steal ? 'Steal from' : vs === 'fishing' ? 'Catch' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = soon ? (a.look?.stall || a.look?.mark ? `<div class="ic soonart">${miniTarget(a.look)}</div>` : '<div class="ic qic soonic">?</div>') : recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${a.steal ? '' : badge(a.drop)}</div>`;
-  return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card actc${cur ? ' cur' : ''}${lock ? ' locked' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
-    <div><b>${soon ? a.name : named(a.name)}</b><small>${soon ? dots(a.name !== 'Coming soon' && '<b class="soontag">Coming soon</b>', `Level ${a.lvl}`) + (a.note || '') : a.disabled ? 'Disabled for now: only swords can be used in fights' : lock ? `${away} level${away > 1 ? 's' : ''} away` : info}</small>
+  return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card actc${cur ? ' cur' : ''}${lock ? ' locked' : ''}${why1 === 'have' || (why1 === 'recipe' && sideShown(sideOf(a.recipe))) ? ' lit' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
+    <div><b>${soon ? a.name : named(a.name)}</b><small>${soon ? dots(a.name !== 'Coming soon' && '<b class="soontag">Coming soon</b>', `Level ${a.lvl}`) + (a.note || '') : a.disabled ? 'Disabled for now: only swords can be used in fights' : why1 === 'have' ? `You have it. ${pct(ammoBack())} of your ammo comes back` : why1 === 'recipe' ? `Crafting level ${a.lvl}. The recipe comes from the side quest ${sideOf(a.recipe).name}` : lock ? `${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
-    ${soon || a.disabled ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${rate}</small>`}${!lock && a.drop && ITEMS[a.drop]?.disabled ? '<small class="noeq">Can\'t be equipped yet</small>' : ''}${loot}</div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add ${a.name} to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>`;
+    ${soon || a.disabled || why1 ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${a.once ? 'You only make this once' : rate}</small>`}${a.once && recipe && !lock ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}${!lock && a.drop && ITEMS[a.drop]?.disabled ? '<small class="noeq">Can\'t be equipped yet</small>' : ''}${loot}</div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add ${a.name} to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>`;
 }
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
@@ -703,11 +705,11 @@ function actionsHTML() {
   /* Skills with grouped recipes (Smithing) get a tab per group */
   if (isCombat(vs)) return stageHTML(sk, L, active);
   if (vs === 'jewel') return jewelHTML(sk, L, active);
-  const groups = (sk.groupOrder || [...new Set(sk.actions.map(a => a.group || ''))]).filter(g => sk.actions.some(a => (a.group || '') === g));
+  const groups = (sk.groupOrder || [...new Set(sk.actions.map(a => a.group || ''))]).filter(g => sk.actions.some(a => (a.group || '') === g && onceWhy(a) !== 'have'));   // a tab goes away once everything in it was made and can only be made once
   if (groups.length < 2) return `<div class="list">${sk.actions.map(a => actionRow(a, sk, L, active)).join('')}</div>`;
   /* each skill remembers its own tab (saved); otherwise open on the tab of what you're making */
   let tab = S.rtab?.[sk.id];
-  if (!groups.includes(tab)) tab = (active && action().group) || groups[0];
+  if (!groups.includes(tab)) tab = (active && groups.includes(action().group) && action().group) || groups[0];
   const tabs = `<div class="seg segn" role="tablist" style="--n:${groups.length}">${groups.map(g => `<button data-rtab="${g}" aria-selected="${g === tab}">${g}</button>`).join('')}</div>`;
   let list = sk.actions.filter(a => (a.group || '') === tab), pick = '';
   /* Weapons and Armor: one metal at a time, picked from a dropdown (saved, and shared by both tabs since 0.1.72c) */
@@ -1074,6 +1076,7 @@ function usageOf(id) {
   if (it.heal) out.push(`Heals ${it.heal} health when eaten`, 'Eaten automatically in fights when your health gets low, or tap Eat any time. Tap Food in a fight to choose which food and when');
   if (it.whet) { const M = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', mith: 'Mithril', ebony: 'Ebony', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' };
     out.push(`Sharpens ${andList(it.whet.metals.map(m => M[m]))} weapons back to 100%`, `Used automatically in fights when your weapon gets dull${it.whet.req > 1 ? ` (needs Strength level ${it.whet.req})` : ''}`, 'To choose how dull it can get first, tap Sharpen at the bottom right of a fight'); }
+  if (id === 'hunter_quiver') out.push('Gives some of your arrows and bolts back in every Dexterity fight, also while you\'re away', 'Upgrade it with Platinum to get more of them back');
   out.push(...usesOf(id));
   if (it.slot && SKILL[it.skill]) out.push(...gearUse(id, it));
   if (EBONY_GEAR.includes(id)) out.push(it.slot === 'mainHand' ? `Hits ${ebPct(EB_DMG)} harder in the Ebony Castle` : `Takes off ${ebPct(EB_CUT)} more damage in the Ebony Castle`);
@@ -1092,7 +1095,7 @@ function sourcesOf(id) {
     if (ex && !seen[a.id + ex.id]) { seen[a.id + ex.id] = 1; add(a, `${a.hp ? 'Combat' : sk.name}: ${a.name} (Level ${a.lvl}), ${oddsTxt(ex.p)}`, go); }
     if (a.pool?.some(([i]) => i === id)) { add(a, `${sk.name}: ${a.name} (Level ${a.lvl}), one of the things you can take`, go); return; }
     if (a.fail === id) add(a, `${sk.name}: a burnt attempt at ${a.name}`, go);
-    if (a.drop !== id || seen[a.id]) return; seen[a.id] = 1;
+    if (a.drop !== id || seen[a.id]) return; seen[a.id] = 1; if (onceWhy(a) === 'have') { add(a, `${sk.name}: made once (Level ${a.lvl})`); return; }
     const mats = a.inputs && Object.entries(a.inputs).map(([i, q]) => `${q} ${plural(i, q)}`).join(' + ');
     add(a, a.hp ? `Combat: ${a.name} (Level ${a.lvl}), every time` : `${sk.name}: ${a.name} (Level ${a.lvl})${mats ? `, ${sk.id === 'fishing' ? 'uses' : 'from'} ${mats}` : ''}`, go);
   }));
@@ -1127,7 +1130,8 @@ function goThere(to) {
   if (kind === 'shop') { go('shop'); return; }
   if (kind === 'gear') { go('skills'); openSkill(sk); openEquip(sk, 'mainHand'); return; }
   const a = actId && SKILL[sk].actions.find(x => x.id === actId);
-  if (isCombat(sk)) { if (a?.stage) S.mstage = a.stage; go('combat'); }
+  if (isCombat(sk) && sk !== (S.style || 'strength')) openSkill(sk);
+  else if (isCombat(sk)) { if (a?.stage) S.mstage = a.stage; go('combat'); }
   else { go('skills'); openSkill(sk); }
   skillTab = 'actions';
   if (a) showTab(sk, a);
@@ -1297,6 +1301,7 @@ const QUEST_POINT = {
   g3: () => ({ hl: '#p-bag .btile' }), g4: () => ({ shop: 'pick_bronze' }), g6: () => ({ shop: 'hammer_bronze' }), a1: () => ({ shop: 'fish_net' }), hk1: () => ({ shop: 'knife_bronze' }),
   g9: () => ({ item: 'helm_bronze' }), a8: () => ({ item: BRONZE_SET.map(p => p + '_bronze').find(id => S.inv[id] > 0 && !isEquipped(id)) }),
   bg3: () => ({ hl: '#whetBtn' }), bg4: () => ({ act: 'ebony' }), bg5: () => ({ act: 'ebony' }), bg6: () => ({ act: 'ebony' }), bg7: () => ({ act: 'ebony' }),   // 0.1.101a
+  ht1: () => ({ act: 'cow' }), ht3: () => ({ act: made('cr_vambraces_leather') ? 'cr_boots_leather' : 'cr_vambraces_leather' }), ht4: () => ({ act: Object.keys(BOW_GEAR).some(id => S.inv[id] > 0) ? 'fl_bronze' : 'fl_short' }),
   js6: () => ({ item: Object.keys(S.inv).find(id => S.inv[id] > 0 && ITEMS[id]?.slot === 'ring') }),
   g11: () => ({ act: 'chicken' }), g12: () => ({ act: 'c_chicken' }), a3: () => ({ act: bestAct('cooking', a => !['c_chicken', 'c_beef'].includes(a.id)) }),
   a6: () => ({ act: nextPiece(['gloves', 'boots', 'sword']) }), a7: () => ({ act: nextPiece(['shield', 'legs', 'plate']) }),
@@ -1406,6 +1411,8 @@ if (S.set && S.set.perfect == null) S.set.perfect = true;   // 0.1.65: Perfect h
 let questWasReady = false, sellSure = null, sellSureAt = 0;   // sellSure: a rare item whose last copy was tapped once to sell
 /* Finished quests pay out right away and the next one starts; a pop-up says so */
 function checkQuest(quiet) {
+  onceTidy();
+  checkSide(quiet);
   let last = null, n = 0, coins = 0;
   const xpGot = {}, lv0 = {}, won = {};
   while (questReady() && n < QUESTS.length) { const q = curQuest(); for (const [id, k0] of Object.entries(q.prize || {})) { const k = prizeN(id, k0); addItem(id, k, true); won[id] = (won[id] || 0) + k; } if (QUESTS[(S.qstep || 0) + 1]?.late) S.qGift = { ...S.qGift, [QUESTS[(S.qstep || 0) + 1].id]: 1 }; coins += q.reward; S.coins += q.reward; for (const [k, v] of Object.entries(q.xp || {})) { S.skills[k] ||= { xp: 0 }; lv0[k] ??= lvl(k).L; S.skills[k].xp += v; xpGot[k] = (xpGot[k] || 0) + v; }   /* 0.1.92: some quests give skill XP */ S.qstep = (S.qstep || 0) + 1; S.jNew = (S.jNew || 0) + 1; last = q; n++; if (curQuest()) qProg(curQuest()); }   // the next quest starts counting now
@@ -1419,12 +1426,54 @@ function checkQuest(quiet) {
     if (ended && L.area) { const a = AREAS[L.area]; bigPop('Quest story complete', L.area === 'center' ? 'Homestead unlocked!' : `${a.name} unlocked!`, rw, TROPHY, L.area === 'center' ? 'Your land is ready. Tap to start building.' : `New land to build on. Tap to go there.`, 'home'); homeTab(); }
     else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, rw, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way
   }
+  if (opened.includes('crafting')) craftOn(hidOn() || huntIn);   // the Bone needle
   if (!quiet) opened.forEach(id => { bigPop('New skill unlocked', SKILL[id].name, 'Tap to open it', skillIcon(SKILL[id]), SKILL[id].d, 'skill:' + id); });
   if (!quiet && S.qstep > CASTLE_QUEST && S.qstep - n <= CASTLE_QUEST) { bigPop('Dungeon unlocked', CASTLE.title, 'Tap to go there', `<span class="ic">${miniTarget(DUN_FOES[1].look)}</span>`, 'Five rooms, and the Ebony King in the last one', 'castle'); if ($('dunBox')) rSkill(); }   // 0.1.101a
   questGift(quiet);
   if (!quiet) setTimeout(() => npcSay(), 1200);
   rTop(); if (view === 'skills') rSkills(); if (view === 'quests') rQuests(); save();
 }
+/* ---------- SIDE QUESTS (0.1.113, see js/content.js) ----------
+   Under the story card: not started (their line and a Start button), or the step you're on. Finished ones are listed under the map */
+const rwText = q => `${COIN}${fmt(q.reward)}` + Object.entries(q.xp || {}).map(([k, v]) => ` · ${fmt(v)} ${SKILL[k].name} XP`).join('');
+function sideHTML() {
+  const l = SIDE_QUESTS.filter(q => sideShown(q) && !sideDone(q.id)); if (!l.length) return '';
+  return `<h2 class="kind" id="sideQ">Side quest${l.length > 1 ? 's' : ''} <small class="sqopt">Optional</small></h2>` + l.map(q => {
+    const s = sideAt(q.id), x = sideStep(q), L = lvl(q.sk).L, say = (npc, t) => `<div class="qsay">${npcFace(npc)}<p><b>${NPCS[npc].name}</b>${t}</p></div>`;
+    if (!s && L < q.lvl) return `<div class="card quest qc sideq qnext"><div class="qbody"><small class="qchain">Opens at ${SKILL[q.sk].name} level ${q.lvl}</small><b>${q.name}</b><small>${q.about}</small><span class="qprog"><span class="mini"><i style="width:${Math.min(100, L / q.lvl * 100)}%"></i></span><small class="prog">${L} / ${q.lvl}</small></span></div><span class="qside"><span class="qlk" aria-label="Locked">${LOCK}</span></span></div>`;
+    if (!s) { const all = q.steps.reduce((t, y) => { t.reward += y.reward; for (const k in y.xp || {}) t.xp[k] = (t.xp[k] || 0) + y.xp[k]; return t; }, { reward: 0, xp: {} });
+      return `<div class="card quest qc sideq">${say(q.npc, q.say)}<div class="qbody"><small class="qchain">${q.steps.length} steps</small><b>${q.name}</b><small>${q.about}</small><small class="qrw">Rewards: ${rwText(all)} · ${PLAT}${PLAT_STORY} · Hunter's Quiver recipe</small></div><span class="qside"><button class="btn gold" data-sidestart="${q.id}">Start</button></span></div>`; }
+    const p = Math.min(x.goal, s.c || 0);
+    return `<div class="card quest qc sideq">${say(x.npc, x.say)}<div class="qbody"><small class="qchain">${q.name} · Step ${s.k + 1} of ${q.steps.length}</small><b>${x.name}</b><small>${x.desc} <span class="qhint">· ${x.hint}</span></small>
+      <span class="qprog"><span class="mini"><i style="width:${p / x.goal * 100}%"></i></span><small class="prog">${fmt(p)} / ${fmt(x.goal)}</small></span><small class="qrw">Rewards: ${rwText(x)}${s.k === q.steps.length - 1 ? ` · ${PLAT}${PLAT_STORY} · Hunter's Quiver recipe` : ''}</small></div><span class="qside"><button class="btn" data-sidedo="${q.id}">Go</button></span></div>`;
+  }).join('');
+}
+function sideDoneHTML() {
+  const l = SIDE_QUESTS.filter(q => sideDone(q.id)); if (!l.length) return '';
+  return '<h2 class="kind">Completed side quests</h2>' + l.map(q => `<details class="fold qcomplete" data-fold="qd:s_${q.id}"${S.qdClosed?.['s_' + q.id] === false ? ' open' : ''}><summary><span class="fname">${q.name}</span><span class="qstory">✓ Side quest complete</span></summary><div class="list">${q.steps.map((x, k) => `<div class="card quest got"><div class="qnum">Step ${k + 1}</div><div><b>${x.name}</b><small class="qdone">${x.desc}</small></div><span class="pill ok">✓ Completed</span></div>`).join('')}</div></details>`).join('');
+}
+function sideGo() { questSub = 'story'; go('quests'); setTimeout(() => ($('p-quests').querySelector('.sideq') || $('sideQ'))?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); }
+/* Something you only make once is made: Crafting goes back to a recipe you can still use */
+function onceTidy() {
+  const a = action(); if (S.on || !a?.once || onceWhy(a) !== 'have') return;
+  const id = bestAct(S.act.skill, x => !x.once); if (!id) return; S.act = { skill: S.act.skill, action: id }; S.last = { ...S.last, [S.act.skill]: id }; hits = 0;
+  if (typeof booted !== 'undefined' && booted) { restart(); rScene(); rAll(); } save();
+}
+/* A step that's met pays out right away, like the story. Also says so once when a side quest opens */
+function checkSide(quiet) {
+  let any = false;
+  for (const q of SIDE_QUESTS) {
+    if (!sideAt(q.id)) { if (!quiet && !S.sideSaid?.[q.id] && sideOpen(q)) { S.sideSaid = { ...S.sideSaid, [q.id]: 1 }; bigPop('New side quest', q.name, 'Optional', npcFace(q.npc), `${NPCS[q.npc].name} has something to ask you`, 'side'); any = true; } continue; }
+    const s = S.side[q.id], x = sideStep(q); if (!x || (s.c || 0) < x.goal) continue;
+    const lv0 = {}; S.coins += x.reward; for (const [k, v] of Object.entries(x.xp || {})) { S.skills[k] ||= { xp: 0 }; lv0[k] = lvl(k).L; S.skills[k].xp += v; }
+    s.k++; s.c = 0; any = true; const end = s.k >= q.steps.length, nx = q.steps[s.k]; if (end) S.plat = (S.plat || 0) + PLAT_STORY;
+    if (quiet) continue;
+    bigPop(end ? 'Side quest complete' : 'Side quest: step done', end ? q.name : x.name, rwText(x) + (end ? ` · ${PLAT}+${PLAT_STORY} Platinum` : ''), TROPHY, end ? `You learned to make the ${ITEMS[actById(q.recipe).drop].name}. Tap to see the recipe` : `Next: ${nx.name} · ${nx.desc}`, end ? 'skill:crafting:' + q.recipe : 'side');
+    for (const k in lv0) { const to = lvl(k).L; if (to > lv0[k]) setTimeout(() => { celebrate(k, lv0[k], to); rPanel(); }, 500); }
+  }
+  if (!any) return; rTop(); if (!quiet) rDots(); if (view === 'quests') rQuests(); if (view === 'skills' || view === 'skill') rPanel(); save();
+}
+const actById = id => CRAFT_ACTIONS.find(a => a.id === id);
 /* Open the Journal at an achievement: unfold its category, scroll to it and flash it */
 function openAch(id) {
   const a = ACHIEVEMENTS.find(x => x.id === id); if (!a) return;
@@ -1438,7 +1487,7 @@ function showPop() {
   const p = popQ.shift(); if (!p) { popOn = false; return; }
   popOn = true;
   let el = $('bigPop'); if (!el) { el = document.createElement('div'); el.id = 'bigPop'; el.className = 'bigpop'; document.body.append(el);
-    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? go('events') : g === 'dq' ? (questSub = 'daily', dqView = dqDueDay(), go('quests')) : g === 'inbox' ? go('inbox') : g === 'achtab' ? (jTab = 'ach', achCat = null, go('journal')) : g.startsWith('ach:') ? openAch(g.slice(4)) : g === 'castle' ? goThere('act:strength:ebony') : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
+    el.addEventListener('click', () => { const g = el.dataset.go; if (g) g === 'events' ? go('events') : g === 'dq' ? (questSub = 'daily', dqView = dqDueDay(), go('quests')) : g === 'inbox' ? go('inbox') : g === 'side' ? sideGo() : g === 'quiver' ? openQuiver() : g === 'achtab' ? (jTab = 'ach', achCat = null, go('journal')) : g.startsWith('ach:') ? openAch(g.slice(4)) : g === 'castle' ? goThere('act:strength:ebony') : /^skill:\w+:/.test(g) ? goThere(g) : questGo(g); el.classList.remove('go'); clearTimeout(el._t); setTimeout(showPop, 250); }); }   // tapping anywhere goes there
   el.dataset.go = p.go || '';
   const ach = p.go?.startsWith('ach:'); if (/quest/i.test(p.kind)) sfx('quest'); else if (ach || / unlocked$/.test(p.kind)) sfx('achievement');   // 0.1.101d: each pop-up plays its sound as it appears
   el.innerHTML = `<div class="ic">${p.icon}</div><div><small>${p.kind}</small><b>${p.name}</b>${ach && p.next ? `<span class="nx">${p.next}</span>` : ''}<span class="rw">${p.reward}</span>${!ach && p.next ? `<span class="nx">${p.next}</span>` : ''}</div>${p.go ? `<span class="btn popgo">${ach ? 'View' : 'Go'}</span>` : ''}`;
@@ -1556,7 +1605,7 @@ function rQuests() {
   if (view === 'journal') return rJournal();   // the same news can change either page
   const sub = `<div class="seg" role="tablist"><button data-qsub="story" aria-selected="${questSub === 'story'}">Story Quests</button><button data-qsub="daily" aria-selected="${questSub === 'daily'}"${dqDue().n ? ' class="dot clw"' : ''}>Daily Quests</button></div>`;
   if (questSub === 'daily') { $('p-quests').innerHTML = sub + dailyQuestsHTML(); return; }
-  $('p-quests').innerHTML = sub + questPagerHTML() + storyMapHTML() + storyLinesHTML();
+  $('p-quests').innerHTML = sub + questPagerHTML() + sideHTML() + storyMapHTML() + storyLinesHTML() + sideDoneHTML();
   qpInit();
 }
 function rEvents() { $('p-events').innerHTML = eventsHTML(); }
@@ -2037,7 +2086,7 @@ function onTap(e) {
     /* Phones held upright: the list is below the scene, so slide back up to watch it start */
     if (phonePortrait.matches && S.act.action === d.act) { [$('scroller'), $('main')].forEach(e => e.scrollTo({ top: 0, behavior: 'smooth' })); scrollTo({ top: 0, behavior: 'smooth' }); } }
   if (d.sell) { sell(d.sell); rTop(); rBag(); checkQuest(); }
-  if (d.sellall) { const ids = Object.keys(S.inv).filter(id => ITEMS[id]?.type === 'resource' && S.inv[id] > 0 && bagTabOf(id) === (S.bagTab || 'res')); const c0 = S.coins; ids.forEach(sell); rTop(); rBag(); checkQuest(); toast(`Sold for ${fmt(S.coins - c0)} coins`); }
+  if (d.sellall) { const ids = Object.keys(S.inv).filter(id => ITEMS[id]?.type === 'resource' && id !== 'hunter_quiver' && S.inv[id] > 0 && bagTabOf(id) === (S.bagTab || 'res')); const c0 = S.coins; ids.forEach(sell); rTop(); rBag(); checkQuest(); toast(`Sold for ${fmt(S.coins - c0)} coins`); }
   if (d.btab) { S.bagTab = d.btab; bagQuery = ''; save(); rBag(); return; }
   if (d.buy) { if (buy(d.buy)) { if (!bySpot(ITEMS[d.buy])) equip(d.buy); toast(`Bought ${ITEMS[d.buy].name}!`); restart(); rScene(); rAll(); } }
   if (d.equip) { if (equip(d.equip)) { restart(); rScene(); rAll(); autoGearNote(ITEMS[d.equip].skill); } }
@@ -2271,7 +2320,7 @@ function rareShow() {
   if (list) el.style.animationDuration = 4200 + 700 * (top.length - 1) + 'ms';
 }
 function sellN(id, n) {
-  if (S.locked[id]) return;
+  if (S.locked[id] || id === 'hunter_quiver') return;
   n = Math.min(n, S.inv[id] || 0); if (!n) return;
   const v = n * ITEMS[id].value;
   S.inv[id] -= n; S.coins += v; S.stats.coins += v; S.stats.sold += n;
@@ -2297,14 +2346,15 @@ function undoSale() {
 function rSheet() {
   const id = sheetId, it = ITEMS[id]; if (!it) return;
   const own = S.inv[id] || 0, res = it.type === 'resource', sk = it.skill && SKILL[it.skill];
-  let kind, chips = [], acts = '', val = res ? it.value : sellValue(id);
-  const lockBtn = sheetShop ? '' : own && (res || sellValue(id)) ? `<button class="btn ghost lockb" data-lock="${id}" aria-pressed="${!!S.locked[id]}" aria-label="${S.locked[id] ? 'Unlock' : 'Lock'}" title="${S.locked[id] ? 'Locked: can\'t be sold. Tap to unlock' : 'Lock so it can\'t be sold'}">${LOCK}${S.locked[id] ? ' Locked' : ' Lock'}</button>` : '';
+  let kind, chips = [], acts = '', val = res ? it.value : sellValue(id); const quiv = id === 'hunter_quiver';
+  const lockBtn = sheetShop ? '' : own && ((res && !it.noSell) || sellValue(id)) ? `<button class="btn ghost lockb" data-lock="${id}" aria-pressed="${!!S.locked[id]}" aria-label="${S.locked[id] ? 'Unlock' : 'Lock'}" title="${S.locked[id] ? 'Locked: can\'t be sold. Tap to unlock' : 'Lock so it can\'t be sold'}">${LOCK}${S.locked[id] ? ' Locked' : ' Lock'}</button>` : '';
   if (res) {
     const cat = BAG_CATS.find(c => c.id === catOf(id));
-    kind = cat.one || cat.name;
+    kind = quiv ? 'Dexterity' : cat.one || cat.name;
     const q = qtyNow();
     /* Selling: a slim amount row and one Sell button, with Lock beside it */
-    if (sheetShop && shopEntry(id) && (shopMode === 'buy' || !own)) { shopMode = 'buy'; acts = shopSwitch(own) + buyBoxHTML(id); }
+    if (quiv) { chips = own ? [`${pct(ammoBack())} of your arrows and bolts come back`] : [`${pct(QUIVER_BACK[0])} of your arrows and bolts come back`, `Up to ${pct(QUIVER_BACK[QUIVER_PRICES.length])} with upgrades`]; acts = own ? `<button class="btn gold" data-quiver="1">${quiverUp() < QUIVER_PRICES.length ? 'Upgrade' : 'View'}</button><p class="note" style="text-align:left;margin:8px 0 0;width:100%">It works by itself while you own it. It can't be sold.</p>` : ''; }
+    else if (sheetShop && shopEntry(id) && (shopMode === 'buy' || !own)) { shopMode = 'buy'; acts = shopSwitch(own) + buyBoxHTML(id); }
     else acts = (sheetShop && shopEntry(id) ? shopSwitch(own) : '') + (own && S.locked[id] && !sheetShop ? `<p class="note" style="text-align:left;margin:0 0 8px;width:100%">Locked, so it can't be sold.</p>${lockBtn}`
       : own ? `<div class="sellbox"><div class="qrow2"><button class="qb" data-q="-1" aria-label="Less">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="${own}" value="${q}" aria-label="Amount to sell"><button class="qb" data-q="1" aria-label="More">+</button>
           ${own > 1 ? '<button class="qs" data-qs="keep1">All but 1</button>' : ''}<button class="qs" data-qs="all">All</button></div>
@@ -3547,6 +3597,20 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) { tqOpen = false; tqSig = ''; } }, true);
 rTq();
 
+/* 0.1.113: players already past The Hunter's Trade when it came out: both skills are open, and Captain Hale sends something to start with (once) */
+function huntGift() {
+  if (S.hunter !== 1) return; clearTimeout(huntGift.t);
+  const busy = typeof booted !== 'undefined' && !booted || document.hidden || !$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup, .modal:not([hidden]), #daily:not([hidden]), #splash:not([hidden]), #dev:not([hidden]), .updwall:not([hidden])');
+  if (busy) { huntGift.t = setTimeout(huntGift, 1500); return; }
+  S.hunter = 2; for (const id in HUNT_GIFT) addItem(id, HUNT_GIFT[id], true); craftOn(true); const ld = loadout('dexterity'); if (!ld.mainHand) ld.mainHand = 'fl_shortbow'; save();
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+  $('sheetBody').innerHTML = `<div class="giftpop"><small class="gpk">Two new skills</small><h2>Crafting and Dexterity</h2><div class="qsay">${npcFace('hale')}<p><b>${NPCS.hale.name}</b>You\'ve been through these hills already, so I\'ll skip the lesson. Here\'s a bow, and some hides for Marta. Try not to shoot anyone I like.</p></div>
+    <div class="gpw">${Object.entries(HUNT_GIFT).map(([id, n]) => `<span class="gpi">${itemIcon(id)}<b>${n > 1 ? fmt(n) : 1}</b><small>${plural(id, n)}</small></span>`).join('')}</div>
+    <p class="note">It\'s all in your Inventory.</p><button class="btn gold sellq" data-huntgo="dexterity">Open Dexterity</button><button class="btn ghost sellq" data-huntgo="crafting">Open Crafting</button></div>`;
+  $('sheet').hidden = false;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-huntgo]'); if (b) { closeSheet(); openSkill(b.dataset.huntgo); } });
+if (S.hunter === 1) setTimeout(huntGift, 2500);
 /* 0.1.57d: a thank-you for everyone already playing, so they can try the Task queue. New saves start with it marked as given */
 /* these gifts run while the game is still loading: the top bar is drawn once everything is there */
 const rTopSoon = () => document.readyState === 'loading' ? addEventListener('load', () => rTop()) : rTop();
@@ -3665,7 +3729,7 @@ function assistFallback(quiet, why, fromQueue) {
 const assistStuck = () => !S.on && !!action()?.inputs && canMake(action()) < 1;
 setInterval(() => { try { if (booted && !document.hidden && !tabAsleep && !resuming && S.assistOwn && assistStuck() && $('modal').hidden && !document.querySelector('.updwall:not([hidden]), .banned')) { const why = `Nothing left to make ${action().name}.`; if (assistFallback(false, why)) { const o = $('outPop'); if (o) o.hidden = true; save(); } } } catch (e) {} }, 3000);
 const upTile = (attr, ic, name, own, plat, extra = '', platOnly = false) => `<button class="stile ptile" ${attr}="1"><span class="sic">${ic}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${name}</b>${own ? `<small>${extra || 'Tap to change settings'}</small>` : `<small>${PLAT}${fmt(plat)}</small><em class="orc">${platOnly ? 'Platinum only' : `or ${COIN}${coinsFor(plat)}`}</em>`}<span class="btn ${own ? 'ghost' : afford(plat, platOnly) ? 'gold' : 'broke'} sbtn">${own ? 'Settings' : 'Buy'}</span></button>`;
-const newUpTiles = () => perfTile() + upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT, '', true) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
+const newUpTiles = () => perfTile() + quiverTile() + upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT, '', true) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
 const segBtns = (attr, opts, cur, off = []) => `<div class="seg segn" style="--n:${opts.length}">${opts.map(([v, t]) => `<button ${attr}="${v}" aria-selected="${String(cur) === String(v)}"${off.includes(v) ? ' disabled' : ''}>${t}</button>`).join('')}</div>`;
 function openAssist() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
@@ -3763,16 +3827,45 @@ function rAmmo() {
 function openAmmo() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
   const kind = ammoKind(), Kind = kind === 'bolt' ? 'Bolts' : 'Arrows', now = ammoNow(), pick = S.set.ammo?.[kind] || 'auto', L = lvl('dexterity').L, list = ammoAll(kind).filter(id => S.inv[id] > 0 || S.everHad[id]), use = list.filter(id => S.inv[id] > 0 && L >= ammoReq(id)), n = use.reduce((t, id) => t + S.inv[id], 0);
-  const a = S.act.skill === 'dexterity' ? action() : lastFor('dexterity') || MONSTERS[0], left = n && ITEMS[loadout('dexterity').mainHand]?.wkind ? dur(n / shotRate(a, 'dexterity')) : '';
+  const a = S.act.skill === 'dexterity' ? action() : lastFor('dexterity') || MONSTERS[0], left = n && ITEMS[loadout('dexterity').mainHand]?.wkind ? dur(n / ammoRate(a, 'dexterity')) : '';
   const row = (id, name, sub, ic) => `<button class="card foodrow${pick === id ? ' cur' : ''}" data-ammopick="${id}" aria-pressed="${pick === id}">${ic}<div><b>${name}</b><small>${sub}</small></div><span class="tick">${pick === id ? '✓' : ''}</span></button>`;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic">${itemIcon(now || `fl_${kind}_bronze`)}</span><div><b>${Kind}</b><small>${left ? `${fmt(n)} left · Lasts about ${left}` : `You have none`}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <p class="sdesc">Every shot uses one ${kind}, and its Attack is added to your ${kind === 'bolt' ? 'crossbow' : 'bow'}'s. ${kind === 'bolt' ? 'Shortbows and longbows use arrows.' : 'Crossbows use bolts.'}</p>
-    <h3 class="fh">${Kind} to use</h3><div class="list">${row('auto', `Best ${kind}s first`, 'Uses the strongest you have', '<span class="ic autoic">★</span>')}
+    ${quiverRow()}<h3 class="fh">${Kind} to use</h3><div class="list">${row('auto', `Best ${kind}s first`, 'Uses the strongest you have', '<span class="ic autoic">★</span>')}
     ${list.map(id => row(id, ITEMS[id].name, `Attack +${AMMO_ATK[ammoMetal(id)]} · ${L < ammoReq(id) ? `Needs Dexterity level ${ammoReq(id)}` : `${fmt(S.inv[id] || 0)} in your Inventory`}`, rIcon(id))).join('')}</div>
     <p class="note">When the ${kind}s you pick run out, the next best are used. With none left, you stop fighting.</p>
     <button class="btn ghost wide" data-ammomake="${kind}">Make ${kind}s in Fletching</button>`;
   $('sheet').hidden = false;
 }
+/* 0.1.113: the Hunter's Quiver: in the Arrows menu, its own page with the upgrades, and a tile in the Shop */
+function quiverRow() {
+  if (S.inv.hunter_quiver > 0) return `<div class="card quivrow">${rIcon('hunter_quiver')}<div><b>Hunter's Quiver</b><small>${pct(ammoBack())} of your arrows and bolts come back</small></div><button class="btn ${quiverUp() < QUIVER_PRICES.length ? 'gold' : 'ghost'}" data-quiver="1">${quiverUp() < QUIVER_PRICES.length ? 'Upgrade' : 'View'}</button></div>`;
+  const q = sideOf('quiver'); if (!sideOpen(q)) return '';
+  return `<div class="card quivrow">${rIcon('hunter_quiver')}<div><b>Hunter's Quiver</b><small>${sideDone('quiver') ? 'You know the recipe. Make it in Crafting' : 'Gives some of your ammo back. A side quest has the recipe'}</small></div><button class="btn" ${sideDone('quiver') ? 'data-gothere="skill:crafting:cr_quiver"' : 'data-sidego="1"'}>Go</button></div>`;
+}
+function quiverTile() {
+  if (!(S.inv.hunter_quiver > 0)) return '';
+  const n = quiverUp(), max = QUIVER_PRICES.length, p = QUIVER_PRICES[n];
+  return `<button class="stile ptile" data-quiver="1" aria-label="Hunter's Quiver: ${n} of ${max} upgrades"><span class="sic">${itemIcon('hunter_quiver')}<span class="bdg tl">${n}/${max}</span>${n < max ? `<span class="bdg br">${pct(QUIVER_BACK[n + 1])}</span>` : ''}</span><b>Hunter's Quiver</b>${n < max ? `<small>${PLAT}${fmt(p)}</small><em class="orc">or ${COIN}${coinsFor(p)}</em>` : '<small>Fully upgraded</small>'}<span class="btn ${n >= max ? 'ghost' : afford(p) ? 'gold' : 'broke'} sbtn">${n >= max ? 'View' : 'Upgrade'}</span></button>`;
+}
+function openQuiver() {
+  if (!(S.inv.hunter_quiver > 0)) return; sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+  const n = quiverUp(), max = QUIVER_PRICES.length;
+  $('sheetBody').innerHTML = `<div class="shead">${rIcon('hunter_quiver')}<div><b>Hunter's Quiver</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="sdesc">Every arrow or bolt you shoot has a chance to end up back in your quiver. It works in every Dexterity fight, also while you're away.</p>
+    <ol class="perfl">${QUIVER_BACK.map((x, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : i === n + 1 ? 'next' : ''}"><i>${i <= n ? '✓' : i}</i><span><b>${pct(x)} of your ammo comes back</b></span><em>${i === n ? 'Yours now' : i < n ? '' : `${PLAT}${fmt(QUIVER_PRICES[i - 1])}`}</em></li>`).join('')}</ol>
+    ${n >= max ? '<p class="slotdone">✓ Your quiver is fully upgraded</p>' : payBtns('data-quiverbuy', QUIVER_PRICES[n], 'Upgrade')}`;
+  $('sheet').hidden = false;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-quiver]')) { openQuiver(); return; }
+  if (e.target.closest('[data-sidego]')) { closeSheet(); sideGo(); return; }
+  const s = e.target.closest('[data-sidestart]'); if (s) { if (sideStart(s.dataset.sidestart)) { sfx?.('quest'); save(); rQuests(); sideGo(); } return; }
+  const g = e.target.closest('[data-sidedo]'); if (g) { const x = sideStep(sideOf(g.dataset.sidedo)); if (x) { closeSheet(); goThere(`skill:${x.count[0]}:${x.count[1]}`); } return; }
+  const b = e.target.closest('[data-quiverbuy]'); if (!b) return;
+  const n = quiverUp(); if (!(S.inv.hunter_quiver > 0) || n >= QUIVER_PRICES.length || !pay(QUIVER_PRICES[n], b.dataset.quiverbuy)) return;
+  S.quiver = n + 1; save(); rTop(); view === 'shop' ? rShop() : rPanel(); openQuiver(); sfx?.('hammer'); toast(`${pct(QUIVER_BACK[n + 1])} of your ammo now comes back`);
+});
 /* Can't shoot: what's missing, and a button that takes you there */
 function ammoPop() {
   const why = archerWhy('dexterity'), bow = why === 'bow', own = bow && eqAll('dexterity', 'mainHand').some(id => S.inv[id] > 0 && meetsReq(id)); if (!why) return;

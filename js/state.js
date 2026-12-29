@@ -39,7 +39,7 @@ function fresh() {
     last: {},                                        // what you last did in each skill (tree, rock, recipe...)
     rtab: {},
     rmetal: {},                                      // { all: material picked for the Weapons and Armor tabs }                                        // recipe tab each skill was left on
-    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, gear170: 1, hlv155: 1, tent155: 1, gift157: 1, gift170: 1, gift182: 1, gift102: 1, quests158: 1, ach160: 1, q163: 1, hide199: 1 },                              // one-time save fixes already done
+    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, gear170: 1, hlv155: 1, tent155: 1, gift157: 1, gift170: 1, gift182: 1, gift102: 1, quests158: 1, ...(CR_LIVE ? { hunt: 1 } : {}), ach160: 1, q163: 1, hide199: 1 },                              // one-time save fixes already done
     title: 'alpha',                                        // chosen title id, or '' for none                                      // last version whose patch notes were shown                                       // items protected from selling                                       // upgrades the player has already looked at (clears red dots)
     stats: { played: 0, away: 0, since: Date.now(), acts: {}, targets: {}, coins: 0, sold: 0 },   // for the Statistics page
   };
@@ -179,6 +179,7 @@ function mergeSave(d) {
     n.load.mining.body = null; n.load.mining.head = null;
     n.mig = { ...n.mig, rare56: 1 };
   }
+  if (typeof huntMove === 'function') huntMove(n);   // 0.1.113: The Hunter's Trade took a place in the middle of the stories (the save this device opens with is moved in js/content.js)
   /* Gear worn that no longer exists goes back to the starter tool (0.1.21b: the first fishing rods became nets, poles and harpoons) */
   for (const sk in n.load) for (const sl in n.load[sk]) { const id = n.load[sk][sl]; if (id && (!ITEMS[id] || !n.inv[id])) n.load[sk][sl] = f.load[sk]?.[sl] ?? null; }
   /* An action that no longer exists (the first fish) goes back to the skill's first one */
@@ -398,7 +399,7 @@ function addItem(id, n, force) {   // force: always fits (rare finds are never l
   if (S.stats) { const g = S.stats.got || (S.stats.got = {}); g[id] = (g[id] || 0) + n; }   // 0.1.92: every item ever gained, for quests (bones, gems)
   return n;
 }
-function sell(id) { const n = S.inv[id] || 0; S.coins += n * ITEMS[id].value; S.stats.coins += n * ITEMS[id].value; S.stats.sold += n; S.inv[id] = 0; return n; }
+function sell(id) { if (id === 'hunter_quiver') return 0; const n = S.inv[id] || 0; S.coins += n * ITEMS[id].value; S.stats.coins += n * ITEMS[id].value; S.stats.sold += n; S.inv[id] = 0; return n; }
 
 /* ---------- action timing and rewards ---------- */
 const devK = () => typeof devSpeed === 'number' ? devSpeed : 1;   // dev panel speed boost
@@ -580,11 +581,15 @@ const ammoAtk = sk => sk === 'dexterity' ? AMMO_ATK[ammoMetal(ammoNow())] || 0 :
 const archerWhy = (sk = S.act.skill) => sk !== 'dexterity' ? '' : !ITEMS[S.load?.dexterity?.mainHand]?.wkind ? 'bow' : !ammoNow() ? ammoKind() : '';
 /* Shots a second in a long fight: none while a beaten monster is coming back */
 const shotRate = (a, sk = S.act.skill) => { const t = killTime(a, sk); return (t - RESPAWN) / weaponSpd(sk) / t; };
+/* 0.1.113: the Hunter's Quiver: the share of your shots that come back, and how fast arrows really go with it */
+const quiverUp = () => Math.max(0, Math.min(QUIVER_PRICES.length, Math.floor(S.quiver) || 0));
+const ammoBack = () => S.inv.hunter_quiver > 0 ? QUIVER_BACK[quiverUp()] : 0;
+const ammoRate = (a, sk) => shotRate(a, sk) * (1 - ammoBack());
 /* fightFor, using up ammo. An archer stops early when the arrows in use run out (fightRun carries on with the next best) */
 function fightPart(a, sec) {
   if (S.act.skill !== 'dexterity') return fightFor(a, sec);
   if (archerWhy()) return { kills: 0, hp: S.hp, died: false, t: 0, ate: {}, out: true };
-  const id = ammoNow(), r = shotRate(a), can = S.inv[id] / r, f = fightFor(a, Math.min(sec, can)), n = f.t >= can - 1e-6 ? S.inv[id] : Math.min(S.inv[id], Math.floor(f.t * r + Math.random()));
+  const id = ammoNow(), r = ammoRate(a), can = S.inv[id] / r, f = fightFor(a, Math.min(sec, can)), n = f.t >= can - 1e-6 ? S.inv[id] : Math.min(S.inv[id], Math.floor(f.t * r + Math.random()));
   S.inv[id] -= n; f.shots = { [id]: n }; return f;
 }
 /* ---------- THE DUNGEON (0.1.101, see DUNGEONS in data.js) ---------- */
@@ -652,7 +657,9 @@ function eatOne() {
 const successFor = (a, sk = S.act.skill) => a.base == null ? 1 : Math.min(1, (a.maxAt && lvl(sk).L >= a.maxAt ? a.max : Math.min(a.max, a.base + Math.max(0, lvl(sk).L - a.lvl) * .01)) + mods(sk).acc);
 const swingsFor = (a, sk = S.act.skill) => a.hp ? killTime(a, sk) / weaponSpd(sk) : a.swings;   // monsters: average attacks per kill
 /* How many times a recipe can be made from what's in the bag (Infinity for gathering) */
-const canMake = a => a.inputs ? Math.min(...Object.entries(a.inputs).map(([id, q]) => Math.floor((S.inv[id] || 0) / q))) : Infinity;
+/* 0.1.113: things made only once, and recipes a side quest gives: why it can't be made ('have', 'recipe'), or '' */
+const onceWhy = a => a.once && S.inv[a.drop] > 0 ? 'have' : a.recipe && !(typeof sideDone === 'function' && sideDone(a.recipe)) ? 'recipe' : '';
+const canMake = a => a.inputs ? Math.min(a.once || a.recipe ? (onceWhy(a) ? 0 : a.once ? 1 : Infinity) : Infinity, ...Object.entries(a.inputs).map(([id, q]) => Math.floor((S.inv[id] || 0) / q))) : Infinity;
 /* Use up a recipe's materials without making anything (a failed attempt) */
 function spend(a, n) { if (!a.inputs || n <= 0) return; if (a.fail) addItem(a.fail, n); /* burnt food and the like */ n -= rolls(n, mods().save); for (const id in a.inputs) S.inv[id] -= a.inputs[id] * n; }   // `save` keeps some materials
 /* How many of an item k drops give, when each drop can be several (amt: weights for 1, 2, 3...) */
@@ -705,7 +712,7 @@ function grant(a, times) {
   const x = Math.round(quickSum(sk, times, a.xp * xpGapK(a, sk) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult(sk) : 1) * perfMult, 1 + m.xp));   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
   let drop = a.drop; const bonus = [];   // drop: what this success gave (a stall's list: the first of them; any others come along as extras)
   if (a.pool) { const got = rollPool(a.pool, n).map(([id, k]) => ({ id, n: addItem(id, k) })).filter(e => e.n); n = got[0]?.n || 0; drop = got[0]?.id || a.drop; bonus.push(...got.slice(1)); }
-  else { if (a.range) n = rollRange(coinRange(a, sk), n); n = addItem(a.drop, n, a.drop === 'favor'); }   // 0 if the Bag was full (Favor always fits)
+  else { if (a.range) n = rollRange(coinRange(a, sk), n); if (a.once) n = 1; n = addItem(a.drop, n, a.drop === 'favor' || a.once); }   // 0 if the Bag was full (Favor always fits)
   const extra = [...bonus, ...(a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? (1 + faithFx(sk).luck) * evLuck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); if (EV_BONES.has(e.id)) k = more(k, evBones); if (a.steal && e.p >= .01) k = more(k, evLoot); if (twice && k && e.p >= .01 && !ITEMS[e.id]?.slot && !/^gem_/.test(e.id)) k *= 2; if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n)];   // extra drops, each rolled
   /* Mining: a small chance of a gem with every ore */
   if (sk === 'mining' && typeof GEM_P === 'number') {
@@ -719,6 +726,7 @@ function grant(a, times) {
   S.stats.acts[sk] = (S.stats.acts[sk] || 0) + times;
   const foeId = a.dun ? dunFoe().id : a.id;
   if (!a.dun) S.stats.targets[a.id] = (S.stats.targets[a.id] || 0) + times;
+  if (S.side && typeof sideCount === 'function') sideCount(sk, foeId, times);   // side quests count while they're going
   if (a.hp) {   // what each monster has given you, for its details sheet
     const L = (S.stats.loot ||= {})[foeId] ||= {};
     L[a.drop] = (L[a.drop] || 0) + n; extra.forEach(e => L[e.id] = (L[e.id] || 0) + e.n);
@@ -769,8 +777,8 @@ function inscribe(id, bid) {
 /* 0.1.111: Crafting on or off: everyone once it's live (CR_LIVE), Dev accounts before that. The Bone needle is free */
 function craftOn(on) {
   craftLinks(on); S.skills.crafting ||= { xp: 0 };
-  if (on) { if (!(S.inv.needle_bone > 0)) { S.inv.needle_bone = 1; (S.everHad ||= {}).needle_bone = 1; } const ld = S.load.crafting ||= {}; if (!(S.inv[ld.mainHand] > 0)) ld.mainHand = S.inv.needle_steel > 0 && lvl('crafting').L >= 20 ? 'needle_steel' : 'needle_bone'; }
-  else { if (S.act?.skill === 'crafting' || S.act?.skill === 'dexterity') { S.on = false; S.act = { skill: 'logging', action: 'normal' }; } if (S.style === 'dexterity') S.style = 'strength'; if (vs === 'crafting' || vs === 'dexterity') vs = S.act.skill; }   // and off its screen
+  if (on && typeof skillOpen === 'function' && skillOpen('crafting')) { if (!(S.inv.needle_bone > 0)) { S.inv.needle_bone = 1; (S.everHad ||= {}).needle_bone = 1; } const ld = S.load.crafting ||= {}; if (!(S.inv[ld.mainHand] > 0)) ld.mainHand = S.inv.needle_steel > 0 && lvl('crafting').L >= 20 ? 'needle_steel' : 'needle_bone'; }
+  else if (!on) { if (S.act?.skill === 'crafting' || S.act?.skill === 'dexterity') { S.on = false; S.act = { skill: 'logging', action: 'normal' }; } if (S.style === 'dexterity') S.style = 'strength'; if (vs === 'crafting' || vs === 'dexterity') vs = S.act.skill; }   // and off its screen
 }
 if (CR_LIVE) craftOn(true);
 if (JF_LIVE) devJewelFaith(true);   // 0.1.92: before anything that lists the live skills

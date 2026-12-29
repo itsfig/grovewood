@@ -2991,3 +2991,10 @@ button.wkrow{cursor:pointer}[data-item].wkrow,[data-mon].wkrow,[data-wk].wkrow,.
 .giftpop .gpw span{display:grid;justify-items:center;gap:2px;min-width:132px;padding:14px 18px;border-radius:16px;background:radial-gradient(circle at 50% 30%,rgba(242,178,58,.28),rgba(242,178,58,.07));box-shadow:inset 0 0 0 1px rgba(242,178,58,.45)}
 .giftpop .gpw img{width:46px;height:46px}.giftpop .gpw b{font-size:28px;line-height:1.1}.giftpop .gpw small{opacity:.8;font-size:14px}
 .giftpop .mbody{margin:0;text-align:left;width:100%}.giftpop .btn,.giftpop .slotdone{width:100%;margin:0}.giftpop .note{margin:0}
+.giftpop .gpw .gpi{min-width:86px;padding:12px 10px}.giftpop .gpi .itic,.giftpop .gpi img{width:52px;height:52px}.giftpop .gpi small{text-align:center;max-width:92px;line-height:1.2}.giftpop .qsay{text-align:left;width:100%}
+/* 0.1.113: side quests, and the Hunter's Quiver in the Arrows menu */
+h2.kind .sqopt{font-size:12px;letter-spacing:0;text-transform:none;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid var(--line);margin-left:6px}
+#sideQ{margin-top:18px}.sideq{margin-bottom:14px}.sideq .npcf{flex:none}.sideq.qnext .qbody{opacity:.75}.sideq .qlk{display:grid;place-items:center;width:44px;height:44px;color:var(--mute)}.sideq .qlk svg{width:20px;height:20px}
+.sideq .qbody .qrw{display:block!important;margin-top:4px;line-height:1.5}.sideq .qbody .qrw img{display:inline-block;vertical-align:-3px;margin:0 3px 0 0}
+#p-trees .card.actc.locked.lit{opacity:1;filter:none}.card.actc.locked.lit b{color:inherit}
+.card.quivrow{margin:10px 0}

@@ -36,7 +36,7 @@ function devModeOn() {
 }
 function devModeOff(quiet) {
   if (!DEVSNAP) return;
-  const real = mergeSave(JSON.parse(DEVSNAP));
+  huntLinks(CR_LIVE); const real = mergeSave(JSON.parse(DEVSNAP));
   DEVSNAP = null; evDev = ''; devSpeed = devXp = devDmg = devLuck = devRegen = 1; devGod = false; devFastBuild = false;
   S = real; S.seen = Date.now(); hits = 0; vs = S.act.skill;
   save(); restart(); rScene(); rAll(); rDots(); devPill();
@@ -132,7 +132,7 @@ function rDev() {
       <div class="dvbtns">${[['10 min', 600], ['1 hour', 3600], ['8 hours', 28800]].map(([t, s]) => `<button class="btn ghost" data-dev="reopen:${s}">${t}</button>`).join('')}</div></section>
 
     <section class="dvcard"><h3>Homestead <span class="dim">${homeOn() ? 'unlocked' : 'locked'}</span></h3>
-      <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="story:faith1">Start Shrine story</button><button class="btn ghost" data-dev="story:jewel1">Start Jewel story</button><button class="btn ghost" data-dev="story:thief1">Start Market story</button><button class="btn ghost" data-dev="story:castle1">Start Castle story</button><button class="btn ghost" data-dev="storylock">Faith, Jewelcrafting, Pickpocketing: ${S.devStoryOpen ? 'open for testing' : 'follow the story'}</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div>
+      <div class="dvbtns"><button class="btn ghost" data-dev="homereset">Reset homestead</button><button class="btn ghost" data-dev="homequest">Start its quests</button><button class="btn ghost" data-dev="homeunlock">Unlock Clearing</button><button class="btn ghost" data-dev="hunt">Play Hunter story</button><button class="btn ghost" data-dev="huntgift">See Hunter gift</button><button class="btn ghost" data-dev="sideq">Play Quiver quest</button><button class="btn ghost" data-dev="sidestep">Finish Quiver step</button><button class="btn ghost" data-dev="story:faith1">Start Shrine story</button><button class="btn ghost" data-dev="story:jewel1">Start Jewel story</button><button class="btn ghost" data-dev="story:thief1">Start Market story</button><button class="btn ghost" data-dev="story:castle1">Start Castle story</button><button class="btn ghost" data-dev="storylock">Faith, Jewelcrafting, Pickpocketing: ${S.devStoryOpen ? 'open for testing' : 'follow the story'}</button><button class="btn ghost" data-dev="hillsunlock">Unlock Rocky Hills</button></div>
       <div class="dvrow"><select id="dvHb">${BUILDINGS.filter(b => !b.soon).map(b => `<option value="${b.id}"${devHb === b.id ? ' selected' : ''}>${b.name} (Lv ${levelOf(b.id)}${jobOf(b.id) ? ', building' : ''})</option>`).join('')}</select>
         <input id="dvHl" type="number" min="0" max="${H_MAX}" value="${devHl}" style="width:70px" aria-label="Level"><button class="btn" data-dev="hset">Set level</button></div>
       <div class="dvbtns"><button class="btn ghost" data-dev="hmats:1">Give materials: next level</button><button class="btn ghost" data-dev="hmats:10">Give materials: next 10</button><button class="btn ghost" data-dev="hall">Every building to this level</button></div>
@@ -266,6 +266,24 @@ $('dev').addEventListener('click', e => {
   if (a === 'homereset') { S.home = {}; S.homeSeen = 0; S.hAreas = []; homeArea = 'center'; homeCam = null; const L = HOME_LINE(); if ((S.qstep || 0) > L.start) S.qstep = L.start; S.qbase = {}; homeTab(); toast('Homestead reset'); }
   if (a === 'homequest') { S.qstep = HOME_LINE().start; S.qbase = {}; homeTab(); toast(`Started ${HOME_LINE().name}`); }
   if (a === 'story') { const L = QUEST_LINES.find(x => x.id === v); S.qstep = L.start; S.qbase = {}; S.qSaid = ''; checkQuest(); npcSay(); toast(`Started ${L.name}`); }   // 0.1.92
+  /* 0.1.113: try The Hunter's Trade before it's out. Only in Dev Mode (nothing is kept), since it isn't in anyone's real save yet */
+  if (a === 'hunt' || a === 'huntgift') {
+    if (!DEVSNAP) devModeOn(); huntLinks(true); S.skAll = 0; S.qbase = {}; S.qSaid = '';
+    if (a === 'hunt') { S.qstep = HUNT_AT; for (const k of ['crafting', 'dexterity']) { S.skills[k] = { xp: 0 }; S.load[k] = {}; } for (const g in S.qGift || {}) if (/^ht/.test(g)) delete S.qGift[g];
+      for (const c of CRAFT_ACTIONS) delete S.stats.targets[c.id]; delete S.stats.acts.dexterity; if (['crafting', 'dexterity'].includes(S.act.skill)) { S.on = false; S.act = { skill: 'logging', action: 'normal' }; } S.style = 'strength'; vs = S.act.skill;
+      closeDev(); checkQuest(); restart(); rScene(); rAll(); go('quests'); npcSay(); toast('Dev Mode: playing The Hunter\'s Trade. Nothing you do now is kept'); }
+    else { S.qstep = Math.max(S.qstep, HUNT_AT + HUNT_QUESTS.length + 1); S.hunter = 1; closeDev(); huntGift(); }
+    return;
+  }
+  /* 0.1.113: the Bottomless Quiver, with the levels, a bow, ammo and materials for all of it. Dev Mode only: nothing is kept */
+  if (a === 'sideq') {
+    if (!DEVSNAP) devModeOn(); delete S.side; delete S.sideSaid; delete S.quiver; S.inv.hunter_quiver = 0; delete S.stats.targets.cr_quiver;
+    for (const [k, L] of [['dexterity', 50], ['crafting', 50]]) { S.skills[k] ||= { xp: 0 }; S.skills[k].xp = Math.max(S.skills[k].xp, xpTo(L)); }
+    for (const [id, n] of Object.entries({ fl_yew_bow: 1, fl_arrow_mith: 2000, bear_hide: 60, troll_tusk: 10, ectoplasm: 50, bar_moon: 10, gem_diamond: 1 })) S.inv[id] = Math.max(S.inv[id] || 0, n);
+    S.plat = Math.max(S.plat || 0, 6000); (S.load.dexterity ||= {}).mainHand = 'fl_yew_bow'; delete S.load.dexterity.offHand;
+    closeDev(); checkQuest(); rAll(); sideGo(); toast('Dev Mode: the Bottomless Quiver. Nothing you do now is kept'); return;
+  }
+  if (a === 'sidestep') { const q = SIDE_QUESTS[0], x = sideStep(q); if (!DEVSNAP) { toast('Tap Play Quiver quest first'); return; } if (!sideAt(q.id)) sideStart(q.id); else if (x) S.side[q.id].c = x.goal; closeDev(); checkQuest(); if (view === 'quests') rQuests(); save(); return; }
   if (a === 'storylock') { S.devStoryOpen = !S.devStoryOpen; toast(S.devStoryOpen ? 'Faith and Jewelcrafting open for testing' : 'Faith and Jewelcrafting now wait for their stories'); }
   if (a === 'hillsunlock') { const L = QUEST_LINES.find(x => x.id === 'home2'); S.qstep = Math.max(S.qstep || 0, L.start + L.quests.length); S.qbase = {}; homeTab(); toast('Rocky Hills unlocked'); }
   if (a === 'homeunlock') { const L = HOME_LINE(); S.qstep = L.start + L.quests.length; S.qbase = {}; homeTab(); toast('Homestead unlocked'); }

@@ -37,20 +37,33 @@ async function page(req, url) {
   }
 }
 
+/* 0.1.113: is this really the file the page asked for? The address carries its fingerprint (&h=..., tools/stamp.py). While an update is
+   spreading, the site can send the old file under the new address for a moment, and that copy used to be kept for good */
+async function right(res, url) {
+  const h = url.searchParams.get('h'); if (!h || !self.crypto?.subtle) return true;
+  try { const b = await crypto.subtle.digest('SHA-256', await res.clone().arrayBuffer()); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').startsWith(h); } catch (e) { return true; }
+}
 /* Code and styles for one version: fetched once, then kept; other versions of the same file are dropped */
 async function versioned(req, url) {
   const c = await caches.open(CACHE), hit = await c.match(req);
-  if (hit) return hit;
+  if (hit && await right(hit, url)) return hit;
   try {
-    /* 0.1.93a: a failed download is tried again twice (phones often have no signal for a moment after waking) */
-    let res; for (let i = 0; ; i++) { try { res = await fetch(req, { cache: 'no-cache' }); break; } catch (e) { if (i >= 2 || !navigator.onLine) throw e; await new Promise(r => setTimeout(r, 400 + i * 900)); } }
-    if (res.ok) try {   // not being able to keep a copy (storage full) must not stop the game from loading
+    /* 0.1.93a: a failed download is tried again twice (phones often have no signal for a moment after waking). 0.1.113: so is a wrong file */
+    let res, ok = false;
+    for (let i = 0; ; i++) {
+      try { res = await fetch(req, { cache: i ? 'reload' : 'no-cache' }); } catch (e) { if (i >= 2 || !navigator.onLine) throw e; await new Promise(r => setTimeout(r, 400 + i * 900)); continue; }
+      ok = res.ok && await right(res, url); if (ok || !res.ok || i >= 3) break;
+      await new Promise(r => setTimeout(r, 500 + i * 700));
+    }
+    if (ok) try {   // not being able to keep a copy (storage full) must not stop the game from loading
       await c.put(req, res.clone());
       for (const k of await c.keys()) { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) c.delete(k); }
     } catch (e) {}
+    else if (hit) c.delete(req);   // still the wrong one: used this once, never kept
     return res;
   } catch (err) {
     /* offline and this version isn't saved: any saved version of the file beats nothing */
+    if (hit) return hit;
     for (const k of await c.keys()) if (new URL(k.url).pathname === url.pathname) return c.match(k);
     return Response.error();
   }

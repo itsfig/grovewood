@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.112b';
+const GAME_VERSION = 'Alpha 0.1.113';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -885,6 +885,7 @@ Object.assign(ITEMS, {
   needle_bone:    { name: 'Bone needle', type: 'tool', slot: 'mainHand', skill: 'crafting', req: 1, cost: 0, noSell: true, mods: {}, desc: 'Carved from a rib, by someone patient.', look: { iconImg: 'art/icons/cr-needle-bone.webp', tool: 'needle' } },
   needle_steel:   { name: 'Steel needle', type: 'tool', slot: 'mainHand', skill: 'crafting', req: 20, cost: 100, noBuy: true, rarity: 'uncommon', mods: { speed: .10 }, desc: 'Goes through bear hide like butter. Mind your thumb.', look: { iconImg: 'art/icons/cr-needle-steel.webp', tool: 'needle' } },
   stitch_gloves:  { name: "Stitcher's gloves", pl: "Stitcher's gloves", type: 'armor', slot: 'hands', skill: 'crafting', req: 1, cost: 0, plat: 1000, noSell: true, rarity: 'legendary', mods: { hides: 1 }, desc: 'A hundred tiny needle marks, and not one in your fingers.', look: { iconImg: 'art/icons/cr-gloves.webp' } },
+  hunter_quiver:  { name: "Hunter's Quiver", pl: "Hunter's Quivers", type: 'resource', value: 0, noSell: true, rarity: 'legendary', desc: 'Reach over your shoulder and there is always one more. Nobody has found the bottom.', look: { iconImg: 'art/icons/cr-quiver-v1.webp' } },
 });
 /* k, name, level, the leather it's made from, XP a leather, sell price of one leather's worth. def, acc: for each piece in CRAFT_PIECES' order */
 const CRAFT_SETS = [
@@ -911,8 +912,12 @@ for (const s of CRAFT_SETS) CRAFT_PIECES.forEach((q, i) => {
     desc: `Part of the ${s.name} set, for archers.`, look: { iconImg: `art/icons/cr-${s.k}-${q.p}.webp`, part: s.k } };
   CRAFT_ACTIONS.push({ id: 'cr_' + id, group: 'Armor', set: s.k, name, lvl: s.lvl + q.off, base: 1, max: 1, swings: q.sw, xp: s.xp * q.n, drop: id, inputs, look: crLook(s.hide) });
 });
+/* 0.1.113: the Hunter's Quiver. Made once (once), and only with the recipe from its side quest (recipe: SIDE_QUESTS in js/content.js). 4,000 XP after the pacing below.
+   While you own it, some of your arrows and bolts come back: QUIVER_BACK by how many upgrades it has (S.quiver), QUIVER_PRICES in Platinum */
+CRAFT_ACTIONS.push({ id: 'cr_quiver', group: 'Other', name: "Hunter's Quiver", lvl: 50, base: 1, max: 1, swings: 20, xp: 7080, drop: 'hunter_quiver', once: true, recipe: 'quiver', inputs: { cured_bear: 25, troll_tusk: 10, ectoplasm: 50, bar_moon: 10, gem_diamond: 1 }, look: crLook('bear') });
+const QUIVER_BACK = [.25, .35, .45, .55, .65, .75], QUIVER_PRICES = [250, 500, 1000, 1500, 2000];
 CRAFT_ACTIONS.forEach(a => { a.xpWas = a.xp; });   // the server's limits go by this, like every other skill's
-Object.assign(SKILL.crafting, { gear: 'none', gearName: 'Crafting', verb: 'Crafting', heroBase: 'art/hero/fletch-base.webp', scene: 'forge', indoor: true, fx: 'stitch', actionsLabel: 'Recipes', toolLabel: 'Needles', slots: ['mainHand', 'hands'], groupOrder: ['Leather', 'Armor'], d: 'Tan hides into leather and sew it into armor' });
+Object.assign(SKILL.crafting, { gear: 'none', gearName: 'Crafting', verb: 'Crafting', heroBase: 'art/hero/fletch-base.webp', scene: 'forge', indoor: true, fx: 'stitch', actionsLabel: 'Recipes', toolLabel: 'Needles', slots: ['mainHand', 'hands'], groupOrder: ['Leather', 'Armor', 'Other'], d: 'Tan hides into leather and sew it into armor' });
 const NEEDLE_RECIPE = { id: 'f_needle_steel', group: 'Tools', name: 'Steel needle', lvl: 20, base: 1, max: 1, swings: 4, xp: 1, drop: 'needle_steel', inputs: { bar_steel: 1 }, look: anvil('#ffb04a') };
 /* Crossbow bolts, in Fletching: a log makes 15 shafts, and 15 shafts and a bar make 15 bolts. No feathers. XP and time are the same as arrows of that metal
    (copied at the end of the XP pacing below). They come out with Crafting and Dexterity */
@@ -1043,7 +1048,7 @@ const PACE = {
 /* 0.1.110: level 80 went from about 140 hours to about 210 for most skills, so that a cap of 90, 100, 110 and 120 can come later.
    Every action in a skill is slowed by the same amount: tiers are only 2-4% apart, so slowing some more than others would make old ones better.
    Smithing was the fastest (slowed more) and Cooking the slowest (hardly slowed). Crafting takes about 230 hours. xpWas stays what it was */
-const PACE2 = { logging: .667, mining: .667, fishing: .75, pickpocketing: .667, cooking: .92, fletching: .667, smithing: .55, faith: .667, jewel: .667, crafting: .565, combat: .667 };
+const PACE2 = { logging: .667, mining: .667, fishing: .75, pickpocketing: .667, cooking: .92, fletching: .667, smithing: .55, faith: .667, jewel: .667, crafting: .565, combat: CR_LIVE ? .445 : .667 };   // fights slow down by another third when Crafting and Dexterity come out: Strength alone about 230 hours to 80, Dexterity about 150 plus its ammo
 /* Quick start: a new skill keeps the old speed until level 20, then the bonus fades out by level 35 (added to your other XP bonuses, see mods in js/state.js) */
 const QUICK_FULL = 20, QUICK_END = 35;
 const quickAt = (sk, L) => L >= QUICK_END ? 0 : Math.min(.5, 1 / (PACE2[SKILL[sk]?.group === 'combat' ? 'combat' : sk] || 1) - 1) * Math.min(1, (QUICK_END - L) / (QUICK_END - QUICK_FULL));

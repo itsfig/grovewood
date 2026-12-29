@@ -102,7 +102,7 @@ function dqSources(it) {
 }
 /* 0.1.99f: have you got the levels for it, and for everything it's made from? (Cooking bass needs the Fishing level to catch bass) */
 function dqCan(sk, a, seen = []) {
-  if (!a || a.soon || a.dev || a.disabled || !skillOpen(sk) || lvl(sk).L < (a.lvl || 1)) return false;
+  if (!a || a.soon || a.dev || a.disabled || a.once || !skillOpen(sk) || lvl(sk).L < (a.lvl || 1)) return false;
   return Object.keys(a.inputs || {}).every(id => BAITS.includes(id) || (!seen.includes(id) && dqSources(id).some(x => dqCan(x.sk, x.a, [...seen, id]))));
 }
 /* What quests can ask for: the best few things you can do in each open skill (fighting: the style you use) */

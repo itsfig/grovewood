@@ -37,7 +37,9 @@ function crashBar(msg, where) {
     <div class="cbb"><button class="btn gold" data-cb="reload">Reload</button><button class="btn ghost" data-cb="copy">Copy details</button><button class="btn ghost" data-cb="x">Close</button></div>`;
   el.addEventListener('click', async e => {
     const k = e.target.closest('[data-cb]')?.dataset.cb; if (!k) return;
-    if (k === 'reload') { try { if (typeof save === 'function') save(); } catch (er) {} location.reload(); }
+    if (k === 'reload') { try { if (typeof save === 'function') save(); } catch (er) {}
+      try { await Promise.race([(async () => { for (const n of await caches.keys()) { const c = await caches.open(n); for (const r of await c.keys()) if (/\.(js|css)$/.test(new URL(r.url).pathname)) await c.delete(r); } })(), new Promise(r => setTimeout(r, 2000))]); } catch (er) {}   // 0.1.113: and fetch the game's code again (the save isn't in there)
+      location.reload(); }
     if (k === 'x') el.remove();
     if (k === 'copy') { try { await navigator.clipboard.writeText(det); e.target.textContent = 'Copied ✓'; } catch (er) { prompt('Copy these details:', det); } }
   });

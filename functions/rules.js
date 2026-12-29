@@ -129,9 +129,14 @@ function rewards(prev, next, prizeOk) {
   const r = { coins: 0, plat: 0, xp: 0, why: [] }, c = ctx();
   const QUESTS = G('QUESTS'), LINES = G('QUEST_LINES'), ACH = G('ACHIEVEMENTS'), platOf = G('platOf'), STORY = G('PLAT_STORY');
   /* quests finished, and whole stories */
-  const q0 = Math.max(0, prev.qstep || 0), q1 = Math.min(QUESTS.length, next.qstep || 0);
+  const old = !prev.mig?.hunt && !!next.mig?.hunt && (prev.qstep || 0) > G('HUNT_AT') && (next.qstep || 0) > G('HUNT_AT') + G('HUNT_QUESTS').length;   // 0.1.113: The Hunter's Trade took a place before where they were
+  if (next.hunter === 2 && prev.hunter !== 2 && next.mig?.hunt) for (const [id, k] of Object.entries(G('HUNT_GIFT'))) r.coins += k * withSave(prev, () => vm.runInContext(`sellValue('${id}')`, c));
+  const q0 = Math.max(0, prev.qstep || 0) + (old ? G('HUNT_QUESTS').length : 0), q1 = Math.min(QUESTS.length, next.qstep || 0);
   for (let i = q0; i < q1; i++) { r.coins += QUESTS[i]?.reward || 0; for (const v of Object.values(QUESTS[i]?.xp || {})) r.xp += v; for (const [id, k] of Object.entries(QUESTS[i]?.prize || {})) r.coins += k * withSave(prev, () => vm.runInContext(`sellValue('${id}')`, c)); }   // 0.1.92: quest XP too
   for (const L of LINES) { const end = L.start + L.quests.length; if (q0 < end && q1 >= end) r.plat += STORY; }
+  /* 0.1.113: side quests, step by step */
+  for (const q of G('SIDE_QUESTS')) { const n = q.steps.length, at = s => Math.max(0, Math.min(n, Math.floor(Number(s.side?.[q.id]?.k)) || 0)), a = at(prev), b = at(next);
+    for (let i = a; i < b; i++) { r.coins += q.steps[i].reward; for (const v of Object.values(q.steps[i].xp || {})) r.xp += v; } if (a < n && b === n) r.plat += STORY; }
   /* achievements newly collected: only ones the new save really meets */
   /* 0.1.106a: 'ready' is earned but not collected yet, and pays when it's collected. Some can't be true any more by then (coins held, gear owned) */
   const paid = v => !!v && v !== 'ready', { PASSING } = require('./ach');
