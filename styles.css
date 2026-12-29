@@ -2983,3 +2983,11 @@ button.wkrow{cursor:pointer}[data-item].wkrow,[data-mon].wkrow,[data-wk].wkrow,.
 @media (max-width:379px){.seg.segn[style*="--n:5"] button[data-rtab]{font-size:11.5px}}
 .foodbtn[hidden]{display:none}
 @media (max-height:540px){.scene.archer .skov small{display:none}}
+/* a gift's own pop-up (0.1.112b) */
+.giftpop{text-align:center;display:grid;gap:12px;justify-items:center;padding-top:6px}
+.giftpop .gpk{color:#f2b23a;font-weight:700;letter-spacing:.04em;font-size:14px}
+.giftpop h2{margin:0;font-size:23px;line-height:1.2;text-wrap:balance}
+.giftpop .gpw{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;width:100%}
+.giftpop .gpw span{display:grid;justify-items:center;gap:2px;min-width:132px;padding:14px 18px;border-radius:16px;background:radial-gradient(circle at 50% 30%,rgba(242,178,58,.28),rgba(242,178,58,.07));box-shadow:inset 0 0 0 1px rgba(242,178,58,.45)}
+.giftpop .gpw img{width:46px;height:46px}.giftpop .gpw b{font-size:28px;line-height:1.1}.giftpop .gpw small{opacity:.8;font-size:14px}
+.giftpop .mbody{margin:0;text-align:left;width:100%}.giftpop .btn,.giftpop .slotdone{width:100%;margin:0}.giftpop .note{margin:0}

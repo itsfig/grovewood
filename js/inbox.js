@@ -48,12 +48,12 @@ async function inboxLoad(quiet = true) {
     const r = await fnCall('inbox', { op: 'list' });
     if (CLOUD.user?.uid === who) { INBOX.news = r.news || []; INBOX.mine = r.mine || []; INBOX.open = !!r.open; INBOX.replies = r.replies || 0; INBOX.got = Date.now(); INBOX.err = ''; inboxTidy(); }
   } catch (e) { INBOX.err = 'Your messages couldn\'t load. Check your connection.'; if (!quiet) toast(INBOX.err); }
-  INBOX.busy = false; inboxShow();
+  INBOX.busy = false; inboxShow(); giftPopSoon();
 }
 /* The answer to every save says when something last changed */
 function inboxPing(at) { if (at && at !== INBOX.at) { const first = !INBOX.at && INBOX.got; INBOX.at = at; if (!first) inboxLoad(); } }
 /* Marks for messages that are long gone aren't kept (claimed gifts always are) */
-function inboxTidy() { const has = new Set([...INBOX.news.map(m => m.id), 'ev_' + YULE.id]); for (const k in S.mailRead || {}) if (!has.has(k)) delete S.mailRead[k]; }
+function inboxTidy() { for (const k in S.mailPop || {}) if (![...INBOX.news, ...INBOX.mine].some(m => m.id === k)) delete S.mailPop[k]; const has = new Set([...INBOX.news.map(m => m.id), 'ev_' + YULE.id]); for (const k in S.mailRead || {}) if (!has.has(k)) delete S.mailRead[k]; }
 function inboxShow() { inboxDot(); if (view === 'inbox' && INBOX.tab === 'in') rInbox(); if (INBOX.openId && !$('sheet').hidden && $('sheetBody').querySelector('[data-mailopen]') && document.activeElement?.id !== 'mailReply') openMail(INBOX.openId, true); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - INBOX.got > 60e3) inboxLoad(); });
 setInterval(() => { if (!document.hidden && Date.now() - INBOX.got > 600e3) inboxLoad(); }, 60e3);
@@ -92,11 +92,30 @@ function openMail(id, again) {
   } else {
     const ev = id === 'ev_' + YULE.id, m = ev ? { title: `${YULE.name} event`, body: `Happy holidays! Every day until the end of the year, you can start ${YULE.hours} hours of double XP in every skill.\n\nStart it whenever suits you. It keeps going while you're away.`, at: +YULE.from } : INBOX.news.find(x => x.id === id);
     if (!m) return;
-    (S.mailRead ||= {})[id] = 1;
+    (S.mailRead ||= {})[id] = 1; if (isGift(m)) S.mailPop = { ...S.mailPop, [id]: Date.now() };   // opened here: no need for the pop-up
     $('sheetBody').innerHTML = `${head(ev ? picIcon('art/logging/tree2-spruce.webp') : isGift(m) ? WEALTH : m.kind === 'event' ? picIcon('art/icons/trophy.webp') : mailTile, m.title, mailDay(m.at))}${m.body ? `<p class="mbody">${mailText(m.body)}</p>` : ''}${isGift(m) ? giftBox(m, !giftLeft(m)) : ''}${ev || m.kind === 'event' ? '<button class="btn gold sellq" data-mailgo="events">See Events</button>' : ''}`;
   }
   $('sheet').hidden = false; save(); inboxDot(); if (view === 'inbox') rInbox();
 }
+/* 0.1.112b: a gift gets a pop-up, once each (S.mailPop), as soon as nothing else is on screen. Later leaves it in the Inbox. Messages without a gift don't */
+const giftNext = () => [...INBOX.news, ...INBOX.mine].filter(m => giftLeft(m) && !S.mailPop?.[m.id]).sort((a, b) => a.at - b.at)[0];
+function giftPopSoon() { clearTimeout(giftPopSoon.t); if (inboxOn() && !DEVSNAP && giftNext()) giftPopSoon.t = setTimeout(giftPop, 2500); }
+function giftPop() {
+  const m = inboxOn() && !DEVSNAP && giftNext(); if (!m) return;
+  const busy = !booted || document.hidden || !$('modal').hidden || !$('sheet').hidden || INBOX.busy || (typeof gReading === 'function' && gReading()) || document.querySelector('.fullpop, .lvlup, .modal:not([hidden]), #daily:not([hidden]), #welcome:not([hidden]), #splash:not([hidden]), #dev:not([hidden]), #moreMenu:not([hidden]), .updwall:not([hidden])');
+  if (busy || view === 'inbox') { giftPopSoon.t = setTimeout(giftPop, 1500); return; }   // (already looking at the Inbox: it's right there)
+  S.mailPop = { ...S.mailPop, [m.id]: Date.now() }; save(); openGift(m);
+}
+function openGift(m) {
+  const got = !giftLeft(m); sheetId = null; monId = null; nodeId = null; sheetShop = false; tqOpen = false; INBOX.openId = null;
+  $('sheetBody').innerHTML = `<div class="giftpop" data-giftpop="${m.id}"><small class="gpk">${got ? 'It\'s yours' : 'A gift for you'}</small><h2>${esc(m.title || 'From the Developer')}</h2>
+    <div class="gpw">${m.plat ? `<span>${PLAT}<b>${fmt(m.plat)}</b><small>Platinum</small></span>` : ''}${m.coins ? `<span>${COIN}<b>${fmt(m.coins)}</b><small>Gold</small></span>` : ''}</div>
+    ${m.body ? `<p class="mbody">${mailText(m.body)}</p>` : ''}
+    ${got ? '<p class="slotdone">✓ Added to your account</p><button class="btn gold sellq" data-giftshop="1">Go to the Shop</button><button class="btn ghost sellq" data-close="1">Close</button>'
+      : `<button class="btn gold sellq" data-mailclaim="${m.id}">Claim</button><button class="btn ghost sellq" data-close="1">Later</button><p class="note">It also waits for you in your Inbox.</p>`}</div>`;
+  $('sheet').hidden = false; $('sheetBody').scrollTop = 0;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-giftshop]')) { closeSheet(); go('shop'); giftPopSoon(); } else if (e.target.closest('.giftpop [data-close]')) giftPopSoon(); });
 /* The server says what the gift is; the coins and the "claimed" mark go into the save together, and it's sent straight away */
 async function claimMail(id, btn) {
   if (!inboxOn()) { toast(DEVSNAP ? 'Turn off Dev Mode first' : 'Sign in first'); return; }
@@ -112,7 +131,9 @@ async function claimMail(id, btn) {
     }
     save(); rTop(); checkAch(); CLOUD.dirty = true; cloudPush();
   } catch (e) { toast(/not-found/.test(e?.code || '') ? 'This gift isn\'t available any more' : 'Couldn\'t reach the server. Try again'); if (btn) btn.disabled = false; }
-  claimMail.busy = false; inboxDot(); if (view === 'inbox') rInbox(); if (INBOX.openId && !$('sheet').hidden) openMail(INBOX.openId, true);
+  claimMail.busy = false; inboxDot(); if (view === 'inbox') rInbox();
+  const pop = !$('sheet').hidden && $('sheetBody').querySelector(`[data-giftpop="${CSS.escape(id)}"]`), m = pop && [...INBOX.news, ...INBOX.mine].find(x => x.id === id);
+  if (m) openGift(m); else if (INBOX.openId && !$('sheet').hidden) openMail(INBOX.openId, true);
 }
 
 /* ---------- the developer's side ---------- */
@@ -154,7 +175,7 @@ function reviewSend() {
   const m = { id: 'x', title: D.title.trim(), body: D.body.trim(), coins, plat, at: Date.now() }, who = all ? 'every player' : n === 1 ? nm(Object.values(D.who)[0]) : `${n} players`;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic notesic">${mailTile}</span><div><b>Send this?</b><small>To ${esc(who)}</small></div><button class="btn ghost" data-close="1">Back</button></div>
     <div class="ibprev">${all ? `<b>${esc(m.title)}</b>` : ''}${m.body ? `<p>${mailText(m.body)}</p>` : ''}${isGift(m) ? `<div class="mgift"><span class="gchs">${giftChip(m)}</span></div>` : ''}</div>
-    <p class="note" style="text-align:left">${isGift(m) ? `${all ? 'Every player who already has an account' : n === 1 ? 'This player' : 'Each of them'} gets ${[coins && `${coins.toLocaleString('en-US')} gold`, plat && `${plat.toLocaleString('en-US')} Platinum`].filter(Boolean).join(' and ')}. Once claimed, it can't be taken back.` : all ? 'Everyone will see this message.' : D.reply ? 'They can reply to you.' : 'They can\'t reply.'}</p>
+    <p class="note" style="text-align:left">${isGift(m) ? `${all ? 'Every player who already has an account' : n === 1 ? 'This player' : 'Each of them'} gets ${[coins && `${coins.toLocaleString('en-US')} gold`, plat && `${plat.toLocaleString('en-US')} Platinum`].filter(Boolean).join(' and ')}. They'll see it in a pop-up, and it stays in their Inbox until they claim it. Once claimed, it can't be taken back.` : all ? 'Everyone will see this message.' : D.reply ? 'They can reply to you.' : 'They can\'t reply.'}</p>
     <button class="btn gold wide" data-ibsend="1">Send to ${esc(who)}</button>`;
   $('sheet').hidden = false;
 }
