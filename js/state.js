@@ -262,12 +262,22 @@ const equippedItems = sk => Object.values(loadout(sk)).filter(id => id && ITEMS[
 const isEquipped = id => ITEMS[id]?.jewel ? jewelWorn(id) > 0 : Object.values(loadout(ITEMS[id].skill)).includes(id);
 
 /* Skilling bonuses from everything worn for a skill */
+/* 0.1.110: XP for n goes at u XP each (bonuses b, the quick start included). A long time away can pass many levels, so the quick start fades along the way */
+function quickSum(sk, n, u, b) {
+  let L = lvl(sk).L, got = 0, left = n; const xp = S.skills[sk].xp || 0, base = b - quickAt(sk, L);
+  while (left > 0 && L < QUICK_END) {
+    const r = u * (base + quickAt(sk, L)), room = xpTo(L + 1) - xp - got; if (!(r > 0) || room >= left * r) return got + left * r;
+    got += room; left -= room / r; L++;
+  }
+  return got + left * u * base;
+}
 function mods(sk = S.act.skill) {
   const m = { speed: 0, xp: 0, dbl: 0, acc: 0, save: 0 };
   equippedItems(sk).forEach(it => { if (!it.jewel) for (const k in it.mods || {}) m[k] = (m[k] || 0) + it.mods[k]; });
   if (typeof homeXp === 'function') m.xp += homeXp(sk);   // homestead building for this skill
   /* 0.1.86: rings, amulets and blessings, capped at +30% speed and +15% XP together (see the Faith and Jewelcrafting plan) */
   const f = faithFx(sk);
+  m.xp += quickAt(sk, lvl(sk).L);   // 0.1.110: the quick start for low levels
   m.speed += Math.min(.30, f.speed); m.xp += Math.min(.15, f.xp); m.dbl += f.dbl; m.acc += f.acc; m.save += f.save;
   return m;
 }
@@ -657,7 +667,7 @@ function grant(a, times) {
   const ev = k => typeof evShare === 'function' ? evShare(k, sk) : 0, evLoot = ev('loot'), evBones = a.hp ? ev('bones') : 0, evLuck = 1 + ev('luck'), more = (k, f) => f && k ? k + rolls(k, f) : k;
   if (twice && !craft) n *= 2;
   n = more(n, evLoot); if (EV_BONES.has(a.drop)) n = more(n, evBones);
-  const x = Math.round(times * a.xp * xpGapK(a, sk) * (1 + m.xp) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult(sk) : 1) * perfMult);   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
+  const x = Math.round(quickSum(sk, times, a.xp * xpGapK(a, sk) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult(sk) : 1) * perfMult, 1 + m.xp));   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
   let drop = a.drop; const bonus = [];   // drop: what this success gave (a stall's list: the first of them; any others come along as extras)
   if (a.pool) { const got = rollPool(a.pool, n).map(([id, k]) => ({ id, n: addItem(id, k) })).filter(e => e.n); n = got[0]?.n || 0; drop = got[0]?.id || a.drop; bonus.push(...got.slice(1)); }
   else { if (a.range) n = rollRange(coinRange(a, sk), n); n = addItem(a.drop, n, a.drop === 'favor'); }   // 0 if the Bag was full (Favor always fits)

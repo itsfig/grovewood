@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.109f';
+const GAME_VERSION = 'Alpha 0.1.110';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -915,6 +915,13 @@ const PACE = {
   jewel:         [[1, .9], [5, .8], [10, .65], [15, .55], [20, .47], [25, .42], [30, .4]],
   combat:        [[1, 1], [10, 1], [20, .85], [40, .65], [50, .6]],
 };
+/* 0.1.110: level 80 went from about 140 hours to about 210 for most skills, so that a cap of 90, 100, 110 and 120 can come later.
+   Every action in a skill is slowed by the same amount: tiers are only 2-4% apart, so slowing some more than others would make old ones better.
+   Smithing was the fastest (slowed more) and Cooking the slowest (hardly slowed). xpWas stays what it was */
+const PACE2 = { logging: .667, mining: .667, fishing: .75, pickpocketing: .667, cooking: .92, fletching: .667, smithing: .55, faith: .667, jewel: .667, combat: .667 };
+/* Quick start: a new skill keeps the old speed until level 20, then the bonus fades out by level 35 (added to your other XP bonuses, see mods in js/state.js) */
+const QUICK_FULL = 20, QUICK_END = 35;
+const quickAt = (sk, L) => L >= QUICK_END ? 0 : Math.min(.5, 1 / (PACE2[SKILL[sk]?.group === 'combat' ? 'combat' : sk] || 1) - 1) * Math.min(1, (QUICK_END - L) / (QUICK_END - QUICK_FULL));
 const PACE_METAL = { bronze: 1, iron: .75, steel: .62, mith: .52, moon: .44, ember: .34, star: .33 };
 const paceAt = (sk, L) => { const P = PACE[sk]; for (let i = 1; i < P.length; i++) if (L <= P[i][0]) { const [a, x] = P[i - 1], [b, y] = P[i]; return x + (y - x) * (L - a) / (b - a); } return P[P.length - 1][1]; };
 { const slow = (a, k) => { if (!(a.xp > 0)) return; a.xpWas = a.xp; a.xp = Math.max(1, Math.round(a.xp * k)); };
@@ -927,7 +934,11 @@ const paceAt = (sk, L) => { const P = PACE[sk]; for (let i = 1; i < P.length; i+
   const act = (sk, id) => SKILL[sk].actions.find(a => a.id === id);
   for (const [sk, id, xp] of [['mining', 'silver', 83], ['mining', 'gold', 200], ['smithing', 'r_silver', 90], ['smithing', 'r_gold', 110]]) { const a = act(sk, id); a.xp = xp; a.xpWas = Math.max(a.xpWas || 0, xp); }
   /* What a bar counts for in daily quests: most Smithing XP comes from forging, so a bar brings half of forging a one-bar piece with it */
-  for (const a of SKILL.smithing.actions) if (a.group === 'Bars') { const m = a.id.split('_').pop(), d = act('smithing', 'f_dagger_' + (m === 'silver' || m === 'gold' ? 'mith' : m)); if (d) a.dq = a.xp + Math.round(d.xp / 2); } }
+  for (const a of SKILL.smithing.actions) if (a.group === 'Bars') { const m = a.id.split('_').pop(), d = act('smithing', 'f_dagger_' + (m === 'silver' || m === 'gold' ? 'mith' : m)); if (d) a.dq = a.xp + Math.round(d.xp / 2); }
+  /* 0.1.110: daily quests keep paying what they did before (dq) */
+  const slow2 = (a, k) => { if (!(a.xp > 0)) return; a.dq ||= a.xp; a.xp = Math.max(1, Math.round(a.xp * k)); };
+  for (const s of SKILLS) if (s.actions && s.group !== 'combat' && PACE2[s.id]) s.actions.forEach(a => slow2(a, PACE2[s.id]));
+  [...MONSTERS, ...DUN_FOES].forEach(m => slow2(m, PACE2.combat)); }
 /* 0.1.105: dungeons the Rankings count clears for. id: the counter in stats.targets (Rankings field c_<id>); xp: what one clear gives. A new dungeon is one more line here */
 const CLEARS = [{ id: 'ebony', name: 'Ebony Castle', pic: 'art/icons/dungeon-ebony-v1.webp', lvl: CASTLE.lvl, xp: DUN_ROOMS.reduce((t, r) => t + foeOf(r).xp * r.n, 0) }];
 for (const k of ['name', 'hp', 'xp', 'evade', 'hit', 'spd', 'drop', 'range', 'flat', 'extra']) Object.defineProperty(CASTLE, k, { enumerable: true, get: () => dunFoe()[k] });

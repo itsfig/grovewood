@@ -259,11 +259,11 @@ const QUESTS = [
     name: 'The shrine wakes', desc: 'Reach Faith level 10', hint: 'Offer Bones in Faith: they give twice the XP of Small bones. Wolves, Goblins and Cows drop them.', go: 'skill:faith', goal: 10, abs: true, reward: 4000, progress: () => lvl('faith').L },
   /* 0.1.92: Stones That Shine: Jewelcrafting opens */
   { id: 'js1', npc: 'marta', say: 'Those odd stones rattling around in your ore sacks? Don\'t you dare sell them. Find me one more and I\'ll send you to Corin, up by the mine.', unlock: ['jewel'],
-    name: 'Odd stones', desc: 'Find an uncut gem while mining', hint: 'Mining sometimes turns up an uncut gem with the ore. Higher rocks are slower but find them just as often.', go: 'skill:mining', goal: 1, reward: 1000, progress: () => gotAll(GEM_LIST.map(g => g.id)) },
-  { id: 'js2', npc: 'corin', say: 'Marta says you\'ve got a good eye. Here, practise on these. Cut it, don\'t crack it. Slow taps.', gift: { gem_opal: 3 }, xp: { jewel: 1000 },
+    name: 'Odd stones', desc: 'Find an uncut gem while mining', hint: 'Mining sometimes turns up an uncut gem with the ore. Higher rocks are slower but find them just as often.', go: 'skill:mining', goal: 1, xp: { mining: 40000 }, reward: 1000, progress: () => gotAll(GEM_LIST.map(g => g.id)) },
+  { id: 'js2', npc: 'corin', say: 'Marta says you\'ve got a good eye. Here, practise on these. Cut it, don\'t crack it. Slow taps.', gift: { gem_opal: 3 }, xp: { jewel: 1500 },   // 0.1.110: with the 3 cuts, enough for level 5 (the next quest's ring)
     name: 'Slow taps', desc: 'Cut 3 Opals', hint: 'Open Jewelcrafting and cut the Uncut opals Corin gave you.', go: 'skill:jewel', goal: 3, reward: 1500, progress: () => made('jc_cut_opal') },
   { id: 'js3', npc: 'corin', say: 'Gems want silver around them. There\'s a silver seam deep in the mine. You\'ll need a strong arm.',
-    name: 'A silver seam', desc: 'Mine 20 Silver ore', hint: 'Silver rocks are in Mining at level 30.', go: 'skill:mining', goal: 20, reward: 2000, progress: () => made('silver') },
+    name: 'A silver seam', desc: 'Mine 20 Silver ore', hint: 'Silver rocks are in Mining at level 30.', go: 'skill:mining', goal: 20, xp: { smithing: 40000 }, reward: 2000, progress: () => made('silver') },
   { id: 'js4', npc: 'marta', say: 'Silver pours quicker than bronze and forgives less. Watch the colour, not the clock.',
     name: 'Pouring silver', desc: 'Make 10 Silver bars', hint: 'In Smithing, open Bars and make Silver bars.', go: 'skill:smithing', goal: 10, reward: 2000, progress: () => made('r_silver') },
   { id: 'js5', npc: 'corin', say: 'Now set the stone. A ring first: small, and every mistake shows.',
@@ -286,7 +286,7 @@ const QUESTS = [
   { id: 'ts5', npc: 'hale', say: 'The market says purses are coming home light. I blame the goblins on the road. You wouldn\'t know anything about it, would you? No? Then help me clear them out.',
     name: 'Someone to blame', desc: 'Defeat 40 Goblins', hint: 'Goblins are on the Farm. Very rarely, one drops a Thief\'s mask.', go: 'combat', goal: 40, reward: 3000, progress: () => made('goblin') },
   { id: 'ts6', npc: 'wren', say: 'Hale asked where you were. Told him we were fishing. Caught nothing, I said. That part was true. You\'re better at this than I ever was.',
-    name: 'Gone fishing', desc: 'Reach Pickpocketing level 10', hint: 'Keep stealing in Pickpocketing.', go: 'skill:pickpocketing', goal: 10, abs: true, reward: 9000, progress: () => lvl('pickpocketing').L },
+    name: 'Gone fishing', desc: 'Reach Pickpocketing level 10', hint: 'Keep stealing in Pickpocketing.', go: 'skill:pickpocketing', goal: 10, abs: true, xp: { strength: 40000 }, reward: 9000, progress: () => lvl('pickpocketing').L },
   /* 0.1.101a: The Black Gate: opens the Ebony Castle (opens: 'castle'). prize: an item given when the quest is finished */
   { id: 'bg1', npc: 'hale', say: 'Look north. No, higher. There\'s smoke over the old castle, and every torch on the wall is lit. Nobody has lived up there for a hundred years. I need someone strong.',
     name: 'Smoke on the mountain', desc: 'Reach Strength level 30', hint: 'Keep fighting. The Troll Hills and Haunted Marsh give the most XP around this level.', go: 'combat', goal: 30, abs: true, reward: 2500, progress: () => lvl('strength').L },
@@ -379,6 +379,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.110', at: '2026-12-29', notes: ['Leveling now takes longer from about level 20: around 1.5x as long to reach level 80 in most skills. It makes room for higher level caps later, and new content will come with them. Nobody loses any XP or levels', 'NEW: Quick start. Every skill gives bonus XP until level 20, then it fades out by level 35, so new skills level as fast as before', 'Daily quests keep paying the same XP as before', 'Smithing was the fastest skill to level and Cooking the slowest, so they are closer to the rest now', 'Story Quests: more XP for a few steps, so the next step is not a long wait'] },
   { v: '0.1.109f', at: '2026-12-29', notes: ['Fixed: the Jeweler\'s gloves came off every time you closed the game. If you have them, they\'re back on'] },
   { v: '0.1.109e', at: '2026-12-29', notes: ['Inventory: rings, amulets, Jewelcrafting gear and Faith gear have their own headings now, instead of all being under Other', 'Mining: gems are found twice as often', 'Jewelcrafting: cutting gems and making jewelry give less XP, now that the Gem stall gives so many gems. Nobody loses any XP or levels they already have'] },
   { v: '0.1.109d', at: '2026-12-29', notes: ['Daily quests: much more XP for smelting bars and for mining Silver and Gold', 'Daily quests: twice the XP for Mining, Logging, Fishing and Pickpocketing', 'Silver and Gold ores and bars now give far more XP all the time, close to Mithril', 'Quests you already have but haven\'t collected pay the new amounts too'] },

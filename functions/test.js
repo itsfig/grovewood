@@ -60,7 +60,7 @@ const { rankFields } = require('./rank');
   /* 0.1.105: Ebony Castle clears on the Rankings */
   { const cl = (xp, n) => rankFields({ skills: { strength: { xp } }, stats: { targets: { ebony: n } } }, null, null, null, Date.now(), 0).fields.c_ebony;
     ok('rankings: castle clears count', cl(3e6, 52) === 52 && cl(3e6, 0) === 0);
-    ok('rankings: castle clears need the XP they give', cl(3e6, 99999) < 500 && cl(1000, 50) === 0 && cl(3e6, 'x') === 0); }
+    ok('rankings: castle clears need the XP they give', cl(3e6, 99999) < 800 && cl(1000, 50) === 0 && cl(3e6, 'x') === 0); }
   /* 0.1.92: Faith and Jewelcrafting are out for everyone */
   { const live = R.G('liveSkills')().map(s => s.id);
     ok('release: the server counts Faith and Jewelcrafting as live skills', live.includes('faith') && live.includes('jewel'));
@@ -74,7 +74,7 @@ const { rankFields } = require('./rank');
   /* 0.1.92: the Jewelcrafting story's XP reward */
   { const Q = R.G('QUESTS'), i = Q.findIndex(q => q.id === 'js2'), a = at(fresh, s => { s.qstep = i; }), b = at(a, s => { s.qstep = i + 1; s.coins = (s.coins || 0) + Q[i].reward; s.skills.jewel = { xp: 1000 }; });
     const rw = R.rewards(a, b, () => true);
-    ok('quest XP: the Jewelcrafting story pays its 1,000 XP', rw.xp === 1000 && rw.coins === Q[i].reward && !rw.why.length); }
+    ok('quest XP: the Jewelcrafting story pays its 1,500 XP', rw.xp === 1500 && rw.coins === Q[i].reward && !rw.why.length); }
   { const wk = R.G('dqWeek')(new Date()), acts = R.G('SKILL').logging.actions.slice(0, 5).map(x => x.id), rwd = R.G('dqReward');
     const day = (c, n = 200) => acts.map(a => ({ s: 'logging', a, n, p: c ? n : 0, ...(c ? { c: 1 } : {}) }));
     const dq = (c, x = {}) => ({ wk, days: { 0: day(c) }, seen: {}, sw: {}, full: {}, card: {}, ...x });
@@ -254,6 +254,13 @@ const { rankFields } = require('./rank');
 /* 0.1.109: the slower pace: every action keeps what it gave before for the limits, and they still go by it */
 { const vm = require('vm'), c = require('./rules').ctx(), all = vm.runInContext("SKILLS.flatMap(s => s.actions || []).filter(a => !a.dun && a.xp).map(a => [a.id, a.xp, a.xpWas])", c), g = require('./replay').ctx(), now = Object.fromEntries(vm.runInContext("SKILLS.flatMap(s => s.actions || []).filter(a => !a.dun && a.xp).map(a => [a.id, a.xp])", g));
   ok('pace: the limits go by the XP from before', all.length > 100 && all.every(([id, x, w]) => x === w && now[id] <= w) && now.redwood < all.find(a => a[0] === 'redwood')[1] * .5, JSON.stringify(all.filter(([id, x, w]) => x !== w || now[id] > w).slice(0, 5))); }
+/* 0.1.110: the quick start. Low levels go at the old speed, tiers keep their order, and Corin's 3 opals still reach level 5 for the ring */
+{ const vm = require('vm'), g = require('./replay').ctx(), run = x => vm.runInContext(x, g), near = (a, b) => Math.abs(a / b - 1) < .06;
+  const at = (sk, a, L) => run(`SKILL.${sk}.actions.find(a => a.id === '${a}').xp * (1 + quickAt('${sk}', ${L}))`), was = (sk, a) => run(`SKILL.${sk}.actions.find(a => a.id === '${a}').dq`);
+  ok('quick start: full speed until level 20, gone by 35', [['logging', 'oak', 20], ['mining', 'iron', 12], ['pickpocketing', 'pp_gem', 20]].every(([s, a, L]) => near(at(s, a, L), was(s, a))) && run("['logging','smithing','strength','jewel'].every(s => quickAt(s, 35) === 0 && quickAt(s, 80) === 0)"));
+  ok('quick start: 3 cut opals and the story reach Jewelcrafting 5', 3 * at('jewel', 'jc_cut_opal', 1) + run("QUESTS.find(q => q.id === 'js2').xp.jewel") >= run('xpTo(5)'));
+  const qs = (xp, n, u) => run(`(() => { const w = S; S = fresh(); S.skills.logging.xp = ${xp}; const r = quickSum('logging', ${n}, ${u}, 1 + quickAt('logging', lvl('logging').L)); S = w; return r; })()`);
+  ok('quick start: a long time away fades it level by level', near(qs(0, 10, 10), 150) && near(qs(run('xpTo(40)'), 1000, 90), 90000) && qs(0, 1e5, 60) > 6e6 && qs(0, 1e5, 60) < 6.6e6, [qs(0, 10, 10), qs(0, 1e5, 60)].join(' ')); }
 /* 0.1.109d: daily quests for things of about the same level pay about the same, whichever skill they're for */
 { const vm = require('vm'), g = require('./replay').ctx(), f = (s, a, n) => vm.runInContext(`dqReward({ s: '${s}', a: '${a}', n: ${n} }).xp`, g);
   ok('daily quests: Silver, Gold and bars pay properly', f('mining', 'silver', 130) > f('mining', 'mith', 130) * .8 && f('mining', 'gold', 80) > 6000 && f('smithing', 'r_gold', 110) > 9000 && f('smithing', 'r_silver', 110) > 9000 && f('smithing', 'r_mith', 130) > 10000,

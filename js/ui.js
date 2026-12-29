@@ -622,10 +622,12 @@ function rSkills() {
 }
 
 /* ---------- a skill's or combat style's own screen: what you can do, with an Equipment button beside it (0.1.71) ---------- */
+/* 0.1.110: says so while a skill still has its quick start */
+function quickStrip(sk) { const L = lvl(sk).L, q = Math.round(quickAt(sk, L) * 100); return q ? `<div class="qkstrip"><b>Quick start: +${q}% XP</b><small>${L < QUICK_FULL ? `Until level ${QUICK_FULL}` : `Fades out by level ${QUICK_END}`}</small></div>` : ''; }
 function rSkill() {
   const sk = SKILL[vs], up = eqUps(vs).length, cls = !up && canUpgrade(vs) ? ' dot' : '';
   const eq = `<button class="eqbtn${cls}" data-eqopen="${vs}" aria-haspopup="dialog">${EQ_IC}<span>Equipment</span>${up ? EQ_UP : ''}</button>`;
-  morph($('p-trees'), (sk.gear === 'none' ? `<div class="eqsolo">${eq}</div>` : `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div>`) + (typeof evStrip === 'function' ? evStrip(vs) : '') + (sk.id === 'faith' ? faithPanelHTML() : '') + actionsHTML());
+  morph($('p-trees'), (sk.gear === 'none' ? `<div class="eqsolo">${eq}</div>` : `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div>`) + (typeof evStrip === 'function' ? evStrip(vs) : '') + quickStrip(vs) + (sk.id === 'faith' ? faithPanelHTML() : '') + actionsHTML());
 }
 /* A name with its (i): the icon stays with the last word */
 const named = n => { const i = n.lastIndexOf(' ') + 1; return `${n.slice(0, i)}<span class="nmi">${n.slice(i)}${INFO}</span>`; };
@@ -640,10 +642,11 @@ function actionRow(a, sk, L, active) {
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
   const gold = a.base != null && (a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) || pct(p) === '100%');   // the success chance is gold once your level can't raise it, or it's at 100% with your gear (0.1.105b)
   const dr = a.hp && drainOf(a, vs);
-  const xpT = [`${fmt(a.xp)} XP`, `${+(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`];   // what one go gives and how long it takes, with your speed bonuses
-  const parts = dots;   // each part stays whole, with dots only between parts on the same line
+  const parts = dots, qk = 1 + quickAt(vs, L);   // qk: the quick start is part of what a card shows (0.1.110)
+  const xpT = [`${fmt(Math.round(a.xp * qk))} XP`, `${+(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`];   // what one go gives and how long it takes, with your speed bonuses
+  // each part stays whole, with dots only between parts on the same line
   const gk = xpGapK(a, vs);   // 0.1.85b: less XP from monsters far below you
-  const info = a.hp ? parts(`${fmt(a.hp)} HP`, gk < 1 ? `${fmt(Math.round(a.xp * gk))} XP <span class="xpcut">−${Math.round((1 - gk) * 100)}%</span>` : `${fmt(a.xp)} XP`)   // hit chance: in the monster's details (0.1.85c)
+  const info = a.hp ? parts(`${fmt(a.hp)} HP`, gk < 1 ? `${fmt(Math.round(a.xp * gk * qk))} XP <span class="xpcut">−${Math.round((1 - gk) * 100)}%</span>` : `${fmt(Math.round(a.xp * qk))} XP`)   // hit chance: in the monster's details (0.1.85c)
     : a.steal ? parts(a.range ? `${coinRange(a, vs).map(fmt).join('–')} coins${a.gives ? `, ${a.gives}` : ''}` : a.gives || 'Cooked food', ...xpT, `<span class="succ${gold ? ' max' : ''}">${pct(p)} success</span>`)   // 0.1.100
     : a.drop === 'favor' ? parts(`+${a.qty} Favor`, ...xpT)
     : a.qty ? parts(`Makes ${a.qty}`, ...xpT)

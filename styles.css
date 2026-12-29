@@ -2969,3 +2969,7 @@ button.wkrow{cursor:pointer}[data-item].wkrow,[data-mon].wkrow,[data-wk].wkrow,.
 .board .brow:not(.plate)>.lkf{margin-left:var(--fg)}.board .brow:not(.plate)>.who{padding-left:var(--fg)}
 @media (min-width:600px){.board .brow:not(.plate){--fg:12px}}
 @media (max-width:360px){.board .brow:not(.plate){--fg:2px;padding:7px 28px 7px 10px;grid-template-columns:34px 38px minmax(0,1fr) auto;column-gap:7px}.board .brow:not(.plate) .who b{font-size:16px}.board .brow:not(.plate) .val{font-size:17px}}
+
+/* 0.1.110: the quick start for low levels */
+.qkstrip{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;margin:0 0 10px;padding:8px 14px;border-radius:14px;background:rgba(111,190,84,.13);border:1.5px solid rgba(131,205,102,.5)}
+.qkstrip b{font-size:15px;color:#9be37e}.qkstrip small{font-size:13px;color:#d7cbaa}
