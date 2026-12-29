@@ -2964,3 +2964,8 @@ button.wkrow{cursor:pointer}[data-item].wkrow,[data-mon].wkrow,[data-wk].wkrow,.
 /* 0.1.109b: nothing in the page can be dragged sideways; the profile's title sits on its own line, and the dot between level and time goes away when they wrap */
 .phead b:has(> .ttl.tb){display:grid;justify-items:start;gap:7px;margin-bottom:8px}.phead b .ttl.tb{margin:0}
 .phead .pst{display:block;overflow:hidden}.pst>span{display:flex;flex-wrap:wrap;margin-left:-18px}.pst i{font-style:normal;white-space:nowrap;position:relative;padding-left:18px}.pst i::before{content:'·';position:absolute;left:7px}
+/* 0.1.109c: rows without a title (and your own pinned row) line up with the banners: same edges, same columns */
+.board .brow:not(.plate){--fg:5px;margin:7px 6px;padding:9px 34px 9px 13px;grid-template-columns:40px 44px minmax(0,1fr) auto;column-gap:9px;min-height:66px;border-radius:12px}
+.board .brow:not(.plate)>.lkf{margin-left:var(--fg)}.board .brow:not(.plate)>.who{padding-left:var(--fg)}
+@media (min-width:600px){.board .brow:not(.plate){--fg:12px}}
+@media (max-width:360px){.board .brow:not(.plate){--fg:2px;padding:7px 28px 7px 10px;grid-template-columns:34px 38px minmax(0,1fr) auto;column-gap:7px}.board .brow:not(.plate) .who b{font-size:16px}.board .brow:not(.plate) .val{font-size:17px}}
