@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.109e';
+const GAME_VERSION = 'Alpha 0.1.109f';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -865,6 +865,7 @@ function inscItem(id) {
   return ITEMS[id];
 }
 function regInsc(s) { for (const id of [...Object.keys(s?.inv || {}), ...Object.values(s?.load || {}).flatMap(l => Object.values(l || {}))]) if (typeof id === 'string' && id.includes('~')) inscItem(id); }
+SKILL.jewel.slots = ['head', 'hands']; SKILL.faith.slots = ['body'];   // 0.1.109f: here, before a save is loaded (they were set after, so loading took the Jeweler's gloves off)
 if (JF_LIVE) { SKILL.jewel.actions = JEWEL_ACTIONS; SKILL.faith.actions = FAITH_ACTIONS; }   // 0.1.92: here too, so the server's Rankings count them
 
 /* =========================================================

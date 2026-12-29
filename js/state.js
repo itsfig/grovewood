@@ -151,6 +151,8 @@ function mergeSave(d) {
     for (const sl in ld) if (!ok.has(sl)) delete ld[sl];
     for (const sl in ld) if (ld[sl] && !ITEMS[ld[sl]]) { ld[sl] = f.load[sk]?.[sl] || null; if (ld[sl]) n.inv[ld[sl]] = Math.max(1, n.inv[ld[sl]] || 0); }
   }
+  /* 0.1.109f: the Jeweler's gloves came off every time the game opened: back on, once, for anyone who has them */
+  if (!n.mig?.jgloves109) { if (n.inv.jewel_gloves > 0) { n.load.jewel ||= {}; if (!n.load.jewel.hands) n.load.jewel.hands = 'jewel_gloves'; } n.mig = { ...n.mig, jgloves109: 1 }; }
   /* 0.0.45: the flannel and utility belt became rare drops, so take back the free ones */
   if (!d.mig?.rare45) {
     ['body_flannel', 'belt_utility'].forEach(id => ['inv', 'everHad', 'newItems', 'locked', 'seenUp'].forEach(k => delete n[k][id]));
@@ -688,8 +690,8 @@ const DEV_ORE = ['silver', 'gold', 'r_silver', 'r_gold'];   // Silver and Gold, 
 function devJewelFaith(on) {
   if (typeof JEWEL_ACTIONS === 'undefined') return;
   JEWEL_DEV = !!on;
-  Object.assign(SKILL.jewel, { gear: 'none', gearName: 'Jewelcrafting', verb: 'Jewelcrafting', heroBase: 'art/hero/jewel-base2.webp', hold: true, scene: 'forest', fx: 'stone', doneSfx: 'jewelry', actionsLabel: 'Recipes', slots: ['head', 'hands'], groupOrder: ['Gems', 'Silver', 'Gold'] });
-  Object.assign(SKILL.faith, { gear: 'none', gearName: 'Faith', verb: 'Praying', heroBase: 'art/hero/faith-base.webp', hold: true, scene: 'cave', fx: '', doneSfx: 'offer', actionsLabel: 'Offerings', slots: ['body'], groupOrder: ['Offerings'] });
+  Object.assign(SKILL.jewel, { gear: 'none', gearName: 'Jewelcrafting', verb: 'Jewelcrafting', heroBase: 'art/hero/jewel-base2.webp', hold: true, scene: 'forest', fx: 'stone', doneSfx: 'jewelry', actionsLabel: 'Recipes', groupOrder: ['Gems', 'Silver', 'Gold'] });
+  Object.assign(SKILL.faith, { gear: 'none', gearName: 'Faith', verb: 'Praying', heroBase: 'art/hero/faith-base.webp', hold: true, scene: 'cave', fx: '', doneSfx: 'offer', actionsLabel: 'Offerings', groupOrder: ['Offerings'] });
   if (on) { SKILL.jewel.actions = JEWEL_ACTIONS; SKILL.faith.actions = FAITH_ACTIONS; } else { delete SKILL.jewel.actions; delete SKILL.faith.actions; }
   for (const s of [SKILL.mining, SKILL.smithing]) for (const a of s.actions || []) if (DEV_ORE.includes(a.id)) { if (a.devSoon == null) a.devSoon = !!a.soon; a.soon = on ? false : a.devSoon; }
   S.skills.jewel ||= { xp: 0 }; S.skills.faith ||= { xp: 0 }; S.bless ||= { on: [] };
