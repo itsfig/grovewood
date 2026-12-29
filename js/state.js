@@ -530,7 +530,7 @@ const gearCut = (sk = S.act.skill) => { const g = Math.max(0, stats(sk).def); re
 const dmgCut = (sk = S.act.skill) => Math.min(.75, gearCut(sk) + lvlBonus(sk) * .0025 + faithFx(sk).cut);   // 0.1.86: Iron Skin
 const cutFrom = (a, sk = S.act.skill) => Math.min(.75, dmgCut(sk) + castleFx(a, sk).cut);
 const maxHp = (sk = S.act.skill) => 100 + 10 * (lvl(sk).L - 1);
-const hpMax = () => maxHp(S.style);   // your health belongs to the combat style you picked
+const hpMax = () => maxHp(S.on && SKILL[S.act?.skill]?.group === 'combat' ? S.act.skill : S.style);   // your health belongs to the combat style you picked
 /* Damage a monster's attack does to you, on average (0.1.55q: not rounded, so every point of Defense counts).
    A landed hit rounds up or down by chance: 1.6 hits for 2 six times in ten and for 1 the rest */
 const monHit = (a, sk = S.act.skill) => devGod ? 0 : a.hit * (1 - cutFrom(a, sk));

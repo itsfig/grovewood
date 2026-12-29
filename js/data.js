@@ -1078,4 +1078,7 @@ Object.defineProperty(CASTLE, 'look', { get: () => dunAt().look });
 MONSTERS.push(CASTLE);
 STAGES.push({ id: 'ebony', dungeon: true, name: CASTLE.title, lv: '30+', bg: DUN_ROOMS[0].bg, song: { id: 'knights', name: "Knight's Castle", src: 'music/knights-castle.mp3' } });
 const foeById = id => id === 'ebony' ? dunFoe() : MONSTERS.find(m => m.id === id) || DUN_FOES.find(m => m.id === id);
+/* 0.1.112a: Wolf meat gives 2 Sinew from level 15, Bear meat 3 from level 35. (Set here, after the XP is worked out: recipes at the same level share their XP, so moving them earlier would change others too) */
+{ const F = SKILL.fletching.actions, at = id => F.find(a => a.id === id); Object.assign(at('fl_sinew_wolf'), { lvl: 15, qty: 2 }); Object.assign(at('fl_sinew_bear'), { lvl: 35, qty: 3 });
+  const s = F.splice(F.indexOf(at('fl_string')), 1)[0]; F.splice(F.indexOf(at('fl_sinew')) + 1, 0, s); }   // Bow string before them: it's level 1
 craftLinks(CR_LIVE);   // (here, once the XP pacing and the castle are set up)

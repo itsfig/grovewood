@@ -1114,7 +1114,7 @@ function sourcesOf(id) {
 /* "Go there": the skill's list (on the right tab and stage), scrolled to the card, which flashes */
 /* Opens a skill's list on the tab (and the material or set) this one is under. Used by everything that takes you to something to make, get or fight */
 function showTab(sk, a) {
-  if (a.hp) { if (a.stage) S.mstage = a.stage; return; }
+  if (a.hp) { if (a.stage) { if (sk === (S.style || 'strength')) S.mstage = a.stage; else S.mst = { ...S.mst, [sk]: a.stage }; } return; }
   if (a.group) S.rtab = sk === 'jewel' ? { ...S.rtab, jewel: a.group === 'Gems' ? 'Gems' : 'Jewelry', ...(a.group === 'Gems' ? {} : { jewelMetal: a.group }) } : { ...S.rtab, [sk]: a.group };   // 0.1.92: Jewelry has a metal row too
   if (a.set) S.rset = a.set; else if (METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
 }
@@ -1798,8 +1798,19 @@ function openSkill(id) {
   vs = id;
   if (isCombat(id)) {
     /* Picking a combat style on the Skills screen: an ongoing fight carries on with the new style */
-    if (S.style !== id && isCombat(S.act.skill)) { const a = MONSTERS.find(m => m.id === S.act.action); S.act.skill = id; if (!a || lvl(id).L < a.lvl) S.act.action = MONSTERS[0].id; hits = 0; restart(); }
-    S.style = id; save(); go('combat');
+    /* 0.1.112a: each style remembers its own area and monster, so the fight moves to where you were with it. The first time, it stays where you are if your level is enough */
+    const hurt = S.hp / hpMax();
+    if (S.style !== id) {
+      const was = MONSTERS.find(m => m.id === S.act.action), mine = lastFor(id), L = lvl(id).L, here = STAGES.find(s => s.id === S.mstage), can = s => s && !s.soon && L >= placeNeed(s) && (!s.dungeon || castleOpen());
+      S.mst = { ...S.mst, [S.style]: S.mstage };
+      S.mstage = S.mst[id] || mine?.stage || (can(here) ? here.id : [...STAGES].reverse().find(s => !s.dungeon && can(s))?.id || STAGES[0].id);
+      if (isCombat(S.act.skill) && !archerWhy(id)) {   // (no bow or no arrows: the fight you're in goes on)
+        const best = [...MONSTERS].reverse().find(m => m.stage === S.mstage && !m.dev && !m.dun && L >= m.lvl), to = (mine?.stage === S.mstage && mine) || (was && L >= was.lvl && was.stage === S.mstage && was) || best || mine || MONSTERS[0];
+        S.act = { skill: id, action: to.id }; S.last = { ...S.last, [id]: to.id }; if (S.on) S.mstage = to.stage; hits = 0; if (to.dun) dunSettle(); restart();
+      }
+    }
+    S.style = id; S.hp = Math.min(1, hurt || 0) * hpMax();   // each style has its own health: you stay as hurt as you were
+    save(); go('combat');
   } else go('skill');
 }
 /* Start doing something */
