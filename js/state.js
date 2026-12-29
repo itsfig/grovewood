@@ -670,7 +670,7 @@ function rollPool(pool, k) {
   return Object.entries(out).sort((a, b) => b[1] - a[1]);
 }
 /* What one success is worth in coins, on average (the server's limits use it too) */
-const dropWorth = (a, sk) => a.range ? coinRange(a, sk).reduce((t, x) => t + x, 0) / 2 : a.pool ? a.pool.reduce((t, [id, w]) => t + w * sellValue(id), 0) / a.pool.reduce((t, [, w]) => t + w, 0) : a.drop && ITEMS[a.drop] ? sellValue(a.drop) * (a.qty || 1) : 0;
+const dropWorth = (a, sk) => (madeTwice(a, mods(sk)) ? 2 : 1) * ( a.range ? coinRange(a, sk).reduce((t, x) => t + x, 0) / 2 : a.pool ? a.pool.reduce((t, [id, w]) => t + w * sellValue(id), 0) / a.pool.reduce((t, [, w]) => t + w, 0) : a.drop && ITEMS[a.drop] ? sellValue(a.drop) * (a.qty || 1) : 0);
 /* 0.1.102c: what a Perfect hit gives (XP while skilling, damage in fights), by how many of its Shop upgrades you own.
    The last one adds a chance of double loot: twice what you gathered, twice a beaten monster's normal drops, or no materials used when crafting */
 const PERF_X = [1.2, 1.3, 1.4, 1.5, 1.5], PERF_PRICES = [250, 500, 1000, 2000], PERF_STREAK = .1, PERF_LOOT = .25;
@@ -679,6 +679,9 @@ const perfPct = (n = perfUp()) => Math.round((PERF_X[n] - 1) * 100) + '%';
 let perfLoot = 0;   // the chance of double loot for the action being given out right now (set just around grant, like perfMult)
 let perfMult = 1;   // 0.1.65: a Perfect hit while skilling gives this action more XP (set just around grant)
 const EV_BONES = new Set(typeof FAITH_BONES === 'undefined' ? [] : FAITH_BONES.map(x => x[0]));
+/* 0.1.112b: gloves that make two of something a skill makes, for the same materials and XP: the Stitcher's gloves (every leather) and the
+   Fletching gloves (shafts, headless arrows, arrows and bolts) */
+const madeTwice = (a, m) => !!(m.hides && a.group === 'Leather' || m.ammo2 && (a.group === 'Arrows' || a.group === 'Bolts'));
 function grant(a, times) {
   if (needTool(S.act.skill, a)) return { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [] };   // no tool: nothing happens
   if (a.tool) S.load[S.act.skill].mainHand = a.tool;   // fishing: each spot needs its own tool, picked up automatically
@@ -691,7 +694,7 @@ function grant(a, times) {
     for (const id in a.inputs) S.inv[id] -= a.inputs[id] * used;
   }
   let n = times;
-  const dbl2 = Math.floor(m.dbl) + (m.hides && a.group === 'Leather' ? 1 : 0), dblP = m.dbl - Math.floor(m.dbl);   // (hides: the Stitcher's gloves, 2 leather from every hide)
+  const dbl2 = Math.floor(m.dbl) + (madeTwice(a, m) ? 1 : 0), dblP = m.dbl - Math.floor(m.dbl);
   n += dbl2 * times;   // skilling gloves: always double, with any chance from jewelry or blessings on top
   for (let i = 0; i < times; i++) if (Math.random() < dblP) n++;
   n *= a.qty || 1;   // batch recipes (15 arrows a go)

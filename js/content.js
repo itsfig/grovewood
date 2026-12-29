@@ -115,7 +115,7 @@ const COLLECT = (() => {
   const s = new Set(), add = id => id && s.add(id);
   for (const k of SKILLS) if (k.actions && !k.soon) for (const a of k.actions) if (!a.soon && !a.dev && !a.disabled && !(a.stage && STAGES.find(x => x.id === a.stage)?.soon)) { add(a.drop); add(a.fail); (a.pool || []).forEach(([id]) => add(id)); (a.extra || []).forEach(e => add(e.id)); }
   DUN_FOES.forEach(f => { add(f.drop); (f.extra || []).forEach(e => add(e.id)); }); EBONY_GEAR.forEach(add); GEM_LIST.forEach(g => add(g.id)); SHOP.forEach(e => add(e.id));
-  for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot && it.cost > 0 && !it.noBuy && !SKILL[it.skill]?.soon) add(id); }
+  for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot && (it.cost > 0 && !it.noBuy || it.plat && SKILL[it.skill]?.actions) && !SKILL[it.skill]?.soon) add(id); }
   return Object.keys(ITEMS).filter(id => s.has(id) && !ITEMS[id].offBag && !ITEMS[id].soon && !ITEMS[id].insc);
 })();
 const colHas = id => !!S.everHad?.[id], colCount = () => COLLECT.reduce((t, id) => t + (colHas(id) ? 1 : 0), 0);
@@ -380,7 +380,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
-  { v: '0.1.112b', at: '2026-12-29', notes: ['Pickpocketing: the Leather stall, coming later, is now called the Hide stall', 'More behind the scenes work for an upcoming update'] },
+  { v: '0.1.112b', at: '2026-12-29', notes: ['Fletching gloves: now in the Shop for 1,000 Platinum, and much better. Arrow shafts, headless arrows and arrows come out double from the same materials, for the same XP', 'Already found a pair? You keep them, and they work the new way. Wolves no longer drop them, and they no longer make you faster', 'Collection Log: gloves from the Shop count now', 'Pickpocketing: the Leather stall, coming later, is now called the Hide stall', 'More behind the scenes work for an upcoming update'] },
   { v: '0.1.112a', at: '2026-12-29', notes: ['Get more now opens the right tab. Getting Sinew, for example, takes you to Strings instead of Arrows', 'Sinew from wolf meat now gives 2 Sinew and needs Fletching level 15. Sinew from bear meat gives 3 and needs level 35', 'Small fixes behind the scenes'] },
   { v: '0.1.112', at: '2026-12-29', notes: ['Behind the scenes work for an upcoming update'] },
   { v: '0.1.111', at: '2026-12-29', notes: ['Getting the game ready for new skills. Nothing to see yet, but they are on the way'] },
