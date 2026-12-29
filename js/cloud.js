@@ -8,7 +8,9 @@ const SID = Math.random().toString(36).slice(2);   // this open copy of the game
 let fbAuth = null, fbDb = null, fbFn = null, cloudTimer = 0, acEmail = '', acPass = '';
 
 /* The Dev Menu is for admin accounts only: off until an admin signs in (so it's never left on for anyone else) */
-function setDev(on) { if (!on && DEVSNAP) devModeOff(true); const was = !!S.set.dev; S.set.dev = !!on; devPill(); try { rememberDevAudio(); audioSessionSet(); } catch (e) {} if (was !== S.set.dev) { _saveLocal(); if (stageView()) rSkill(); if (view === 'settings') rSettings(); } }   // always redraws the button, whatever the save said
+/* S.hid (0.1.112a): this save belongs to a developer, so skills still hidden from players stay open while the game starts, before the account is checked.
+   Without it, training one of them turned into cutting trees at every start. sure: the account really was checked */
+function setDev(on, sure = true) { if (sure) { if (on) S.hid = 1; else delete S.hid; } if (!on && DEVSNAP) devModeOff(true); const was = !!S.set.dev; S.set.dev = !!on; devPill(); try { rememberDevAudio(); audioSessionSet(); } catch (e) {} if (was !== S.set.dev) { _saveLocal(); if (stageView()) rSkill(); if (view === 'settings') rSettings(); } }   // always redraws the button, whatever the save said
 const _saveLocal = () => { if (DEVSNAP) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 S.set.dev = false; devPill();
 /* ---------- starting up ---------- */
@@ -358,8 +360,8 @@ async function loadProfile() {
     const r = await fbDb.collection('ranks').doc(CLOUD.user.uid).get();
     CLOUD.name = r.exists ? r.data().name || null : null;
     /* Accounts marked admin in Firebase (admins/<their id>) get the Founder title on any device */
-    try { CLOUD.admin = (await fbDb.collection('admins').doc(CLOUD.user.uid).get()).exists; } catch (e) { CLOUD.admin = false; }
-    setDev(CLOUD.admin);
+    let sure = true; try { CLOUD.admin = (await fbDb.collection('admins').doc(CLOUD.user.uid).get()).exists; } catch (e) { CLOUD.admin = false; sure = false; }
+    setDev(CLOUD.admin, sure);
     if (CLOUD.admin && !S.mig?.founder) { S.title = 'founder'; S.mig = { ...S.mig, founder: 1 }; save(); }   // switched on once; change it freely after
     cloudUI();
     /* 0.1.83: the server renamed this player because their name wasn't allowed: ask for a new one (once per rename) */

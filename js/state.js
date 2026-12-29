@@ -69,6 +69,7 @@ function migrate(d) {
 const need = L => Math.round(30 * L ** 2.25);            // XP from level L to L+1 (0.1.43: steeper, so each new tier is clearly worth more XP per hour)
 const needOld = L => Math.floor(40 * L ** 1.6);          // the curve before 0.1.43, to move saves over
 function mergeSave(d) {
+  if (navigator.userAgent !== 'server' && (d?.hid || d?.set?.dev)) { d.hid = 1; craftLinks(true); }   // a developer's save: what they're training may still be hidden from players
   if (typeof regInsc === 'function') regInsc(d);   // 0.1.99m: inscribed rings and amulets are made on demand, so they must exist before anything below drops items it doesn't know
   const f = fresh();
   const had = d.everHad || Object.fromEntries(Object.keys(d.inv || {}).filter(k => d.inv[k] > 0).map(k => [k, 1]));
@@ -254,6 +255,7 @@ const totalLvl = () => SKILLS.reduce((t, s) => t + lvl(s.id).L, 0);
 
 /* ---------- current activity ---------- */
 const skill = () => SKILL[S.act.skill];
+const hidOn = () => CR_LIVE || !!(S.set?.dev || S.hid);   // skills still hidden from players: open for developers (S.hid: see setDev in js/cloud.js)
 const action = () => skill().actions.find(a => a.id === S.act.action) || skill().actions[0];
 
 /* ---------- character and equipment ---------- */
@@ -764,7 +766,7 @@ function inscribe(id, bid) {
 function craftOn(on) {
   craftLinks(on); S.skills.crafting ||= { xp: 0 };
   if (on) { if (!(S.inv.needle_bone > 0)) { S.inv.needle_bone = 1; (S.everHad ||= {}).needle_bone = 1; } const ld = S.load.crafting ||= {}; if (!(S.inv[ld.mainHand] > 0)) ld.mainHand = S.inv.needle_steel > 0 && lvl('crafting').L >= 20 ? 'needle_steel' : 'needle_bone'; }
-  else { if (S.act?.skill === 'crafting' || S.act?.skill === 'dexterity') { S.on = false; S.act = { skill: 'logging', action: 'normal' }; } if (S.style === 'dexterity') S.style = 'strength'; }
+  else { if (S.act?.skill === 'crafting' || S.act?.skill === 'dexterity') { S.on = false; S.act = { skill: 'logging', action: 'normal' }; } if (S.style === 'dexterity') S.style = 'strength'; if (vs === 'crafting' || vs === 'dexterity') vs = S.act.skill; }   // and off its screen
 }
 if (CR_LIVE) craftOn(true);
 if (JF_LIVE) devJewelFaith(true);   // 0.1.92: before anything that lists the live skills
