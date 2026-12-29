@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.112a';
+const GAME_VERSION = 'Alpha 0.1.112b';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -884,7 +884,7 @@ Object.assign(ITEMS, {
   shadow_leather: { name: 'Shadow leather', pl: 'Shadow leather', type: 'resource', value: 45, rarity: 'rare', desc: 'Torn cloth soaked in ectoplasm. It swallows the light. Sew it into Shadow armor.', look: { iconImg: 'art/icons/cr-shadow.webp' } },
   needle_bone:    { name: 'Bone needle', type: 'tool', slot: 'mainHand', skill: 'crafting', req: 1, cost: 0, noSell: true, mods: {}, desc: 'Carved from a rib, by someone patient.', look: { iconImg: 'art/icons/cr-needle-bone.webp', tool: 'needle' } },
   needle_steel:   { name: 'Steel needle', type: 'tool', slot: 'mainHand', skill: 'crafting', req: 20, cost: 100, noBuy: true, rarity: 'uncommon', mods: { speed: .10 }, desc: 'Goes through bear hide like butter. Mind your thumb.', look: { iconImg: 'art/icons/cr-needle-steel.webp', tool: 'needle' } },
-  stitch_gloves:  { name: "Stitcher's gloves", pl: "Stitcher's gloves", type: 'armor', slot: 'hands', skill: 'crafting', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { speed: .15 }, desc: 'A hundred tiny needle marks, and not one in your fingers.', look: { iconImg: 'art/icons/cr-gloves.webp' } },
+  stitch_gloves:  { name: "Stitcher's gloves", pl: "Stitcher's gloves", type: 'armor', slot: 'hands', skill: 'crafting', req: 1, cost: 0, plat: 1000, noSell: true, rarity: 'legendary', mods: { hides: 1 }, desc: 'A hundred tiny needle marks, and not one in your fingers.', look: { iconImg: 'art/icons/cr-gloves.webp' } },
 });
 /* k, name, level, the leather it's made from, XP a leather, sell price of one leather's worth. def, acc: for each piece in CRAFT_PIECES' order */
 const CRAFT_SETS = [
@@ -895,7 +895,7 @@ const CRAFT_SETS = [
   { k: 'shadow',  name: 'Shadow',  lvl: 50, mat: 'shadow_leather', xp: 1150, v: 45, hide: 'shadow',  def: [3, 3, 5, 7, 11], acc: [2, 2, 3, 3, 4] },
 ];
 const CRAFT_PIECES = [
-  { p: 'vambraces', slot: 'hands', n: 1, off: 0, sw: 3, many: 1 }, { p: 'boots', slot: 'feet', n: 1, off: 2, sw: 3, many: 1 }, { p: 'hood', slot: 'head', n: 1, off: 4, sw: 3 },
+  { p: 'vambraces', slot: 'hands', n: 1, off: 0, sw: 3, many: 1 }, { p: 'boots', slot: 'feet', n: 1, off: 2, sw: 3, many: 1 }, { p: 'hood', slot: 'head', n: 2, off: 4, sw: 5 },
   { p: 'chaps', slot: 'legs', n: 3, off: 6, sw: 7, many: 1 }, { p: 'tunic', slot: 'body', n: 5, off: 8, sw: 11 }];
 const CRAFT_ACTIONS = [
   { id: 'cr_leather', name: 'Leather',         lvl: 1,  xp: 20,  drop: 'leather',        inputs: { cowhide: 1 },    look: crLook('leather') },
@@ -980,13 +980,13 @@ function dexLinks(on) {
   const R = SKILL.smithing.actions; for (const r of LIMB_RECIPES) { const i = R.indexOf(r); if (on && i < 0) R.splice(R.findIndex(a => a.id === r.like) + 1, 0, r); if (!on && i >= 0) R.splice(i, 1); }
   for (const [m, e] of [...AMMO_DROPS, ...DUN_FOES.map(f => [f.id, f.limbs])]) { const X = foeById(m).extra, i = X.indexOf(e); if (on && i < 0) X.push(e); if (!on && i >= 0) X.splice(i, 1); }
 }
-/* everything Crafting changes in other skills: the Steel needle in Smithing, bolts in Fletching, the gloves from Bears, more Torn cloth, and the Leather stall */
+/* everything Crafting changes in other skills: the Steel needle in Smithing, bolts in Fletching, more Torn cloth, and the Leather stall */
 function craftLinks(on) {
   if (on) SKILL.crafting.actions = CRAFT_ACTIONS; else delete SKILL.crafting.actions;
   const R = SKILL.smithing.actions, at = R.indexOf(NEEDLE_RECIPE); if (on && at < 0) R.splice(R.findIndex(a => a.id === 'f_axe_steel'), 0, NEEDLE_RECIPE); if (!on && at >= 0) R.splice(at, 1);
   const F = SKILL.fletching.actions, fb = F.indexOf(BOLT_ACTIONS[0]); if (on && fb < 0) F.push(...BOLT_ACTIONS); if (!on && fb >= 0) F.splice(fb, BOLT_ACTIONS.length);
-  const B = MONSTERS.find(m => m.id === 'bear'), Z = MONSTERS.find(m => m.id === 'zombie').extra.find(e => e.id === 'rotten_cloth'), G = B.extra.findIndex(e => e.id === 'stitch_gloves');
-  if (on && G < 0) B.extra.push({ id: 'stitch_gloves', p: .001 }); if (!on && G >= 0) B.extra.splice(G, 1); Z.p = on ? .6 : .4;
+  const Z = MONSTERS.find(m => m.id === 'zombie').extra.find(e => e.id === 'rotten_cloth');
+  Z.p = on ? .6 : .4;
   MARKS.find(m => m.id === 'pp_leather').soon = !on;
   dexLinks(on);
 }

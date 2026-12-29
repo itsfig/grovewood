@@ -70,7 +70,7 @@ function rDots() {
   put('events', 0, (typeof yuleReady === 'function' && yuleReady()) || (typeof evFresh === 'function' && evFresh()));
 }
 function modsText(m) {
-  const t = [m.acc && `+${pct(m.acc)} success`, m.save && `${pct(m.save)} chance to keep materials`, m.speed && `+${pct(m.speed)} speed`, m.xp && `+${pct(m.xp)} XP`, m.dbl && (m.dbl >= 1 ? '2x drops' : `${pct(m.dbl)} double drops`)].filter(Boolean);
+  const t = [m.acc && `+${pct(m.acc)} success`, m.save && `${pct(m.save)} chance to keep materials`, m.speed && `+${pct(m.speed)} speed`, m.xp && `+${pct(m.xp)} XP`, m.hides && '2 leather from every hide', m.dbl && (m.dbl >= 1 ? '2x drops' : `${pct(m.dbl)} double drops`)].filter(Boolean);
   return t.length ? t.join(' · ') : 'No bonus';
 }
 
@@ -888,6 +888,7 @@ function eqStats(sk) {
   if (m.acc) rows.push(['Success chance', P(m.acc)]);
   if (m.speed) rows.push([`${SKILL[sk].name} speed`, P(m.speed)]);
   if (m.xp) rows.push([`${SKILL[sk].name} XP`, P(m.xp)]);
+  if (m.hides) rows.push(['Leather from each hide', '2']);
   if (m.dbl >= 1) rows.push(['Drops', '2x, every time']); if (m.dbl % 1) rows.push([m.dbl >= 1 ? 'One more on top' : 'Double drops', `${pct(m.dbl % 1)} chance`]);
   if (m.save) rows.push(['Keep your materials', `${pct(m.save)} chance`]);
   return rows.length ? rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('') : '<p>No bonuses yet. Better gear adds them.</p>';
@@ -2704,13 +2705,14 @@ function shopBuy(id, packs) {
 let shopQuery = '';
 /* Gathering gloves: 2x drops in one gathering skill, for Platinum only. One pair each, yours for good */
 const GLOVES = Object.keys(ITEMS).filter(id => ITEMS[id].plat);
-const gloveTiles = q => { const l = GLOVES.filter(id => !q || ITEMS[id].name.toLowerCase().includes(q)); return l.length ? `<h3 class="shoph">Gathering gloves</h3><div class="stiles">${l.map(id => { const it = ITEMS[id], own = S.inv[id] > 0;
-  return `<button class="stile ptile" data-glove="${id}"><span class="sic">${itemIcon(id)}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${it.name}</b>${own ? `<small>2x ${SKILL[it.skill].name} drops</small>` : `<small>${PLAT}${fmt(it.plat)}</small><em class="orc">Platinum only</em>`}<span class="btn ${own ? 'ghost' : skillOpen(it.skill) && afford(it.plat, true) ? 'gold' : 'broke'} sbtn">${own ? 'Owned' : 'Buy'}</span></button>`; }).join('')}</div>` : ''; };
+const gloveDoes = id => ITEMS[id].mods.hides ? '2 leather from every hide' : `2x ${SKILL[ITEMS[id].skill].name} drops`, gloveHead = l => l.every(id => GATHER_SKILLS.includes(ITEMS[id].skill)) ? 'Gathering gloves' : 'Skill gloves';
+const gloveTiles = q => { const l = GLOVES.filter(id => SKILL[ITEMS[id].skill].actions && (ITEMS[id].skill !== 'crafting' || hidOn())).filter(id => !q || ITEMS[id].name.toLowerCase().includes(q)); return l.length ? `<h3 class="shoph">${gloveHead(l)}</h3><div class="stiles">${l.map(id => { const it = ITEMS[id], own = S.inv[id] > 0;
+  return `<button class="stile ptile" data-glove="${id}"><span class="sic">${itemIcon(id)}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${it.name}</b>${own ? `<small>${gloveDoes(id)}</small>` : `<small>${PLAT}${fmt(it.plat)}</small><em class="orc">Platinum only</em>`}<span class="btn ${own ? 'ghost' : skillOpen(it.skill) && afford(it.plat, true) ? 'gold' : 'broke'} sbtn">${own ? 'Owned' : 'Buy'}</span></button>`; }).join('')}</div>` : ''; };
 function openGlove(id, done) {
   const it = ITEMS[id], sk = SKILL[it.skill], own = S.inv[id] > 0, open = skillOpen(it.skill), on = loadout(it.skill)[it.slot] === id;
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
-  $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b>${it.name}</b><small>Gathering gloves</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <p class="sdesc">Wear them for 2x drops in ${sk.name}: ${it.skill === 'fishing' ? 'every catch gives two fish' : 'everything you gather comes out double'}. XP stays the same. They never wear out.</p>
+  $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b>${it.name}</b><small>${gloveHead([id]).replace('Skill', sk.name)}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="sdesc">${it.mods.hides ? 'Wear them while tanning: every hide gives 2 leather instead of 1. That goes for wolf, bear and shadow leather too.' : `Wear them for 2x drops in ${sk.name}: ${it.skill === 'fishing' ? 'every catch gives two fish' : 'everything you gather comes out double'}.`} XP stays the same. They never wear out.</p>
     ${done ? `<p class="slotdone">✓ ${on ? 'Bought, and already on your hands' : 'Bought'}</p>` : own ? `<p class="slotdone">✓ You own these${on ? ' and you\'re wearing them' : ''}</p>` : ''}
     ${own ? (on ? '' : `<button class="btn gold sellq" data-equip="${id}">Equip</button>`) : open ? payBtns('data-glovebuy="' + id + '" data-how', it.plat, 'Buy', false) : `<button class="btn ghost sellq" disabled>Unlock ${sk.name} first</button>`}`;
   $('sheet').hidden = false;
@@ -2720,7 +2722,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-glovebuy]'); if (!b) return;
   const id = b.dataset.glovebuy, it = ITEMS[id]; if (!it?.plat || S.inv[id] > 0 || !skillOpen(it.skill) || !pay(it.plat, 'plat')) return;
   addItem(id, 1, true); const ld = loadout(it.skill); if (!ld[it.slot]) ld[it.slot] = id;
-  if (S.act.skill === it.skill) restart?.(); save(); rTop(); if (view === 'shop') rShop(); openGlove(id, true); sfx?.('hammer'); toast(`${it.name}: 2x ${SKILL[it.skill].name} drops`);
+  if (S.act.skill === it.skill) restart?.(); save(); rTop(); if (view === 'shop') rShop(); openGlove(id, true); sfx?.('hammer'); toast(`${it.name}: ${gloveDoes(id)}`);
 });
 const shopListHTML = (list, tile) => `${gloveTiles(shopQuery.trim().toLowerCase())}<h3 class="shoph">Supplies</h3>${list.some(e => !e.tool) ? `<div class="stiles">${list.filter(e => !e.tool).map(tile).join('')}</div>` : `<p class="empty">Nothing in the Shop matches "${shopQuery.replace(/</g, '&lt;')}".</p>`}${list.some(e => e.tool) ? `<h3 class="shoph">Tools</h3><div class="stiles">${list.filter(e => e.tool).map(tile).join('')}</div>` : ''}`;
 function rShop(listOnly) {

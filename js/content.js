@@ -380,6 +380,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.112b', at: '2026-12-29', notes: ['More behind the scenes work for an upcoming update'] },
   { v: '0.1.112a', at: '2026-12-29', notes: ['Get more now opens the right tab. Getting Sinew, for example, takes you to Strings instead of Arrows', 'Sinew from wolf meat now gives 2 Sinew and needs Fletching level 15. Sinew from bear meat gives 3 and needs level 35', 'Small fixes behind the scenes'] },
   { v: '0.1.112', at: '2026-12-29', notes: ['Behind the scenes work for an upcoming update'] },
   { v: '0.1.111', at: '2026-12-29', notes: ['Getting the game ready for new skills. Nothing to see yet, but they are on the way'] },
