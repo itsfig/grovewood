@@ -321,7 +321,7 @@ function openProfile(tab) {
   const titles = [{ id: '', name: 'No title' }, ...TITLES.filter(x => x.has())];
   const body = {
     profile: `<div class="phero" id="profHero"><button class="btn gold" type="button" data-look="1">Change look</button></div><h3 class="sth">Title</h3><p class="phint">Shown beside your name in Rankings</p>
-      <div class="tchips" role="radiogroup" aria-label="Title">${titles.map(x => `<button class="chip2" role="radio" aria-pressed="${(S.title || '') === x.id}" aria-checked="${(S.title || '') === x.id}" data-title="${x.id || 'none'}">${x.c ? `<span class="ttl" style="--tc:${x.c}">${x.name}</span>` : x.name}</button>`).join('')}</div>
+      <div class="tchips" role="radiogroup" aria-label="Title">${titles.map(x => `<button class="chip2" role="radio" aria-pressed="${(S.title || '') === x.id}" aria-checked="${(S.title || '') === x.id}" data-title="${x.id || 'none'}">${x.c ? titleBadge(x) : x.name}</button>`).join('')}</div>
       ${lockedTitles()}${typeof inviteRow === 'function' ? inviteRow() : ''}
       <h3 class="sth">Account</h3>${accountHTML().replace('<h2>Account</h2>', '')}`,
     combat: c.combat,
@@ -330,7 +330,7 @@ function openProfile(tab) {
   sheetId = null;
   $('sheetBody').innerHTML = `<i data-profile data-acctsheet hidden></i>
     <div class="phead">${faceTag(myFace(), signed ? esc((nm[0] || '?').toUpperCase()) : PERSON, 'pav big')}
-      <div><b>${esc(nm)}${t ? ` <span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''}</b><small>Total level ${totalLvl()} · ${dur(S.stats.played || 0)} played</small><small class="psync ${signed ? CLOUD.sync : 'local'}">${sync}</small></div>
+      <div><b>${esc(nm)}${t ? ` ${titleBadge(t)}` : ''}</b><small>Total level ${totalLvl()} · ${dur(S.stats.played || 0)} played</small><small class="psync ${signed ? CLOUD.sync : 'local'}">${sync}</small></div>
       ${S.set.dev ? `<button class="btn pfb" type="button" data-opendev="1" aria-label="Dev Menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a2 2 0 0 0 3.2 3.2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span>Dev Menu</span></button>` : ''}<button class="btn ghost pclose" data-close="1" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
     <div class="seg ptabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-ptab="${k}" aria-selected="${profTab === k}">${n}</button>`).join('')}</div>
     <div class="pbody">${body}</div>`;
@@ -340,7 +340,7 @@ function openProfile(tab) {
 /* Titles still to earn, each with the achievement that gives it */
 function lockedTitles() {
   const l = TITLES.filter(t => t.ach && !t.has()).map(t => ({ t, a: ACHIEVEMENTS.find(a => a.id === t.ach) })).filter(x => x.a); if (!l.length) return '';
-  return `<details class="fold tlocked"${lockedTitles.open ? ' open' : ''}><summary><span class="fname">Titles to earn (${l.length})</span></summary><div class="tlk">${l.map(({ t, a }) => { const p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt; return `<div><span class="ttl" style="--tc:${t.c}">${t.name}</span><small>${a.desc}</small><em>${f(p)} / ${f(a.goal)}</em></div>`; }).join('')}</div></details>`;
+  return `<details class="fold tlocked"${lockedTitles.open ? ' open' : ''}><summary><span class="fname">Titles to earn (${l.length})</span></summary><div class="tlk">${l.map(({ t, a }) => { const p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt; return `<div>${titleBadge(t)}<small>${a.desc}</small><em>${f(p)} / ${f(a.goal)}</em></div>`; }).join('')}</div></details>`;
 }
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('tlocked')) lockedTitles.open = e.target.open; }, true);
 function openAccount() { openProfile('account'); }
@@ -568,8 +568,8 @@ rRankings = function () {
   const c = rankCache[b.id], me = CLOUD.user?.uid;
   if ((!c || Date.now() - c.t > 60e3) && rankBusy !== b.id && CLOUD.state !== 'loading') loadBoard(b);
   const medal = i => i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : `<span class="medal">#${i + 1}</span>`;
-  const ttl = d => { const t = rowTitle(d); return t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''; };
-  const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}" ${mine ? '' : ` role="button" tabindex="0" data-rkp="${d.id}" aria-label="See ${esc(d.name || 'Adventurer')}'s stats"`}>${i == null ? '<span class="medal">You</span>' : medal(i)}${faceTag(mine ? myFace() : rankHero(d)?.look, esc((d.name || 'A')[0].toUpperCase()))}<span class="who"><b>${esc(d.name || 'Adventurer')}</b>${ttl(d)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span>${b.sub ? `<small>${b.sub(d)}</small>` : ''}</span></div>`;
+  const ttl = (d, pl) => { const t = rowTitle(d); return pl && TP[t?.id] ? `<span class="plt">${t.name}</span>` : titleBadge(t); };
+  const row = (d, i, mine) => `<div class="brow${mine ? ' me' : ''}${TP[rowTitle(d)?.id] ? ' plate' : ''}"${plateCss(rowTitle(d))} ${mine ? '' : ` role="button" tabindex="0" data-rkp="${d.id}" aria-label="See ${esc(d.name || 'Adventurer')}'s stats"`}>${plateArt(rowTitle(d))}${i == null ? '<span class="medal">You</span>' : medal(i)}${faceTag(mine ? myFace() : rankHero(d)?.look, esc((d.name || 'A')[0].toUpperCase()))}<span class="who"><b>${esc(d.name || 'Adventurer')}</b>${ttl(d, 1)}</span><span class="valbox"><span class="val">${b.coin ? COIN : ''}${b.show(d)}</span>${b.sub ? `<small>${b.sub(d)}</small>` : ''}</span></div>`;
   let body;
   if (c?.err) body = `<p class="note">The Rankings couldn't load. Check your connection.</p><button class="btn ghost" data-rkreload="1">Try again</button>`;
   else if (!c) body = '<p class="note">Loading the Rankings…</p>';
@@ -657,7 +657,7 @@ function openPlayer(id) {
   const t = rowTitle(d), own = id === 'me' || (!!me && id === me), stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
   const skills = [...LIVE_SKILLS()].sort((a, b) => (b.group === 'combat') - (a.group === 'combat')).map(s => { const x = d['x_' + s.id] || 0;
     return `<div class="card prow">${skillIcon(s)}<div><b>${s.name}</b><small>${fmt(x)} XP</small></div><span class="plv">Lv ${lvlFrom(x).L}</span></div>`; }).join('');
-  $('sheetBody').innerHTML = `<div class="shead">${faceTag(own ? myFace() : rankHero(d)?.look, esc((d.name || 'A')[0].toUpperCase()), 'ic pav')}<div><b>${esc(d.name || 'Adventurer')}</b><small>${t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : 'Player'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead">${faceTag(own ? myFace() : rankHero(d)?.look, esc((d.name || 'A')[0].toUpperCase()), 'ic pav')}<div><b>${esc(d.name || 'Adventurer')}</b><small>${t ? titleBadge(t) : 'Player'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     ${lookHTML(d, own)}
     <div class="slist pstats">${stat('Date joined', d.jn ? new Date(d.jn).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—')}${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString('en-US'))}${stat('Total Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}${stat('Quests completed', d.qd != null ? fmt(d.qd) : '—')}${CLEARS.filter(c => d['c_' + c.id] > 0).map(c => stat(`${c.name} clears`, fmt(d['c_' + c.id]))).join('')}</div>
     <h3 class="psh">Skills</h3><div class="list pskills">${skills}</div>`;

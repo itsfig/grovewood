@@ -1564,7 +1564,7 @@ function rJournal() {
   const pct = a => Math.min(1, a.progress() / a.goal);
   const rows = [...k.list].sort((a, b) => ((S.ach[b.id] === 'ready') - (S.ach[a.id] === 'ready')) || (achGot(a.id) - achGot(b.id)) || pct(b) - pct(a)).map(a => {   // rewards to claim at the top
     const has = achGot(a.id), rd = S.ach[a.id] === 'ready', p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt;
-    return `<div class="card ach${has ? ' got' : rd ? ' rdy' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}</b><small>${a.desc}</small>${titleOfAch(a.id) ? `<small class="achttl">Title: <span class="ttl" style="--tc:${titleOfAch(a.id).c}">${titleOfAch(a.id).name}</span></small>` : ''}${has || rd ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small>${has ? '' : rd ? `<button class="btn gold clm" data-achget="${a.id}" aria-label="Claim ${a.name}">Claim</button>` : `<button class="achpin${S.achPin === a.id ? ' on' : ''}" data-achpin="${a.id}" aria-label="${S.achPin === a.id ? 'Unpin' : 'Pin'} ${a.name}">${S.achPin === a.id ? 'Pinned' : 'Pin'}</button>`}</span></div>`;
+    return `<div class="card ach${has ? ' got' : rd ? ' rdy' : ''}" data-achid="${a.id}">${achIcon(a)}<div><b>${a.name}</b><small>${a.desc}</small>${titleOfAch(a.id) ? `<small class="achttl">Title: ${titleBadge(titleOfAch(a.id))}</small>` : ''}${has || rd ? '' : `<span class="mini"><i style="width:${p / a.goal * 100}%"></i></span><small class="prog">${f(p)} / ${f(a.goal)}</small>`}</div><span class="achrw"><span class="ptsb${has ? ' on' : ''}">${has ? '✓ ' : ''}${a.pts} pts</span><small class="achplat${has ? ' on' : ''}">${PLAT}${platOf(a)}</small>${has ? '' : rd ? `<button class="btn gold clm" data-achget="${a.id}" aria-label="Claim ${a.name}">Claim</button>` : `<button class="achpin${S.achPin === a.id ? ' on' : ''}" data-achpin="${a.id}" aria-label="${S.achPin === a.id ? 'Unpin' : 'Pin'} ${a.name}">${S.achPin === a.id ? 'Pinned' : 'Pin'}</button>`}</span></div>`;
   }).join('');
   $('p-journal').innerHTML = seg + `<button class="achback" data-achcat="">‹ All achievements</button>
     <div class="achcathead">${catIcon(C)}<div><b>${C.name}</b><small>${k.got.length} / ${k.list.length} earned · ${k.pts} / ${k.all} pts</small><span class="mini"><i style="width:${k.got.length / k.list.length * 100}%"></i></span></div></div>
@@ -1634,7 +1634,7 @@ function colHTML() {
   }
   const next = COL_ACH.find(a => !achGot(a.id) && S.ach[a.id] !== 'ready'), due = COL_ACH.filter(a => S.ach[a.id] === 'ready');
   const steps = COL_ACH.map(a => { const g = achGot(a.id), rd = S.ach[a.id] === 'ready', t = titleOfAch(a.id);
-    return `<div class="colstep${g ? ' got' : rd ? ' rdy' : a === next ? ' next' : ''}" data-achid="${a.id}"><b>${a.goal}</b><span>${PLAT}${platOf(a)}</span>${t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''}${rd ? `<button class="btn gold clm" data-achget="${a.id}" aria-label="Claim the reward for ${a.goal} items">Claim</button>` : `<small>${g ? '✓ Claimed' : `${Math.min(got, a.goal)} / ${a.goal}`}</small>`}</div>`; }).join('');
+    return `<div class="colstep${g ? ' got' : rd ? ' rdy' : a === next ? ' next' : ''}" data-achid="${a.id}"><b>${a.goal}</b><span>${PLAT}${platOf(a)}</span>${t ? `${titleBadge(t)}` : ''}${rd ? `<button class="btn gold clm" data-achget="${a.id}" aria-label="Claim the reward for ${a.goal} items">Claim</button>` : `<small>${g ? '✓ Claimed' : `${Math.min(got, a.goal)} / ${a.goal}`}</small>`}</div>`; }).join('');
   return `<div class="card colhead"><div class="colsum"><b>${got}<small> / ${all}</small></b><span>items found</span></div>${bar(got, all)}<small class="colnext">${next ? `${next.goal - got} more for your next reward` : due.length ? 'Your rewards are ready' : 'Every reward is yours'}</small></div>
     <div class="colsteps" id="colSteps">${steps}</div>
     <p class="note" style="text-align:left;margin:4px 0 12px">Anything you've ever had counts, even if you sold it or used it up. New items are added as the game grows.</p>
@@ -1716,7 +1716,7 @@ function rSettings() {
 const soon = (icon, title, text) => `<div class="soonbox">${icon}<b>${title}</b><span>${text}</span></div>`;
 const CAL = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zm-2 7v10h14V9zm3 3h3v3H8z"/></svg>';
 let rankBy = 'total';
-const titleTag = () => { const t = TITLES.find(x => x.id === S.title); return t ? `<span class="ttl" style="--tc:${t.c}">${t.name}</span>` : ''; };
+const titleTag = () => { const t = TITLES.find(x => x.id === S.title); return t ? `${titleBadge(t)}` : ''; };
 const RANKS = () => [
   { id: 'total', name: 'Total level', val: () => totalLvl(), show: v => `Lv ${v}`, sub: () => `${fmt(SKILLS.reduce((t, s) => t + (S.skills[s.id]?.xp || 0), 0))} XP` },
   { id: 'gold', name: 'Total Gold', val: () => S.coins, show: v => fmt(v), coin: true },
@@ -1938,7 +1938,7 @@ function onTap(e) {
   if (gearTap(e)) return;
   const ql = e.target.closest('[data-qline]'); if (ql) { const f = document.querySelector(`details[data-line="${ql.dataset.qline}"]`); if (f) { f.open = true; f.scrollIntoView({ block: 'start', behavior: 'smooth' }); } else if ($('qPager')) { const L = QUEST_LINES.find(x => x.id === ql.dataset.qline); qpGo((S.qstep || 0) - L.start, true); $('qPager').scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }   // the story you're on: its card at the top
   const b = pressedBtn(e);
-  if (b?.classList.contains('btile')) { openSheet(b.dataset.item); return; }   // a Bag tile
+  if (b?.classList.contains('btile')) { if (ITEMS[b.dataset.item]) openSheet(b.dataset.item); return; }   // a Bag tile
   if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const node = e.target.closest('[data-node]'); if (node && !e.target.closest('[data-item]:not([data-node])')) { openNode(node.dataset.node); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
   if (b.disabled) return; const d = b.dataset;
   if (d.close) { closeSheet(); return; }
