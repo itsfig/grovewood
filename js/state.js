@@ -360,7 +360,7 @@ function gearScore(it) { return (it.rarity === 'legendary' ? 1e6 : 0) + (it.req 
 /* The tool a skill is missing, if any (0.1.55p: tools are bought or forged, not handed out).
    Fishing: each spot names its own. Logging, Mining, Smithing and Fletching use whatever is in the hand,
    and if that's gone, the best one you own is put there. Returns the item to get (the Shop's), or null */
-const TOOL_SKILLS = { logging: 'axe_bronze', mining: 'pick_bronze', smithing: 'hammer_bronze', fletching: 'knife_bronze' };
+const TOOL_SKILLS = { logging: 'axe_bronze', mining: 'pick_bronze', smithing: 'hammer_bronze', fletching: 'knife_bronze', crafting: 'needle_bone' };
 function needTool(sk, a) {
   if (a?.tool) return S.inv[a.tool] > 0 ? null : a.tool;
   if (!TOOL_SKILLS[sk]) return null;
@@ -731,6 +731,13 @@ function inscribe(id, bid) {
   S.inv.favor -= m.inscCost; S.inv[id] -= 1; S.inv[nid] = (S.inv[nid] || 0) + 1; if (typeof gotNew === 'function') gotNew(nid); S.stats.insc = (S.stats.insc || 0) + 1;
   return nid;
 }
+/* 0.1.111: Crafting on or off: everyone once it's live (CR_LIVE), Dev accounts before that. The Bone needle is free */
+function craftOn(on) {
+  craftLinks(on); S.skills.crafting ||= { xp: 0 };
+  if (on) { if (!(S.inv.needle_bone > 0)) { S.inv.needle_bone = 1; (S.everHad ||= {}).needle_bone = 1; } const ld = S.load.crafting ||= {}; if (!(S.inv[ld.mainHand] > 0)) ld.mainHand = S.inv.needle_steel > 0 && lvl('crafting').L >= 20 ? 'needle_steel' : 'needle_bone'; }
+  else if (S.act?.skill === 'crafting') { S.on = false; S.act = { skill: 'logging', action: 'normal' }; }
+}
+if (CR_LIVE) craftOn(true);
 if (JF_LIVE) devJewelFaith(true);   // 0.1.92: before anything that lists the live skills
 
 /* 0.1.99: the look other players see in the Rankings. S.rkLook = { k: whose gear to show (a skill, 'none' or 'hide'; Strength unless chosen), off: { skill: { slot: 1 } } }.

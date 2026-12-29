@@ -149,7 +149,7 @@ function impact() {
     if (w) {
       const pan = a.look?.pan;   // pan cooking: no item dropping out (the pan shows it), and the numbers rise from the pan
       const anv = a.look?.anvil;   // smithing: what you made appears on the anvil instead of dropping
-      const hold = SKILL[S.act.skill]?.hold && holdPt();   // fletching: what you made falls out of the log in your hand
+      const hold = S.act.skill === 'crafting' ? actPt('crafting', [414, 480]) : SKILL[S.act.skill]?.hold && holdPt();   // fletching: what you made falls out of the log in your hand
       /* 0.1.90d: Faith drops nothing (Favor isn't a thing you pick up), and the numbers rise from the basin; Jewelcrafting: what you
          made pops out of the gem on the bench, smaller, and falls to the floor */
       const sk = S.act.skill, spot = sk === 'faith' ? { x: BASIN.x + BASIN.w / 2, y: 128 } : sk === 'jewel' ? jewelSpot() : null;

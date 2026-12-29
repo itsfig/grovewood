@@ -126,7 +126,7 @@ function dqMake(rand, day) {
   const left = pool.map(p => ({ s: p.s, list: p.list.filter(a => !usedA.includes(a.id)) })).filter(p => p.list.length);
   if (!left.length) return null;   // never the same thing twice in a day (a new player has fewer quests)
   const fresh = left.filter(p => !usedS.includes(p.s)), P = dqPick(rand, fresh.length ? fresh : left), a = dqPick(rand, P.list.slice(0, 4));
-  return { s: P.s, a: a.id, n: Math.max(5, Math.min(DQ_MAX, dqNice(DQ_MINS * 60 / Math.max(.5, dqTime(a, P.s))))), p: 0 };
+  return { s: P.s, a: a.id, n: Math.max(5, Math.min(DQ_MAX, dqNice((P.s === 'crafting' ? DQ_MINS / 3 : DQ_MINS) * 60 / Math.max(.5, dqTime(a, P.s))))), p: 0 };
 }
 const dqClockOk = () => !(typeof CLOUD !== 'undefined' && CLOUD.user && typeof CLOCK !== 'undefined' && !CLOCK.ok);
 const dqSeen = id => { if (S.dq.seen[id] == null) S.dq.seen[id] = S.stats.targets[id] || 0; };

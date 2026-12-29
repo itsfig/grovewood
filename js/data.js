@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.110';
+const GAME_VERSION = 'Alpha 0.1.111';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -517,7 +517,7 @@ const MARKS = [
     pool: [['bar_bronze', 40], ['bar_iron', 28], ['bar_steel', 16], ['bar_silver', 10], ['bar_gold', 6]] },
   { id: 'pp_gem', name: 'Gem stall', doing: 'Stealing from the Gem stall', steal: 'the Gem stall', lvl: 20, base: .45, max: .75, swings: 5, xp: 50, drop: 'coin', range: [8, 20], gives: 'uncut gems', look: { stall: 'art/pick/stall-gem.webp', bg: PICK_BG },
     extra: [{ id: 'gem_opal', p: 1 / 8 }, { id: 'gem_sapphire', p: 1 / 16 }, { id: 'gem_emerald', p: 1 / 32 }, { id: 'gem_ruby', p: 1 / 64 }, { id: 'gem_diamond', p: 1 / 128 }] },   // 0.1.103a: each half as likely as the one before; about 1 in 4 gives a gem
-  { id: 'pp_leather', name: 'Leather stall', soon: true, lvl: 30, note: 'Steal hides and leather. Opens with Crafting', look: { stall: 'art/pick/stall-leather.webp', bg: PICK_BG } },
+  { id: 'pp_leather', name: 'Leather stall', doing: 'Stealing from the Leather stall', steal: 'the Leather stall', soon: true, lvl: 30, base: .45, max: .75, swings: 7, xp: 70, drop: 'cowhide', gives: 'Hides', note: 'Steal hides and leather. Opens with Crafting', pool: [['cowhide', 50], ['wolf_pelt', 25], ['bear_hide', 15], ['rotten_cloth', 10]], look: { stall: 'art/pick/stall-leather.webp', bg: PICK_BG } },
   { id: 'pp_lady', name: 'Merchant', doing: 'Pickpocketing the Merchant', steal: 'the Merchant', lvl: 40, base: .40, max: .70, swings: 6, xp: 150, drop: 'coin', range: [50, 120], gives: 'rare jewelry', look: { mark: 'art/pick/merchant.webp', bg: PICK_BG },
     extra: [{ id: 'jw_ring_silver_opal', p: .012 }, { id: 'jw_amulet_silver_opal', p: .006 }, { id: 'jw_ring_silver_sapphire', p: .006 }, { id: 'jw_ring_gold_opal', p: .003 }, { id: 'jw_ring_gold_ruby', p: .001 }] },
   { id: 'pp_potion', name: 'Potion stall', soon: true, lvl: 50, note: 'Steal potions. Opens with Alchemy', look: { stall: 'art/pick/stall-potion.webp', bg: PICK_BG } },
@@ -543,7 +543,7 @@ const SKILLS = [
       { id: 'cedar', name: 'Cedar tree', lvl: 70, base: .20, max: .50, swings: 8, xp: 220, drop: 'log_cedar', look: { img: 'art/logging/tree2-cedar.webp', dx: -4, bg: 'art/logging/bg2-cedar.webp', bark: '#9a5238', leaf: ['#6a8a4a', '#48663a'], shape: 'cone', tall: 1 } },
       { id: 'redwood', name: 'Redwood tree', lvl: 75, base: .15, max: .45, swings: 9, xp: 280, drop: 'log_redwood', look: { img: 'art/logging/tree2-redwood.webp', bg: 'art/logging/bg2-redwood.webp', bark: '#7e3a24', leaf: ['#5a6a30', '#3e4c22'], shape: 'cone', tall: 1 } },
     ] },
-  { id: 'fletching', iconImg: 'art/icons/skill-fletching.webp', gear: 'none', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', heroBase: 'art/hero/fletch-base.webp', hold: true, scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand', 'head', 'hands'], groupOrder: ['Arrows', 'Strings', 'Bows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
+  { id: 'fletching', iconImg: 'art/icons/skill-fletching.webp', gear: 'none', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', heroBase: 'art/hero/fletch-base.webp', hold: true, scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand', 'head', 'hands'], groupOrder: ['Arrows', 'Bolts', 'Strings', 'Bows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
     /* Batches: qty is how many one go makes (from what it uses). Fletching never fails */
     actions: [
       { id: 'fl_shafts',   group: 'Arrows', name: 'Arrow shafts',    lvl: 1,  base: 1, max: 1, swings: 2, xp: 6,   drop: 'fl_shafts',       qty: 15, inputs: { log_normal: 1 },                 look: { whittle: '#d8b47c', bg: 'art/fletching/bg-range.webp' } },
@@ -670,7 +670,9 @@ const BAG_CATS = [
   { id: 'ores',      name: 'Ores',              one: 'Ore',              test: (it, id) => id.startsWith('ore_') || id === 'coal' },
   { id: 'bars',      name: 'Bars',              one: 'Bar',              test: (it, id) => id.startsWith('bar_') },
   { id: 'food',      name: 'Food',              one: 'Food',             test: (it, id) => it.type === 'resource' && (it.heal || /^(raw|cooked|burnt)_/.test(id)) },
-  { id: 'fletchmat', name: 'Fletching materials', one: 'Fletching material', test: (it, id) => id === 'sinew' || id === 'bow_string' || id === 'fl_shafts' || id === 'fl_headless' },
+  { id: 'leathers',  name: 'Leather',           one: 'Leather',          test: (it, id) => ['leather', 'cured_wolf', 'cured_bear', 'shadow_leather'].includes(id) },
+  { id: 'fletchmat', name: 'Fletching materials', one: 'Fletching material', test: (it, id) => id === 'sinew' || id === 'bow_string' || id === 'fl_shafts' || id === 'fl_headless' || id === 'fl_bolt_shafts' },
+  { id: 'bolts',     name: 'Bolts',             one: 'Bolts',            test: (it, id) => id.startsWith('fl_bolt_') },
   { id: 'fletched',  name: 'Bows and arrows',   one: 'Bow or arrow',     test: (it, id) => id.startsWith('fl_') },
   { id: 'bait',      name: 'Bait',              one: 'Bait',             test: (it, id) => id.endsWith('_bait') },
   { id: 'whet',      name: 'Sharpening stones', one: 'Sharpening stone', test: it => !!it.whet },
@@ -719,7 +721,7 @@ const SHOP = [
    in about 55-65 hours for gathering and about 50 for crafting, and every new tier is worth at least 8% more XP per hour
    than anything before it. (Smithing's numbers here are replaced further down: see SMITH_XP)
    Monsters keep their old pace on the new curve until combat is balanced. */
-const XP_TUNE = { pp_man: 60, pp_food: 105, pp_smith: 180, pp_gem: 310, pp_lady: 830, normal: 40, oak: 151, willow: 292, maple: 568, spruce: 910, yew: 1431, cedar: 1970, redwood: 3020, copper: 38, tin: 38, iron: 109, coal: 163, mith: 300, moon: 557, ember: 1203, star: 2500, f_crawfish: 21, f_shrimp: 44, f_herring: 96, f_trout: 139, f_pike: 236, f_salmon: 283, f_bass: 458, f_ray: 618, c_chicken: 20, c_beef: 60, c_crawfish: 20, c_shrimp: 45, c_herring: 73, c_trout: 100, c_wolf: 100, c_bear: 140, c_pike: 127, c_salmon: 153, c_bass: 186, c_ray: 235, r_bronze: 38, r_iron: 100, r_steel: 235, r_moon: 887, r_ember: 2299, f_axe_iron: 267, f_pick_iron: 267, f_dagger_iron: 133, f_helm_iron: 133, f_gloves_iron: 133, f_boots_iron: 133, f_sword_iron: 267, f_shield_iron: 267, f_whammer_iron: 400, f_legs_iron: 400, f_gsword_iron: 533, f_baxe_iron: 533, f_plate_iron: 666, f_axe_steel: 470, f_pick_steel: 470, f_dagger_steel: 235, f_helm_steel: 235, f_gloves_steel: 235, f_boots_steel: 235, f_sword_steel: 470, f_shield_steel: 470, f_whammer_steel: 704, f_legs_steel: 704, f_gsword_steel: 939, f_baxe_steel: 939, f_plate_steel: 1174, f_axe_moon: 1419, f_pick_moon: 1419, f_dagger_moon: 710, f_helm_moon: 710, f_gloves_moon: 710, f_boots_moon: 710, f_sword_moon: 1419, f_shield_moon: 1419, f_whammer_moon: 2129, f_legs_moon: 2129, f_gsword_moon: 2838, f_baxe_moon: 2838, f_plate_moon: 3548, f_axe_ember: 3757, f_pick_ember: 3757, f_dagger_ember: 1876, f_helm_ember: 1876, f_gloves_ember: 1876, f_boots_ember: 1876, f_sword_ember: 3757, f_shield_ember: 3757, f_whammer_ember: 5633, f_legs_ember: 5633, f_gsword_ember: 7511, f_baxe_ember: 7511, f_plate_ember: 9393, f_dagger_bronze: 56, f_helm_bronze: 56, f_gloves_bronze: 56, f_boots_bronze: 56, f_sword_bronze: 111, f_shield_bronze: 111, f_whammer_bronze: 167, f_legs_bronze: 167, f_gsword_bronze: 222, f_baxe_bronze: 222, f_plate_bronze: 278, fl_shafts: 17, fl_headless: 17, fl_bronze: 25, fl_iron: 56, fl_steel: 118, fl_moon: 246, fl_ember: 287, fl_sinew: 19, fl_string: 19, fl_short: 13, fl_long: 40, fl_oak: 83, fl_oak_long: 105, fl_willow_s: 127, fl_willow: 201, fl_maple_s: 288, fl_maple: 337, fl_yew_s: 447, fl_yew: 574 };
+const XP_TUNE = { pp_leather: 640, pp_man: 60, pp_food: 105, pp_smith: 180, pp_gem: 310, pp_lady: 830, normal: 40, oak: 151, willow: 292, maple: 568, spruce: 910, yew: 1431, cedar: 1970, redwood: 3020, copper: 38, tin: 38, iron: 109, coal: 163, mith: 300, moon: 557, ember: 1203, star: 2500, f_crawfish: 21, f_shrimp: 44, f_herring: 96, f_trout: 139, f_pike: 236, f_salmon: 283, f_bass: 458, f_ray: 618, c_chicken: 20, c_beef: 60, c_crawfish: 20, c_shrimp: 45, c_herring: 73, c_trout: 100, c_wolf: 100, c_bear: 140, c_pike: 127, c_salmon: 153, c_bass: 186, c_ray: 235, r_bronze: 38, r_iron: 100, r_steel: 235, r_moon: 887, r_ember: 2299, f_axe_iron: 267, f_pick_iron: 267, f_dagger_iron: 133, f_helm_iron: 133, f_gloves_iron: 133, f_boots_iron: 133, f_sword_iron: 267, f_shield_iron: 267, f_whammer_iron: 400, f_legs_iron: 400, f_gsword_iron: 533, f_baxe_iron: 533, f_plate_iron: 666, f_axe_steel: 470, f_pick_steel: 470, f_dagger_steel: 235, f_helm_steel: 235, f_gloves_steel: 235, f_boots_steel: 235, f_sword_steel: 470, f_shield_steel: 470, f_whammer_steel: 704, f_legs_steel: 704, f_gsword_steel: 939, f_baxe_steel: 939, f_plate_steel: 1174, f_axe_moon: 1419, f_pick_moon: 1419, f_dagger_moon: 710, f_helm_moon: 710, f_gloves_moon: 710, f_boots_moon: 710, f_sword_moon: 1419, f_shield_moon: 1419, f_whammer_moon: 2129, f_legs_moon: 2129, f_gsword_moon: 2838, f_baxe_moon: 2838, f_plate_moon: 3548, f_axe_ember: 3757, f_pick_ember: 3757, f_dagger_ember: 1876, f_helm_ember: 1876, f_gloves_ember: 1876, f_boots_ember: 1876, f_sword_ember: 3757, f_shield_ember: 3757, f_whammer_ember: 5633, f_legs_ember: 5633, f_gsword_ember: 7511, f_baxe_ember: 7511, f_plate_ember: 9393, f_dagger_bronze: 56, f_helm_bronze: 56, f_gloves_bronze: 56, f_boots_bronze: 56, f_sword_bronze: 111, f_shield_bronze: 111, f_whammer_bronze: 167, f_legs_bronze: 167, f_gsword_bronze: 222, f_baxe_bronze: 222, f_plate_bronze: 278, fl_shafts: 17, fl_headless: 17, fl_bronze: 25, fl_iron: 56, fl_steel: 118, fl_moon: 246, fl_ember: 287, fl_sinew: 19, fl_string: 19, fl_short: 13, fl_long: 40, fl_oak: 83, fl_oak_long: 105, fl_willow_s: 127, fl_willow: 201, fl_maple_s: 288, fl_maple: 337, fl_yew_s: 447, fl_yew: 574 };
 const SWINGS_TUNE = { f_axe_iron: 8, f_pick_iron: 8, f_dagger_iron: 4, f_helm_iron: 4, f_gloves_iron: 4, f_boots_iron: 4, f_sword_iron: 8, f_shield_iron: 8, f_whammer_iron: 12, f_legs_iron: 12, f_gsword_iron: 16, f_baxe_iron: 16, f_plate_iron: 20, f_axe_steel: 8, f_pick_steel: 8, f_dagger_steel: 4, f_helm_steel: 4, f_gloves_steel: 4, f_boots_steel: 4, f_sword_steel: 8, f_shield_steel: 8, f_whammer_steel: 12, f_legs_steel: 12, f_gsword_steel: 16, f_baxe_steel: 16, f_plate_steel: 20, f_axe_moon: 8, f_pick_moon: 8, f_dagger_moon: 4, f_helm_moon: 4, f_gloves_moon: 4, f_boots_moon: 4, f_sword_moon: 8, f_shield_moon: 8, f_whammer_moon: 12, f_legs_moon: 12, f_gsword_moon: 16, f_baxe_moon: 16, f_plate_moon: 20, f_axe_ember: 8, f_pick_ember: 8, f_dagger_ember: 4, f_helm_ember: 4, f_gloves_ember: 4, f_boots_ember: 4, f_sword_ember: 8, f_shield_ember: 8, f_whammer_ember: 12, f_legs_ember: 12, f_gsword_ember: 16, f_baxe_ember: 16, f_plate_ember: 20, f_dagger_bronze: 4, f_helm_bronze: 4, f_gloves_bronze: 4, f_boots_bronze: 4, f_sword_bronze: 8, f_shield_bronze: 8, f_whammer_bronze: 12, f_legs_bronze: 12, f_gsword_bronze: 16, f_baxe_bronze: 16, f_plate_bronze: 20 };
 /* 0.1.44: crafting counts the gathering behind it. Each crafting skill's XP is raised so that taking its gathering partner
    to 70 (Mining for Smithing, Fishing for Cooking, Logging for Fletching) brings in about enough materials to take it to 70 too.
@@ -810,7 +812,7 @@ const JEWEL_GEMS = {
   ruby:     { lvl: 20, xp: 2000, skill: { acc: [.02, .03] },                     combat: { atk: [3, 4] } },
   diamond:  { lvl: 25, xp: 3000, skill: { xp: [.01, .015], speed: [.01, .015] }, combat: { def: [3, 4] } },
 };
-const CRAFT_SKILLS = ['smithing', 'cooking', 'fletching', 'jewel'], GATHER_SKILLS = ['logging', 'mining', 'fishing', 'pickpocketing'];
+const CRAFT_SKILLS = ['smithing', 'cooking', 'fletching', 'jewel', 'crafting'], GATHER_SKILLS = ['logging', 'mining', 'fishing', 'pickpocketing'];
 const JEWEL_BG = 'art/jewel/bg-jewel.webp', FAITH_BG = 'art/faith/bg-shrine.webp';   // 0.1.90c: the shrine (Faith)
 /* 0.1.91b (Fig): the level for each piece: silver opal 5, then every 5 levels a gem; gold 25 levels later. Ring and amulet the same */
 const JEWEL_LV = { silver: { opal: 5, sapphire: 10, emerald: 15, ruby: 20, diamond: 25 }, gold: { opal: 30, sapphire: 35, emerald: 40, ruby: 45, diamond: 50 } };
@@ -869,6 +871,72 @@ SKILL.jewel.slots = ['head', 'hands']; SKILL.faith.slots = ['body'];   // 0.1.10
 if (JF_LIVE) { SKILL.jewel.actions = JEWEL_ACTIONS; SKILL.faith.actions = FAITH_ACTIONS; }   // 0.1.92: here too, so the server's Rankings count them
 
 /* =========================================================
+   CRAFTING (0.1.111; the plan: "Crafting and Dexterity plan" doc). Hidden from players until Dexterity is ready too:
+   CR_LIVE turns it on for everyone; until then only Dev accounts see it (devPill in js/dev.js calls craftOn).
+   Tan hides into leather, then sew the leather into armor for archers. Nothing ever fails.
+   ========================================================= */
+const CR_LIVE = false;
+const CR_BG = 'art/crafting/bg-crafting.webp', crLook = hide => ({ whittle: '#b9793f', hide, bg: CR_BG });
+Object.assign(ITEMS, {
+  leather:        { name: 'Leather', pl: 'Leather', type: 'resource', value: 15, desc: 'Tanned cowhide, soft and strong. Sew it into Leather and Studded armor.', look: { iconImg: 'art/icons/cr-leather.webp' } },
+  cured_wolf:     { name: 'Cured wolf hide', type: 'resource', value: 20, rarity: 'uncommon', desc: 'Thick gray fur on soft leather. Sew it into Wolf armor.', look: { iconImg: 'art/icons/cr-wolf.webp' } },
+  cured_bear:     { name: 'Cured bear hide', type: 'resource', value: 32, rarity: 'uncommon', desc: 'Heavy, warm and hard to cut. Sew it into Bear armor.', look: { iconImg: 'art/icons/cr-bear.webp' } },
+  shadow_leather: { name: 'Shadow leather', pl: 'Shadow leather', type: 'resource', value: 45, rarity: 'rare', desc: 'Torn cloth soaked in ectoplasm. It swallows the light. Sew it into Shadow armor.', look: { iconImg: 'art/icons/cr-shadow.webp' } },
+  needle_bone:    { name: 'Bone needle', type: 'tool', slot: 'mainHand', skill: 'crafting', req: 1, cost: 0, noSell: true, mods: {}, desc: 'Carved from a rib, by someone patient.', look: { iconImg: 'art/icons/cr-needle-bone.webp', tool: 'needle' } },
+  needle_steel:   { name: 'Steel needle', type: 'tool', slot: 'mainHand', skill: 'crafting', req: 20, cost: 100, noBuy: true, rarity: 'uncommon', mods: { speed: .10 }, desc: 'Goes through bear hide like butter. Mind your thumb.', look: { iconImg: 'art/icons/cr-needle-steel.webp', tool: 'needle' } },
+  stitch_gloves:  { name: "Stitcher's gloves", pl: "Stitcher's gloves", type: 'armor', slot: 'hands', skill: 'crafting', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { speed: .15 }, desc: 'A hundred tiny needle marks, and not one in your fingers.', look: { iconImg: 'art/icons/cr-gloves.webp' } },
+});
+/* k, name, level, the leather it's made from, XP a leather, sell price of one leather's worth. def, acc: for each piece in CRAFT_PIECES' order */
+const CRAFT_SETS = [
+  { k: 'leather', name: 'Leather', lvl: 1,  mat: 'leather',        xp: 105,  v: 15, hide: 'leather', def: [1, 1, 1, 1, 2],  acc: [0, 0, 0, 0, 1] },
+  { k: 'studded', name: 'Studded', lvl: 10, mat: 'leather',        xp: 180,  v: 15, hide: 'leather', def: [1, 1, 2, 2, 4],  acc: [0, 0, 1, 1, 1], extra: 'bar_iron' },
+  { k: 'wolf',    name: 'Wolf',    lvl: 20, mat: 'cured_wolf',     xp: 350,  v: 20, hide: 'wolf',    def: [2, 2, 2, 3, 5],  acc: [1, 1, 1, 1, 2] },
+  { k: 'bear',    name: 'Bear',    lvl: 30, mat: 'cured_bear',     xp: 470,  v: 32, hide: 'bear',    def: [2, 2, 3, 5, 7],  acc: [1, 1, 2, 2, 2] },
+  { k: 'shadow',  name: 'Shadow',  lvl: 50, mat: 'shadow_leather', xp: 1150, v: 45, hide: 'shadow',  def: [3, 3, 5, 7, 11], acc: [2, 2, 3, 3, 4] },
+];
+const CRAFT_PIECES = [
+  { p: 'vambraces', slot: 'hands', n: 1, off: 0, sw: 3, many: 1 }, { p: 'boots', slot: 'feet', n: 1, off: 2, sw: 3, many: 1 }, { p: 'hood', slot: 'head', n: 1, off: 4, sw: 3 },
+  { p: 'chaps', slot: 'legs', n: 3, off: 6, sw: 7, many: 1 }, { p: 'tunic', slot: 'body', n: 5, off: 8, sw: 11 }];
+const CRAFT_ACTIONS = [
+  { id: 'cr_leather', name: 'Leather',         lvl: 1,  xp: 20,  drop: 'leather',        inputs: { cowhide: 1 },    look: crLook('leather') },
+  { id: 'cr_wolf',    name: 'Cured wolf hide', lvl: 20, xp: 55,  drop: 'cured_wolf',     inputs: { wolf_pelt: 1 },  look: crLook('wolf') },
+  { id: 'cr_bear',    name: 'Cured bear hide', lvl: 30, xp: 80,  drop: 'cured_bear',     inputs: { bear_hide: 1 },  look: crLook('bear') },
+  { id: 'cr_shadow',  name: 'Shadow leather',  lvl: 50, xp: 150, drop: 'shadow_leather', inputs: { rotten_cloth: 1, ectoplasm: 1 }, look: crLook('shadow') },
+].map(a => ({ ...a, group: 'Leather', base: 1, max: 1, swings: 4, dq: a.xp + CRAFT_SETS.find(s => s.mat === a.drop).xp / 2 }));   // dq: in daily quests a hide counts for half of what sewing it gives, like bars in Smithing
+for (const s of CRAFT_SETS) CRAFT_PIECES.forEach((q, i) => {
+  const id = `${q.p}_${s.k}`, name = `${s.name} ${q.p}`, inputs = { [s.mat]: q.n, sinew: 1, ...(s.extra ? { [s.extra]: 1 } : {}) };
+  ITEMS[id] = { name, ...(q.many ? { pl: name } : {}), type: 'armor', slot: q.slot, skill: 'dexterity', req: s.lvl, noBuy: true,
+    cost: 2 * Math.round(Object.entries(inputs).reduce((t, [k, n]) => t + n * (ITEMS[k]?.value || 0), 0) * 1.6),   // sells for half: what went into it x1.6, like forged gear
+    rarity: s.lvl >= 50 ? 'epic' : s.lvl >= 30 ? 'rare' : s.lvl >= 10 ? 'uncommon' : 'common', mods: {}, stats: { def: s.def[i], ...(s.acc[i] ? { acc: s.acc[i] } : {}), crit: .01 },
+    desc: `Part of the ${s.name} set, for archers.`, look: { iconImg: `art/icons/cr-${s.k}-${q.p}.webp`, part: s.k } };
+  CRAFT_ACTIONS.push({ id: 'cr_' + id, group: 'Armor', set: s.k, name, lvl: s.lvl + q.off, base: 1, max: 1, swings: q.sw, xp: s.xp * q.n, drop: id, inputs, look: crLook(s.hide) });
+});
+CRAFT_ACTIONS.forEach(a => { a.xpWas = a.xp; });   // the server's limits go by this, like every other skill's
+Object.assign(SKILL.crafting, { gear: 'none', gearName: 'Crafting', verb: 'Crafting', heroBase: 'art/hero/fletch-base.webp', scene: 'forge', indoor: true, fx: 'stitch', actionsLabel: 'Recipes', toolLabel: 'Needles', slots: ['mainHand', 'hands'], groupOrder: ['Leather', 'Armor'], d: 'Tan hides into leather and sew it into armor' });
+const NEEDLE_RECIPE = { id: 'f_needle_steel', group: 'Tools', name: 'Steel needle', lvl: 20, base: 1, max: 1, swings: 4, xp: 1, drop: 'needle_steel', inputs: { bar_steel: 1 }, look: anvil('#ffb04a') };
+/* Crossbow bolts, in Fletching: a log makes 15 shafts, and 15 shafts and a bar make 15 bolts. No feathers. XP and time are the same as arrows of that metal
+   (copied at the end of the XP pacing below). They come out with Crafting and Dexterity */
+ITEMS.fl_bolt_shafts = { name: 'Bolt shafts', pl: 'Bolt shafts', type: 'resource', value: 1, desc: 'Short, thick sticks for crossbow bolts. Add metal tips to finish them.', look: { iconImg: 'art/icons/fl-bolt-shafts.webp' } };
+const BOLT_LOOK = w => ({ whittle: w, bg: 'art/fletching/bg-range.webp' });
+const BOLT_ACTIONS = [{ id: 'fl_bshafts', group: 'Bolts', name: 'Bolt shafts', lvl: 1, base: 1, max: 1, swings: 2, xp: 6, drop: 'fl_bolt_shafts', qty: 15, inputs: { log_normal: 1 }, look: BOLT_LOOK('#d8b47c'), like: 'fl_shafts' }];
+for (const m of FORGE_METALS) if (!m.drop) {
+  const like = SKILL.fletching.actions.find(a => a.drop === 'fl_arrow_' + m.k), name = `${m.name} bolts`;
+  ITEMS['fl_bolt_' + m.k] = { name, pl: name, type: 'resource', value: ITEMS['fl_arrow_' + m.k].value, rarity: ITEMS['fl_arrow_' + m.k].rarity, desc: `Heavy bolts with ${m.name.toLowerCase()} tips, for crossbows.`, look: { iconImg: `art/icons/fl-bolt-${m.k}.webp` } };
+  BOLT_ACTIONS.push({ id: 'fl_b_' + m.k, group: 'Bolts', name, lvl: like.lvl, base: 1, max: 1, swings: like.swings, xp: like.xp, drop: 'fl_bolt_' + m.k, qty: 15, inputs: { fl_bolt_shafts: 15, ['bar_' + m.k]: 1 }, look: BOLT_LOOK('#c9d3dc'), like: like.id });
+}
+/* everything Crafting changes in other skills: the Steel needle in Smithing, bolts in Fletching, the gloves from Bears, more Torn cloth, and the Leather stall */
+function craftLinks(on) {
+  if (on) SKILL.crafting.actions = CRAFT_ACTIONS; else delete SKILL.crafting.actions;
+  const R = SKILL.smithing.actions, at = R.indexOf(NEEDLE_RECIPE); if (on && at < 0) R.splice(R.findIndex(a => a.id === 'f_axe_steel'), 0, NEEDLE_RECIPE); if (!on && at >= 0) R.splice(at, 1);
+  const F = SKILL.fletching.actions, fb = F.indexOf(BOLT_ACTIONS[0]); if (on && fb < 0) F.push(...BOLT_ACTIONS); if (!on && fb >= 0) F.splice(fb, BOLT_ACTIONS.length);
+  const B = MONSTERS.find(m => m.id === 'bear'), Z = MONSTERS.find(m => m.id === 'zombie').extra.find(e => e.id === 'rotten_cloth'), G = B.extra.findIndex(e => e.id === 'stitch_gloves');
+  if (on && G < 0) B.extra.push({ id: 'stitch_gloves', p: .001 }); if (!on && G >= 0) B.extra.splice(G, 1); Z.p = on ? .6 : .4;
+  MARKS.find(m => m.id === 'pp_leather').soon = !on;
+}
+craftLinks(CR_LIVE);
+
+
+/* =========================================================
    DUNGEONS (0.1.101): the Ebony Castle. Five rooms, a few knights in each and the king in the last, over and over until
    you stop or are knocked out (then you start again from the first room). S.dun = { room, k: beaten in this room, hp: what the
    one you're fighting has left }.
@@ -918,7 +986,7 @@ const PACE = {
 /* 0.1.110: level 80 went from about 140 hours to about 210 for most skills, so that a cap of 90, 100, 110 and 120 can come later.
    Every action in a skill is slowed by the same amount: tiers are only 2-4% apart, so slowing some more than others would make old ones better.
    Smithing was the fastest (slowed more) and Cooking the slowest (hardly slowed). xpWas stays what it was */
-const PACE2 = { logging: .667, mining: .667, fishing: .75, pickpocketing: .667, cooking: .92, fletching: .667, smithing: .55, faith: .667, jewel: .667, combat: .667 };
+const PACE2 = { logging: .667, mining: .667, fishing: .75, pickpocketing: .667, cooking: .92, fletching: .667, smithing: .55, faith: .667, jewel: .667, crafting: .667, combat: .667 };
 /* Quick start: a new skill keeps the old speed until level 20, then the bonus fades out by level 35 (added to your other XP bonuses, see mods in js/state.js) */
 const QUICK_FULL = 20, QUICK_END = 35;
 const quickAt = (sk, L) => L >= QUICK_END ? 0 : Math.min(.5, 1 / (PACE2[SKILL[sk]?.group === 'combat' ? 'combat' : sk] || 1) - 1) * Math.min(1, (QUICK_END - L) / (QUICK_END - QUICK_FULL));
@@ -938,6 +1006,10 @@ const paceAt = (sk, L) => { const P = PACE[sk]; for (let i = 1; i < P.length; i+
   /* 0.1.110: daily quests keep paying what they did before (dq) */
   const slow2 = (a, k) => { if (!(a.xp > 0)) return; a.dq ||= a.xp; a.xp = Math.max(1, Math.round(a.xp * k)); };
   for (const s of SKILLS) if (s.actions && s.group !== 'combat' && PACE2[s.id]) s.actions.forEach(a => slow2(a, PACE2[s.id]));
+  if (!SKILL.crafting.actions) CRAFT_ACTIONS.forEach(a => slow2(a, PACE2.crafting));   // (while it's hidden, it isn't in the skills yet)
+  if (!SKILL.smithing.actions.includes(NEEDLE_RECIPE)) slow2(NEEDLE_RECIPE, 1);
+  { const k = act('smithing', 'f_dagger_steel'); for (const p of ['xp', 'xpWas', 'dq', 'swings']) NEEDLE_RECIPE[p] = k[p]; }
+  for (const a of BOLT_ACTIONS) { const k = act('fletching', a.like); for (const p of ['xp', 'xpWas', 'dq', 'swings']) a[p] = k[p]; }
   [...MONSTERS, ...DUN_FOES].forEach(m => slow2(m, PACE2.combat)); }
 /* 0.1.105: dungeons the Rankings count clears for. id: the counter in stats.targets (Rankings field c_<id>); xp: what one clear gives. A new dungeon is one more line here */
 const CLEARS = [{ id: 'ebony', name: 'Ebony Castle', pic: 'art/icons/dungeon-ebony-v1.webp', lvl: CASTLE.lvl, xp: DUN_ROOMS.reduce((t, r) => t + foeOf(r).xp * r.n, 0) }];

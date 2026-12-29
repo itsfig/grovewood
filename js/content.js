@@ -359,6 +359,7 @@ const castleMsg = () => `${CASTLE.title} opens in the story “${lineOf(QUESTS[C
 /* 0.1.92: skills are listed in the order the story unlocks them (combat and skills still to come keep their places at the end) */
 { const at = s => s.group === 'combat' ? 1e6 : SKILL_QUEST[s.id] ?? (s.actions && !s.soon ? -1 : 1e5); SKILLS.sort((a, b) => at(a) - at(b)); }
 function skillOpen(id) {
+  if (id === 'crafting' && !CR_LIVE) return !!S.set?.dev;   // 0.1.111: hidden for now. Its story opens it once it's out
   if (S.set?.dev && S.devStoryOpen && ['faith', 'jewel', 'pickpocketing'].includes(id)) return true;   // a Dev Menu switch, off by default
   if (S.skAll && !['faith', 'jewel', 'pickpocketing'].includes(id)) return true;   // 0.1.92: even the oldest saves open Faith and Jewelcrafting through their stories
   const k = SKILL[id]?.group === 'combat' ? 'strength' : id, i = SKILL_QUEST[k];
@@ -379,6 +380,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.111', at: '2026-12-29', notes: ['Getting the game ready for new skills. Nothing to see yet, but they are on the way'] },
   { v: '0.1.110', at: '2026-12-29', notes: ['Leveling now takes longer from about level 20: around 1.5x as long to reach level 80 in most skills. It makes room for higher level caps later, and new content will come with them. Nobody loses any XP or levels', 'NEW: Quick start. Every skill gives bonus XP until level 20, then it fades out by level 35, so new skills level as fast as before', 'Daily quests keep paying the same XP as before', 'Smithing was the fastest skill to level and Cooking the slowest, so they are closer to the rest now', 'Story Quests: more XP for a few steps, so the next step is not a long wait'] },
   { v: '0.1.109f', at: '2026-12-29', notes: ['Fixed: the Jeweler\'s gloves came off every time you closed the game. If you have them, they\'re back on'] },
   { v: '0.1.109e', at: '2026-12-29', notes: ['Inventory: rings, amulets, Jewelcrafting gear and Faith gear have their own headings now, instead of all being under Other', 'Mining: gems are found twice as often', 'Jewelcrafting: cutting gems and making jewelry give less XP, now that the Gem stall gives so many gems. Nobody loses any XP or levels they already have'] },

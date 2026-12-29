@@ -391,7 +391,8 @@ function dqGo(d, i) {
     if (!a.hp && needTool(sk, a)) { goThere(`skill:${sk}:${a.id}`); startAction(sk, a.id); return; }   // says which tool
   }
   if (a.hp) S.mstage = a.stage; else if (a.group) S.rtab = { ...S.rtab, [sk]: a.group };
-  if (a.group && typeof metalOf === 'function' && METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
+  if (a.set) S.rset = a.set;
+  else if (a.group && typeof metalOf === 'function' && METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
   openSkill(sk); skillTab = 'actions';
   if (!doing()) { startAction(sk, a.id); if (doing()) toast(`Now ${a.doing ? a.doing[0].toLowerCase() + a.doing.slice(1) : `${SKILL[sk].verb.toLowerCase()} ${a.name}`}`); }
   save(); rAll(); [$('scroller'), $('main')].forEach(e => { e.scrollTop = 0; }); scrollTo(0, 0);   // the scene first, to watch it start
@@ -710,12 +711,18 @@ function actionsHTML() {
   const tabs = `<div class="seg segn" role="tablist" style="--n:${groups.length}">${groups.map(g => `<button data-rtab="${g}" aria-selected="${g === tab}">${g}</button>`).join('')}</div>`;
   let list = sk.actions.filter(a => (a.group || '') === tab), pick = '';
   /* Weapons and Armor: one metal at a time, picked from a dropdown (saved, and shared by both tabs since 0.1.72c) */
-  if (METAL_TABS.includes(tab)) {
+  if (METAL_TABS.includes(tab) && vs !== 'crafting') {
     const both = sk.actions.filter(a => METAL_TABS.includes(a.group)), metals = METALS.filter(m => both.some(a => metalOf(a) === m));
     let cur = S.rmetal?.all || S.rmetal?.Armor || S.rmetal?.Weapons;   // the last two: saves from when each tab had its own
     if (!metals.includes(cur)) { const now = active && METAL_TABS.includes(action().group) ? metalOf(action()) : null; cur = now || [...metals].reverse().find(m => both.some(a => metalOf(a) === m && a.lvl <= L)) || metals[0]; }
     list = list.filter(a => metalOf(a) === cur);
     pick = `<label class="sortby metalpick"><span>Material</span><select id="rMetal">${metals.map(m => { return `<option value="${m}"${m === cur ? ' selected' : ''}>${ITEMS['bar_' + m].name.replace(' bar', '')}</option>`; }).join('')}</select></label>`;
+  }
+  /* Crafting's armor: one set at a time, the same way */
+  if (vs === 'crafting' && tab === 'Armor') {
+    let cur = S.rset; if (!CRAFT_SETS.some(s => s.k === cur)) cur = (active && action().set) || [...CRAFT_SETS].reverse().find(s => s.lvl <= L)?.k || CRAFT_SETS[0].k;
+    list = list.filter(a => a.set === cur);
+    pick = `<label class="sortby metalpick"><span>Armor set</span><select id="rSet">${CRAFT_SETS.map(s => `<option value="${s.k}"${s.k === cur ? ' selected' : ''}>${s.name} (Lv ${s.lvl})</option>`).join('')}</select></label>`;
   }
   return tabs + pick + `<div class="list">${list.map(a => actionRow(a, sk, L, active)).join('')}</div>`;
 }
@@ -1040,7 +1047,7 @@ const cap1 = t => t[0].toUpperCase() + t.slice(1);
 const PLANNED = id => ({ slime_gel: 'Alchemy will use it', rat_tail: 'Alchemy will use it', wolf_fang: 'Alchemy will use it', bear_claw: 'Alchemy will use it', vampire_fang: 'Alchemy will use it', troll_tusk: 'Alchemy will use it', rotten_cloth: 'Crafting will use it', cowhide: 'Crafting will turn it into leather gear', wolf_pelt: 'Crafting will turn it into leather gear', bear_hide: 'Crafting will turn it into leather gear',
   bar_silver: 'Jewelcrafting will set gems in it', bar_gold: 'Jewelcrafting will set gems in it',
   bones: 'Faith will let you offer them for blessings', small_bones: 'Faith will let you offer them for blessings' })[id]
-  || (/^fl_arrow_/.test(id) ? 'Dexterity (ranged combat) will use them as ammunition' : /^fl_.*(bow|short)$/.test(id) ? 'Dexterity (ranged combat) will use it as a weapon'
+  || (/^fl_(arrow|bolt)_/.test(id) ? 'Dexterity (ranged combat) will use them as ammunition' : /^fl_.*(bow|short)$/.test(id) ? 'Dexterity (ranged combat) will use it as a weapon'
     : /^log_/.test(id) ? 'Fletching will make bows from it'
     : /^gem_cut_/.test(id) ? 'Jewelcrafting will set it in jewelry' : /^gem_/.test(id) ? 'Jewelcrafting will cut and polish it' : '');
 /* A fishing tool: the fish it catches, and the level each needs (0.1.70m) */
@@ -1115,7 +1122,8 @@ function goThere(to) {
   else { go('skills'); openSkill(sk); }
   skillTab = 'actions';
   if (a?.group) S.rtab = sk === 'jewel' ? { ...S.rtab, jewel: a.group === 'Gems' ? 'Gems' : 'Jewelry', ...(a.group === 'Gems' ? {} : { jewelMetal: a.group }) } : { ...S.rtab, [vs]: a.group };   // 0.1.92: Jewelry has a metal row too
-  if (a && typeof metalOf === 'function' && METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
+  if (a?.set) S.rset = a.set;
+  else if (a && typeof metalOf === 'function' && METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
   rSkill(); scrollToList();
   if (a) setTimeout(() => hlSoon(`#p-trees [data-card="${a.id}"]`), 300);   // 0.1.92: pulses gold until you've seen it
 }
@@ -1581,7 +1589,7 @@ const COL_GROUPS = [   // Weapons and Armor come first (0.1.108b)
   { id: 'weapons', name: 'Weapons', img: 'art/icons/wep-steel-sword.webp', test: id => ITEMS[id].skill === 'strength' && ITEMS[id].type === 'weapon' },
   { id: 'armor', name: 'Armor and shields', img: 'art/icons/wep-steel-shield.webp', test: id => ITEMS[id].skill === 'strength' && ITEMS[id].type === 'armor' },
   { id: 'gather', name: 'Logs, ores and bars', img: ITEMS.bar_steel.look.iconImg, cats: ['logs', 'ores', 'bars'] }, { id: 'gems', name: 'Gems and jewelry', skill: 'jewel', cats: ['gems'], test: id => !!ITEMS[id].jewel },
-  { id: 'food', name: 'Food and fish', skill: 'cooking', cats: ['food', 'bait'] }, { id: 'bows', name: 'Bows and arrows', skill: 'fletching', cats: ['fletchmat', 'fletched'] },
+  { id: 'food', name: 'Food and fish', skill: 'cooking', cats: ['food', 'bait'] }, { id: 'bows', name: 'Bows and arrows', skill: 'fletching', cats: ['fletchmat', 'bolts', 'fletched'] },
   { id: 'drops', name: 'Monster drops', skill: 'strength', cats: ['drops'] }, { id: 'tools', name: 'Tools and outfits', skill: 'mining', test: id => !!ITEMS[id].slot },
   { id: 'misc', name: 'Everything else', img: 'art/icons/trophy.webp', test: () => true }];
 /* The parts of a category's page (0.1.108b): by material for weapons, armor and tools; by kind for the rest. Anything new that fits none goes under Other */
@@ -1857,8 +1865,8 @@ function bits(color, n, dxMin, dxMax, at = { x: 228, y: '51%' }) { if (S.set.low
 /* ---------- sound effects ----------
    Short clips played through Web Audio so they land right on the hit.
    Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
-const SFX = { quest: 'sfx/quest.mp3', coins: 'sfx/coins.mp3', swipe: 'sfx/swipe.mp3', offer: 'sfx/offer.mp3', jewelry: 'sfx/jewel.mp3', achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
-const SFX_GAIN = { quest: .42, coins: .4, swipe: .5, offer: .5, jewelry: .55, levelup: .33, shave: .6, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
+const SFX = { quest: 'sfx/quest.mp3', coins: 'sfx/coins.mp3', swipe: 'sfx/swipe.mp3', offer: 'sfx/offer.mp3', jewelry: 'sfx/jewel.mp3', achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', stitch: 'sfx/stitch.mp3', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
+const SFX_GAIN = { quest: .42, coins: .4, swipe: .5, offer: .5, jewelry: .55, levelup: .33, shave: .6, stitch: .45, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
 const sbuf = {}; let sfxLoading = false;
 /* Load the effect clips once (decoded clips work in any audio context, so a rebuilt one keeps them) */
 function sfxUnlock() {
@@ -1889,6 +1897,7 @@ function chips(kind) {
   if (!S.set.fx) return; const at = (kind === 'stone' || kind === 'wood' || kind === 'splash') && actSpot(vs, action()) || undefined;
   if (kind === 'stone') bits('#b8b2a4', 6, -40, 14, at);
   else if (kind === 'splash') { bits('#d6f0fb', 6, -34, 8, at); bits('#7cc0e0', 3, -24, 18, at); }
+  else if (kind === 'stitch') bits('#d9a066', 3, -12, 16, actSpot(vs, action()) || undefined);   // little bits of leather
   else if (kind === 'sparks') { bits('#ffd27a', 5, -30, 30); bits('#ff8a3d', 4, -20, 40); }
   else if (kind === 'shave' && SKILL[vs]?.hold) bits('#e8c98e', 4, -10, 24, { x: 192, y: '60%' });   // wood shavings off the knife, at the fist
   else bits('#f3d9a8', 5, -38, 12, at);
@@ -2038,6 +2047,7 @@ $('main').addEventListener('input', e => { if (e.target.id === 'bagSearch') { ba
 $('sheet').addEventListener('input', e => { if (e.target.id === 'qty' || e.target.id === 'qtyR') setQty(+e.target.value, +e.target.value >= (S.inv[sheetId] || 0), e.target.id); });
 $('main').addEventListener('change', e => {
   if (e.target.id === 'bagSort') { bagSort = e.target.value; rBag(); }
+  if (e.target.id === 'rSet') { S.rset = e.target.value; save(); rSkill(); }
   if (e.target.id === 'rMetal') { S.rmetal = { all: e.target.value }; save(); rSkill(); }
 });
 let sfxTry = 0;
