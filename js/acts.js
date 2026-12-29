@@ -40,8 +40,8 @@ const ACTS = {
   pick:      { ms: [560, 140, 120, 110, 100, 100, 110, 90, 90, 90, 130, 150], hit: 1330, every: 'try', once: true, front: 1, x: () => 29, wear: l => [l.head === 'pick_mask', l.body === 'pick_robe'] },
 };
 const ACT_S = .335, ACT_Y = 203 - 620 * ACT_S;   // the size of the art in the scene, and where its top is: feet on the ground line
-const actKey = (sk, a, ld = loadout(sk)) => sk === 'strength' ? 'war' + warKind(ld) : sk === 'pickpocketing' ? 'pick' : sk === 'fishing' ? (/harpoon/.test(a?.tool || '') ? 'harpoon' : /pole/.test(a?.tool || '') ? 'pole' : 'net') : ACTS[sk] ? sk : '';
-const actHas = sk => typeof sk === 'string' && (sk === 'strength' || !!ACT_ART[actKey(sk, sk === vs ? shown() : null)]);   // is this skill's new art in the game?
+const actKey = (sk, a, ld = loadout(sk)) => sk === 'strength' || sk === 'dexterity' ? 'war' + warKind(ld, sk) : sk === 'pickpocketing' ? 'pick' : sk === 'fishing' ? (/harpoon/.test(a?.tool || '') ? 'harpoon' : /pole/.test(a?.tool || '') ? 'pole' : 'net') : ACTS[sk] ? sk : '';
+const actHas = sk => typeof sk === 'string' && (sk === 'strength' || sk === 'dexterity' || !!ACT_ART[actKey(sk, sk === vs ? shown() : null)]);   // is this skill's new art in the game?
 const actPt = (K, p, a) => ({ x: ACTS[K].x(a) + p[0] * ACT_S, y: ACT_Y + p[1] * ACT_S });   // a point of the art, in the scene
 
 /* where the tool lands: the chips fly from here, and the tap circle sits on it */

@@ -414,7 +414,7 @@ const swingT = (sk = S.act.skill) => (isCombat(sk) ? weaponSpd(sk) : 1.1 / (1 + 
    Health:   100, +10 per level. Comes back 0.75% a second while fighting, 5% a second while resting. */
 const lvlBonus = sk => Math.round(5 + (lvl(sk).L - 1) * 85 / 89);
 const weaponSpd = (sk = S.act.skill) => ITEMS[loadout(sk).mainHand]?.spd || 1;
-const attackOf = (sk = S.act.skill) => Math.round(lvlBonus(sk) * weaponSpd(sk)) + stats(sk).atk;
+const attackOf = (sk = S.act.skill) => Math.round(lvlBonus(sk) * weaponSpd(sk)) + stats(sk).atk + ammoAtk(sk);
 /* Damage: each hit rolls between 25% of max and max. Max is 1.6x (1 + Attack x 0.5), so the
    average hit at Spirit 1 matches that. Spirit tilts rolls toward the top: the roll is u^(1/n)
    with n going from 1 at Spirit 1 to 4 at Spirit 90 (average 50% of the range up to 80%). */
@@ -424,7 +424,7 @@ const DMG_FLOOR = .25, DMG_MAX = 1.6;
 const WEAR_PER_SEC = 50 / 3600;
 const WHETS = ['whet_coarse', 'whet_slate', 'whet_diamond', 'whet_ember', 'whet_star'];
 const weapMetal = id => (/_(bronze|iron|steel|mith|ebony|moon|ember|star)$/.exec(id || '') || [])[1];
-const wornWeapon = (sk = 'strength') => { const id = S.load?.[sk]?.mainHand; return id && ITEMS[id] && ITEMS[id].type !== 'tool' && weapMetal(id) && SKILL[sk]?.group === 'combat' ? id : null; };
+const wornWeapon = (sk = 'strength') => { const id = S.load?.[sk]?.mainHand; return id && ITEMS[id] && ITEMS[id].type !== 'tool' && ITEMS[id].skill !== 'dexterity' && weapMetal(id) && SKILL[sk]?.group === 'combat' ? id : null; };
 const dura = id => S.dura?.[id] ?? 100;
 const duraK = d => d >= 50 ? 1 : .25 + .75 * Math.max(0, d) / 50;
 let wearOverride = null;   // while away: the average damage over the whole stretch
@@ -504,7 +504,7 @@ const inDungeon = a => !!a && (a.dun || DUN_FOES.includes(a));
 function castleFx(a, sk = S.act.skill) {
   if (!inDungeon(a)) return { dmg: 0, cut: 0, n: 0 };
   const l = S.load?.[sk] || {}, n = Object.keys(l).filter(k => k !== 'mainHand' && EBONY_GEAR.includes(l[k])).length;
-  return { dmg: EBONY_GEAR.includes(l.mainHand) ? EB_DMG : 0, cut: n * EB_CUT, n };
+  return { dmg: EBONY_GEAR.includes(l.mainHand) || l.mainHand === 'xbow_ebony' ? EB_DMG : 0, cut: n * EB_CUT, n };
 }
 const maxHit = (sk = S.act.skill, a) => Math.max(1, Math.round((1 + attackOf(sk) * .5) * DMG_MAX * devDmg * wearK(sk) * (1 + faithFx(sk).dmg) * (1 + castleFx(a, sk).dmg)));   // 0.1.86: Battle Fury
 const minHit = (sk = S.act.skill, a) => Math.max(1, Math.round(maxHit(sk, a) * DMG_FLOOR));
@@ -562,6 +562,29 @@ function fightFor(a, sec, sk = S.act.skill) {
   }
   return { kills: Math.floor(t / killTime(a, sk)), hp: Math.min(max, S.hp - d * t), died, t, ate };
 }
+/* ---------- BOWS AND AMMO (0.1.112) ----------
+   Every shot uses one arrow (bows) or bolt (crossbows), and its Attack is added to the bow's. The best one your Dexterity level
+   allows is used first, or the one you picked (S.set.ammo). When it runs out the next best takes over; with none left the fight stops. */
+const ammoKind = () => ITEMS[S.load?.dexterity?.mainHand]?.wkind === 'crossbow' ? 'bolt' : 'arrow';
+const ammoMetal = id => (id || '').split('_').pop();
+const ammoReq = id => FORGE_METALS.find(m => m.k === ammoMetal(id))?.req || 1;
+const ammoAll = (kind = ammoKind()) => Object.keys(AMMO_ATK).reverse().map(k => `fl_${kind}_${k}`);
+function ammoNow() {
+  const kind = ammoKind(), L = lvl('dexterity').L, ok = ammoAll(kind).filter(id => S.inv[id] > 0 && L >= ammoReq(id)), pick = S.set?.ammo?.[kind];
+  return ok.includes(pick) ? pick : ok[0] || null;
+}
+const ammoAtk = sk => sk === 'dexterity' ? AMMO_ATK[ammoMetal(ammoNow())] || 0 : 0;
+/* why an archer can't fight right now: '' if they can */
+const archerWhy = (sk = S.act.skill) => sk !== 'dexterity' ? '' : !ITEMS[S.load?.dexterity?.mainHand]?.wkind ? 'bow' : !ammoNow() ? ammoKind() : '';
+/* Shots a second in a long fight: none while a beaten monster is coming back */
+const shotRate = (a, sk = S.act.skill) => { const t = killTime(a, sk); return (t - RESPAWN) / weaponSpd(sk) / t; };
+/* fightFor, using up ammo. An archer stops early when the arrows in use run out (fightRun carries on with the next best) */
+function fightPart(a, sec) {
+  if (S.act.skill !== 'dexterity') return fightFor(a, sec);
+  if (archerWhy()) return { kills: 0, hp: S.hp, died: false, t: 0, ate: {}, out: true };
+  const id = ammoNow(), r = shotRate(a), can = S.inv[id] / r, f = fightFor(a, Math.min(sec, can)), n = f.t >= can - 1e-6 ? S.inv[id] : Math.min(S.inv[id], Math.floor(f.t * r + Math.random()));
+  S.inv[id] -= n; f.shots = { [id]: n }; return f;
+}
 /* ---------- THE DUNGEON (0.1.101, see DUNGEONS in data.js) ---------- */
 const dunState = () => S.dun ||= { room: 0, k: 0, hp: 0 };
 /* On to the next room once everyone in this one is beaten (after the king, back to the gate). Says whether you moved */
@@ -574,16 +597,22 @@ function dunRun(sk = S.act.skill) { const o = { t: 0, x: 0, lost: 0 }; for (cons
 /* Fight for a while without watching, and collect what it gave: { f: as fightFor, r: as grant }. The castle goes room by room;
    runs: stop after this many finished runs */
 function fightRun(a, sec, runs = Infinity) {
-  if (!a.dun) { const f = fightFor(a, sec); S.hp = f.hp; return { f, r: f.kills ? grant(a, f.kills) : null }; }
-  const f = { kills: 0, hp: S.hp, died: false, t: 0, ate: {} }, R = { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [], plat: 0 }, got = {}, run0 = S.stats.targets.ebony || 0, done = () => (S.stats.targets.ebony || 0) - run0;
-  for (let left = sec, i = 0; left > .01 && i < 20000 && done() < runs; i++) {
+  if (!a.dun && S.act.skill !== 'dexterity') { const f = fightFor(a, sec); S.hp = f.hp; return { f, r: f.kills ? grant(a, f.kills) : null }; }
+  const f = { kills: 0, hp: S.hp, died: false, t: 0, ate: {}, shots: {} }, R = { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [], plat: 0 }, got = {}, run0 = S.stats.targets.ebony || 0, done = () => (S.stats.targets.ebony || 0) - run0;
+  const took = x => { S.hp = x.hp; f.t += x.t; for (const id in x.ate) f.ate[id] = (f.ate[id] || 0) + x.ate[id]; for (const id in x.shots) f.shots[id] = (f.shots[id] || 0) + x.shots[id]; };
+  const gave = k => { const r = grant(a, k); f.kills += k; R.x += r.x; R.plat += r.plat || 0; if (r.up) R.up = r.up; for (const e of [{ id: r.drop, n: r.n }, ...r.extra]) got[e.id] = (got[e.id] || 0) + e.n; };
+  if (!a.dun) for (let left = sec, i = 0; left > .01 && i < 20; i++) {   // an archer anywhere else: one stretch for each kind of ammo
+    const x = fightPart(a, left); took(x); left -= x.t; if (x.kills) gave(x.kills);
+    if (x.died) { f.died = true; break; } if (x.out) { f.out = true; break; }
+  }
+  else for (let left = sec, i = 0; left > .01 && i < 20000 && done() < runs; i++) {
     dunSettle();
     const d = dunState(), kt = killTime(a), first = kt * (d.hp > 0 ? Math.min(1, d.hp / a.hp) : 1), all = first + kt * (dunAt().n - d.k - 1);
-    const x = fightFor(a, Math.min(left, all));
-    S.hp = x.hp; left -= x.t; f.t += x.t; for (const id in x.ate) f.ate[id] = (f.ate[id] || 0) + x.ate[id];
+    const x = fightPart(a, Math.min(left, all)); if (x.out) { f.out = true; break; }
+    took(x); left -= x.t;
     const t = x.t + 1e-6, k = t < first ? 0 : Math.min(dunAt().n - d.k, 1 + Math.floor((t - first) / kt));
     const rest = k ? 1 - (t - first - (k - 1) * kt) / kt : (first - t) / kt;   // how much of the next one is left
-    if (k) { const r = grant(a, k); f.kills += k; R.x += r.x; R.plat += r.plat || 0; if (r.up) R.up = r.up; for (const e of [{ id: r.drop, n: r.n }, ...r.extra]) got[e.id] = (got[e.id] || 0) + e.n; }
+    if (k) gave(k);
     if (x.died) { f.died = true; dunReset(); break; }
     if (d.k < dunAt().n) d.hp = Math.max(1, Math.round(a.hp * Math.min(1, rest)));
   }
@@ -735,7 +764,7 @@ function inscribe(id, bid) {
 function craftOn(on) {
   craftLinks(on); S.skills.crafting ||= { xp: 0 };
   if (on) { if (!(S.inv.needle_bone > 0)) { S.inv.needle_bone = 1; (S.everHad ||= {}).needle_bone = 1; } const ld = S.load.crafting ||= {}; if (!(S.inv[ld.mainHand] > 0)) ld.mainHand = S.inv.needle_steel > 0 && lvl('crafting').L >= 20 ? 'needle_steel' : 'needle_bone'; }
-  else if (S.act?.skill === 'crafting') { S.on = false; S.act = { skill: 'logging', action: 'normal' }; }
+  else { if (S.act?.skill === 'crafting' || S.act?.skill === 'dexterity') { S.on = false; S.act = { skill: 'logging', action: 'normal' }; } if (S.style === 'dexterity') S.style = 'strength'; }
 }
 if (CR_LIVE) craftOn(true);
 if (JF_LIVE) devJewelFaith(true);   // 0.1.92: before anything that lists the live skills

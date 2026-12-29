@@ -152,7 +152,7 @@ function placeMhp() {
   /* your health sits over your own head the same way */
   const hr = SKILL[vs].heroRect || [98, 67, 144.5], h = pt(hr[0] + hr[2] * .47, hr[1] - 3), p = $('phpTxt').parentElement;
   const nw = (p.querySelector('b')?.offsetWidth || 0) + 5;   // centre the bar and its number together over your head
-  p.style.left = (h.x - sr.left - nw / 2) + 'px'; p.style.top = (h.y - sr.top) + 'px'; p.style.width = bw + 'px';
+  p.style.left = Math.max(bw / 2 + 12, h.x - sr.left - nw / 2) + 'px'; p.style.top = (h.y - sr.top) + 'px'; p.style.width = bw + 'px';
 }
 /* Battery saver and text size live on the page itself */
 /* Text size: Small (the old Normal), Large, Larger. Desktop starts on Large until the player picks one; the old Small became Small too */
@@ -285,7 +285,7 @@ function rScene() {
   $('scene').classList.toggle('paused', !(S.on && watching()));
   $('scene').classList.toggle('aim', tool === 'bow' || tool === 'staff');
   $('scene').classList.toggle('fish', tool === 'rod' || tool === 'net'); $('scene').classList.toggle('spear', tool === 'harpoon'); $('scene').classList.toggle('whittle', tool === 'knife');
-  $('scene').classList.toggle('combat', isCombat(vs));
+  $('scene').classList.toggle('combat', isCombat(vs)); $('scene').classList.toggle('archer', vs === 'dexterity');
   const m = shown().look.monster;
   if (m) { $('mhp').style.setProperty('--mt', py((((shown().look.top || MONSTER_TOP[m]) - 14) / 240 * 100) + '%')); $('mname').innerHTML = `${shown().name} <span class="mlv">Lv ${shown().mlvl || shown().lvl}</span>`; }
   fitView(); requestAnimationFrame(placeMhp);   // re-centre on the new target
@@ -560,7 +560,7 @@ function rSegs() {
   if (S.set.scene === false) $('gearLine').textContent = `Health ${Math.ceil(S.hp)} / ${m}${S.set.autoEat === false ? '' : ` · Food: ${foods()[0] ? `${fmt(S.inv[foods()[0]])}× ${ITEMS[foods()[0]].short || ITEMS[foods()[0]].name}` : 'none'}`}`;
   /* Food button: the food auto-eat will use next, and how many */
   const f = foods()[0];
-  if (typeof rWhet === 'function') rWhet();
+  if (typeof rWhet === 'function') { rWhet(); rAmmo(); }
   $('foodBtn').innerHTML = S.set.autoEat === false ? '<span>Food:</span> <b>Off</b>' : f ? `<span>Food:</span> ${itemIcon(f)}<b>${fmt(S.inv[f])}× ${ITEMS[f].short || ITEMS[f].name}</b>` : '<span>Food:</span> <b>None</b>';
 }
 /* Combat stats overlay */
@@ -571,7 +571,7 @@ function combatHTML() {
   const sk = S.style || 'strength', a = S.act.skill === sk ? action() : lastFor(sk) || MONSTERS.find(m => !m.dev);
   const d = avgDmg(sk, a), t = weaponSpd(sk), st = stats(sk), p = hitChance(a, sk);
   const cells = [['Style', `${SKILL[sk].name} · Lv ${lvl(sk).L}`], ['Health', `${Math.ceil(S.hp)} / ${hpMax()}`],
-    ['Attack', `${attackOf(sk)} <small>(${Math.round(lvlBonus(sk) * t)} level + ${st.atk} gear)</small>`], ['Damage range per hit', `${minHit(sk, a)} to ${maxHit(sk, a)} <small>(average ${d.toFixed(1)} with crits)</small>`],
+    ['Attack', `${attackOf(sk)} <small>(${Math.round(lvlBonus(sk) * t)} level + ${st.atk} gear${ammoAtk(sk) ? ` + ${ammoAtk(sk)} ${ammoKind()}s` : ''})</small>`], ['Damage range per hit', `${minHit(sk, a)} to ${maxHit(sk, a)} <small>(average ${d.toFixed(1)} with crits)</small>`],
     ['Attack speed', `${t}s`], ['Accuracy', `${+accuracyOf(sk).toFixed(1)}`],
     ['Crit chance', `${+(critChance(sk) * 100).toFixed(2)}% <small>(Dexterity Lv ${lvl('dexterity').L})</small>`], ['Crit damage', `${Math.round(critMult(sk) * 100)}% <small>(Spirit Lv ${lvl('spirit').L})</small>`],
     ['Spirit luck', `Lv ${lvl('spirit').L} <small>(average roll ${Math.round(luckN() / (luckN() + 1) * 100)}% of the range)</small>`],
@@ -591,6 +591,7 @@ function fightNote(a, sk) {
 }
 /* Too hurt to start a fight? (under 30% health) */
 function tooHurt(sk) {
+  if (archerWhy(sk)) { ammoPop(); return true; }   // no bow, or nothing to shoot
   if (!isCombat(sk) || S.hp >= hpMax() * .3) return false;
   toast(`Still resting: ${Math.floor(S.hp / hpMax() * 100)}% health. Ready in about ${Math.ceil((hpMax() * .3 - S.hp) / (hpMax() * REGEN_REST * devK()))}s`);
   return true;
@@ -841,7 +842,7 @@ const jewelFits = (id, sk) => !ITEMS[id].jewel || (jewelWorth(id, sk) > 0 && (!I
 const ebHere = id => isCombat(S.act.skill) && S.act.action === 'ebony' && EBONY_GEAR.includes(id);
 const eqScore = (id, sk = eqSk) => { const it = ITEMS[id]; if (it.jewel) return jewelWorth(id, sk); return isCombat(it.skill) && it.slot === 'mainHand' ? rankHere(id) * 1000 + (it.stats?.atk || 0) : (isCombat(it.skill) ? ((it.stats?.def || 0) + (ebHere(id) ? 4 : 0)) * 1e7 : 0) + gearScore(it); };
 /* Fight weapons (0.1.73): a better metal is an upgrade; another kind in the same metal is a choice. (Training gear: 0) */
-const metalRank = id => FORGE_METALS.findIndex(m => m.k === weapMetal(id)) + 1;
+const metalRank = id => ITEMS[id]?.skill === 'dexterity' ? 1 + Math.floor(ITEMS[id].req / 10) : FORGE_METALS.findIndex(m => m.k === weapMetal(id)) + 1;
 const rankHere = id => metalRank(id) + (ebHere(id) ? 1.5 : 0);
 const byBest = sk => (a, b) => eqScore(b, sk) - eqScore(a, sk);
 /* The best thing you own and can use for a slot, if it beats what's there now */
@@ -906,7 +907,7 @@ function eqMainHTML(sk) {
 function eqGives(id, cur) {
   if (ITEMS[id]?.jewel) return jewelText(id, eqSk);   // 0.1.86
   const it = ITEMS[id], key = isCombat(it.skill) ? (it.slot === 'mainHand' ? 'atk' : 'def') : null, m = modsText(it.mods || {});
-  const t = [key && it.stats?.[key] && `${key === 'atk' ? 'Attack' : 'Defense'} +${it.stats[key]}`, key === 'atk' && it.spd && `Attack speed ${it.spd}s`, m !== 'No bonus' && m].filter(Boolean).join(' · ') || 'No bonus', crit = key === 'atk' && it.stats?.crit ? ` · Critical chance +${pct(it.stats.crit)}` : '';
+  const t = [key && it.stats?.[key] && `${key === 'atk' ? 'Attack' : 'Defense'} +${it.stats[key]}`, key === 'atk' && it.spd && `Attack speed ${it.spd}s`, m !== 'No bonus' && m].filter(Boolean).join(' · ') || 'No bonus', crit = (it.skill === 'dexterity' && it.stats?.acc ? ` · Accuracy +${it.stats.acc}` : '') + ((key === 'atk' || it.skill === 'dexterity') && it.stats?.crit ? ` · Critical chance +${pct(it.stats.crit)}` : '') + (it.skill === 'dexterity' && it.stats?.critDmg ? ` · Critical damage +${pct(it.stats.critDmg)}` : '');
   if (!cur || cur === id || (key === 'atk' && ITEMS[cur].spd !== it.spd)) return t + crit;   // weapons with different speeds can't be compared by Attack alone
   const val = x => (key ? ITEMS[x].stats?.[key] : ITEMS[x].mods?.acc) || 0, x = val(id) - val(cur);
   return t + (Math.abs(x) < 1e-9 ? '' : ` <span class="${x > 0 ? 'upv' : 'dnv'}">${x > 0 ? '▲' : '▼'} ${key ? Math.abs(x) : pct(Math.abs(x))}</span>`) + crit;
@@ -915,7 +916,7 @@ function eqPickHTML(sk, slot) {
   const cur = loadout(sk)[slot] || null, all = eqAll(sk, slot), spot = all.some(id => bySpot(ITEMS[id])), auto = !spot && autoGearOn() && !JEWEL_SLOTS.includes(slot), hand = slot === 'mainHand' || slot === 'offHand';
   const row = (id, cls, btn, sub = '') => `<div class="eqr ${cls}" data-item="${id}">${rIcon(id)}<div><b>${ITEMS[id].name}</b><small>${eqGives(id, spot ? null : cur)}</small>${sub}</div>${btn}</div>`;
   const own = all.filter(id => S.inv[id] > 0 && id !== cur).sort(byBest(sk)), best = [cur, ...own].filter(Boolean).sort(byBest(sk))[0];
-  const wk = isCombat(sk) && slot === 'mainHand' ? ITEMS[cur || best]?.wkind || 'sword' : null, both = slot === 'offHand' && shieldless(loadout(sk).mainHand) ? ITEMS[loadout(sk).mainHand].name : '';   // the next weapon to aim for is the same kind; both: a weapon that can't be used with a shield
+  const wk = isCombat(sk) && slot === 'mainHand' ? ITEMS[cur || best]?.wkind || (sk === 'dexterity' ? 'shortbow' : 'sword') : null, both = slot === 'offHand' && shieldless(loadout(sk).mainHand) ? ITEMS[loadout(sk).mainHand].name : '';   // the next weapon to aim for is the same kind; both: a weapon that can't be used with a shield
   const next = all.filter(id => eqGet(id) && !(S.inv[id] > 0) && id !== cur && (wk ? ITEMS[id].wkind === wk && (!best || metalRank(id) > metalRank(best)) : !best || eqScore(id, sk) > eqScore(best, sk))).sort((a, b) => eqScore(a, sk) - eqScore(b, sk))[0];
   const btn = id => spot || both || (auto && meetsReq(id) && !wk) ? '' : meetsReq(id) ? `<button class="btn ${cur && (wk ? metalRank(id) <= metalRank(cur) : eqScore(id, sk) <= eqScore(cur, sk)) ? 'ghost' : 'gold'}" data-eqput="${id}">Equip</button>` : `<button class="btn ghost" disabled>Lv ${ITEMS[id].req}</button>`;
   return `<div class="eqtop"><button class="eqx" data-eqback="1" aria-label="Back">‹</button><b class="eqt">${eqName(sk, slot)}</b><button class="eqx" data-close="1" aria-label="Close">✕</button></div>
@@ -1038,6 +1039,7 @@ function usesOf(id) {
     else out.push(`${sk.name}: makes ${xs[0].a.name}, ${xs[1].a.name} and ${xs.length - 2} more (${span}), ${uses}`);
   }
   if (!live.length && all.length) out.push(`Not used yet. ${cap1(LATER)}, ${all[0].sk.name} will turn it into ${andList(all.map(x => x.a.name))}`);
+  if (!SKILL.dexterity.soon && /^fl_(arrow|bolt)_/.test(id)) out.push(`Shoot them with ${id.includes('bolt') ? 'a crossbow' : 'a shortbow or longbow'} (Dexterity Lv ${ammoReq(id)})`, 'One is used with every shot');
   const homes = typeof BUILDINGS === 'undefined' ? [] : BUILDINGS.filter(b => !b.soon && (b.mats || []).some(m => m[id]));
   if (homes.length) out.push(`Homestead: builds and upgrades the ${andList(homes.map(b => b.name))}`);
   return out;
@@ -1064,7 +1066,7 @@ function gearUse(id, it) {
   if (it.slot !== 'mainHand') return [`${it.slot === 'offHand' ? 'Hold it' : many ? 'Wear them' : 'Wear it'} in fights to take less damage`];
   if (it.disabled) return ['Can be made and sold, but not equipped yet: only swords work in fights for now'];
   const w = weapMetal(id), stones = WHETS.filter(x => ITEMS[x].whet.metals.includes(w)).map(x => ITEMS[x].name);
-  return [`Equip it to fight with ${sk.name}`, stones.length ? `Gets dull as you fight. Sharpen it with ${/^[AEIOU]/.test(stones[0]) ? 'an' : 'a'} ${andList(stones, 'or')}` : 'Never gets dull'];
+  return [`Equip it to fight with ${sk.name}`, it.skill === 'dexterity' ? `Uses ${it.wkind === 'crossbow' ? 'bolts' : 'arrows'}, and never needs sharpening` : stones.length ? `Gets dull as you fight. Sharpen it with ${/^[AEIOU]/.test(stones[0]) ? 'an' : 'a'} ${andList(stones, 'or')}` : 'Never gets dull'];
 }
 function usageOf(id) {
   const it = ITEMS[id], out = [];
@@ -1865,8 +1867,8 @@ function bits(color, n, dxMin, dxMax, at = { x: 228, y: '51%' }) { if (S.set.low
 /* ---------- sound effects ----------
    Short clips played through Web Audio so they land right on the hit.
    Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
-const SFX = { quest: 'sfx/quest.mp3', coins: 'sfx/coins.mp3', swipe: 'sfx/swipe.mp3', offer: 'sfx/offer.mp3', jewelry: 'sfx/jewel.mp3', achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', stitch: 'sfx/stitch.mp3', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
-const SFX_GAIN = { quest: .42, coins: .4, swipe: .5, offer: .5, jewelry: .55, levelup: .33, shave: .6, stitch: .45, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
+const SFX = { quest: 'sfx/quest.mp3', coins: 'sfx/coins.mp3', swipe: 'sfx/swipe.mp3', offer: 'sfx/offer.mp3', jewelry: 'sfx/jewel.mp3', achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', stitch: 'sfx/stitch.mp3', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', bow: 'sfx/bow.mp3', xbow: 'sfx/xbow.mp3', arrow: 'sfx/arrow.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
+const SFX_GAIN = { quest: .42, coins: .4, swipe: .5, offer: .5, jewelry: .55, levelup: .33, shave: .6, stitch: .45, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, bow: .4, xbow: .5, arrow: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
 const sbuf = {}; let sfxLoading = false;
 /* Load the effect clips once (decoded clips work in any audio context, so a rebuilt one keeps them) */
 function sfxUnlock() {
@@ -3194,6 +3196,7 @@ function tqStart(quiet) {
   if (e.dq && !dqPlan(e, quiet)) return false;   // picks the next step
   const a = tqAct(e.sk, e.id); if (!a || a.soon || a.disabled || lvl(e.sk).L < a.lvl || !skillOpen(e.sk) || (a.dun && !castleOpen())) return false;
   if (a.inputs && canMake(a) < 1) return false;
+  if (a.hp && archerWhy(e.sk)) return false;
   if (!a.hp && needTool(e.sk, a)) return false;
   if (tqDone(e)) return false;
   /* remember what you were doing before the queue took over, to go back to it when the queue is done */
@@ -3211,6 +3214,7 @@ function tqBack(quiet) {
   const p = S.tqPrev; delete S.tqPrev; if (!p || tqList().length) return false;
   const a = tqAct(p.skill, p.action); if (!a || a.soon || a.disabled || lvl(p.skill).L < a.lvl || (a.dun && !castleOpen())) return false;
   if (a.inputs && canMake(a) < 1) return false;
+  if (a.hp && archerWhy(p.skill)) return false;
   if (!a.hp && needTool(p.skill, a)) return false;
   if (quiet) { if (a.tool) S.load[p.skill].mainHand = a.tool; S.act = { ...p }; S.last = { ...S.last, [p.skill]: p.action }; S.on = true; }
   else startAction(p.skill, p.action);
@@ -3726,12 +3730,46 @@ const whetBtn = (() => { const fb = $('foodBtn'); if (!fb) return null; const b 
 function rWhet() {
   if (!whetBtn) return;
   const id = wornWeapon('strength');
-  whetBtn.hidden = !id || !isCombat(vs);
+  whetBtn.hidden = !id || !isCombat(vs) || vs === 'dexterity';   // archers have the Ammo button there
   if (!id) return;
   const d = Math.round(dura(id)), st = pickStone(id);
   whetBtn.classList.toggle('dull', d < 50); whetBtn.classList.toggle('dullno', d < 50 && !st);   // dull with nothing to sharpen it: it pulses
   whetBtn.innerHTML = `<span>Sharpen:</span> <b>${d}%</b>${st ? ` ${itemIcon(st)}<b>${fmt(S.inv[st])}</b>` : ' <b class="wnone">No stones</b>'}`;
 }
+/* Archers (0.1.112): the Ammo button, in the same corner, and its menu */
+const ammoBtn = (() => { if (!whetBtn) return null; const b = document.createElement('button'); b.className = 'foodbtn whetbtn'; b.id = 'ammoBtn'; b.hidden = true; b.type = 'button'; b.setAttribute('aria-label', 'Arrows and bolts'); whetBtn.after(b); b.addEventListener('click', e => { e.stopPropagation(); openAmmo(); }); return b; })();
+function rAmmo() {
+  if (!ammoBtn) return; ammoBtn.hidden = vs !== 'dexterity'; if (ammoBtn.hidden) return;
+  const id = ammoNow(), t = ammoKind() === 'bolt' ? 'Bolts' : 'Arrows'; ammoBtn.classList.toggle('dullno', !id && !!archerWhy('dexterity'));
+  const h = `<span>${t}:</span> ${id ? `${itemIcon(id)}<b>${fmt(S.inv[id])}</b>` : '<b class="wnone">None</b>'}`; if (ammoBtn.dataset.h !== h) { ammoBtn.innerHTML = h; ammoBtn.dataset.h = h; }
+}
+function openAmmo() {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null;
+  const kind = ammoKind(), Kind = kind === 'bolt' ? 'Bolts' : 'Arrows', now = ammoNow(), pick = S.set.ammo?.[kind] || 'auto', L = lvl('dexterity').L, list = ammoAll(kind).filter(id => S.inv[id] > 0 || S.everHad[id]), use = list.filter(id => S.inv[id] > 0 && L >= ammoReq(id)), n = use.reduce((t, id) => t + S.inv[id], 0);
+  const a = S.act.skill === 'dexterity' ? action() : lastFor('dexterity') || MONSTERS[0], left = n && ITEMS[loadout('dexterity').mainHand]?.wkind ? dur(n / shotRate(a, 'dexterity')) : '';
+  const row = (id, name, sub, ic) => `<button class="card foodrow${pick === id ? ' cur' : ''}" data-ammopick="${id}" aria-pressed="${pick === id}">${ic}<div><b>${name}</b><small>${sub}</small></div><span class="tick">${pick === id ? '✓' : ''}</span></button>`;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic">${itemIcon(now || `fl_${kind}_bronze`)}</span><div><b>${Kind}</b><small>${left ? `${fmt(n)} left · Lasts about ${left}` : `You have none`}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="sdesc">Every shot uses one ${kind}, and its Attack is added to your ${kind === 'bolt' ? 'crossbow' : 'bow'}'s. ${kind === 'bolt' ? 'Shortbows and longbows use arrows.' : 'Crossbows use bolts.'}</p>
+    <h3 class="fh">${Kind} to use</h3><div class="list">${row('auto', `Best ${kind}s first`, 'Uses the strongest you have', '<span class="ic autoic">★</span>')}
+    ${list.map(id => row(id, ITEMS[id].name, `Attack +${AMMO_ATK[ammoMetal(id)]} · ${L < ammoReq(id) ? `Needs Dexterity level ${ammoReq(id)}` : `${fmt(S.inv[id] || 0)} in your Inventory`}`, rIcon(id))).join('')}</div>
+    <p class="note">When the ${kind}s you pick run out, the next best are used. With none left, you stop fighting.</p>
+    <button class="btn ghost wide" data-ammomake="${kind}">Make ${kind}s in Fletching</button>`;
+  $('sheet').hidden = false;
+}
+/* Can't shoot: what's missing, and a button that takes you there */
+function ammoPop() {
+  const why = archerWhy('dexterity'), bow = why === 'bow', own = bow && eqAll('dexterity', 'mainHand').some(id => S.inv[id] > 0 && meetsReq(id)); if (!why) return;
+  let el = $('ammoPop'); if (!el) { el = document.createElement('div'); el.id = 'ammoPop'; el.className = 'modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el); el.addEventListener('click', e => { if (e.target === el || e.target.closest('button')) el.hidden = true; }); }
+  el.innerHTML = `<div class="box outbox"><div class="ic">${itemIcon(bow ? 'fl_shortbow' : `fl_${why}_bronze`)}</div><h2>${bow ? 'You need a bow' : `Out of ${why}s`}</h2>
+    <p>${bow ? own ? 'Equip one of your bows to fight with Dexterity.' : 'Dexterity fights with a bow or a crossbow. Make your first Shortbow in Fletching.' : `Every shot uses one ${why}. Make more in Fletching to keep fighting.`}</p>
+    <button class="btn" ${own ? 'data-eqopen="dexterity"' : `data-ammomake="${bow ? 'bow' : why}"`}>${own ? 'Open Equipment' : bow ? 'Make a Shortbow' : `Make ${why}s`}</button><button class="btn ghost" data-out="close">OK</button></div>`; el.hidden = false;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ammopick],[data-ammomake],#ammoPop [data-eqopen]'); if (!b) return; const d = b.dataset;
+  if (d.ammopick) { S.set.ammo = { ...S.set.ammo, [ammoKind()]: d.ammopick }; save(); rScene(); rSegs(); openAmmo(); return; }
+  if (d.eqopen) { openEquip('dexterity', 'mainHand'); return; }
+  closeSheet(); const L = lvl('fletching').L, id = d.ammomake === 'bow' ? 'fl_short' : SKILL.fletching.actions.filter(a => a.drop?.startsWith(`fl_${d.ammomake}_`) && a.lvl <= L && !/shafts/.test(a.drop)).pop()?.id; if (id) goThere(`skill:fletching:${id}`);
+});
 /* 0.1.103c: a quest that asks you to sharpen lets you do it right away, however sharp the weapon is */
 const SHARP_QUESTS = ['a8s', 'bg3'];
 const sharpQuest = () => SHARP_QUESTS.includes(curQuest()?.id) && !questReady();

@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.111';
+const GAME_VERSION = 'Alpha 0.1.112';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -543,7 +543,7 @@ const SKILLS = [
       { id: 'cedar', name: 'Cedar tree', lvl: 70, base: .20, max: .50, swings: 8, xp: 220, drop: 'log_cedar', look: { img: 'art/logging/tree2-cedar.webp', dx: -4, bg: 'art/logging/bg2-cedar.webp', bark: '#9a5238', leaf: ['#6a8a4a', '#48663a'], shape: 'cone', tall: 1 } },
       { id: 'redwood', name: 'Redwood tree', lvl: 75, base: .15, max: .45, swings: 9, xp: 280, drop: 'log_redwood', look: { img: 'art/logging/tree2-redwood.webp', bg: 'art/logging/bg2-redwood.webp', bark: '#7e3a24', leaf: ['#5a6a30', '#3e4c22'], shape: 'cone', tall: 1 } },
     ] },
-  { id: 'fletching', iconImg: 'art/icons/skill-fletching.webp', gear: 'none', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', heroBase: 'art/hero/fletch-base.webp', hold: true, scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand', 'head', 'hands'], groupOrder: ['Arrows', 'Bolts', 'Strings', 'Bows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
+  { id: 'fletching', iconImg: 'art/icons/skill-fletching.webp', gear: 'none', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', heroBase: 'art/hero/fletch-base.webp', hold: true, scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand', 'head', 'hands'], groupOrder: ['Arrows', 'Bolts', 'Strings', 'Bows', 'Crossbows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
     /* Batches: qty is how many one go makes (from what it uses). Fletching never fails */
     actions: [
       { id: 'fl_shafts',   group: 'Arrows', name: 'Arrow shafts',    lvl: 1,  base: 1, max: 1, swings: 2, xp: 6,   drop: 'fl_shafts',       qty: 15, inputs: { log_normal: 1 },                 look: { whittle: '#d8b47c', bg: 'art/fletching/bg-range.webp' } },
@@ -671,14 +671,14 @@ const BAG_CATS = [
   { id: 'bars',      name: 'Bars',              one: 'Bar',              test: (it, id) => id.startsWith('bar_') },
   { id: 'food',      name: 'Food',              one: 'Food',             test: (it, id) => it.type === 'resource' && (it.heal || /^(raw|cooked|burnt)_/.test(id)) },
   { id: 'leathers',  name: 'Leather',           one: 'Leather',          test: (it, id) => ['leather', 'cured_wolf', 'cured_bear', 'shadow_leather'].includes(id) },
-  { id: 'fletchmat', name: 'Fletching materials', one: 'Fletching material', test: (it, id) => id === 'sinew' || id === 'bow_string' || id === 'fl_shafts' || id === 'fl_headless' || id === 'fl_bolt_shafts' },
+  { id: 'fletchmat', name: 'Fletching materials', one: 'Fletching material', test: (it, id) => id === 'sinew' || id === 'bow_string' || id.startsWith('fl_stock_') || id.startsWith('limbs_') || id === 'fl_shafts' || id === 'fl_headless' || id === 'fl_bolt_shafts' },
   { id: 'bolts',     name: 'Bolts',             one: 'Bolts',            test: (it, id) => id.startsWith('fl_bolt_') },
-  { id: 'fletched',  name: 'Bows and arrows',   one: 'Bow or arrow',     test: (it, id) => id.startsWith('fl_') },
+  { id: 'fletched',  name: 'Bows and arrows',   one: 'Bow or arrow',     test: (it, id) => id.startsWith('fl_') && !it.slot },
   { id: 'bait',      name: 'Bait',              one: 'Bait',             test: (it, id) => id.endsWith('_bait') },
   { id: 'whet',      name: 'Sharpening stones', one: 'Sharpening stone', test: it => !!it.whet },
   { id: 'drops',     name: 'Monster drops',     one: 'Monster drop',     test: (it, id) => it.type === 'resource' && (MONSTER_DROPS.has(id) || it.look?.icon || it.found) },
   { id: 'melee',     name: 'Strength gear',        test: it => it.slot && it.skill === 'strength' },
-  { id: 'ranged',    name: 'Ranged gear',       test: it => it.slot && it.skill === 'dexterity' },
+  { id: 'ranged',    name: 'Dexterity gear',       test: it => it.slot && it.skill === 'dexterity' },
   { id: 'magic',     name: 'Magic gear',        test: it => it.slot && it.skill === 'spirit' },
   { id: 'rings',     name: 'Rings',             test: it => it.slot === 'ring' },
   { id: 'amulets',   name: 'Amulets',           test: it => it.slot === 'amulet' },
@@ -924,6 +924,62 @@ for (const m of FORGE_METALS) if (!m.drop) {
   ITEMS['fl_bolt_' + m.k] = { name, pl: name, type: 'resource', value: ITEMS['fl_arrow_' + m.k].value, rarity: ITEMS['fl_arrow_' + m.k].rarity, desc: `Heavy bolts with ${m.name.toLowerCase()} tips, for crossbows.`, look: { iconImg: `art/icons/fl-bolt-${m.k}.webp` } };
   BOLT_ACTIONS.push({ id: 'fl_b_' + m.k, group: 'Bolts', name, lvl: like.lvl, base: 1, max: 1, swings: like.swings, xp: like.xp, drop: 'fl_bolt_' + m.k, qty: 15, inputs: { fl_bolt_shafts: 15, ['bar_' + m.k]: 1 }, look: BOLT_LOOK('#c9d3dc'), like: like.id });
 }
+/* =========================================================
+   DEXTERITY (0.1.112): bows, crossbows and ammo. It comes out together with Crafting (CR_LIVE); until then only Dev accounts see it.
+   Bows are the ones Fletching has always made: craftLinks turns them from materials into weapons. A crossbow is a stock (Fletching),
+   limbs (Smithing) and a bow string. Every shot uses one arrow or bolt, and its Attack is added to the weapon's.
+   Bows and crossbows never need sharpening: the ammo is what they cost.
+   ========================================================= */
+const AMMO_ATK = { bronze: 2, iron: 4, steel: 6, mith: 8, ebony: 10, moon: 12, ember: 16, star: 20 };
+const BOW_KINDS = {
+  shortbow: { spd: 1.1, desc: 'The quickest shots of all. Uses arrows.' },
+  longbow:  { spd: 1.5, critDmg: .25, desc: 'A strong pull, and its critical hits land even harder. Uses arrows.' },
+  crossbow: { spd: 1.9, desc: 'Slow, very hard hits that seldom miss, and the thriftiest with ammo. Uses bolts.' },
+};
+/* level: [Attack of the shortbow, the longbow, the crossbow] */
+const BOW_ATK = { 1: [5, 10, 14], 10: [11, 19, 28], 20: [17, 27, 41], 30: [21, 30, 46], 40: [26, 37, 58], 50: [29, 43, 68], 60: [0, 0, 90], 70: [0, 0, 115] };
+const BOW_LIST = [['fl_shortbow', 'fl_longbow', 1, 'normal'], ['fl_oak_bow', 'fl_oak_longbow', 10, 'oak'], ['fl_willow_short', 'fl_willow_bow', 20, 'willow'], ['fl_maple_short', 'fl_maple_bow', 30, 'maple'], ['fl_spruce_short', 'fl_spruce_bow', 40, 'spruce'], ['fl_yew_short', 'fl_yew_bow', 50, 'yew']];
+const bowStats = (kind, L) => ({ atk: BOW_ATK[L][['shortbow', 'longbow', 'crossbow'].indexOf(kind)], ...(BOW_KINDS[kind].critDmg ? { critDmg: BOW_KINDS[kind].critDmg } : {}), ...(kind === 'crossbow' ? { acc: Math.round(.1 * (5 + 3.5 * (L - 1))) } : {}) });   // a crossbow adds about 10% to the Accuracy you have when you can use it
+const BOW_GEAR = {};   // what each bow becomes once it's a weapon
+BOW_LIST.forEach(([s, l, L, wood]) => [[s, 'shortbow'], [l, 'longbow']].forEach(([id, kind]) => {
+  BOW_GEAR[id] = { type: 'weapon', slot: 'mainHand', skill: 'dexterity', req: L, cost: ITEMS[id].value * 2, noBuy: true, spd: BOW_KINDS[kind].spd, wkind: kind, twoHand: true, mods: {}, stats: bowStats(kind, L), desc: BOW_KINDS[kind].desc, wood };
+}));
+const BOW_WAS = Object.fromEntries(Object.keys(BOW_GEAR).map(id => [id, { type: ITEMS[id].type, desc: ITEMS[id].desc }]));
+const AMMO_WAS = {}, AMMO_DESC = {};
+for (const e of ['arrow', 'bolt']) ITEMS[`fl_${e}_ebony`] = { name: `Ebony ${e}s`, pl: `Ebony ${e}s`, type: 'resource', value: 12, rarity: 'rare', found: 'Found in the Ebony Castle', desc: `Black ${e}s the castle guards carry. They can't be made.`, look: { iconImg: `art/icons/fl-${e}-ebony.webp` } };
+for (const k in AMMO_ATK) for (const e of ['arrow', 'bolt']) { const id = `fl_${e}_${k}`; AMMO_WAS[id] = ITEMS[id].desc; AMMO_DESC[id] = `${e === 'arrow' ? 'For shortbows and longbows' : 'For crossbows'}. Adds ${AMMO_ATK[k]} Attack to every shot.${k === 'ebony' ? ' Can\'t be made, only found.' : ''}`; }
+/* the first bows and leather, from before Fletching: never given out again */
+['bow_training', 'bow_oak', 'bow_willow', 'bow_maple', 'dex_vest', 'dex_scout', 'dex_cap'].forEach(id => { ITEMS[id].soon = true; });
+/* wood, level, XP before the pacing below */
+const STOCKS = [['normal', 'Normal', 1, 130], ['oak', 'Oak', 10, 315], ['willow', 'Willow', 20, 480], ['maple', 'Maple', 30, 725], ['spruce', 'Spruce', 40, 880], ['yew', 'Yew', 50, 965], ['cedar', 'Cedar', 60, 1085], ['redwood', 'Redwood', 70, 1240]];
+const XBOWS = [['bronze', 'normal', 305], ['iron', 'oak', 755], ['steel', 'willow', 1150], ['mith', 'maple', 1740], ['ebony', 'spruce', 2110], ['moon', 'yew', 2310], ['ember', 'cedar', 2600], ['star', 'redwood', 2980]];
+const XBOW_ACTIONS = [], LIMB_RECIPES = [];
+for (const [w, name, L, xp] of STOCKS) {
+  ITEMS['fl_stock_' + w] = { name: `${name} stock`, type: 'resource', value: Math.round(ITEMS['log_' + w].value * 2 * 1.3), rarity: ITEMS['log_' + w].rarity, desc: 'The body of a crossbow. Add limbs and a bow string.', look: { iconImg: `art/icons/fl-stock-${w}.webp` } };
+  XBOW_ACTIONS.push({ id: 'fl_st_' + w, group: 'Crossbows', name: `${name} stock`, lvl: L, base: 1, max: 1, swings: 3, xp, drop: 'fl_stock_' + w, inputs: { ['log_' + w]: 2 }, look: BOLT_LOOK('#b88850') });
+}
+for (const [k, wood, xp] of XBOWS) {
+  const m = FORGE_METALS.find(x => x.k === k), L = m.req, bar = ITEMS['bar_' + k]?.value ?? ITEMS.bar_mith.value * 1.3;
+  ITEMS['limbs_' + k] = { name: `${m.name} limbs`, pl: `${m.name} limbs`, type: 'resource', value: Math.round(bar * 2 * 1.6), rarity: ITEMS['bar_' + k]?.rarity, ...(k === 'ebony' ? { found: 'Found in the Ebony Castle', rarity: 'epic' } : {}), desc: k === 'ebony' ? 'The arms of a crossbow, black and unbending. Fit them to a Spruce stock.' : 'The arms of a crossbow. Fit them to a stock with a bow string.', look: { iconImg: `art/icons/limbs-${k}.webp` } };
+  const inputs = { ['fl_stock_' + wood]: 1, ['limbs_' + k]: 1, bow_string: 1 };
+  ITEMS['xbow_' + k] = { name: `${m.name} crossbow`, type: 'weapon', slot: 'mainHand', skill: 'dexterity', req: L, noBuy: true, spd: BOW_KINDS.crossbow.spd, wkind: 'crossbow', twoHand: true, rarity: ITEMS['sword_' + k].rarity, mods: {}, stats: bowStats('crossbow', L),
+    cost: 2 * Math.round(Object.keys(inputs).reduce((t, id) => t + (ITEMS[id]?.value || 0), 0) * 1.2), desc: BOW_KINDS.crossbow.desc, look: { iconImg: `art/icons/xbow-${k}.webp` } };
+  XBOW_ACTIONS.push({ id: 'fl_x_' + k, group: 'Crossbows', name: `${m.name} crossbow`, lvl: L, base: 1, max: 1, swings: 7, xp, drop: 'xbow_' + k, inputs, look: BOLT_LOOK('#c9d3dc') });
+  if (!m.drop) LIMB_RECIPES.push({ id: 'f_limbs_' + k, group: 'Weapons', name: `${m.name} limbs`, lvl: L, drop: 'limbs_' + k, inputs: { ['bar_' + k]: 2 }, look: RECIPES.find(a => a.id === 'f_sword_' + k).look, like: 'f_sword_' + k, base: 1, max: 1, swings: 4, xp: 1 });
+}
+XBOW_ACTIONS.sort((a, b) => a.lvl - b.lvl);   // each stock right before its crossbow
+/* who carries ammo */
+const AMMO_DROPS = [['goblin', 'fl_arrow_bronze', .25], ['ogre', 'fl_arrow_steel', .25], ['troll', 'fl_arrow_mith', .25], ['eb_knight', 'fl_arrow_ebony', .2], ['eb_knight', 'fl_bolt_ebony', .2]].map(([m, id, p]) => [m, { id, p, amt: [1, 1, 1] }]);
+Object.assign(SKILL.dexterity, { bareBody: true, slots: ['mainHand', 'head', 'body', 'legs', 'hands', 'feet'], hitSfx: 'arrow', heroRect: [36, 71, 148], gearName: 'Dexterity', d: 'Fighting from afar with bows and crossbows. Raises Accuracy and crit chance' });
+/* Dexterity on or off (craftLinks) */
+function dexLinks(on) {
+  SKILL.dexterity.soon = !on;
+  for (const id in BOW_GEAR) { const it = ITEMS[id]; if (on) Object.assign(it, BOW_GEAR[id]); else { for (const k in BOW_GEAR[id]) delete it[k]; Object.assign(it, BOW_WAS[id]); } }
+  for (const id in AMMO_WAS) ITEMS[id].desc = (on ? AMMO_DESC : AMMO_WAS)[id];
+  const F = SKILL.fletching.actions, at = F.indexOf(XBOW_ACTIONS[0]); if (on && at < 0) F.push(...XBOW_ACTIONS); if (!on && at >= 0) F.splice(at, XBOW_ACTIONS.length);
+  const R = SKILL.smithing.actions; for (const r of LIMB_RECIPES) { const i = R.indexOf(r); if (on && i < 0) R.splice(R.findIndex(a => a.id === r.like) + 1, 0, r); if (!on && i >= 0) R.splice(i, 1); }
+  for (const [m, e] of [...AMMO_DROPS, ...DUN_FOES.map(f => [f.id, f.limbs])]) { const X = foeById(m).extra, i = X.indexOf(e); if (on && i < 0) X.push(e); if (!on && i >= 0) X.splice(i, 1); }
+}
 /* everything Crafting changes in other skills: the Steel needle in Smithing, bolts in Fletching, the gloves from Bears, more Torn cloth, and the Leather stall */
 function craftLinks(on) {
   if (on) SKILL.crafting.actions = CRAFT_ACTIONS; else delete SKILL.crafting.actions;
@@ -932,8 +988,8 @@ function craftLinks(on) {
   const B = MONSTERS.find(m => m.id === 'bear'), Z = MONSTERS.find(m => m.id === 'zombie').extra.find(e => e.id === 'rotten_cloth'), G = B.extra.findIndex(e => e.id === 'stitch_gloves');
   if (on && G < 0) B.extra.push({ id: 'stitch_gloves', p: .001 }); if (!on && G >= 0) B.extra.splice(G, 1); Z.p = on ? .6 : .4;
   MARKS.find(m => m.id === 'pp_leather').soon = !on;
+  dexLinks(on);
 }
-craftLinks(CR_LIVE);
 
 
 /* =========================================================
@@ -959,6 +1015,7 @@ const DUN_ROOMS = [
   { name: 'Grand Gallery',      foe: 'eb_knight', n: 4, bg: 'art/dungeon/ebony-4.webp' },
   { name: 'Throne Room',        foe: 'eb_king',   n: 1, bg: 'art/dungeon/ebony-5.webp' },
 ];
+DUN_FOES.forEach(f => { f.limbs = { id: 'limbs_ebony', p: f.ebony / EBONY_GEAR.length }; });   // each as rare as any one piece of Ebony gear
 const foeOf = r => DUN_FOES.find(f => f.id === r.foe);
 DUN_ROOMS.forEach(r => { r.look = { ...foeOf(r).look, bg: r.bg }; });
 const dunAt = () => { let i = 0; try { i = S.dun?.room | 0; } catch (e) {} return DUN_ROOMS[i] || DUN_ROOMS[0]; };   // (S isn't there yet while the game starts)
@@ -1010,6 +1067,8 @@ const paceAt = (sk, L) => { const P = PACE[sk]; for (let i = 1; i < P.length; i+
   if (!SKILL.smithing.actions.includes(NEEDLE_RECIPE)) slow2(NEEDLE_RECIPE, 1);
   { const k = act('smithing', 'f_dagger_steel'); for (const p of ['xp', 'xpWas', 'dq', 'swings']) NEEDLE_RECIPE[p] = k[p]; }
   for (const a of BOLT_ACTIONS) { const k = act('fletching', a.like); for (const p of ['xp', 'xpWas', 'dq', 'swings']) a[p] = k[p]; }
+  for (const a of XBOW_ACTIONS) if (!a.xpWas) { slow(a, paceAt('fletching', a.lvl)); slow2(a, PACE2.fletching); }
+  for (const a of LIMB_RECIPES) { const k = act('smithing', a.like); for (const p of ['xp', 'xpWas', 'dq', 'swings', 'base', 'max']) a[p] = k[p]; }
   [...MONSTERS, ...DUN_FOES].forEach(m => slow2(m, PACE2.combat)); }
 /* 0.1.105: dungeons the Rankings count clears for. id: the counter in stats.targets (Rankings field c_<id>); xp: what one clear gives. A new dungeon is one more line here */
 const CLEARS = [{ id: 'ebony', name: 'Ebony Castle', pic: 'art/icons/dungeon-ebony-v1.webp', lvl: CASTLE.lvl, xp: DUN_ROOMS.reduce((t, r) => t + foeOf(r).xp * r.n, 0) }];
@@ -1019,3 +1078,4 @@ Object.defineProperty(CASTLE, 'look', { get: () => dunAt().look });
 MONSTERS.push(CASTLE);
 STAGES.push({ id: 'ebony', dungeon: true, name: CASTLE.title, lv: '30+', bg: DUN_ROOMS[0].bg, song: { id: 'knights', name: "Knight's Castle", src: 'music/knights-castle.mp3' } });
 const foeById = id => id === 'ebony' ? dunFoe() : MONSTERS.find(m => m.id === id) || DUN_FOES.find(m => m.id === id);
+craftLinks(CR_LIVE);   // (here, once the XP pacing and the castle are set up)

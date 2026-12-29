@@ -34,7 +34,8 @@ const foeStart = a => a.dun && S.dun?.hp > 0 ? Math.min(a.hp, S.dun.hp) : a.hp; 
 function attack(a, w) {
   if (foe == null || foe <= 0) foe = foeStart(a);
   { const now = performance.now(), dt = lastWear ? Math.min(10, (now - lastWear) / 1000) : 0; lastWear = now;   // the weapon wears as you fight
-    const st = wearTick(dt); if (st && w) { float('Sharpened', 'heal', '22%', 0, px(150)); rSegs(); } }
+    const st = wearTick(dt); if (st && w) { float('Sharpened', 'heal', '22%', 0, px(heroMid())); rSegs(); } }
+  if (S.act.skill === 'dexterity') { if (archerWhy()) { outOfAmmo(a); return; } shotUsed(); }
   const pm = perfTake(false);   // a Perfect always lands (0.1.65b)
   if (pm > 1 || Math.random() < hitChance(a)) { let d = Math.max(1, Math.round(rollHit(S.act.skill, a) * pm)); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; warHit = { at: performance.now(), ok: true, crit }; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit(S.act.skill, a) * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
   else if (warHit = { at: performance.now(), ok: false, crit: false }, w) { float('Miss', 'miss mmiss', '30%', 0, px(259)); sfx('miss'); } else hitPop(0);
@@ -64,20 +65,32 @@ function attack(a, w) {
 function struck(a, w) {
   if (devGod) return;   // God Mode: no damage
   const d = monHitRoll(a);
-  if (!d) { if (w) float('Blocked', 'hurt', '30%', 0, px(150)); return; }   // armor soaked it all
+  if (!d) { if (w) float('Blocked', 'hurt', '30%', 0, px(heroMid())); return; }   // armor soaked it all
   S.hp = Math.max(0, S.hp - d);
   rSegs();
-  if (w) { float(`-${d}`, 'hurt', '30%', 0, px(150)); hurtFx(); }
+  if (w) { float(`-${d}`, 'hurt', '30%', 0, px(heroMid())); hurtFx(); }
   if (S.hp <= 0) { knockedOut(a); return; }
   if (S.hp < hpMax() * eatAt()) {   // auto-eat
     const id = eatOne();
-    if (id) { if (w) float(`+${ITEMS[id].heal}`, 'heal', '22%', 250, px(150)); rSegs(); liveActions(); }
+    if (id) { if (w) float(`+${ITEMS[id].heal}`, 'heal', '22%', 250, px(heroMid())); rSegs(); liveActions(); }
   }
 }
 /* Being hit: the fighter flinches and flashes red, and the health pill flashes */
+const heroMid = () => S.act.skill === 'dexterity' ? 100 : 150;   // archers stand further back
 function hurtFx() {
   if (!S.set.fx) return;
   ['hero', 'phpTxt'].forEach(id => { const el = id === 'hero' ? $('hero') : $('phpTxt').parentElement; el.classList.remove('hurt'); el.getBoundingClientRect(); el.classList.add('hurt'); });
+}
+/* Archers: one arrow or bolt gone. Says so when a kind runs out and the next best takes over */
+function shotUsed() {
+  const id = ammoNow(); S.inv[id] -= 1; S.stats.shots = (S.stats.shots || 0) + 1;
+  if (S.inv[id] > 0) return; const next = ammoNow(); if (next) toast(`Out of ${plural(id, 2)}. Now using ${plural(next, 2)}`);
+}
+/* No bow, or nothing left to shoot: the Task queue or the AFK Assistant carries on, or the fight stops */
+function outOfAmmo(a) {
+  if (typeof tqRunning === 'function' && tqRunning() && (tqFinish() || tqBack())) { rAll(); save(); return; }
+  if (typeof assistFallback === 'function' && assistFallback(false, archerWhy() === 'bow' ? '' : `Ran out of ${ammoKind()}s.`)) { rAll(); save(); return; }
+  S.on = false; hits = 0; restart(); rScene(); rAll(); save(); ammoPop();
 }
 function knockedOut(a, quiet) {
   const who = a.name; if (a.dun) dunReset();   // the dungeon: back to the first room
@@ -100,7 +113,8 @@ function bulkFight(sec) {
   const a = action();
   afkGrant = true; let f, r; try { ({ f, r } = fightRun(a, sec * devK())); } finally { afkGrant = false; }   // the tab was hidden: that counts as away
   if (r) after(r, true);
-  if (f.kills || f.died) report({ sec, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate });
+  if (f.kills || f.died) report({ sec, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate, shots: f.shots });
+  if (f.out) { outOfAmmo(a); return; }
   if (f.died) knockedOut(a, true);
 }
 
@@ -427,7 +441,7 @@ function offlineRun() {
     if (!S.on) {
       if (r.out && restockFor(action(), true)) { S.on = true; continue; }   // Auto-Restock bought more bait
       if (r.out && g && (tqFinish(true) || tqBack(true))) continue;   // out of materials: next in the queue, if any
-      if (r.out && typeof assistFallback === 'function' && assistFallback(true, `Ran out of materials for ${action().name}.`)) continue;
+      if (r.out && typeof assistFallback === 'function' && assistFallback(true, action().hp ? `Ran out of ${ammoKind()}s.` : `Ran out of materials for ${action().name}.`)) continue;
       break;
     }
     if (!g || !r.used) break;   // no goal: this task had all the time
@@ -463,11 +477,12 @@ function offlineFight(left, g, away) {
   if (typeof xpBoostAvg === 'function') xpBoostOverride = xpBoostAvg(Date.now() - away * 1000, Date.now());
   const { f, r } = fightRun(a, sec, a.dun && g && g.mode !== 'lvl' ? Math.max(1, tqLeft(g)) : Infinity);
   if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
-  wearOverride = null; if (a.dun && !f.died) sec = f.t;
+  wearOverride = null; if ((a.dun || f.out) && !f.died) sec = f.t;
   if (f.died) { S.on = false; S.hp = Math.min(hpMax(), hpMax() * REGEN_REST * (left - f.t)); }   // rested after being knocked out
-  if (!f.kills && !f.died) return { used: sec };
-  report({ sec: f.died ? f.t : sec, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
-  return { used: f.died ? f.t : sec, died: f.died };
+  if (f.out) S.on = false;   // no ammo left
+  if (!f.kills && !f.died && !f.out) return { used: sec };
+  report({ sec: f.died ? f.t : sec, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate, shots: f.shots, out: f.out && !(typeof tqRunning === 'function' && S.tq?.length > 1), ranFor: sec, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
+  return { used: f.died ? f.t : sec, died: f.died, out: f.out };
 }
 
 /* What raises the away limit, for the note when you were gone longer than it */
@@ -501,6 +516,7 @@ function report(o) {
   if (o.died) { rep.died = true; rep.tDie = o.tDie; }
   if (o.out) { rep.out = true; rep.ranFor = (rep.sec - o.sec) + (o.ranFor || o.sec); }
   if (o.capped) rep.capped = Math.max(rep.capped || 0, o.capped);
+  for (const id in o.shots || {}) if (o.shots[id]) rep.shots = { ...rep.shots, [id]: (rep.shots?.[id] || 0) + o.shots[id] };
   for (const id in o.ate || {}) rep.ate = { ...rep.ate, [id]: (rep.ate?.[id] || 0) + o.ate[id] };
   rAway();
 }
@@ -537,13 +553,15 @@ function rAway() {
   const notes = [
     fight && !R.died && ['❤️', `${Math.ceil(S.hp)} / ${hpMax()} health left`],
     ateN && ['🍖', `Ate ${ate.length === 1 ? `${fmt(ateN)} ${plural(ate[0][0], ateN)}` : `${fmt(ateN)} pieces of food`}`],
+    R.shots && ['🏹', `Used ${andList(Object.entries(R.shots).map(([id, n]) => `${fmt(n)} ${plural(id, n)}`))}`],
     R.upk && ['🏠', `${fmt(R.upk)} coins paid in Homestead upkeep`],
     ...[...new Set(R.notes || [])].map(t => ['•', t]), ...buyLines(R.buys).map(t => ['🛒', t]),
     typeof levelOf === 'function' && levelOf('home') > 0 && R.sec > 8 * 3600 && !R.capped && ['⏳', `Your ${B('home').stages[stageOf('home') - 1].name} (Level ${levelOf('home')}) lets you work up to ${hrs(awayHours())}`],
   ].filter(Boolean);
   const bad = [
     fight && R.died && `<div class="awbad">${heartIc('#8a7f76')}<span><b>Knocked out</b> after ${dur(R.tDie)}. ${a.dun ? 'Bring more food, then start again from room 1.' : 'Rest, then try an easier monster or better gear.'}</span></div>`,
-    R.out && `<div class="awbad"><span class="ic">${itemIcon(Object.keys(a.inputs || {})[0] || a.drop)}</span><span><b>Ran out of ${Object.keys(a.inputs || {}).filter(id => (S.inv[id] || 0) < a.inputs[id]).map(id => ITEMS[id].name.toLowerCase()).join(' and ') || 'materials'}</b>${R.ranFor ? ` after ${dur(R.ranFor)}` : ''}. Get more to keep going.</span></div>`,
+    R.out && fight && `<div class="awbad"><span class="ic">${itemIcon(`fl_${ammoKind()}_bronze`)}</span><span><b>Ran out of ${ammoKind()}s</b>${R.ranFor ? ` after ${dur(R.ranFor)}` : ''}. Make more in Fletching to keep fighting.</span></div>`,
+    R.out && !fight && `<div class="awbad"><span class="ic">${itemIcon(Object.keys(a.inputs || {})[0] || a.drop)}</span><span><b>Ran out of ${Object.keys(a.inputs || {}).filter(id => (S.inv[id] || 0) < a.inputs[id]).map(id => ITEMS[id].name.toLowerCase()).join(' and ') || 'materials'}</b>${R.ranFor ? ` after ${dur(R.ranFor)}` : ''}. Get more to keep going.</span></div>`,
     bagUsed() >= bagCap() && `<div class="awbad"><span class="ic">${BAG_IC}</span><span><b>Inventory ${bagUsed() > bagCap() ? `over by ${bagUsed() - bagCap()}` : 'full'}</b> (${bagUsed()} / ${bagCap()}). You kept everything, but new kinds of items can't be picked up until you sell some or buy more space.</span></div>`,
   ].filter(Boolean).join('');
   const tasks = many ? chainSum(all.filter(c => c.done > 0)) : [], open = !!document.querySelector('#away .awtasks[open]');
