@@ -440,11 +440,11 @@ function offlineRun() {
   if (typeof blessCost === 'function' && blessCost() > 0) { const c = blessCost() * away; if ((S.inv.favor || 0) >= c) S.inv.favor -= c; else S.bless.on = []; }
   /* 0.1.57: the away time is worked through task by task. A task with a goal (from the Task queue) stops when it's met
      and the next queued one starts; crafting that runs out of materials moves on too */
-  let left = away, n = 0, died = false;
+  let left = away, n = 0, died = false; restSecs = 0;
   while (left > 1 && S.on && n++ < 400) {   // daily quests can take many short steps (0.1.99e)
     const g = typeof tqGoal === 'function' ? tqGoal() : null;
     const r = isCombat(S.act.skill) ? offlineFight(left, g, away) : offlineSeg(left, g, away);
-    left -= Math.max(1, r.used); died = r.died;
+    left -= Math.max(1, r.used) + restSecs; restSecs = 0; died = r.died;
     if (died && g?.dq && dqKo(true)) { died = false; continue; }   // daily quests: on to the next one
     if (died) { if (typeof assistFallback === 'function' && assistFallback(true, `Knocked out by the ${action().name}.`)) { died = false; continue; } break; }   // the AFK Assistant gathers for the rest of the time
     if (g && tqDone(g)) { if (!tqFinish(true) && !tqBack(true) && !(typeof assistFallback === 'function' && assistFallback(true, 'Your Task queue finished.', true))) { S.on = false; break; } continue; }

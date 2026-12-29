@@ -95,7 +95,7 @@ function dqRng(seed) {
 }
 /* Everything that gives an item: gathering or making it, or the easiest monster if only monsters have it */
 function dqSources(it) {
-  const out = [], style = S.style && !SKILL[S.style]?.soon ? S.style : 'strength';
+  const out = [], style = matStyle();
   SKILLS.forEach(s => { if (s.actions && !s.soon && s.group !== 'combat') s.actions.forEach(a => { if (a.drop === it && !a.pool && !a.soon && !a.dev && !a.disabled) out.push({ sk: s.id, a }); }); });
   if (!out.length) MONSTERS.filter(m => !m.dun && !m.dev && !m.soon && !m.disabled && !STAGES.find(t => t.id === m.stage)?.soon && (m.drop === it || (m.extra || []).some(x => x.id === it && x.p >= .25))).sort((x, y) => x.lvl - y.lvl).forEach(a => out.push({ sk: style, a }));
   return out;
@@ -105,12 +105,18 @@ function dqCan(sk, a, seen = []) {
   if (!a || a.soon || a.dev || a.disabled || a.once || !skillOpen(sk) || lvl(sk).L < (a.lvl || 1)) return false;
   return Object.keys(a.inputs || {}).every(id => BAITS.includes(id) || (!seen.includes(id) && dqSources(id).some(x => dqCan(x.sk, x.a, [...seen, id]))));
 }
-/* What quests can ask for: the best few things you can do in each open skill (fighting: the style you use) */
+/* 0.1.114: Strength and Dexterity each get their own quests. Dexterity's start once you have a bow or crossbow you can use */
+const dqBow = () => !SKILL.dexterity.soon && skillOpen('dexterity') && Object.keys(S.inv).some(id => S.inv[id] > 0 && ITEMS[id]?.wkind && ITEMS[id].skill === 'dexterity' && ITEMS[id].slot === 'mainHand' && meetsReq(id));
+const dqFighter = id => id !== 'dexterity' || dqBow();
+/* What a quest is counted by: its action's counter, or for Dexterity, only what you beat with a bow or crossbow */
+const dqKey1 = q => q.s === 'dexterity' ? 'dex:' + q.a : q.a;
+const dqCnt = k => (k.startsWith('dex:') ? S.stats.dexT?.[k.slice(4)] : S.stats.targets[k]) || 0;
+/* What quests can ask for: the best few things you can do in each open skill */
 function dqPool() {
   const out = [];
   for (const s of SKILLS) {
     if (['jewel', 'faith'].includes(s.id)) continue;   // 0.1.92: they run on gems and bones, so 12 minutes' worth would be far too many
-    if (!s.actions || s.soon || !skillOpen(s.id) || (s.group === 'combat' && s.id !== (S.style || 'strength'))) continue;
+    if (!s.actions || s.soon || !skillOpen(s.id) || (s.group === 'combat' && !dqFighter(s.id))) continue;
     const L = lvl(s.id).L;
     const list = s.actions.filter(a => !a.dun && !a.soon && !a.dev && !a.disabled && (a.lvl || 1) <= L && dqCan(s.id, a) && !(a.stage && STAGES.find(t => t.id === a.stage)?.soon))
       .sort((a, b) => (b.lvl || 1) - (a.lvl || 1));   // best first: quests pick from the top few
@@ -129,7 +135,7 @@ function dqMake(rand, day) {
   return { s: P.s, a: a.id, n: Math.max(5, Math.min(DQ_MAX, dqNice((P.s === 'crafting' ? DQ_MINS / 3 : DQ_MINS) * 60 / Math.max(.5, dqTime(a, P.s))))), p: 0 };
 }
 const dqClockOk = () => !(typeof CLOUD !== 'undefined' && CLOUD.user && typeof CLOCK !== 'undefined' && !CLOCK.ok);
-const dqSeen = id => { if (S.dq.seen[id] == null) S.dq.seen[id] = S.stats.targets[id] || 0; };
+const dqSeen = q => { const k = dqKey1(q); if (S.dq.seen[k] == null) S.dq.seen[k] = dqCnt(k); };
 /* This week's quests, up to today's (a new week starts fresh) */
 function dqEnsure() {
   if (!S.stats || !dqClockOk()) return S.dq;
@@ -141,9 +147,9 @@ function dqEnsure() {
     if (!made) dqTick(true);   // what was done before these quests doesn't count for them
     const rand = dqRng(`${wk}|${d}|${S.uid || ''}`), list = [];
     for (let i = 0; i < DQ_PER_DAY; i++) { const q = dqMake(rand, list); if (q) list.push(q); }
-    S.dq.days[d] = list; list.forEach(q => dqSeen(q.a)); made = true;
+    S.dq.days[d] = list; list.forEach(dqSeen); made = true;
   }
-  dqFix();
+  dqFix(); for (const d in S.dq.days) for (const q of S.dq.days[d]) if (!dqMet(q)) dqSeen(q);
   return S.dq;
 }
 /* 0.1.99f: quests from before that need a level you don't have (for the materials) are changed for ones you can do.
@@ -153,9 +159,9 @@ function dqFix() {
   for (const d in S.dq.days) S.dq.days[d].forEach((q, i, l) => {
     const a = dqAct(q); if (dqMet(q) || !a || dqCan(q.s, a) || (a.inputs && lvl(q.s).L >= (a.lvl || 1) && canMake(a) >= q.n - q.p)) return;
     if (!ticked) { dqTick(true); ticked = true; if (dqMet(q)) return; }
-    const n = dqMake(dqRng(`${S.dq.wk}|${d}|fix${i}|${S.uid || ''}`), l); if (n) { l[i] = n; dqSeen(n.a); }
+    const n = dqMake(dqRng(`${S.dq.wk}|${d}|fix${i}|${S.uid || ''}`), l); if (n) { l[i] = n; dqSeen(n); }
   });
-  if (ticked) for (const id in S.dq.seen) if (!Object.values(S.dq.days).some(l => l.some(q => q.a === id && !dqMet(q)))) delete S.dq.seen[id];
+  if (ticked) for (const id in S.dq.seen) if (!Object.values(S.dq.days).some(l => l.some(q => dqKey1(q) === id && !dqMet(q)))) delete S.dq.seen[id];
 }
 /* 0.1.103: a full day went from 2 to 10 Platinum in the middle of this week: the days already done get the rest, once (the server knows: functions/rules.js) */
 const DQ_TOPUP = { wk: '2026-12-21', from: 2 };
@@ -199,14 +205,14 @@ function dqTick(quiet) {
   const D = S.dq; if (!D?.days || !S.stats) return;
   const met = [];
   for (const id in D.seen) {
-    const cur = S.stats.targets[id] || 0, did = cur - D.seen[id]; D.seen[id] = cur;
+    const cur = dqCnt(id), did = cur - D.seen[id]; D.seen[id] = cur;
     if (did > 0) for (let d = 0; d < 7; d++) for (const q of D.days[d] || []) {
-      if (q.a !== id || dqMet(q)) continue;
+      if (dqKey1(q) !== id || dqMet(q)) continue;
       q.p = Math.min(q.n, q.p + did);
       if (dqMet(q)) met.push({ q, d });
     }
   }
-  for (const id in D.seen) if (!Object.values(D.days).some(l => l.some(q => q.a === id && !dqMet(q)))) delete D.seen[id];
+  for (const id in D.seen) if (!Object.values(D.days).some(l => l.some(q => dqKey1(q) === id && !dqMet(q)))) delete D.seen[id];
   if (met.length && typeof dqDone === 'function') dqDone(met);
 }
 /* Swap a quest you'd rather not do for another (once a day) */
@@ -214,16 +220,16 @@ function dqSwap(d, i) {
   const D = S.dq, l = D?.days?.[d], q = l?.[i]; if (!q || dqMet(q) || (D.sw[d] || 0) >= DQ_SWAPS) return false;
   dqTick(true); if (dqMet(q)) return false;
   const n = dqMake(dqRng(`${D.wk}|${d}|swap${D.sw[d] || 0}|${S.uid || ''}`), l); if (!n) return false;   // anything not already on this day (this one included)
-  l[i] = n; D.sw[d] = (D.sw[d] || 0) + 1; dqSeen(n.a);
-  for (const id in D.seen) if (!Object.values(D.days).some(x => x.some(y => y.a === id && !dqMet(y)))) delete D.seen[id];
+  l[i] = n; D.sw[d] = (D.sw[d] || 0) + 1; dqSeen(n);
+  for (const id in D.seen) if (!Object.values(D.days).some(x => x.some(y => dqKey1(y) === id && !dqMet(y)))) delete D.seen[id];
   return true;
 }
 /* What it asks, in words */
 function dqText(q) {
   const a = dqAct(q); if (!a) return 'Quest';
-  if (a.hp) return `Defeat ${q.n} ${q.n === 1 ? a.name : a.name.replace(/f$/, 've') + 's'}`;
+  if (a.hp) return `Defeat ${q.n} ${q.n === 1 ? a.name : a.name.replace(/f$/, 've') + 's'}${q.s === 'dexterity' ? ' with Dexterity' : ''}`;
   if (a.steal) return `Steal from ${a.steal} ${q.n} times`;
-  const v = { logging: 'Chop', mining: 'Mine', fishing: 'Catch', cooking: 'Cook', fletching: 'Make', smithing: a.group === 'Bars' ? 'Smelt' : 'Forge' }[q.s] || 'Make';
+  const v = { logging: 'Chop', mining: 'Mine', fishing: 'Catch', cooking: 'Cook', fletching: 'Make', smithing: a.group === 'Bars' ? 'Smelt' : 'Forge', crafting: a.group === 'Leather' ? 'Tan' : 'Sew' }[q.s] || 'Make';
   const it = ITEMS[a.drop], nm = it ? (q.n === 1 ? it.name : it.pl ?? it.name.replace(/([^aeiou])y$/, '$1ie') + 's') : a.name;
   return `${v} ${q.n} ${nm}`;
 }

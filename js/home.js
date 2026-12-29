@@ -338,7 +338,8 @@ function openBuilding(id) {
 /* Tapping a material you're short of takes you to where you get it (and starts it if you can) */
 function getMore(id) {
   closeSheet();
-  if (typeof shopEntry === 'function' && shopEntry(id)) { go('shop'); return; }   // bait and other supplies: bought in the Shop
+  const sold = typeof shopEntry === 'function' && shopEntry(id);
+  if (sold && !(sold.daily && sourceOf(id))) { go('shop'); return; }   // bait and other supplies: bought in the Shop. Feathers only sell 500 a day, so those come from Chickens
   if (id === 'coins') { go('bag'); toast('Sell items in your Inventory for coins'); return; }
   const src = sourceOf(id); if (!src) { toast(`You can't get ${ITEMS[id].name} yet`); return; }
   showTab(src.sk, src.a); skillTab = 'actions'; openSkill(src.sk);

@@ -584,6 +584,8 @@ const shotRate = (a, sk = S.act.skill) => { const t = killTime(a, sk); return (t
 /* 0.1.113: the Hunter's Quiver: the share of your shots that come back, and how fast arrows really go with it */
 const quiverUp = () => Math.max(0, Math.min(QUIVER_PRICES.length, Math.floor(S.quiver) || 0));
 const ammoBack = () => S.inv.hunter_quiver > 0 ? QUIVER_BACK[quiverUp()] : 0;
+/* The style to fight with for materials: an archer with no bow or nothing left to shoot uses Strength */
+const matStyle = () => { const st = S.style && !SKILL[S.style]?.soon ? S.style : 'strength'; return st === 'dexterity' && archerWhy('dexterity') ? 'strength' : st; };
 const ammoRate = (a, sk) => shotRate(a, sk) * (1 - ammoBack());
 /* fightFor, using up ammo. An archer stops early when the arrows in use run out (fightRun carries on with the next best) */
 function fightPart(a, sec) {
@@ -645,6 +647,15 @@ function eatUp(need) {
     S.inv[id] -= n; ate[id] = n; need -= n * ITEMS[id].heal;
   }
   return ate;
+}
+/* 0.1.114: before a queued fight, with little health left (under 30%): eat first. While away, with nothing to eat, rest a few seconds instead
+   (restSecs comes off the time away). Before, the whole queue stopped there. False: still too hurt */
+let restSecs = 0;
+function healUp() {
+  const max = hpMax(); if (S.hp >= max * .3) return true;
+  const ate = eatUp(max * .7 - S.hp); for (const id in ate) S.hp = Math.min(max, S.hp + ate[id] * ITEMS[id].heal);
+  if (S.hp < max * .3 && afkGrant) { restSecs += (.6 - S.hp / max) / REGEN_REST; S.hp = max * .6; }
+  return S.hp >= max * .3;
 }
 /* Eat one piece of the best food right now; returns its id, or null if there's none */
 function eatOne() {
@@ -726,6 +737,7 @@ function grant(a, times) {
   S.stats.acts[sk] = (S.stats.acts[sk] || 0) + times;
   const foeId = a.dun ? dunFoe().id : a.id;
   if (!a.dun) S.stats.targets[a.id] = (S.stats.targets[a.id] || 0) + times;
+  if (a.hp && sk === 'dexterity') { const t = S.stats.dexT ||= {}; t[foeId] = (t[foeId] || 0) + times; }   // 0.1.114: beaten with Dexterity, for its daily quests
   if (S.side && typeof sideCount === 'function') sideCount(sk, foeId, times);   // side quests count while they're going
   if (a.hp) {   // what each monster has given you, for its details sheet
     const L = (S.stats.loot ||= {})[foeId] ||= {};

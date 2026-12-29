@@ -383,7 +383,7 @@ function dqPinTo(d, i) {
 /* 0.1.105b: Go on a daily quest starts it (before, it only opened the skill). When it can't start yet, it shows you where it is and why */
 function dqGo(d, i) {
   const q = S.dq?.days?.[d]?.[i], a = q && dqAct(q); if (!a) return;
-  let sk = q.s; if (a.hp) { const st = SKILL[S.style]?.soon ? 'strength' : S.style || 'strength'; if (lvl(st).L >= a.lvl) sk = st; }   // any style counts: keep yours if it's high enough
+  let sk = q.s; if (a.hp && sk !== 'dexterity') { const st = matStyle(); if (lvl(st).L >= a.lvl) sk = st; }   // any style counts for a Strength quest: keep yours if it's high enough. Dexterity's need a bow
   if (!skillOpen(sk)) { toast(lockMsg(sk)); return; }
   if (lvl(sk).L < (a.lvl || 1)) { goThere(`skill:${sk}:${a.id}`); toast(`${a.name} needs ${SKILL[sk].name} level ${a.lvl}`); return; }
   const doing = () => S.on && S.act.skill === sk && S.act.action === a.id;
@@ -1869,7 +1869,7 @@ function openSkill(id) {
 /* Out of materials: a pop-up naming what ran out, with a button that goes and gets more
    (fight the monster that drops it, gather it, or make it), picking the easiest way you've unlocked */
 function sourceOf(id) {
-  const style = !SKILL[S.style]?.soon && S.style ? S.style : 'strength', out = [];
+  const style = matStyle(), out = [];
   SKILLS.filter(s => s.actions && !s.soon && !isCombat(s.id)).forEach(s => s.actions.forEach(a => { if (a.drop === id && !a.pool) out.push({ sk: s.id, a, verb: s.id === 'fishing' ? 'Catch' : a.inputs ? 'Make' : s.id === 'mining' ? 'Mine' : s.id === 'logging' ? 'Chop' : 'Get' }); }));
   MONSTERS.filter(m => !m.dev && !m.dun).forEach(m => { if (m.drop === id || (m.extra || []).some(e => e.id === id && e.p >= .25)) out.push({ sk: style, a: m, verb: 'Fight' }); });
   const ok = out.filter(o => lvl(o.sk).L >= o.a.lvl);
@@ -1877,7 +1877,7 @@ function sourceOf(id) {
 }
 function outPop(a, sk = S.act.skill) {
   const miss = Object.entries(a.inputs).find(([id, q]) => (S.inv[id] || 0) < q)?.[0]; if (!miss) return;
-  const shop = typeof shopEntry === 'function' && shopEntry(miss), src = shop ? null : sourceOf(miss), it = ITEMS[miss], can = src && lvl(src.sk).L >= src.a.lvl;
+  const sold = typeof shopEntry === 'function' && shopEntry(miss), src = sold && !sold.daily ? null : sourceOf(miss), shop = sold, it = ITEMS[miss], can = src && lvl(src.sk).L >= src.a.lvl;
   const label = !src ? '' : src.verb === 'Fight' ? `Fight ${src.a.name}s` : src.verb === 'Make' ? `Make ${plural(miss, 2)}` : `${src.verb} ${src.a.name.replace(/ rock$/, '')}`;
   let el = $('outPop');
   if (!el) { el = document.createElement('div'); el.id = 'outPop'; el.className = 'modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el);
@@ -1886,8 +1886,8 @@ function outPop(a, sk = S.act.skill) {
       const g = e.target.closest('[data-out=go]'); if (g) { el.hidden = true; const t = SKILL[g.dataset.sk].actions.find(x => x.id === g.dataset.act); if (t) showTab(g.dataset.sk, t); skillTab = 'actions'; openSkill(g.dataset.sk); if (g.dataset.start) startAction(g.dataset.sk, g.dataset.act); } }); }
   el.innerHTML = `<div class="box outbox"><div class="ic">${itemIcon(miss)}</div><h2>Out of ${plural(miss, 2)}</h2>
     <p>You need ${plural(miss, 2)} to ${sk === 'cooking' ? 'cook' : sk === 'fishing' ? 'catch' : 'make'} ${a.name.replace(/^Cooked /i, '').toLowerCase()}.</p>
-    ${shop ? `<button class="btn" data-out="shop">Buy in the Shop</button>` : ''}
     ${src ? `<button class="btn" data-out="go" data-sk="${src.sk}" data-act="${src.a.id}"${can ? ' data-start="1"' : ''}>${can ? label : `${label} (Lv ${src.a.lvl})`}</button>` : ''}
+    ${shop ? `<button class="btn${src ? ' ghost' : ''}" data-out="shop">Buy in the Shop${shop.daily ? ` (${fmt(Math.max(0, shopLeft(shop)))} left)` : ''}</button>` : ''}
     <button class="btn ghost" data-out="close">OK</button></div>`;
   el.hidden = false;
 }
@@ -3210,7 +3210,7 @@ const tqGoal = () => tqRunning() ? tqHead() : null;
    elsewhere counts too. sk and id are the step being worked on now (see dqPlan): a quest itself, or getting materials for it.
    Then st = { it: the item, n: how many to have }. dq.q and dq.qs: the quest this step is for. dq.no: quests given up on (knocked out) */
 const dqKey = e => { if (!e.dq.all && !e.dq.a) { e.dq.a = e.id; e.dq.s = e.sk; } return e.dq; };   // queued before 0.1.99e
-const dqNow = q => Math.min(q.n, q.p + (S.dq.seen?.[q.a] != null ? Math.max(0, (S.stats.targets[q.a] || 0) - S.dq.seen[q.a]) : 0));   // counting what the quest hasn't been told about yet
+const dqNow = q => { const k = dqKey1(q); return Math.min(q.n, q.p + (S.dq.seen?.[k] != null ? Math.max(0, dqCnt(k) - S.dq.seen[k]) : 0)); };   // counting what the quest hasn't been told about yet
 const dqRest = q => q.c ? 0 : Math.max(0, q.n - dqNow(q));
 /* The entry's quests (the same thing on two days counts once: the one with the most left) */
 function dqList(e) {
@@ -3243,6 +3243,7 @@ const dqFor = q => dqText(q).replace(/^\S+ /, '');
 function dqStep(e) {
   const q = dqCur(e), a = tqAct(e.sk, e.id); if (!q || !a) return 'Daily quest'; if (!e.st) return dqText(q);
   const it = e.st.it.startsWith('ore_') ? ITEMS[e.st.it].name : plural(e.st.it, 2);
+  if (q.s === 'dexterity') { const more = /^fl_(arrow|bolt)_/.test(e.st.it) ? '' : ` for more ${ammoKind()}s`; return a.hp ? `Fight ${plMon(a)} to get ${it}${more}` : `${tqVerb(e.sk, a)} ${it}${more}`; }   // a Dexterity quest's ammo
   return a.hp ? `Fight ${plMon(a)} to get ${it} for ${dqFor(q)}` : `${tqVerb(e.sk, a)} ${it} for ${dqFor(q)}`;
 }
 const plMon = a => a.name.replace(/f$/, 've') + 's';
@@ -3266,6 +3267,7 @@ function tqStart(quiet) {
   if (a.hp && archerWhy(e.sk)) return false;
   if (!a.hp && needTool(e.sk, a)) return false;
   if (tqDone(e)) return false;
+  if (a.hp) healUp();
   /* remember what you were doing before the queue took over, to go back to it when the queue is done */
   if (!tqChain && S.on && S.act?.skill && !tqList().some(x => x.sk === S.act.skill && x.id === S.act.action)) S.tqPrev = { skill: S.act.skill, action: S.act.action };
   if (quiet) { if (a.tool) S.load[e.sk].mainHand = a.tool; S.act = { skill: e.sk, action: e.id }; S.last = { ...S.last, [e.sk]: e.id }; S.on = true; }
@@ -3396,10 +3398,22 @@ const dqPack = d => (S.tq || []).find(e => e.dq?.all && e.dq.w === S.dq?.wk && e
 const restockOn = () => !!S.restockOwn && S.restock?.on !== false;
 /* What to do next to get action a done n times: { sk, a } if it can go ahead, { sk, a, st } to get a missing material first
    (the most basic one, so ore before bars before swords), or { no: why not } */
+/* 0.1.114: a Dexterity quest: enough arrows or bolts for it first, making the best ones you can. If more can't be had, what you have is used up. Nothing given back: ready to fight */
+const ammoHave = () => ammoAll().reduce((t, id) => t + (lvl('dexterity').L >= ammoReq(id) ? S.inv[id] || 0 : 0), 0);
+const ammoFor = (a, n) => Math.ceil(n * killTime(a, 'dexterity') * ammoRate(a, 'dexterity') * 1.1) + 5;
+const ammoMake = () => ammoAll().filter(id => lvl('dexterity').L >= ammoReq(id)).map(id => dqSources(id).find(x => x.sk === 'fletching')).filter(x => x && lvl('fletching').L >= x.a.lvl);
+function dqAmmoWay(a, n, seen) {
+  if (archerWhy('dexterity') === 'bow') return { no: 'you need to equip a bow or crossbow' };
+  const have = ammoHave(), want = ammoFor(a, n); if (have >= want) return null;
+  let no = '';
+  for (const x of ammoMake()) { const id = x.a.drop, w = dqWay(x.sk, x.a, (want - have) / dropPer(x.a, id), [...seen, 'ammo', id]); if (!w.no) return w.st ? w : { ...w, st: { it: id, n: (S.inv[id] || 0) + want - have } }; no ||= w.no; }
+  return have > 0 ? null : { no: no || `you're out of ${ammoKind()}s` };
+}
 function dqWay(sk, a, n, seen = []) {
   if (!a || a.soon || a.disabled || !skillOpen(sk)) return { no: `${SKILL[sk]?.name || 'A skill'} isn't unlocked yet` };
   if (lvl(sk).L < (a.lvl || 1)) return { no: `needs ${SKILL[sk].name} level ${a.lvl} for ${a.name}` };
-  if (a.hp) return S.hp < hpMax() * .3 ? { no: 'you need to rest before fighting' } : { sk, a };
+  if (a.hp) { if (!afkGrant && S.hp + foodHp() < hpMax() * .3) return { no: 'you need to rest before fighting' };
+    return sk === 'dexterity' && !seen.includes('ammo') ? dqAmmoWay(a, n, seen) || { sk, a } : { sk, a }; }
   const tool = needTool(sk, a); if (tool) return { no: `needs a ${ITEMS[tool].name}` };
   if (!a.inputs) return { sk, a };
   const p = Math.max(.05, successFor(a, sk)), tries = Math.ceil((n + Math.sqrt(n * (1 - p))) / p), keep = 1 - Math.min(.9, mods(sk).save || 0);   // failed tries use up materials too, and a little extra saves going back for one more
@@ -3459,6 +3473,7 @@ function dqKo(quiet) {
 function dqSecs(sk, a, n, k = 0) {
   if (!a || k > 6 || !(n > 0)) return 0;
   const tries = a.hp ? n : n / Math.max(.05, successFor(a, sk)); let t = tries * (a.dun ? dunRun(sk).t : a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk));
+  if (a.hp && sk === 'dexterity' && !k) { const short = ammoFor(a, n) - ammoHave(), x = short > 0 && ammoMake()[0]; if (x) t += dqSecs(x.sk, x.a, short / dropPer(x.a, x.a.drop), 1); }   // its arrows too
   for (const id in a.inputs || {}) if (!BAITS.includes(id)) { const short = tries * (1 - Math.min(.9, mods(sk).save || 0)) * a.inputs[id] - (S.inv[id] || 0), x = short > 0 && dqSources(id).find(y => lvl(y.sk).L >= y.a.lvl); if (x) t += dqSecs(x.sk, x.a, short / dropPer(x.a, id), k + 1); }
   return t;
 }
