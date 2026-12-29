@@ -517,7 +517,7 @@ const MARKS = [
     pool: [['bar_bronze', 40], ['bar_iron', 28], ['bar_steel', 16], ['bar_silver', 10], ['bar_gold', 6]] },
   { id: 'pp_gem', name: 'Gem stall', doing: 'Stealing from the Gem stall', steal: 'the Gem stall', lvl: 20, base: .45, max: .75, swings: 5, xp: 50, drop: 'coin', range: [8, 20], gives: 'uncut gems', look: { stall: 'art/pick/stall-gem.webp', bg: PICK_BG },
     extra: [{ id: 'gem_opal', p: 1 / 8 }, { id: 'gem_sapphire', p: 1 / 16 }, { id: 'gem_emerald', p: 1 / 32 }, { id: 'gem_ruby', p: 1 / 64 }, { id: 'gem_diamond', p: 1 / 128 }] },   // 0.1.103a: each half as likely as the one before; about 1 in 4 gives a gem
-  { id: 'pp_leather', name: 'Leather stall', doing: 'Stealing from the Leather stall', steal: 'the Leather stall', soon: true, lvl: 30, base: .45, max: .75, swings: 7, xp: 70, drop: 'cowhide', gives: 'Hides', note: 'Steal hides and leather. Opens with Crafting', pool: [['cowhide', 50], ['wolf_pelt', 25], ['bear_hide', 15], ['rotten_cloth', 10]], look: { stall: 'art/pick/stall-leather.webp', bg: PICK_BG } },
+  { id: 'pp_leather', name: 'Hide stall', doing: 'Stealing from the Hide stall', steal: 'the Hide stall', soon: true, lvl: 30, base: .45, max: .75, swings: 7, xp: 70, drop: 'cowhide', gives: 'Hides', note: 'Steal hides and leather. Opens with Crafting', pool: [['cowhide', 50], ['wolf_pelt', 25], ['bear_hide', 15], ['rotten_cloth', 10]], look: { stall: 'art/pick/stall-leather.webp', bg: PICK_BG } },
   { id: 'pp_lady', name: 'Merchant', doing: 'Pickpocketing the Merchant', steal: 'the Merchant', lvl: 40, base: .40, max: .70, swings: 6, xp: 150, drop: 'coin', range: [50, 120], gives: 'rare jewelry', look: { mark: 'art/pick/merchant.webp', bg: PICK_BG },
     extra: [{ id: 'jw_ring_silver_opal', p: .012 }, { id: 'jw_amulet_silver_opal', p: .006 }, { id: 'jw_ring_silver_sapphire', p: .006 }, { id: 'jw_ring_gold_opal', p: .003 }, { id: 'jw_ring_gold_ruby', p: .001 }] },
   { id: 'pp_potion', name: 'Potion stall', soon: true, lvl: 50, note: 'Steal potions. Opens with Alchemy', look: { stall: 'art/pick/stall-potion.webp', bg: PICK_BG } },
@@ -980,7 +980,7 @@ function dexLinks(on) {
   const R = SKILL.smithing.actions; for (const r of LIMB_RECIPES) { const i = R.indexOf(r); if (on && i < 0) R.splice(R.findIndex(a => a.id === r.like) + 1, 0, r); if (!on && i >= 0) R.splice(i, 1); }
   for (const [m, e] of [...AMMO_DROPS, ...DUN_FOES.map(f => [f.id, f.limbs])]) { const X = foeById(m).extra, i = X.indexOf(e); if (on && i < 0) X.push(e); if (!on && i >= 0) X.splice(i, 1); }
 }
-/* everything Crafting changes in other skills: the Steel needle in Smithing, bolts in Fletching, more Torn cloth, and the Leather stall */
+/* everything Crafting changes in other skills: the Steel needle in Smithing, bolts in Fletching, more Torn cloth, and the Hide stall */
 function craftLinks(on) {
   if (on) SKILL.crafting.actions = CRAFT_ACTIONS; else delete SKILL.crafting.actions;
   const R = SKILL.smithing.actions, at = R.indexOf(NEEDLE_RECIPE); if (on && at < 0) R.splice(R.findIndex(a => a.id === 'f_axe_steel'), 0, NEEDLE_RECIPE); if (!on && at >= 0) R.splice(at, 1);
@@ -1042,8 +1042,8 @@ const PACE = {
 };
 /* 0.1.110: level 80 went from about 140 hours to about 210 for most skills, so that a cap of 90, 100, 110 and 120 can come later.
    Every action in a skill is slowed by the same amount: tiers are only 2-4% apart, so slowing some more than others would make old ones better.
-   Smithing was the fastest (slowed more) and Cooking the slowest (hardly slowed). xpWas stays what it was */
-const PACE2 = { logging: .667, mining: .667, fishing: .75, pickpocketing: .667, cooking: .92, fletching: .667, smithing: .55, faith: .667, jewel: .667, crafting: .667, combat: .667 };
+   Smithing was the fastest (slowed more) and Cooking the slowest (hardly slowed). Crafting takes about 230 hours. xpWas stays what it was */
+const PACE2 = { logging: .667, mining: .667, fishing: .75, pickpocketing: .667, cooking: .92, fletching: .667, smithing: .55, faith: .667, jewel: .667, crafting: .565, combat: .667 };
 /* Quick start: a new skill keeps the old speed until level 20, then the bonus fades out by level 35 (added to your other XP bonuses, see mods in js/state.js) */
 const QUICK_FULL = 20, QUICK_END = 35;
 const quickAt = (sk, L) => L >= QUICK_END ? 0 : Math.min(.5, 1 / (PACE2[SKILL[sk]?.group === 'combat' ? 'combat' : sk] || 1) - 1) * Math.min(1, (QUICK_END - L) / (QUICK_END - QUICK_FULL));
