@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.109c';
+const GAME_VERSION = 'Alpha 0.1.109d';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -915,7 +915,12 @@ const paceAt = (sk, L) => { const P = PACE[sk]; for (let i = 1; i < P.length; i+
 { const slow = (a, k) => { if (!(a.xp > 0)) return; a.xpWas = a.xp; a.xp = Math.max(1, Math.round(a.xp * k)); };
   for (const s of SKILLS) if (s.actions && PACE[s.id]) s.actions.forEach(a => slow(a, paceAt(a.group === 'Arrows' ? 'arrows' : s.id, a.lvl || 1)));
   RECIPES.forEach(a => slow(a, PACE_METAL[a.id.split('_').pop()] ?? PACE_METAL.mith));   // Silver and Gold bars: like Mithril's
-  [...MONSTERS, ...DUN_FOES].forEach(m => slow(m, paceAt('combat', m.lvl))); }
+  [...MONSTERS, ...DUN_FOES].forEach(m => slow(m, paceAt('combat', m.lvl)));
+  /* 0.1.109d: Silver and Gold still gave the little XP they had when they were only for selling. Now they're close to Mithril's (never better than the best ore for your level) */
+  const act = (sk, id) => SKILL[sk].actions.find(a => a.id === id);
+  for (const [sk, id, xp] of [['mining', 'silver', 83], ['mining', 'gold', 200], ['smithing', 'r_silver', 90], ['smithing', 'r_gold', 110]]) { const a = act(sk, id); a.xp = xp; a.xpWas = Math.max(a.xpWas || 0, xp); }
+  /* What a bar counts for in daily quests: most Smithing XP comes from forging, so a bar brings half of forging a one-bar piece with it */
+  for (const a of SKILL.smithing.actions) if (a.group === 'Bars') { const m = a.id.split('_').pop(), d = act('smithing', 'f_dagger_' + (m === 'silver' || m === 'gold' ? 'mith' : m)); if (d) a.dq = a.xp + Math.round(d.xp / 2); } }
 /* 0.1.105: dungeons the Rankings count clears for. id: the counter in stats.targets (Rankings field c_<id>); xp: what one clear gives. A new dungeon is one more line here */
 const CLEARS = [{ id: 'ebony', name: 'Ebony Castle', pic: 'art/icons/dungeon-ebony-v1.webp', lvl: CASTLE.lvl, xp: DUN_ROOMS.reduce((t, r) => t + foeOf(r).xp * r.n, 0) }];
 for (const k of ['name', 'hp', 'xp', 'evade', 'hit', 'spd', 'drop', 'range', 'flat', 'extra']) Object.defineProperty(CASTLE, k, { enumerable: true, get: () => dunFoe()[k] });

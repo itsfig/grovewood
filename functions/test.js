@@ -254,6 +254,10 @@ const { rankFields } = require('./rank');
 /* 0.1.109: the slower pace: every action keeps what it gave before for the limits, and they still go by it */
 { const vm = require('vm'), c = require('./rules').ctx(), all = vm.runInContext("SKILLS.flatMap(s => s.actions || []).filter(a => !a.dun && a.xp).map(a => [a.id, a.xp, a.xpWas])", c), g = require('./replay').ctx(), now = Object.fromEntries(vm.runInContext("SKILLS.flatMap(s => s.actions || []).filter(a => !a.dun && a.xp).map(a => [a.id, a.xp])", g));
   ok('pace: the limits go by the XP from before', all.length > 100 && all.every(([id, x, w]) => x === w && now[id] <= w) && now.redwood < all.find(a => a[0] === 'redwood')[1] * .5, JSON.stringify(all.filter(([id, x, w]) => x !== w || now[id] > w).slice(0, 5))); }
+/* 0.1.109d: daily quests for things of about the same level pay about the same, whichever skill they're for */
+{ const vm = require('vm'), g = require('./replay').ctx(), f = (s, a, n) => vm.runInContext(`dqReward({ s: '${s}', a: '${a}', n: ${n} }).xp`, g);
+  ok('daily quests: Silver, Gold and bars pay properly', f('mining', 'silver', 130) > f('mining', 'mith', 130) * .8 && f('mining', 'gold', 80) > 6000 && f('smithing', 'r_gold', 110) > 9000 && f('smithing', 'r_silver', 110) > 9000 && f('smithing', 'r_mith', 130) > 10000,
+    [f('mining', 'silver', 130), f('mining', 'gold', 80), f('smithing', 'r_gold', 110), f('smithing', 'r_silver', 110)].join(' ')); }
 /* 0.1.69: catch-ups recorded in the game (Chrome) come out the same when the server works them out again */
 { const { replay, differences } = require('./replay'), recs = require('./fixtures/away.json');
   recs.forEach((r, i) => ok(`replay: recorded catch-up ${i + 1} matches`, differences(JSON.parse(r.end), JSON.parse(replay(r.start, r.to))).length === 0));

@@ -79,11 +79,13 @@ const DQ_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const dqWeek = (d = new Date()) => { const m = new Date(d); m.setHours(12, 0, 0, 0); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return dayKey(m); };
 const dqDay = (d = new Date()) => (d.getDay() + 6) % 7;
 const dqAct = q => SKILL[q?.s]?.actions?.find(a => a.id === q.a);
+/* 0.1.109d: gathering quests pay a bigger share: 12 minutes of gathering gives far less XP than 12 minutes of making things from it */
+const DQ_GATHER = ['logging', 'mining', 'fishing', 'pickpocketing'];
 /* What a quest pays: only from what it asks for (the server works it out the same way) */
 function dqReward(q) {
   const a = dqAct(q); if (!a) return { coins: 0, xp: 0 };
   const L = a.lvl || 1, n = Math.max(0, Math.min(DQ_MAX, Math.floor(q.n) || 0));
-  return { coins: 100 + L * L * 3, xp: Math.round(n * (a.xp || 0) * .25) };
+  return { coins: 100 + L * L * 3, xp: Math.round(n * (a.dq || a.xp || 0) * (DQ_GATHER.includes(q.s) ? .5 : .25)) };
 }
 const dqNice = n => n < 20 ? Math.round(n) : n < 100 ? Math.round(n / 5) * 5 : n < 500 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50;
 function dqRng(seed) {
