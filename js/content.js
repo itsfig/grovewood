@@ -320,22 +320,23 @@ const lineOf = q => QUEST_LINES.find(L => L.quests.includes(q));
 const QUEST_MAPS = [
   /* 0.1.84: a painted map. pos: where each story's marker sits (out of 1000 across and down), area: the part of the
      picture it covers (fogged until you reach it), more: where "More stories coming soon" sits */
-  { id: 'vale', name: 'Grovewood Vale', img: 'art/quests/map-vale.webp', lines: ['main1', 'main2', 'home1', 'home2'],
-    pos: { main1: [215, 790], main2: [240, 300], home1: [770, 420], home2: [760, 800] },
-    area: { main1: [0, 520, 520, 480], main2: [0, 0, 570, 540], home1: [560, 0, 440, 600], home2: [500, 600, 500, 400] },
-    more: [700, 70],
+  /* 0.1.109c: cropped to 4:3, the same shape as the Highlands (map-vale.webp is the whole square picture) */
+  { id: 'vale', name: 'Grovewood Vale', img: 'art/quests/map-vale-v2.webp', ratio: '4/3', lines: ['main1', 'main2', 'home1', 'home2'],
+    pos: { main1: [215, 700], main2: [235, 245], home1: [740, 245], home2: [740, 700] },
+    area: { main1: [0, 520, 520, 480], main2: [0, 0, 520, 480], home1: [540, 0, 460, 500], home2: [520, 520, 480, 480] },
+    more: [700, 65],
     /* the road between one story and the next (points along the painted paths, out of 1000) */
-    road: { main2: [[215, 790], [300, 700], [345, 600], [330, 495], [280, 420], [240, 300]],
-            home1: [[240, 300], [285, 420], [330, 495], [490, 505], [610, 470], [770, 420]],
-            home2: [[770, 420], [700, 500], [560, 520], [520, 640], [600, 740], [760, 800]] },
-    exit: [[760, 800], [850, 814], [930, 838], [1000, 833]] },   // 0.1.92: on to the next map, once every story here is done
+    road: { main2: [[215, 700], [160, 706], [140, 665], [98, 622], [122, 548], [165, 528], [205, 503], [240, 487], [225, 400], [235, 245]],
+            home1: [[235, 245], [225, 400], [240, 487], [325, 474], [400, 482], [490, 480], [495, 410], [530, 350], [610, 300], [740, 245]],
+            home2: [[740, 245], [610, 300], [530, 350], [495, 410], [490, 485], [478, 540], [497, 610], [482, 665], [518, 735], [600, 735], [740, 700]] },
+    exit: [[740, 700], [860, 735], [1000, 770]] },   // 0.1.92: on to the next map, once every story here is done
   /* 0.1.92: the second map (4:3 picture; positions are still out of 1000 across and 1000 down). */
   { id: 'highlands', name: 'The Highlands', img: 'art/quests/map-highlands.webp', ratio: '1448/1086', lines: ['faith1', 'jewel1', 'thief1', 'castle1'],
-    pos: { faith1: [338, 735], jewel1: [420, 300], thief1: [675, 540], castle1: [812, 190] },
+    pos: { faith1: [338, 700], jewel1: [420, 300], thief1: [675, 540], castle1: [812, 190] },
     area: { faith1: [120, 560, 470, 440], jewel1: [260, 120, 430, 330], thief1: [330, 330, 500, 300], castle1: [690, 0, 310, 470] },
-    more: [735, 930],
-    road: { faith1: [[0, 833], [90, 848], [180, 842], [262, 833], [311, 804], [360, 809], [354, 781], [385, 754], [338, 735]],
-            jewel1: [[338, 735], [385, 754], [421, 732], [442, 708], [433, 681], [445, 657], [494, 636], [501, 612], [520, 570], [540, 490], [478, 350], [420, 300]],
+    more: [262, 75],
+    road: { faith1: [[0, 833], [90, 848], [180, 842], [262, 833], [311, 804], [360, 809], [354, 781], [385, 754], [338, 700]],
+            jewel1: [[338, 700], [385, 754], [421, 732], [442, 708], [433, 681], [445, 657], [494, 636], [501, 612], [520, 570], [540, 490], [478, 350], [420, 300]],
             thief1: [[420, 300], [478, 350], [510, 395], [540, 440], [600, 490], [675, 540]],
             castle1: [[675, 540], [700, 480], [732, 433], [767, 387], [839, 359], [822, 322], [860, 304], [822, 272], [855, 240], [812, 190]] } },
 ];
@@ -378,7 +379,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
-  { v: '0.1.109c', at: '2026-12-28', notes: ['On the Rankings, players with no title now line up with everyone else'] },
+  { v: '0.1.109c', at: '2026-12-28', notes: ['On the Rankings, players with no title now line up with everyone else', 'The first Story Quests map is now the same size as the second', 'Opening the Guide from the menu now always takes you to its front page'] },
   { v: '0.1.109b', at: '2026-12-28', notes: ['Fixed: the Rankings could be dragged sideways', 'Better spacing around your title in your profile'] },
   { v: '0.1.109a', at: '2026-12-28', notes: ['Every title now has its own banner on the Rankings, with its own colors and emblem', 'Titles have a new badge everywhere else they show', 'Fixed: tapping a ? in the Collection Log could open the last item you looked at'] },
   { v: '0.1.109', at: '2026-12-28', notes: ['New heroes! Create your own: male or female, with your choice of skin, hair, eyes and clothes. Everyone picks once when they open the game, and you can change it any time in your profile', 'All-new custom animated art for every skill and every fight. The tools, outfits, weapons, shields and armor you wear show on your hero', 'Some colors are locked for now. You\'ll earn them in later updates', 'New outfits from rare drops for Fishing, Fletching, Faith and Jewelcrafting', 'New in the Shop: Fishing gloves, 1,000 Platinum. They catch twice as many fish, for the same XP', 'Rankings and profiles show each player\'s own hero', 'Skills now level up more slowly, most of all after level 30. Your levels and XP stay the same, and the first ten levels are about as quick as before', 'Daggers are lighter and land far more critical hits, but can no longer be used with a shield', 'Greatswords and greataxes hit a little harder', 'New heroes and scenes on the welcome screens', 'The tap ring now sits right where your tool lands', 'Fixed: the Gem stall could show the same gem twice'] },

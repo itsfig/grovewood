@@ -2384,7 +2384,7 @@ body.calm .seg.eqseg .eqbtn{overflow:visible}
 .pmfog{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(226,232,234,.82),rgba(226,232,234,.66) 55%,rgba(226,232,234,0))}   /* 0.1.92: a light mist over places not reached yet */
 .pmroad0{fill:none;stroke:rgba(40,25,10,.6);stroke-width:15;stroke-linejoin:round;stroke-linecap:round}
 .pmroad{fill:none;stroke:#f4c95d;stroke-width:7;stroke-dasharray:14 12;stroke-linejoin:round;stroke-linecap:round}
-.pmk{position:absolute;transform:translate(-50%,-22px);display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.pmk{width:max-content;position:absolute;transform:translate(-50%,-22px);display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 .pmk[disabled]{cursor:default}
 .pmc{--c:#e8b84a;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p) * 360deg),rgba(0,0,0,.5) 0);box-shadow:0 2px 6px rgba(0,0,0,.45)}
 .pmc>span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#2a2018;border:2px solid #f3e6cc;font-size:12px;font-weight:800;color:#fbe9c3}
