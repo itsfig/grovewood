@@ -341,7 +341,7 @@ function getMore(id) {
   if (typeof shopEntry === 'function' && shopEntry(id)) { go('shop'); return; }   // bait and other supplies: bought in the Shop
   if (id === 'coins') { go('bag'); toast('Sell items in your Inventory for coins'); return; }
   const src = sourceOf(id); if (!src) { toast(`You can't get ${ITEMS[id].name} yet`); return; }
-  openSkill(src.sk);
+  showTab(src.sk, src.a); skillTab = 'actions'; openSkill(src.sk);
   if (lvl(src.sk).L < src.a.lvl) { toast(`${ITEMS[id].name}: needs ${SKILL[src.sk].name} level ${src.a.lvl}`); return; }
   if (src.a.inputs && canMake(src.a) < 1) outPop(src.a);   // short of what it's made from too: say where to get that
   else startAction(src.sk, src.a.id);

@@ -390,9 +390,7 @@ function dqGo(d, i) {
     if (a.inputs && canMake(a) < 1 && !restockFor(a)) { goThere(`skill:${sk}:${a.id}`); outPop(a, sk); return; }
     if (!a.hp && needTool(sk, a)) { goThere(`skill:${sk}:${a.id}`); startAction(sk, a.id); return; }   // says which tool
   }
-  if (a.hp) S.mstage = a.stage; else if (a.group) S.rtab = { ...S.rtab, [sk]: a.group };
-  if (a.set) S.rset = a.set;
-  else if (a.group && typeof metalOf === 'function' && METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
+  showTab(sk, a);
   openSkill(sk); skillTab = 'actions';
   if (!doing()) { startAction(sk, a.id); if (doing()) toast(`Now ${a.doing ? a.doing[0].toLowerCase() + a.doing.slice(1) : `${SKILL[sk].verb.toLowerCase()} ${a.name}`}`); }
   save(); rAll(); [$('scroller'), $('main')].forEach(e => { e.scrollTop = 0; }); scrollTo(0, 0);   // the scene first, to watch it start
@@ -1114,6 +1112,12 @@ function sourcesOf(id) {
   return out;
 }
 /* "Go there": the skill's list (on the right tab and stage), scrolled to the card, which flashes */
+/* Opens a skill's list on the tab (and the material or set) this one is under. Used by everything that takes you to something to make, get or fight */
+function showTab(sk, a) {
+  if (a.hp) { if (a.stage) S.mstage = a.stage; return; }
+  if (a.group) S.rtab = sk === 'jewel' ? { ...S.rtab, jewel: a.group === 'Gems' ? 'Gems' : 'Jewelry', ...(a.group === 'Gems' ? {} : { jewelMetal: a.group }) } : { ...S.rtab, [sk]: a.group };   // 0.1.92: Jewelry has a metal row too
+  if (a.set) S.rset = a.set; else if (METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
+}
 function goThere(to) {
   const [kind, sk, actId] = to.split(':');
   closeSheet();
@@ -1123,9 +1127,7 @@ function goThere(to) {
   if (isCombat(sk)) { if (a?.stage) S.mstage = a.stage; go('combat'); }
   else { go('skills'); openSkill(sk); }
   skillTab = 'actions';
-  if (a?.group) S.rtab = sk === 'jewel' ? { ...S.rtab, jewel: a.group === 'Gems' ? 'Gems' : 'Jewelry', ...(a.group === 'Gems' ? {} : { jewelMetal: a.group }) } : { ...S.rtab, [vs]: a.group };   // 0.1.92: Jewelry has a metal row too
-  if (a?.set) S.rset = a.set;
-  else if (a && typeof metalOf === 'function' && METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
+  if (a) showTab(sk, a);
   rSkill(); scrollToList();
   if (a) setTimeout(() => hlSoon(`#p-trees [data-card="${a.id}"]`), 300);   // 0.1.92: pulses gold until you've seen it
 }
@@ -1818,7 +1820,7 @@ function outPop(a, sk = S.act.skill) {
   if (!el) { el = document.createElement('div'); el.id = 'outPop'; el.className = 'modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el);
     el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-out=close]')) el.hidden = true;
       if (e.target.closest('[data-out=shop]')) { el.hidden = true; go('shop'); return; }
-      const g = e.target.closest('[data-out=go]'); if (g) { el.hidden = true; openSkill(g.dataset.sk); if (g.dataset.start) startAction(g.dataset.sk, g.dataset.act); } }); }
+      const g = e.target.closest('[data-out=go]'); if (g) { el.hidden = true; const t = SKILL[g.dataset.sk].actions.find(x => x.id === g.dataset.act); if (t) showTab(g.dataset.sk, t); skillTab = 'actions'; openSkill(g.dataset.sk); if (g.dataset.start) startAction(g.dataset.sk, g.dataset.act); } }); }
   el.innerHTML = `<div class="box outbox"><div class="ic">${itemIcon(miss)}</div><h2>Out of ${plural(miss, 2)}</h2>
     <p>You need ${plural(miss, 2)} to ${sk === 'cooking' ? 'cook' : sk === 'fishing' ? 'catch' : 'make'} ${a.name.replace(/^Cooked /i, '').toLowerCase()}.</p>
     ${shop ? `<button class="btn" data-out="shop">Buy in the Shop</button>` : ''}
