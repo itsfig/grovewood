@@ -3038,3 +3038,12 @@ h2.kind .sqopt{font-size:12px;letter-spacing:0;text-transform:none;font-weight:6
 .ttc.got{border-color:var(--pe);background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.16)),linear-gradient(160deg,var(--p1),var(--p2) 60%,var(--p3))}.ttc.got img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}button.ttc{cursor:pointer}button.ttc:active{transform:scale(.98)}
 .ttc .ttw{margin-top:4px;padding:6px 18px;border-radius:99px;background:rgba(0,0,0,.35);color:#fff}.ttc.on{box-shadow:0 0 0 3px var(--gold),0 0 18px rgba(242,180,60,.4)}.ttc.on .ttw{background:var(--gold);color:var(--gold-ink)}.ttc .btn{margin-top:4px;min-height:40px;width:100%}.ttno{margin-top:14px;width:100%}
 .ttlim{position:absolute;top:-9px;padding:3px 10px;border-radius:99px;background:#d5342c;color:#fff;font-style:normal;font-weight:800;font-size:12px;box-shadow:0 2px 5px rgba(0,0,0,.4)}
+/* 0.1.118a: Game Stats */
+.gsk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 14px}.gsk div{background:linear-gradient(180deg,rgba(242,180,60,.13),rgba(242,180,60,.04));border:1px solid rgba(242,180,60,.35);border-radius:16px;padding:13px 10px 11px;text-align:center}
+.gsk b{display:block;font-size:22px;font-weight:700;color:var(--gold);line-height:1.2}.gsk small{color:var(--mute);font-size:13.5px}
+@media (min-width:600px){.gsk{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.gss{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 16px 6px;margin:0 0 14px}
+.gss h3{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:18px}.gss h3 .si{width:34px;height:34px;flex:none}.gss h3 .si img{width:100%;height:100%;object-fit:contain}.gsc{display:grid;place-items:center;background:#1d160f;border-radius:10px}.gsc svg{width:24px;height:24px}
+.gsr{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:15.5px}.gsr span{color:var(--mute)}.gsr b{font-weight:700;text-align:right}.gsr small{color:var(--mute);font-weight:500;font-size:13.5px;white-space:nowrap}
+.gst{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.gst .si{width:34px;height:34px;flex:none}.gst>div{flex:1;min-width:0}.gst span:not(.si){display:flex;justify-content:space-between;gap:10px;font-size:15.5px;margin-bottom:6px}.gst em{font-style:normal}.gst b{font-weight:700}.gst .mini{height:8px;border-radius:4px}.gst .mini i{border-radius:4px}
+.gsnote{text-align:left;margin:4px 2px 0}

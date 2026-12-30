@@ -1710,20 +1710,6 @@ document.addEventListener('click', e => {
   if (d.colsort) { if (d.colsort === colSort) return; colSort = d.colsort; colShow = 'all'; } else if (d.colshow) colShow = d.colshow; else { colCat = d.colcat || null; colShow = 'all'; }
   rJournal(); if (d.colcat != null) { $('main').scrollTop = 0; $('scroller').scrollTop = 0; } colTo();
 });
-function statsHTML() {
-  const st = S.stats, sum = list => list.reduce((t, s) => t + (st.acts[s.id] || 0), 0);
-  const best = SKILLS.filter(s => s.actions).sort((a, b) => lvl(b.id).L - lvl(a.id).L)[0];
-  const fav = Object.keys(st.targets).sort((a, b) => st.targets[b] - st.targets[a])[0];
-  const favA = fav && SKILLS.flatMap(s => s.actions || []).find(a => a.id === fav);
-  const cells = [
-    ['Time played', dur(st.played)], ['Time away (idle)', dur(st.away)],
-    ['Logs chopped', fmt(st.acts.logging || 0)], ['Ores mined', fmt(st.acts.mining || 0)], ['Items smithed', fmt(st.acts.smithing || 0)], ['Monsters defeated', fmt(sum(SKILLS.filter(s => s.group === 'combat')))],
-    ['Coins earned', fmt(st.coins)], ['Items sold', fmt(st.sold)],
-    ['Total level', totalLvl()], ['Highest skill', `${best.name} · Lv ${lvl(best.id).L}`],
-    ['Total XP', fmt(SKILLS.reduce((t, s) => t + (S.skills[s.id]?.xp || 0), 0))], ['Most done', favA ? `${favA.name} ×${fmt(st.targets[fav])}` : '—'],
-  ];
-  return `<div class="stats">${cells.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div><p class="note" style="text-align:left;margin-top:8px">Counting since ${new Date(st.since).toLocaleDateString()}.</p>`;
-}
 let showCode = false, confirmRestore = false, restoreText = '';
 function backupAction(a) {
   if (a === 'copy') {
@@ -2240,7 +2226,7 @@ function eatBox(id) {
 const eatHTML = id => `<div class="eatbox" data-eatof="${id}">${eatBox(id)}</div>`;
 function eatNow(id, n) {
   n = n === 'fill' ? eatFit(id) : Math.min(1, eatFit(id)); if (!n) return;
-  const was = S.hp; S.inv[id] -= n; S.hp = Math.min(hpMax(), S.hp + n * ITEMS[id].heal); const got = Math.round(S.hp - was);
+  const was = S.hp; S.inv[id] -= n; ateSome(id, n); S.hp = Math.min(hpMax(), S.hp + n * ITEMS[id].heal); const got = Math.round(S.hp - was);
   sfx?.('offer'); toast(`Ate ${n > 1 ? `${fmt(n)} ${plural(id, n)}` : ITEMS[id].name}: +${fmt(got)} health`);
   save(); rSegs(); rPanel(); liveActions();
   if ($('sheet').hidden) return;

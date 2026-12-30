@@ -37,7 +37,7 @@ function attack(a, w) {
     const st = wearTick(dt); if (st && w) { float('Sharpened', 'heal', '22%', 0, px(heroMid())); rSegs(); } }
   if (S.act.skill === 'dexterity') { if (archerWhy()) { outOfAmmo(a); return; } shotUsed(); }
   const pm = perfTake(false);   // a Perfect always lands (0.1.65b)
-  if (pm > 1 || Math.random() < hitChance(a)) { let d = Math.max(1, Math.round(rollHit(S.act.skill, a) * pm)); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; warHit = { at: performance.now(), ok: true, crit }; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit(S.act.skill, a) * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
+  if (pm > 1 || Math.random() < hitChance(a)) { let d = Math.max(1, Math.round(rollHit(S.act.skill, a) * pm)); const crit = Math.random() < critChance(); if (crit) d = Math.round(d * critMult()); foe -= d; if (d > (S.stats.bestHit || 0)) S.stats.bestHit = d; warHit = { at: performance.now(), ok: true, crit }; if (w) { hitFx(d, crit ? 'crit' : d >= maxHit(S.act.skill, a) * .9); sfx(skill().hitSfx); shake(); } else hitPop(d, crit); }
   else if (warHit = { at: performance.now(), ok: false, crit: false }, w) { float('Miss', 'miss mmiss', '30%', 0, px(259)); sfx('miss'); } else hitPop(0);
   if (a.dun) dunState().hp = Math.max(0, foe);
   if (foe <= 0) {
@@ -94,6 +94,7 @@ function outOfAmmo(a) {
   S.on = false; hits = 0; restart(); rScene(); rAll(); save(); ammoPop();
 }
 function knockedOut(a, quiet) {
+  tally('kos');
   const who = a.name; if (a.dun) dunReset();   // the dungeon: back to the first room
   const dq = typeof tqRunning === 'function' && tqRunning() && !!tqHead().dq;
   S.on = false; S.hp = 0; restart(); rScene(); rAll(); save();
@@ -489,7 +490,7 @@ function offlineFight(left, g, away) {
   const { f, r } = fightRun(a, sec, a.dun && g && g.mode !== 'lvl' ? Math.max(1, tqLeft(g)) : Infinity);
   if (typeof xpBoostAvg === 'function') xpBoostOverride = null;
   wearOverride = null; if ((a.dun || f.out) && !f.died) sec = f.t;
-  if (f.died) { S.on = false; S.hp = Math.min(hpMax(), hpMax() * REGEN_REST * (left - f.t)); }   // rested after being knocked out
+  if (f.died) { tally('kos'); S.on = false; S.hp = Math.min(hpMax(), hpMax() * REGEN_REST * (left - f.t)); }   // rested after being knocked out
   if (f.out) S.on = false;   // no ammo left
   if (!f.kills && !f.died && !f.out) return { used: sec };
   report({ sec: f.died ? f.t : sec, a, done: f.kills, r, died: f.died, tDie: f.t, ate: f.ate, shots: f.shots, out: f.out && !(typeof tqRunning === 'function' && S.tq?.length > 1), ranFor: sec, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
@@ -506,6 +507,7 @@ function capTip() {
    for a while. Several catch-ups in a row (before Collect is tapped) add up into one report. */
 let rep = null;
 function report(o) {
+  if (o.sec > 0) addSecs(S.act.skill, o.sec);
   if (o.a?.fail && o.failed > 0) S.stats.burnt = (S.stats.burnt || 0) + o.failed;   // food burnt while away or catching up
   if (o.a?.steal && o.failed > 0) S.stats.caught = (S.stats.caught || 0) + o.failed;
   const loot = o.r ? [{ id: o.r.drop || o.a.drop, n: o.r.n }, ...o.r.extra] : [];
@@ -624,7 +626,7 @@ function resumeAway(left, how = '') {
   } else here(CLOUD?.user ? 'signed in' : 'not signed in');
 }
 setInterval(save, 5000);
-setInterval(() => { if (!document.hidden) S.stats.played++; }, 1000);
+setInterval(() => { if (!document.hidden) { S.stats.played++; if (S.on) addSecs(S.act.skill, 1); } }, 1000);
 setInterval(rTime, 60000);
 
 /* If an update raised the level of what you were doing, switch to the best one you can still do */
@@ -758,7 +760,7 @@ function perfTake(isAction) {
   if (perf.ghost) return 1;   // no ring this time: the streak carries on
   const ok = perf.armed; perf.armed = false; perf.locked = true;
   if (!ok) { S.perfStreak = 0; return 1; }
-  S.perfStreak = (S.perfStreak || 0) + 1; S.stats.perfect = (S.stats.perfect || 0) + 1;
+  S.perfStreak = (S.perfStreak || 0) + 1; S.stats.perfect = (S.stats.perfect || 0) + 1; S.stats.bestPerf = Math.max(S.stats.bestPerf || 0, S.perfStreak);
   const big = S.perfStreak >= 5, sp = perfSpot();
   float(big ? `Perfect ×${S.perfStreak}!` : 'Perfect!', 'perf', (parseFloat(sp.y) - 16) + '%', 0, px(sp.x));
   if (perfEl) { perfEl.classList.remove('pop'); perfEl.getBoundingClientRect(); perfEl.classList.add('pop'); }

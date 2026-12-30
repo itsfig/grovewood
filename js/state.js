@@ -407,6 +407,23 @@ function addItem(id, n, force) {   // force: always fits (rare finds are never l
 }
 function sell(id) { if (id === 'hunter_quiver') return 0; const n = S.inv[id] || 0; S.coins += n * ITEMS[id].value; S.stats.coins += n * ITEMS[id].value; S.stats.sold += n; S.inv[id] = 0; if (n) soldOut(id); return n; }
 
+/* ---------- 0.1.118a: more to count for Game Stats (js/stats.js) ---------- */
+const tally = (k, n = 1) => { S.stats[k] = (S.stats[k] || 0) + n; };
+const ateSome = (id, n) => { if (n > 0) { tally('ate', n); tally('healed', n * ITEMS[id].heal); } };
+/* Seconds spent on each skill. Saves from before this start with a guess from everything they've done, never more than their time in the game */
+function skSecs() {
+  const st = S.stats; if (st.secs) return st.secs; const o = {}, dex = st.dexT || {}, tg = st.targets || {}; let sum = 0;
+  for (const s of SKILLS) {
+    let t = 0;
+    if (s.group === 'combat') t = (st.acts?.[s.id] || 0) * 14;
+    else for (const a of s.actions || []) t += (tg[a.id] || 0) * (a.swings || 3) * 1.1 / Math.max(.2, a.base == null ? 1 : (a.base + a.max) / 2);
+    if (t) { o[s.id] = t; sum += t; }
+  }
+  const all = (st.played || 0) + (st.away || 0), k = sum > all ? all / sum : 1; for (const id in o) o[id] = Math.round(o[id] * k);
+  st.secsAt = Date.now(); return (st.secs = o);
+}
+const addSecs = (sk, n) => { const o = skSecs(); o[sk] = (o[sk] || 0) + n; };
+
 /* ---------- action timing and rewards ---------- */
 const devK = () => typeof devSpeed === 'number' ? devSpeed : 1;   // dev panel speed boost
 /* seconds per swing; in combat, the weapon's attack speed */
@@ -654,12 +671,12 @@ const allFoods = () => Object.keys(ITEMS).filter(id => ITEMS[id].heal && S.inv[i
 const foods = () => { if (S.set.autoEat === false) return []; const all = allFoods(), pick = S.set.food; return all.includes(pick) ? [pick, ...all.filter(id => id !== pick)] : all; };
 const foodHp = () => foods().reduce((t, id) => t + S.inv[id] * ITEMS[id].heal, 0);   // healing auto-eat can use
 /* Eat best-first until `need` health has been healed (or the food runs out); returns what was eaten */
-function eatUp(need) {
+function eatUp(need) {   // counted in tally (Game Stats)
   const ate = {};
   for (const id of foods()) {
     if (need <= 0) break;
     const n = Math.min(S.inv[id], Math.ceil(need / ITEMS[id].heal));
-    S.inv[id] -= n; ate[id] = n; need -= n * ITEMS[id].heal;
+    S.inv[id] -= n; ate[id] = n; need -= n * ITEMS[id].heal; ateSome(id, n);
   }
   return ate;
 }
@@ -675,7 +692,7 @@ function healUp() {
 /* Eat one piece of the best food right now; returns its id, or null if there's none */
 function eatOne() {
   const id = foods()[0]; if (!id) return null;
-  S.inv[id] -= 1; S.hp = Math.min(hpMax(), S.hp + ITEMS[id].heal);
+  S.inv[id] -= 1; S.hp = Math.min(hpMax(), S.hp + ITEMS[id].heal); ateSome(id, 1);
   return id;
 }
 /* Chance a swing lands (trees have base/max): starts at base, +1% per level above the tree's
@@ -723,6 +740,7 @@ const madeTwice = (a, m) => !!(m.hides && a.group === 'Leather' || m.ammo2 && (a
 const dropX = (a, id) => id === 'feather' && a.id === 'chicken' && S.featherOwn ? 2 : 1;
 function grant(a, times) {
   if (needTool(S.act.skill, a)) return { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [] };   // no tool: nothing happens
+  skSecs();   // the first time: works out the time so far, before this is added
   if (a.tool) S.load[S.act.skill].mainHand = a.tool;   // fishing: each spot needs its own tool, picked up automatically
   const m = mods(), sk = S.act.skill, L0 = lvl(sk).L;
   const twice = perfLoot > 0 && Math.random() < perfLoot, craft = !!a.inputs && !Object.keys(a.inputs).every(id => BAITS.includes(id));   // 0.1.102c
