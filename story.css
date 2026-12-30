@@ -30,7 +30,6 @@ html.ui3 body .npdots button::before,html.ui3 body .npdots button{color:#b48c60}
 html.ui3 body .stage{background:none;border-radius:0;padding:0 10px 6px}
 html.ui3 body .scene{border-radius:16px;border:3px solid #b98f63;box-shadow:0 0 0 1.5px #8a6440,0 3px 0 2px #dcbd92;box-sizing:border-box}
 html.ui3 body .scene::before{display:none}
-html.ui3 body .scene.still>svg{visibility:hidden}html.ui3 body .scene.still{background:url(art/story/scene-logging.webp) 50% 60%/cover}
 html.ui3 body .sceneinfo{background:rgba(252,241,222,.92);color:#6b3d1c;box-shadow:0 0 0 1.5px #b98f63}
 html.ui3 body .stage>.skov{position:relative;inset:auto;width:auto;max-width:none;margin:10px 0 2px;padding:11px 16px 13px;background:#fcf1de;border:1.5px solid #c9a277;border-radius:16px;box-shadow:0 2px 0 #dfc196;color:var(--ink);text-shadow:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 18px}
 html.ui3 body .stage>.skov b{display:flex;align-items:center;gap:10px;font:700 27px/1.1 var(--serif);text-transform:uppercase;letter-spacing:.02em;color:#6b3d1c}
@@ -104,7 +103,6 @@ html.ui3 body .tabs .nowtab :is(.ntic,.si){width:54px;height:40px;background:non
 /* round two */
 html.ui3 body .nowwrap .si,html.ui3 body .nowwrap #nowIcon,html.ui3 body .now.compact .si{background:none!important;box-shadow:none;border:0}
 html.ui3 body .now :is(#nowSub,#nowNext,#nowXp,#qtSub,#qtHint,#qtNum,small span){color:#876447}
-html.ui3 body .scene.still #fx .p{display:none}
 html.ui3 body .stage>.skov b::before{border-radius:8px}
 html.ui3 body .tabs .nowtab .ntic,html.ui3 body .tabs .nowtab[aria-selected=true] .ntic,html.ui3 body .tabs .nowtab .si,html.ui3 body .tabs .nowtab[aria-selected=true] .si{border:0!important;box-shadow:none!important;background:none!important;overflow:visible;padding:0;margin:0}
 html.ui3 body .tabs [data-tab=home].hnew{color:#6b3d1c}html.ui3 body .tabs .lbl{line-height:1.25}

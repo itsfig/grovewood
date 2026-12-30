@@ -132,6 +132,7 @@ function fitView() {
 /* A painted background covers whatever part of the scene is showing, anchored to the ground */
 function fitBg() {
   const im = $('bg').querySelector('.bgimg'); if (!im) return;
+  if (story(vs)) { const w = Math.max(480, VB.w), h = w / 2; im.setAttribute('x', VB.x + VB.w / 2 - w / 2); im.setAttribute('width', w); im.setAttribute('y', 240 - h); im.setAttribute('height', h); return; }   // the storybook paintings are 2 to 1
   const w = Math.max(720, VB.w), h = w / 3;   // the painting keeps its size (the view never goes past its edges)
   im.setAttribute('x', 180 - w / 2); im.setAttribute('width', w);
   im.setAttribute('y', 240 - h); im.setAttribute('height', h);
@@ -270,7 +271,7 @@ function sceneWait() {
 }
 function rScene() {
   const tool = ITEMS[loadout(vs).mainHand]?.look?.tool, scene = SKILL[vs].scene || 'meadow';
-  const art = shown().look.bg, bgKey = art || scene;
+  const G = story(vs), art = G ? G.bg : shown().look.bg, bgKey = art || scene;
   if (bgKey !== bgNow) {
     const fxs = (art ? ART_FX[art] || '' : '') + (art && scene === 'arena' ? '' : AMBIENT[scene]), fl = $('bgfx');
     if (fl) { $('bg').innerHTML = art ? wholePic(sceneImg(art)) : SCENES[scene]; fl.innerHTML = fxs; $('sceneFx').classList.toggle('screen', !!ART_FX[art]); }
@@ -278,8 +279,8 @@ function rScene() {
   rTime();
   $('tree').classList.remove('hit', 'kill');
   preloadArt(vs);
-  $('tree').innerHTML = wholePic(targetSVG(shown().look, shown().id));
-  $('hero').innerHTML = wholePic(heroSVG(vs));
+  $('tree').innerHTML = wholePic(G ? storyTree(G, shown()) : targetSVG(shown().look, shown().id));
+  $('hero').innerHTML = wholePic(G ? storyGirl(G, shown()) : heroSVG(vs));
   sceneWait();
   $('skovName').textContent = SKILL[vs].name; $('skov').style.setProperty('--ski', `url("${document.baseURI.replace(/[^/]*$/, '')}${SKILL[vs].iconImg || ''}")`); skovLive();
   anvilItem('in');
@@ -1820,10 +1821,18 @@ function setUi3() {
   h.classList.toggle('ui3', on); document.body.classList.toggle('calm', !on); if (on) h.dataset.theme = 'light'; else delete h.dataset.theme;
   const o = $('skov'); if (o) (on ? document.querySelector('.stage .scene') : $('scene')).insertAdjacentElement(on ? 'afterend' : 'beforeend', o);
   if (on && !$('ui3css')) for (const [id, u] of [['ui3css', 'story.css?v=' + GAME_VERSION.split(' ').pop()], ['ui3font', UI3_FONT]]) { const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = u; l.onload = () => { if (typeof fitView === 'function') fitView(); }; document.head.append(l); }
-  ui3Bits(); requestAnimationFrame(() => dispatchEvent(new Event('resize')));
+  bgNow = ''; ui3Bits(); if (stageView()) try { rScene(); } catch (e) {} requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
-function ui3Bits() {   // which skill is on screen, and Logging's still picture
-  const on = document.documentElement.classList.contains('ui3'); $('scene')?.classList.toggle('still', on && vs === 'logging'); $('skov')?.classList.toggle('log', on && vs === 'logging'); if ($('now')) $('now').dataset.sk = S.act?.skill || '';
+/* The storybook scenes (one skill at a time, Logging first): the painting, the girl's frames and the trees. It plays on the game's own timing (actFrame in js/acts.js) */
+const STORY = { logging: { bg: 'art/story/log-bg.webp', girl: 'art/story/log-girl.webp', n: 12, w: 830, h: 810, s: .1788, feet: 795, edge: 757,   // s: size in the scene. feet, edge: where the soles and the axe's edge are in a frame
+  k: .385, tree: { spruce: [444, 597, 218, 172], cedar: [461, 590, 238, 205], yew: [461, 590, 238, 205], redwood: [444, 597, 218, 172], oak: [559, 565, 292, 256], maple: [559, 565, 292, 256], willow: [559, 565, 292, 256], normal: [560, 573, 278, 248] } } };   // width, height, middle of the trunk, its left side
+const story = sk => typeof document !== 'undefined' && document.documentElement?.classList?.contains('ui3') && STORY[sk] || null;
+const storyAt = (G, a) => { const t = G.tree[a?.id] || G.tree.oak, x = 274 - t[2] * G.k; return { t, x, bite: x + t[3] * G.k + 5 }; };
+const storyTree = (G, a) => { const { t, x } = storyAt(G, a), id = G.tree[a?.id] ? a.id : 'oak'; return `<ellipse cx="274" cy="211" rx="${t[1] === 565 ? 56 : 50}" ry="6.500" fill="#3f5a1e" opacity=".32"/><image href="art/story/tree-${id}.webp" x="${x}" y="${214 - t[1] * G.k}" width="${t[0] * G.k}" height="${t[1] * G.k}"/>`; };
+const storyGirl = (G, a) => { const x = storyAt(G, a).bite - G.edge * G.s, y = 220 - G.feet * G.s; return `<g data-act="story"><ellipse cx="${x + 398 * G.s}" cy="218" rx="42" ry="5" fill="#3f5a1e" opacity=".34"/><svg x="${x}" y="${y}" width="${G.w * G.s}" height="${G.h * G.s}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden"><image class="actf" data-w="${G.w}" x="0" width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${G.girl}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; };
+const storySpot = (sk, a) => { const G = story(sk); return G ? { x: storyAt(G, a).bite + 1, y: 168 } : null; };   // where the axe lands
+function ui3Bits() {   // which skill is on screen
+  const on = document.documentElement.classList.contains('ui3'); $('skov')?.classList.toggle('log', on && vs === 'logging'); if ($('now')) $('now').dataset.sk = S.act?.skill || '';
 }
 setLook();
 function rAll() { rTop(); rStatus(); rSegs(); rPanel(); if (typeof rTq === 'function') rTq(true); }

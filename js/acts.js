@@ -47,6 +47,7 @@ const actPt = (K, p, a) => ({ x: ACTS[K].x(a) + p[0] * ACT_S, y: ACT_Y + p[1] * 
 /* where the tool lands: the chips fly from here, and the tap circle sits on it */
 function actSpot(sk, a) {
   if (!actHas(sk)) return null; const K = actKey(sk, a), x = ACTS[K].x(a);
+  const st = typeof storySpot === 'function' && storySpot(sk, a); if (st) return { x: st.x, y: (st.y / 2.4) + '%' };   // the storybook look (js/ui.js)
   const p = K === 'logging' ? { x: x + 202, y: 160 } : K === 'mining' ? { x: x + 201, y: 154 } : K === 'cooking' ? actPt(K, ACT_AT.cooking.at[0]) : K === 'jewel' ? actPt(K, [521, 484]) : K === 'crafting' ? actPt(K, [411, 469]) : K === 'faith' ? { x: BASIN.x + BASIN.w / 2, y: 142 } : K === 'net' ? { x: actPt(K, actAt(K).at[4]).x, y: 192 } : K === 'pole' ? { x: 243.6, y: 194 } : K === 'harpoon' ? actPt(K, actAt(K).at[7]) : null;
   return p && { x: p.x, y: (p.y / 2.4) + '%' };
 }

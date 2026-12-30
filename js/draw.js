@@ -136,7 +136,8 @@ function treeBody(t) {
 /* Tree pictures (each centred on its trunk; tall ones reach the top of the scene; dx moves a thin trunk to where the axe lands): the picture stands on the ground line (y 204), centred on the trunk at x 240 */
 const treeImg = t => `<image href="${t.img}" x="${132 + (t.dx || 0)}" y="${t.tall ? 6 : 30}" width="216" height="${t.tall ? 206 : 182}" preserveAspectRatio="xMidYMax meet"/>`;
 const treeSVG = t => t.img ? treeImg(t) : treeBody(t) + `<path d="M231 116q-7 6 0 12z" fill="#f3d9a8"/>`;
-const miniTree = t => t.img ? `<svg viewBox="0 0 100 100"><image href="${t.img}" x="2" y="2" width="96" height="96" preserveAspectRatio="xMidYMid meet"/></svg>`
+const stTree = t => typeof story === 'function' && story('logging') && t.img?.match(/logging\/tree2-(\w+)/)?.[1];   // the storybook look's own trees
+const miniTree = t => stTree(t) ? `<svg viewBox="0 0 100 100"><image href="art/story/tree-${stTree(t)}.webp" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></svg>` : t.img ? `<svg viewBox="0 0 100 100"><image href="${t.img}" x="2" y="2" width="96" height="96" preserveAspectRatio="xMidYMid meet"/></svg>`
   : `<svg viewBox="176 0 124 208">${treeBody(t)}</svg>`;
 /* Hand-painted backgrounds are 3:1. They fill the scene and are re-fitted in full screen (see fitBg). */
 const sceneImg = src => `<image class="bgimg" href="${src}" x="-180" y="0" width="720" height="240" preserveAspectRatio="xMidYMax slice"/>`;
