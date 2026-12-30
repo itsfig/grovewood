@@ -1812,9 +1812,9 @@ function setUi2() {
   if (on && !document.getElementById('ui2font')) { const l = document.createElement('link'); l.id = 'ui2font'; l.rel = 'stylesheet'; l.href = UI2_FONT; document.head.append(l); }
   if (typeof fitView === 'function') requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
-/* Storybook (0.1.120): a very experimental full overhaul, switched on in the Dev Menu and only for one account (ui3Mine). story.css is loaded only when it's on */
+/* Storybook (0.1.120): a very experimental full overhaul, switched on in the Dev Menu, so only for Developer accounts (ui3Mine). story.css is loaded only when it's on */
 const UI3_FONT = 'https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&family=Fira+Sans:wght@400;500;600&display=swap';
-const ui3Mine = () => ui2May() && (typeof CLOUD === 'undefined' || CLOUD.state !== 'in' || !CLOUD.name || (CLOUD.admin && /^fig$/i.test(CLOUD.name)));
+const ui3Mine = () => ui2May();   // any Developer account (marked admin in Firebase), whatever its name
 function setUi3() {
   const h = document.documentElement, on = !!S.set.ui3 && ui3Mine(); if (on === h.classList.contains('ui3')) return;
   h.classList.toggle('ui3', on); document.body.classList.toggle('calm', !on); if (on) h.dataset.theme = 'light'; else delete h.dataset.theme;

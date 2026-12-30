@@ -1,4 +1,4 @@
-/* ===== STORYBOOK (0.1.120, very experimental, one account only): light parchment, soft brown edges, green tabs and buttons, storybook icons.
+/* ===== STORYBOOK (0.1.120, very experimental, Developer accounts only): light parchment, soft brown edges, green tabs and buttons, storybook icons.
    Loaded only when it's switched on (setUi3 in js/ui.js), and everything hangs on html.ui3 ===== */
 html.ui3{color-scheme:light;--serif:Bitter,Georgia,serif;--sans:"Fira Sans",system-ui,sans-serif;--paper:#f8e8d0 url(art/story/paper.webp) 0 0/320px;--gn:linear-gradient(#7a9550,#62793b);--ln2:#d9bd95;--ed:#b48c60;background:#f8e8d0}
 html.ui3 body{--bg:#f8e8d0;--card:#fcf3e2;--ink:#5a3319;--mute:#876447;--line:rgba(160,116,70,.32);--gold:#a8691c;--gold-ink:#fff6e2;--ol:rgba(150,108,66,.6);--forest:#f3dfc0;--leaf:#6c8843;--gl:rgba(160,116,70,.45);--gsel:#6c8843;--glow:none;--wood:var(--paper);
@@ -184,3 +184,5 @@ html.ui3 body .now #nowXp{color:#876447!important}html.ui3 body .now #nowXp b{co
 @media (orientation:landscape) and (max-height:540px){html.ui3 body .tabs button{gap:0;padding:0 2px}html.ui3 body .tabs .lbl{font-size:11.5px}}
 @media (orientation:landscape) and (max-height:540px){html.ui3 body .stage>.skov{display:none}}
 @media (orientation:portrait) and (min-width:560px){html.ui3 body #p-trees .card.actc:not([data-node]):not(.locked){grid-template-columns:66px minmax(0,1fr) auto;column-gap:14px}html.ui3 body #p-trees .card.actc:not([data-node]) .icn{right:0}}
+html.ui3 body .top .chips{align-items:center}html.ui3 body .top .chip:not(.acchip){align-self:center;height:auto;min-height:36px}
+html.ui3 body .qkstrip{background:#e6ebca;border-color:#a9ba7c;color:#4d5f28}html.ui3 body .qkstrip :is(b,small,span){color:#4d5f28}
