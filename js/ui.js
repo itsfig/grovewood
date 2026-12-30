@@ -194,9 +194,10 @@ function skovLive() {
 /* In a fight, your health bar sits just under the title corner: the XP bar there ends before it, so both show */
 function fitSkbar() {
   const bar = document.querySelector('#skov .skbar'), hp = document.querySelector('#scene.combat .php, .scene.combat .php'); if (!bar) return;
-  bar.style.maxWidth = '';
+  bar.style.maxWidth = ''; if (hp) hp.style.marginTop = '';
   if (!hp || !hp.offsetWidth) return;
   const a = bar.getBoundingClientRect(), h = hp.getBoundingClientRect();
+  if (h.left <= a.left + 8) { const d = a.bottom + 7 - h.top; if (d > 0 && h.bottom > a.top) hp.style.marginTop = Math.min(14, d) + 'px'; return; }   // an archer stands right under it: their health bar moves down a little instead (0.1.114a)
   if (h.left > a.left && h.top < a.bottom + 14 && h.bottom > a.top - 14) bar.style.maxWidth = Math.max(36, h.left - a.left - 10) + 'px';
 }
 addEventListener('resize', () => requestAnimationFrame(fitSkbar));
@@ -2059,7 +2060,7 @@ function onTap(e) {
   if (d.sellgear) { const v = sellValue(d.sellgear);
     if (ITEMS[d.sellgear].sell && S.inv[d.sellgear] === 1 && !(sellSure === d.sellgear && Date.now() - sellSureAt < 5000)) { sellSure = d.sellgear; sellSureAt = Date.now(); b.textContent = 'Your only one! Tap again to sell'; b.classList.add('warn'); return; }
     sellSure = null; if (sellGear(d.sellgear)) { salePop(d.sellgear, 1, v); checkAch(); checkQuest(); } rTop(); rPanel(); S.inv[d.sellgear] > 0 ? rSheet() : closeSheet(); save(); return; }   // sold the last one: close its details
-  if (d.sellspare) { const id = d.sellspare, n = spareOf(id), v = sellValue(id); let k = 0; while (k < n && sellGear(id)) k++;
+  if (d.sellspare) { const id = d.sellspare, n = spareOf(id) - (d.keep ? 1 : 0), v = sellValue(id); let k = 0; while (k < n && sellGear(id)) k++;
     if (k) { salePop(id, k, v * k); checkAch(); checkQuest(); } rTop(); rPanel(); S.inv[id] > 0 ? rSheet() : closeSheet(); save(); return; }
   if (d.gothere) { goThere(d.gothere); return; }
   if (d.lock) { if (S.locked[d.lock]) delete S.locked[d.lock]; else S.locked[d.lock] = 1; rSheet(); if (view === 'bag') rBag(true); save(); return; }
@@ -2346,6 +2347,10 @@ function undoSale() {
   lastSale = null; clearTimeout(saleTimer); $('salePop').hidden = true;
   rTop(); rPanel(); if (sheetId) rSheet(); save(); toast('Sale undone');
 }
+/* Selling gear and jewelry: one, all but one (0.1.114a), or all. Copies you're wearing never sell, so then the last button already leaves one */
+const sellGearBtns = (id, own, spare, sv) => `<button class="btn" data-sellgear="${id}">Sell 1 · ${COIN}${fmt(sv)}</button>`
+  + (spare > 2 && spare === own ? `<button class="btn" data-sellspare="${id}" data-keep="1">Sell all but 1 · ${COIN}${fmt(sv * (spare - 1))}</button>` : '')
+  + (spare > 1 ? `<button class="btn" data-sellspare="${id}">Sell ${spare === own ? 'all' : `${fmt(spare)} spare`} · ${COIN}${fmt(sv * spare)}</button>` : '');
 function rSheet() {
   const id = sheetId, it = ITEMS[id]; if (!it) return;
   const own = S.inv[id] || 0, res = it.type === 'resource', sk = it.skill && SKILL[it.skill];
@@ -2370,7 +2375,7 @@ function rSheet() {
     acts = (on.length ? `<p class="note" style="text-align:left;margin:0 0 8px;width:100%">Worn for ${andList(on.map(k => eqLabel(SKILL[k])))}.</p>` : '')
       + (spare && !on.includes(cur) ? `<button class="btn gold" data-jwear="${id}">Wear for ${eqLabel(SKILL[cur])}</button>` : '')
       + (own ? `<button class="btn ghost" data-eqopen="${on[0] || cur}">${on.length ? 'Open Equipment' : 'Pick another skill'}</button>` : '')
-      + (spare && !S.locked[id] && sv ? `<button class="btn" data-sellgear="${id}">Sell 1 · ${COIN}${fmt(sv)}</button>${spare > 1 ? `<button class="btn" data-sellspare="${id}">Sell ${fmt(spare)} · ${COIN}${fmt(sv * spare)}</button>` : ''}` : '')
+      + (spare && !S.locked[id] && sv ? `${sellGearBtns(id, own, spare, sv)}` : '')
       + (own && S.locked[id] ? '<p class="note" style="text-align:left;margin:8px 0 0;width:100%">Locked. Unlock it to sell.</p>' : own && !spare ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">Take it off to sell it for ${fmt(sv)} coins.</p>` : '') + lockBtn;
   } else {
     const combat = isCombat(it.skill), sl = SLOTS.find(x => x.id === it.slot), ld = loadout(it.skill), eq = ld[it.slot] === id, meets = meetsReq(id);
@@ -2379,7 +2384,7 @@ function rSheet() {
     chips = [handTxt(it), combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `Attack speed ${it.spd}s`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.crit && `Critical chance +${pct(it.stats.crit)}`, combat && it.stats?.critDmg && `Critical damage +${pct(it.stats.critDmg)}`, combat && it.stats?.def && `Defense +${it.stats.def} (${+(it.stats.def * .25).toFixed(2)}% damage reduction)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, !own && !(it.drop || it.from) && it.cost ? `Costs ${fmt(it.cost)} coins` : ''].filter(Boolean);
     const sv = sellValue(id);
     const spare = own ? spareOf(id) : 0;
-    const sellBtn = own && spare && !S.locked[id] && sv ? `<button class="btn" data-sellgear="${id}">Sell 1 · ${COIN}${fmt(sv)}</button>${spare > 1 ? `<button class="btn" data-sellspare="${id}">Sell ${fmt(spare)} ${eq ? 'spare' : ''} · ${COIN}${fmt(sv * spare)}</button>` : ''}` : '';
+    const sellBtn = own && spare && !S.locked[id] && sv ? `${sellGearBtns(id, own, spare, sv)}` : '';
     const sellNote = own && S.locked[id] && sv ? '<p class="note" style="text-align:left;margin:8px 0 0;width:100%">Locked. Unlock it to sell.</p>' : own && !sv ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${it.noSell ? 'This item can\'t be sold.' : 'Starter gear can\'t be sold.'}</p>`
       : own && eq && !spare ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${bySpot(it) ? 'Fish somewhere else first' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${fmt(sv)} coins.</p>`
       : own && eq && spare ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">You're wearing one. The other ${fmt(spare)} can be sold.</p>` : '';
