@@ -64,9 +64,7 @@ const GUIDES = {
   },
   g2: () => gTab('bag', 'Tap Inventory', 'Everything you gather goes into your Inventory. Let\'s take a look at your logs.'),
   g3: () => {
-    if (sheetUp()) return document.querySelector('#sheet [data-sellgear]')
-      ? gInSheet('[data-sellgear]', 'Tap Sell', 'Coins will buy you better gear later.')
-      : gInSheet('#sellQ', 'Tap Sell', 'Pick how many with − and +, then sell them. You can always gather more.');
+    if (sheetUp()) return gInSheet('#sellQ', 'Tap Sell', (sheetMax() > 1 ? 'Pick how many with − and +, then sell them. ' : '') + 'Coins will buy you better gear later.');
     if (view !== 'bag') return gTab('bag', 'Tap Inventory', 'Next, sell something from your Inventory for coins.');
     const card = [...document.querySelectorAll('#p-bag .card[data-item], #p-bag .btile[data-item]')].find(c => ITEMS[c.dataset.item]?.type === 'resource' && !S.locked[c.dataset.item]);
     return card ? { el: card, say: `Tap your ${plural(card.dataset.item, 2)}`, why: 'Tapping an item shows what it does and lets you sell it.' } : null;

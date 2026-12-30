@@ -2057,17 +2057,14 @@ function onTap(e) {
   if (d.jmetal) { S.rtab = { ...S.rtab, jewelMetal: d.jmetal }; save(); rSkill(); return; }
   if (d.rank) { rankBy = d.rank; rRankings(); return; }
   if (d.tip) { S.tipDone = true; rSkills(); save(); return; }
-  if (d.sellgear) { const v = sellValue(d.sellgear);
-    if (ITEMS[d.sellgear].sell && S.inv[d.sellgear] === 1 && !(sellSure === d.sellgear && Date.now() - sellSureAt < 5000)) { sellSure = d.sellgear; sellSureAt = Date.now(); b.textContent = 'Your only one! Tap again to sell'; b.classList.add('warn'); return; }
-    sellSure = null; if (sellGear(d.sellgear)) { salePop(d.sellgear, 1, v); checkAch(); checkQuest(); } rTop(); rPanel(); S.inv[d.sellgear] > 0 ? rSheet() : closeSheet(); save(); return; }   // sold the last one: close its details
-  if (d.sellspare) { const id = d.sellspare, n = spareOf(id) - (d.keep ? 1 : 0), v = sellValue(id); let k = 0; while (k < n && sellGear(id)) k++;
-    if (k) { salePop(id, k, v * k); checkAch(); checkQuest(); } rTop(); rPanel(); S.inv[id] > 0 ? rSheet() : closeSheet(); save(); return; }
   if (d.gothere) { goThere(d.gothere); return; }
   if (d.lock) { if (S.locked[d.lock]) delete S.locked[d.lock]; else S.locked[d.lock] = 1; rSheet(); if (view === 'bag') rBag(true); save(); return; }
   if (d.backup) { backupAction(d.backup); return; }
-  if (d.sellq) { sellN(d.sellq, qtyNow()); sheetQty = null; rTop(); rPanel(); S.inv[d.sellq] > 0 || sheetShop ? rSheet() : closeSheet(); checkQuest(); save(); return; }
+  if (d.sellq) { const id = d.sellq, n = qtyNow();
+    if (ITEMS[id].type !== 'resource' && ITEMS[id].sell && n >= S.inv[id] && (n === 1 || !ITEMS[id].jewel) && !(sellSure === id && Date.now() - sellSureAt < 5000)) { sellSure = id; sellSureAt = Date.now(); b.textContent = n > 1 ? 'That\'s all of them! Tap again to sell' : 'Your only one! Tap again to sell'; b.classList.add('warn'); return; }   // rare drops
+    sellSure = null; sellN(id, n); sheetQty = null; rTop(); rPanel(); S.inv[d.sellq] > 0 || sheetShop ? rSheet() : closeSheet(); checkQuest(); save(); return; }
   if (d.q) { setQty(qtyNow() + +d.q); return; }
-  if (d.qs) { const own = S.inv[sheetId] || 0; setQty(d.qs === 'keep1' ? own - 1 : own, d.qs === 'all'); return; }
+  if (d.qs) { const own = sheetMax(); setQty(d.qs === 'keep1' ? own - 1 : own, d.qs === 'all'); return; }
   if (d.skill) { openSkill(d.skill); return; }
   if (d.sklock) { toast(lockMsg(d.sklock)); return; }
   if (d.toskills) { go('skills'); return; }
@@ -2115,7 +2112,7 @@ $('main').addEventListener('click', onTap);
 $('sheet').addEventListener('click', onTap);
 $('salePop').addEventListener('click', e => { if (e.target.id === 'undoSale') undoSale(); });
 $('main').addEventListener('input', e => { if (e.target.id === 'bagSearch') { bagQuery = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => rBag(true), 160); } if (e.target.id === 'saveIn') restoreText = e.target.value; });
-$('sheet').addEventListener('input', e => { if (e.target.id === 'qty' || e.target.id === 'qtyR') setQty(+e.target.value, +e.target.value >= (S.inv[sheetId] || 0), e.target.id); });
+$('sheet').addEventListener('input', e => { if (e.target.id === 'qty' || e.target.id === 'qtyR') setQty(+e.target.value, +e.target.value >= sheetMax(), e.target.id); });
 $('main').addEventListener('change', e => {
   if (e.target.id === 'bagSort') { bagSort = e.target.value; rBag(); }
   if (e.target.id === 'rSet') { S.rset = e.target.value; save(); rSkill(); }
@@ -2169,27 +2166,33 @@ function salePopText(a, v) {
 /* ---------- item details sheet ---------- */
 let sheetId = null, sheetQty = null;   // sheetQty null = "all", which follows the count as it grows
 function openSheet(id) { sheetShop = false; sheetId = id; sheetQty = null; monId = null; nodeId = null; if (betterGear(id)) (S.upSeen ||= {})[id] = 1; if (S.newItems[id]) delete S.newItems[id]; rDots(); rSheet(); $('sheet').hidden = false; }
-const qtyNow = () => { const own = S.inv[sheetId] || 0; return Math.max(1, Math.min(own, sheetQty ?? own)); };
+const sheetMax = () => ITEMS[sheetId]?.type === 'resource' ? S.inv[sheetId] || 0 : spareOf(sheetId);   // gear and jewelry: the ones you wear never sell
+const qtyNow = () => { const own = sheetMax(); return Math.max(1, Math.min(own, sheetQty ?? own)); };
 /* Change the amount without redrawing the sheet, so typing is never interrupted */
 function setQty(n, all = false, from) {
-  const own = S.inv[sheetId] || 0;
+  const own = sheetMax();
   sheetQty = all ? null : Math.max(1, Math.min(own, Math.round(n) || 1));
   const q = qtyNow(), it = ITEMS[sheetId];
   if ($('qty') && from !== 'qty') $('qty').value = q;
   if ($('qtyR') && from !== 'qtyR') $('qtyR').value = q;
-  if ($('sellQ')) $('sellQ').innerHTML = sellLabel(q, it.value);
+  if ($('sellQ')) $('sellQ').innerHTML = sellLabel(q, sellValue(sheetId)); $('sellQ')?.classList.remove('warn');
 }
 /* Called after every drop: keep the open sheet current */
 function sheetLive() {
   if (monId && !$('sheet').hidden) { const y = $('sheetBody').scrollTop; openMon(monId); $('sheetBody').scrollTop = y; return; }
   if (nodeId && !$('sheet').hidden) { const y = $('sheetBody').scrollTop; openNode(nodeId); $('sheetBody').scrollTop = y; return; }
   if (!sheetId) return;
-  const it = ITEMS[sheetId], own = S.inv[sheetId] || 0;
-  if (it.type !== 'resource' || !$('qty')) { rSheet(); return; }   // gear, or a resource you had none of: just redraw
+  const it = ITEMS[sheetId], own = S.inv[sheetId] || 0, max = sheetMax(), busy = sliding || document.activeElement?.id === 'qty';
+  if (!$('qty') || max < 2 || (it.type !== 'resource' && !busy && sheetSig !== gearSig(sheetId))) { rSheet(); return; }   // nothing to keep, or gear that was worn, wore down or changed in number: just redraw
   $('shOwn').innerHTML = `Owned <b>${fmt(own)}</b>`;
-  $('qty').max = own; if ($('qtyR')) $('qtyR').max = own;
-  setQty(sheetQty ?? own, sheetQty === null, document.activeElement?.id);
+  $('qty').max = max; if ($('qtyR')) $('qtyR').max = max;
+  setQty(sheetQty ?? max, sheetQty === null, document.activeElement?.id);
 }
+/* 0.1.114a: gear has a slider now, so its details only redraw when something in them changed, and never in the middle of a drag */
+let sliding = false, sheetSig = '';
+const gearSig = id => [S.inv[id] || 0, spareOf(id), S.locked[id] ? 1 : 0, S.act.skill, Math.floor(dura(id) || 0), lvl(ITEMS[id].skill || S.act.skill).L].join();
+$('sheet').addEventListener('pointerdown', e => { if (e.target.id === 'qtyR') sliding = true; });
+for (const k of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) addEventListener(k, () => { sliding = false; });
 /* Monster details: its stats against you, and every drop with its chance and how many you've got from it */
 let monId = null;
 function openMon(id) {
@@ -2325,6 +2328,7 @@ function rareShow() {
 }
 function sellN(id, n) {
   if (S.locked[id] || id === 'hunter_quiver') return;
+  if (ITEMS[id].type !== 'resource') { const v = sellValue(id); let k = 0; while (k < n && sellGear(id)) k++; if (k) { salePop(id, k, v * k); checkAch(); } return; }
   n = Math.min(n, S.inv[id] || 0); if (!n) return;
   const v = n * ITEMS[id].value;
   S.inv[id] -= n; S.coins += v; S.stats.coins += v; S.stats.sold += n;
@@ -2347,13 +2351,13 @@ function undoSale() {
   lastSale = null; clearTimeout(saleTimer); $('salePop').hidden = true;
   rTop(); rPanel(); if (sheetId) rSheet(); save(); toast('Sale undone');
 }
-/* 0.1.114a: selling has its own card, with the lock in its corner. Gear and jewelry get equal tiles: one, all but one, or all.
-   Copies you're wearing never sell, so then the last tile already leaves one */
+/* 0.1.114a: selling has its own card, the same for everything: the amount, a slider and one Sell button, with the lock in its corner.
+   max: how many can be sold. For gear and jewelry that leaves out the ones you're wearing */
 const sellCard = (body, note, lock) => `<div class="sellcard"><div class="sch"><b>Sell</b>${note ? `<small>${note}</small>` : ''}${lock}</div>${body}</div>`;
-const sellTile = (attr, name, say, v) => `<button class="btn sell3" ${attr} aria-label="Sell ${say} for ${fmt(v)} coins"><span>${name}</span><b>${COIN}${fmt(v)}</b></button>`;
-const sellTiles = (id, own, spare, sv) => `<div class="sellrow3">${sellTile(`data-sellgear="${id}"`, spare > 1 ? 'Just 1' : 'Sell it', '1', sv)}`
-  + (spare > 2 && spare === own ? sellTile(`data-sellspare="${id}" data-keep="1"`, 'All but 1', 'all but 1', sv * (spare - 1)) : '')
-  + (spare > 1 ? sellTile(`data-sellspare="${id}"`, spare === own ? (own === 2 ? 'Both' : `All ${fmt(spare)}`) : `${fmt(spare)} spare`, spare === own ? 'all' : `${fmt(spare)} spare`, sv * spare) : '') + '</div>';
+const sellBox = (id, max, v, worn) => { const q = qtyNow(); return '<div class="sellbox">' + (max > 1 ? `<div class="qrow2"><button class="qb" data-q="-1" aria-label="Less">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="${max}" value="${q}" aria-label="Amount to sell"><button class="qb" data-q="1" aria-label="More">+</button>
+          ${worn ? '' : '<button class="qs" data-qs="keep1">All but 1</button>'}<button class="qs" data-qs="all">${worn ? 'All spare' : 'All'}</button></div>
+        <input type="range" id="qtyR" min="1" max="${max}" value="${q}" aria-label="Amount to sell">` : '')
+  + `<div class="srow"><button class="btn gold sellq" id="sellQ" data-sellq="${id}">${sellLabel(q, v)}</button></div></div>`; };
 function rSheet() {
   const id = sheetId, it = ITEMS[id]; if (!it) return;
   const own = S.inv[id] || 0, res = it.type === 'resource', sk = it.skill && SKILL[it.skill];
@@ -2362,15 +2366,10 @@ function rSheet() {
   if (res) {
     const cat = BAG_CATS.find(c => c.id === catOf(id));
     kind = quiv ? 'Dexterity' : cat.one || cat.name;
-    const q = qtyNow();
-    /* Selling: a slim amount row and one Sell button, with Lock beside it */
     if (quiv) { chips = own ? [`${pct(quiverBack())} of your arrows and bolts come back`] : [`${pct(QUIVER_BACK[0])} of your arrows and bolts come back`, `Up to ${pct(QUIVER_BACK[QUIVER_PRICES.length])} with upgrades`]; acts = own ? `<button class="btn gold" data-quiver="1">${quiverUp() < QUIVER_PRICES.length ? 'Upgrade' : 'View'}</button><p class="note" style="text-align:left;margin:8px 0 0;width:100%">It works by itself while you own it. It can't be sold.</p>` : ''; }
     else if (sheetShop && shopEntry(id) && (shopMode === 'buy' || !own)) { shopMode = 'buy'; acts = shopSwitch(own) + buyBoxHTML(id); }
     else acts = (sheetShop && shopEntry(id) ? shopSwitch(own) : '') + (own && S.locked[id] && !sheetShop ? sellCard('', 'Locked, so it can\'t be sold', lockBtn)
-      : own ? sellCard(`<div class="sellbox"><div class="qrow2"><button class="qb" data-q="-1" aria-label="Less">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="${own}" value="${q}" aria-label="Amount to sell"><button class="qb" data-q="1" aria-label="More">+</button>
-          ${own > 1 ? '<button class="qs" data-qs="keep1">All but 1</button>' : ''}<button class="qs" data-qs="all">All</button></div>
-        ${own > 1 ? `<input type="range" id="qtyR" min="1" max="${own}" value="${q}" aria-label="Amount to sell">` : ''}
-        <div class="srow"><button class="btn gold sellq" id="sellQ" data-sellq="${id}">${sellLabel(q, it.value)}</button></div></div>`, `${COIN}${fmt(it.value)} each`, lockBtn) : '');
+      : own ? sellCard(sellBox(id, own, it.value), `${COIN}${fmt(it.value)} each`, lockBtn) : '');
   } else if (it.jewel) {   // 0.1.99m: rings and amulets belong to no single skill
     kind = it.slot === 'ring' ? 'Ring' : 'Amulet';
     const cur = S.act.skill, on = Object.keys(S.load).filter(k => SKILL[k] && S.load[k]?.[it.slot] === id), spare = own ? spareOf(id) : 0, sv = sellValue(id), bits = sk => jewelText(id, sk, true);
@@ -2378,7 +2377,7 @@ function rSheet() {
     acts = (on.length ? `<p class="note" style="text-align:left;margin:0 0 8px;width:100%">Worn for ${andList(on.map(k => eqLabel(SKILL[k])))}.</p>` : '')
       + (spare && !on.includes(cur) ? `<button class="btn gold" data-jwear="${id}">Wear for ${eqLabel(SKILL[cur])}</button>` : '')
       + (own ? `<button class="btn ghost" data-eqopen="${on[0] || cur}">${on.length ? 'Open Equipment' : 'Pick another skill'}</button>` : '')
-      + (own && sv ? sellCard(spare && !S.locked[id] ? sellTiles(id, own, spare, sv) : '', S.locked[id] ? 'Locked, so it can\'t be sold' : !spare ? `Take it off to sell it for ${COIN}${fmt(sv)}` : spare < own ? 'The ones you wear stay' : '', lockBtn) : '');
+      + (own && sv ? sellCard(spare && !S.locked[id] ? sellBox(id, spare, sv, spare < own) : '', S.locked[id] ? 'Locked, so it can\'t be sold' : !spare ? `Take it off to sell it for ${COIN}${fmt(sv)}` : spare < own ? 'You keep the ones you wear' : `${COIN}${fmt(sv)} each`, lockBtn) : '');
   } else {
     const combat = isCombat(it.skill), sl = SLOTS.find(x => x.id === it.slot), ld = loadout(it.skill), eq = ld[it.slot] === id, meets = meetsReq(id);
     kind = `${sk.gearName || sk.name} ${it.slot === 'mainHand' ? (combat ? 'weapon' : 'tool') : sl.name.toLowerCase() + ' gear'}`;
@@ -2386,11 +2385,11 @@ function rSheet() {
     chips = [handTxt(it), combat && it.stats?.atk && `Attack +${it.stats.atk}`, combat && it.spd && `Attack speed ${it.spd}s`, combat && it.stats?.acc && `Accuracy +${it.stats.acc}`, combat && it.stats?.crit && `Critical chance +${pct(it.stats.crit)}`, combat && it.stats?.critDmg && `Critical damage +${pct(it.stats.critDmg)}`, combat && it.stats?.def && `Defense +${it.stats.def} (${+(it.stats.def * .25).toFixed(2)}% damage reduction)`, m !== 'No bonus' && m, `Needs ${sk.name} Lv ${it.req}`, !own && !(it.drop || it.from) && it.cost ? `Costs ${fmt(it.cost)} coins` : ''].filter(Boolean);
     const sv = sellValue(id);
     const spare = own ? spareOf(id) : 0;
-    const sell = own && sv ? sellCard(spare && !S.locked[id] ? sellTiles(id, own, spare, sv) : '', S.locked[id] ? 'Locked, so it can\'t be sold'
-      : eq && !spare ? `${bySpot(it) ? 'Fish somewhere else first' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${COIN}${fmt(sv)}` : eq ? 'The one you wear stays' : '', lockBtn)
+    const sell = own && sv ? sellCard(spare && !S.locked[id] ? sellBox(id, spare, sv, spare < own) : '', S.locked[id] ? 'Locked, so it can\'t be sold'
+      : eq && !spare ? `${bySpot(it) ? 'Fish somewhere else first' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${COIN}${fmt(sv)}` : eq ? 'You keep the one you wear' : `${COIN}${fmt(sv)} each`, lockBtn)
       : own ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${it.noSell ? 'This item can\'t be sold.' : 'Starter gear can\'t be sold.'}</p>` : '';
     const upNote = betterGear(id) ? `<p class="note upnote">▲ ${ITEMS[loadout(it.skill)[it.slot]] ? `Better than your ${ITEMS[loadout(it.skill)[it.slot]].name}` : `Nothing is worn here yet. Equip it to get its bonus`}</p>` : '';
-    const edge = eq && wornWeapon('strength') === id ? `<button class="btn gold wide" data-openwhet="1">Sharpen (${Math.floor(dura(id))}%)</button>` : '';
+    const edge = eq && wornWeapon('strength') === id ? `<button class="btn gold" data-openwhet="1">Sharpen (${Math.floor(dura(id))}%)</button>` : '';
     acts = edge + upNote + (it.disabled ? '<button class="btn ghost" disabled>Can\'t be equipped yet</button>' : bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? `<button class="btn ghost" disabled>Equipped</button>${removable(it.slot, it.skill) ? `<button class="linkbtn" data-unequip="${it.skill}:${it.slot}">Take it off</button>` : ''}`
       : own && meets ? `<button class="btn" data-equip="${id}">Equip</button>`
       : !meets ? `<button class="btn ghost" disabled>Needs Lv ${it.req}</button>`
@@ -2401,6 +2400,7 @@ function rSheet() {
   }
   if (it.whet && own && !sheetShop) acts = whetUseHTML(id) + acts;
   if (it.heal && own && !sheetShop) acts = eatHTML(id) + acts;
+  sheetSig = res ? '' : gearSig(id);
   const r = rar(id), src = sourcesOf(id), use = usageOf(id);
   const box = (t, xs) => xs.length ? `<div class="src"><b>${t}</b>${xs.map(x => `<span>${x}</span>`).join('')}</div>` : '';
   $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b>${it.name}</b><small><span class="rname" style="color:${r.c}">${r.name}</span> · ${kind}</small>
