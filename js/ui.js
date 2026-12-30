@@ -281,7 +281,7 @@ function rScene() {
   $('tree').innerHTML = wholePic(targetSVG(shown().look, shown().id));
   $('hero').innerHTML = wholePic(heroSVG(vs));
   sceneWait();
-  $('skovName').textContent = SKILL[vs].name; skovLive();
+  $('skovName').textContent = SKILL[vs].name; $('skov').style.setProperty('--ski', `url("${document.baseURI.replace(/[^/]*$/, '')}${SKILL[vs].iconImg || ''}")`); skovLive();
   anvilItem('in');
   $('scene').style.setProperty('--T', swingT() + 's');
   $('scene').classList.toggle('paused', !(S.on && watching()));
@@ -1741,7 +1741,7 @@ function rSettings() {
     <div class="set col"><span><b>Songs</b><small>By Fig. More songs are on the way</small></span>
       <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${SONGS.map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
       <span class="sglbl">Combat B/G</span><small class="sgstage">Each place to fight has its own song</small>${STAGES.filter(s => s.song).map(s => `<span class="sgrow"><span>${s.name}</span><em>${s.song.name}</em></span>`).join('')}</div>`)}
-  ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${['Smaller', 'Default', 'Larger'].map((t, k) => `<button data-text="${textSteps()[k]}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
+  ${grp('Display', `${ui2May() ? sw('ui2', 'New look (experimental)', 'Dark wood and brass. Still being worked on: only testers see this switch') : ''}<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${['Smaller', 'Default', 'Larger'].map((t, k) => `<button data-text="${textSteps()[k]}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
     ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}`)}
   ${grp('Notifications', typeof pushHTML === 'function' ? pushHTML() : '')}
   ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting Started') + sw('perfect', 'Perfect hits', `A ring closes in on what you're working on: tap the scene (or press Space) as it closes for +${perfPct()} XP, or +${perfPct()} damage in fights. Upgrade it in the Shop`) + sw('story', 'Story speech cards', 'When a quest starts, the person giving it says their line in a card. Their line is always in the Journal too') + `<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device (no passwords or save data) to paste in a message to the developer.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>`)}
@@ -1800,6 +1800,17 @@ function setLook() {
   if (S.set.autoBack === undefined) S.set.autoBack = true;   // on unless turned off
   const q = new URLSearchParams(location.search).get('look');
   document.body.classList.toggle('calm', q !== 'off');
+  setUi2();
+}
+/* 0.1.119: the new look being tried out (Settings > Display > New look, testers only for now): dark wood, brass and serif type. styles.css, "NEW LOOK".
+   Everything about it hangs on html.ui2, so turning it off gives back exactly the game as it was. ?look=new in the address shows it too */
+const UI2_FONT = 'https://fonts.googleapis.com/css2?family=Gelasio:wght@400;500;600;700&display=swap';
+const ui2May = () => !!(S.set.dev || S.hid);
+function setUi2() {
+  const on = new URLSearchParams(location.search).get('look') === 'new' || (!!S.set.ui2 && ui2May()), h = document.documentElement;
+  if (on === h.classList.contains('ui2')) return; h.classList.toggle('ui2', on);
+  if (on && !document.getElementById('ui2font')) { const l = document.createElement('link'); l.id = 'ui2font'; l.rel = 'stylesheet'; l.href = UI2_FONT; document.head.append(l); }
+  if (typeof fitView === 'function') requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
 setLook();
 function rAll() { rTop(); rStatus(); rSegs(); rPanel(); if (typeof rTq === 'function') rTq(true); }
@@ -2046,7 +2057,7 @@ function onTap(e) {
   if (d.ptab) { openProfile(d.ptab); return; }
   if (d.title) { S.title = d.title === 'none' ? '' : d.title; profUp() ? openProfile() : rSettings(); save(); if (typeof pushRank === 'function') { pushRank().catch(() => {}); CLOUD.dirty = true; cloudPush(); }   /* the server puts earned titles on the Rankings with the save */ toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
   if (d.text) { if (d.text === textDef()) delete S.set.text; else S.set.text = d.text; applyLook(); rSettings(); save(); return; }
-  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'landSide') applyStack(); if (d.set === 'music') audioOn(); if (d.set === 'loud') audioSessionSet(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
+  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'ui2') { setUi2(); fitView(); } if (d.set === 'landSide') applyStack(); if (d.set === 'music') audioOn(); if (d.set === 'loud') audioSessionSet(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
   if (d.reset) {
     if (typeof CLOUD !== 'undefined' && CLOUD.state === 'in' && !CLOUD.admin) return;   // 0.1.70i: only guests can start over from here, so nobody wipes their account by accident
     if (d.reset === 'ask') confirmReset = true;
@@ -2972,7 +2983,7 @@ setInterval(() => {
   if (Date.now() - lastTouch < 5000) return;
   autoScrolling = Date.now(); box.scrollTo({ top: 0, behavior: 'smooth' });
 }, 500);
-$('verLink').textContent = `${GAME_VERSION} · What's new`;
+$('verLink').innerHTML = `${GAME_VERSION}<span class="vwn"> · What's new</span>`;
 $('verLink').addEventListener('click', () => openNotes());
 
 $('ok').addEventListener('click', () => { $('modal').hidden = true; rep = null; awAll = false; $('away').scrollTop = 0; save(); });
