@@ -2195,7 +2195,7 @@ function openMon(id) {
   const drops = [{ id: a.drop, p: 1 }, ...(a.extra || []).filter(e => !inDun || !EBONY_GEAR.includes(e.id))];   // Ebony gear: one line for all of it
   const chance = p => p >= 1 ? 'Always' : p >= .01 ? pct(p) : `${+(p * 100).toFixed(4)}%`;
   const row = e => { const n = got[e.id] || 0, rare = e.p < .01, seen = n > 0 || S.everHad[e.id];
-    return `<div class="card drow${rare ? ' rare' : ''}"${seen && e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : e.id === 'coin' ? `${a.range.map(fmt).join(' to ')} coins` : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name.replace(/f$/, "ve")}s`}${e.amt ? ` · 1-${e.amt.length} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
+    return `<div class="card drow${rare ? ' rare' : ''}"${seen && e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : e.id === 'coin' ? `${a.range.map(fmt).join(' to ')} coins` : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name.replace(/f$/, "ve")}s`}${e.amt ? ` · ${dropX(a, e.id)}-${e.amt.length * dropX(a, e.id)} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
   const cells = [['Kills per hour', fmt(Math.round(3600 / killTime(a, sk) * devK()))], ['Health', a.hp], ['XP per kill', xpGapK(a, sk) < 1 ? `${fmt(Math.round(a.xp * xpGapK(a, sk)))} (−${Math.round((1 - xpGapK(a, sk)) * 100)}%, far below your level)` : a.xp], ['Kills', fmt(kills)],
     ['Your hit chance', pct(hitChance(a, sk))], ['Its Evasion', a.evade], ['Hits you for', `${+monHit(a, sk).toFixed(1)} <small>every ${a.spd}s</small>`], ['Fighting it', dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`]];
   const thumb = `<div class="ic monic">${miniTarget(a.look)}</div>`;
@@ -2875,7 +2875,7 @@ function openMoney() {
         <button class="btn ghost" data-money-go="bag">Open Inventory to sell</button></section>
       <section class="pt"><h3>${PLAT}Platinum <b>${fmt(S.plat || 0)}</b></h3>
         <p class="mh">How to earn</p><ul>${row('🏆', 'Achievements: 1 Platinum for every 5 achievement points')}${row('📖', `Finishing a quest story: ${PLAT_STORY} Platinum`)}${row('📅', `Daily quests: ${DQ_DAY_PLAT} for each full day, and up to ${Object.values(DQ_CARD).reduce((t, x) => t + x, 0)} more a week`)}${row('🎁', `Daily reward: on days ${DAILY.map((d, i) => d.plat ? i + 1 : 0).filter(Boolean).join(', ').replace(/, (\d+)$/, ' and $1')}`)}${row('🏠', 'Homestead: when a building gets its new look')}${row('🥇', `Rankings: the top 3 win ${PRIZES.week[2]}–${PRIZES.week[0]} each week and ${PRIZES.month[2]}–${PRIZES.month[0]} each month`)}${row('✨', 'Lucky finds: a rare chance every time you gather, make or defeat something')}</ul>
-        <p class="mh">What it's for</p><ul>${row('🎒', 'More Inventory space')}${row('📋', 'More Task queue slots')}${row('🔨', 'A second builder for your Homestead')}${row('🤖', 'AFK Assistant, Auto-Restock and Auto-Equip')}</ul>
+        <p class="mh">What it's for</p><ul>${row('🎒', 'More Inventory space')}${row('📋', 'More Task queue slots')}${row('🔨', 'A second builder for your Homestead')}${row('🤖', 'AFK Assistant, Auto-Restock and Auto-Equip')}${row(itemIcon('feather'), 'Twice the Feathers from Chickens')}</ul>
         <button class="btn ghost" data-money-go="shop">See upgrades in the Shop</button></section>
     </div>`;
   $('sheet').hidden = false;
@@ -3222,7 +3222,7 @@ const dqTodo = e => dqList(e).filter(q => dqRest(q) > 0);
 const dqCur = e => { const D = dqKey(e); return dqList(e).find(q => q.a === (D.q || D.a)); };
 const dqDays = e => dqKey(e).ds.length;
 /* A step that gets materials: how many of the item one go gives, on average */
-const dropPer = (a, it) => (a.drop === it ? (a.qty || 1) * (a.inputs && madeTwice(a, mods(SKILL.crafting.actions?.includes(a) ? 'crafting' : 'fletching')) ? 2 : 1) : 0) + (a.extra || []).reduce((t, x) => t + (x.id === it ? x.p * (x.amt ? x.amt.reduce((k, w, i) => k + w * (i + 1), 0) / x.amt.reduce((k, w) => k + w, 0) : 1) : 0), 0);
+const dropPer = (a, it) => (a.drop === it ? (a.qty || 1) * (a.inputs && madeTwice(a, mods(SKILL.crafting.actions?.includes(a) ? 'crafting' : 'fletching')) ? 2 : 1) : 0) + (a.extra || []).reduce((t, x) => t + (x.id === it ? dropX(a, it) * x.p * (x.amt ? x.amt.reduce((k, w, i) => k + w * (i + 1), 0) / x.amt.reduce((k, w) => k + w, 0) : 1) : 0), 0);
 /* 0.1.106b: "Max": keep making it until the materials run out. e.max is set and its target can't be reached; it's done when nothing more can be made.
    tqEst: about how many the materials you have now will make (failed tries use some up) */
 const tqMaxOk = a => !!a?.inputs && !a.hp && !Object.keys(a.inputs).every(id => BAITS.includes(id)), TQ_ALL = 1e9;
@@ -3744,7 +3744,7 @@ function assistFallback(quiet, why, fromQueue) {
 const assistStuck = () => !S.on && !!action()?.inputs && canMake(action()) < 1;
 setInterval(() => { try { if (booted && !document.hidden && !tabAsleep && !resuming && S.assistOwn && assistStuck() && $('modal').hidden && !document.querySelector('.updwall:not([hidden]), .banned')) { const why = `Nothing left to make ${action().name}.`; if (assistFallback(false, why)) { const o = $('outPop'); if (o) o.hidden = true; save(); } } } catch (e) {} }, 3000);
 const upTile = (attr, ic, name, own, plat, extra = '', platOnly = false) => `<button class="stile ptile" ${attr}="1"><span class="sic">${ic}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${name}</b>${own ? `<small>${extra || 'Tap to change settings'}</small>` : `<small>${PLAT}${fmt(plat)}</small><em class="orc">${platOnly ? 'Platinum only' : `or ${COIN}${coinsFor(plat)}`}</em>`}<span class="btn ${own ? 'ghost' : afford(plat, platOnly) ? 'gold' : 'broke'} sbtn">${own ? 'Settings' : 'Buy'}</span></button>`;
-const newUpTiles = () => perfTile() + quiverTile() + upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT, '', true) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
+const newUpTiles = () => perfTile() + quiverTile() + featherTile() + upTile('data-assist', ASSIST_IC, 'AFK Assistant', S.assistOwn, ASSIST_PLAT, '', true) + upTile('data-restock', RESTOCK_IC, 'Auto-Restock', S.restockOwn, RESTOCK_PLAT) + upTile('data-autogear', AUTOGEAR_IC, 'Auto-Equip', S.autoGearOwn, AUTOGEAR_PLAT);
 const segBtns = (attr, opts, cur, off = []) => `<div class="seg segn" style="--n:${opts.length}">${opts.map(([v, t]) => `<button ${attr}="${v}" aria-selected="${String(cur) === String(v)}"${off.includes(v) ? ' disabled' : ''}>${t}</button>`).join('')}</div>`;
 function openAssist() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
@@ -3785,6 +3785,22 @@ function openAutoGear() {
     ${S.autoGearOwn ? `<h3 class="fh">Auto-Equip</h3>${segBtns('data-agon', [['on', 'On'], ['off', 'Off']], autoGearOn() ? 'on' : 'off')}<p class="note">Turn it off when you want to choose your gear yourself.</p>` : payBtns('data-autogearbuy', AUTOGEAR_PLAT)}`;
   $('sheet').hidden = false;
 }
+/* 0.1.113b: Double Feathers */
+const featherIc = () => `${itemIcon('feather')}<span class="bdg br">2×</span>`;
+const featherTile = () => `<button class="stile ptile" data-feathers="1"><span class="sic">${featherIc()}${S.featherOwn ? '<span class="bdg tl">Owned</span>' : ''}</span><b>Double Feathers</b>${S.featherOwn ? '<small>Chickens give twice as many</small>' : `<small>${PLAT}${fmt(FEATHER_PLAT)}</small><em class="orc">or ${COIN}${coinsFor(FEATHER_PLAT)}</em>`}<span class="btn ${S.featherOwn ? 'ghost' : afford(FEATHER_PLAT) ? 'gold' : 'broke'} sbtn">${S.featherOwn ? 'View' : 'Buy'}</span></button>`;
+function openFeathers() {
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
+  const amt = MONSTERS.find(m => m.id === 'chicken').extra.find(e => e.id === 'feather').amt.length;
+  $('sheetBody').innerHTML = `<div class="shead">${rIcon('feather')}<div><b>Double Feathers</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+    <p class="sdesc">Chickens give twice as many Feathers: 2 to ${amt * 2} each instead of 1 to ${amt}. You keep it forever, and it also works while you're away.</p>
+    ${S.featherOwn ? '<p class="slotdone">✓ You have this upgrade</p>' : payBtns('data-featherbuy', FEATHER_PLAT)}`;
+  $('sheet').hidden = false;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-feathers]')) { openFeathers(); return; }
+  const b = e.target.closest('[data-featherbuy]'); if (!b || S.featherOwn || !pay(FEATHER_PLAT, b.dataset.featherbuy)) return;
+  S.featherOwn = 1; save(); rTop(); if (view === 'shop') rShop(); openFeathers(); sfx?.('hammer'); toast('Chickens now give twice the Feathers');
+});
 /* 0.1.102c: Perfect hits: four upgrades, each a step up */
 const PERF_IC = '<svg class="perfic" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="none" stroke="#ffd76a" stroke-width="3" opacity=".45"/><circle cx="30" cy="30" r="17" fill="none" stroke="#ffd76a" stroke-width="5"/><path d="M30 19.5l2.9 7.6 7.6 2.9-7.6 2.9-2.9 7.6-2.9-7.6-7.6-2.9 7.6-2.9z" fill="#fff6d2"/></svg>';
 const perfX = n => PERF_X[n].toFixed(1) + '×';

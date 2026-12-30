@@ -700,6 +700,8 @@ const EV_BONES = new Set(typeof FAITH_BONES === 'undefined' ? [] : FAITH_BONES.m
 /* 0.1.112b: gloves that make two of something a skill makes, for the same materials and XP: the Stitcher's gloves (every leather) and the
    Fletching gloves (shafts, headless arrows, arrows and bolts) */
 const madeTwice = (a, m) => !!(m.hides && a.group === 'Leather' || m.ammo2 && (a.group === 'Arrows' || a.group === 'Bolts'));
+/* 0.1.113b: Double Feathers: Chickens give twice as many */
+const dropX = (a, id) => id === 'feather' && a.id === 'chicken' && S.featherOwn ? 2 : 1;
 function grant(a, times) {
   if (needTool(S.act.skill, a)) return { n: 0, x: 0, up: 0, from: lvl(S.act.skill).L, extra: [] };   // no tool: nothing happens
   if (a.tool) S.load[S.act.skill].mainHand = a.tool;   // fishing: each spot needs its own tool, picked up automatically
@@ -724,7 +726,7 @@ function grant(a, times) {
   let drop = a.drop; const bonus = [];   // drop: what this success gave (a stall's list: the first of them; any others come along as extras)
   if (a.pool) { const got = rollPool(a.pool, n).map(([id, k]) => ({ id, n: addItem(id, k) })).filter(e => e.n); n = got[0]?.n || 0; drop = got[0]?.id || a.drop; bonus.push(...got.slice(1)); }
   else { if (a.range) n = rollRange(coinRange(a, sk), n); if (a.once) n = 1; n = addItem(a.drop, n, a.drop === 'favor' || a.once); }   // 0 if the Bag was full (Favor always fits)
-  const extra = [...bonus, ...(a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? (1 + faithFx(sk).luck) * evLuck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); if (EV_BONES.has(e.id)) k = more(k, evBones); if (a.steal && e.p >= .01) k = more(k, evLoot); if (twice && k && e.p >= .01 && !ITEMS[e.id]?.slot && !/^gem_/.test(e.id)) k *= 2; if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n)];   // extra drops, each rolled
+  const extra = [...bonus, ...(a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? (1 + faithFx(sk).luck) * evLuck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); k *= dropX(a, e.id); if (EV_BONES.has(e.id)) k = more(k, evBones); if (a.steal && e.p >= .01) k = more(k, evLoot); if (twice && k && e.p >= .01 && !ITEMS[e.id]?.slot && !/^gem_/.test(e.id)) k *= 2; if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n)];   // extra drops, each rolled
   /* Mining: a small chance of a gem with every ore */
   if (sk === 'mining' && typeof GEM_P === 'number') {
     const k = rolls(n, Math.min(1, gemP(a) * devLuck * (1 + faithFx(sk).gem) * (1 + ev('gem')))), got = {};   // 0.1.86: Miner's Fortune

@@ -915,6 +915,7 @@ for (const s of CRAFT_SETS) CRAFT_PIECES.forEach((q, i) => {
 /* 0.1.113: the Hunter's Quiver. Made once (once), and only with the recipe from its side quest (recipe: SIDE_QUESTS in js/content.js). 4,000 XP after the pacing below.
    While you own it, some of your arrows and bolts come back: QUIVER_BACK by how many upgrades it has (S.quiver), QUIVER_PRICES in Platinum */
 CRAFT_ACTIONS.push({ id: 'cr_quiver', group: 'Other', name: "Hunter's Quiver", lvl: 50, base: 1, max: 1, swings: 20, xp: 7080, drop: 'hunter_quiver', once: true, recipe: 'quiver', inputs: { cured_bear: 25, troll_tusk: 10, ectoplasm: 50, bar_moon: 10, gem_diamond: 1 }, look: crLook('bear') });
+const FEATHER_PLAT = 500;   // 0.1.113b: the Double Feathers upgrade in the Shop (S.featherOwn)
 const QUIVER_BACK = [.25, .35, .45, .55, .65, .75], QUIVER_PRICES = [250, 500, 1000, 1500, 2000];
 CRAFT_ACTIONS.forEach(a => { a.xpWas = a.xp; });   // the server's limits go by this, like every other skill's
 Object.assign(SKILL.crafting, { gear: 'none', gearName: 'Crafting', verb: 'Crafting', heroBase: 'art/hero/fletch-base.webp', scene: 'forge', indoor: true, fx: 'stitch', actionsLabel: 'Recipes', toolLabel: 'Needles', slots: ['mainHand', 'hands'], groupOrder: ['Leather', 'Armor', 'Other'], d: 'Tan hides into leather and sew it into armor' });

@@ -174,12 +174,12 @@ const { rankFields } = require('./rank');
     ok('once: starting over begins a new list', t4.again.length === 0 && track(t4.text, zero, at(zero, s => { s.ach = { a1: 'claimed' }; s.qstep = 2; s.stats.played = 100; })).again.length === 0);
     ok('once: an admin\'s restore begins a new list', track(t1.text, less, p1, 123).again.length === 0); }
   /* 0.1.70h: Platinum upgrades have to be paid for */
-  { const { UPGRADES: U } = require('./check'), RP = require('./replay').ctx(), real = JSON.parse(vm.runInContext('JSON.stringify({ bagFrom: BAG_CAP, bagAdd: SLOT_UP.add, bag: [0,1,2,3,4,5,9,20].map(n => slotPrice(n)), builder: BUILDER_PLAT, builders: BUILDERS_MAX - 1, queue: TQ_PRICES, queues: TQ_MAX, assist: ASSIST_PLAT, restock: RESTOCK_PLAT, autogear: AUTOGEAR_PLAT, perf: PERF_PRICES, quiver: QUIVER_PRICES, coins: PLAT_COINS })', RP));
+  { const { UPGRADES: U } = require('./check'), RP = require('./replay').ctx(), real = JSON.parse(vm.runInContext('JSON.stringify({ bagFrom: BAG_CAP, bagAdd: SLOT_UP.add, bag: [0,1,2,3,4,5,9,20].map(n => slotPrice(n)), builder: BUILDER_PLAT, builders: BUILDERS_MAX - 1, queue: TQ_PRICES, queues: TQ_MAX, assist: ASSIST_PLAT, restock: RESTOCK_PLAT, autogear: AUTOGEAR_PLAT, feathers: FEATHER_PLAT, perf: PERF_PRICES, quiver: QUIVER_PRICES, coins: PLAT_COINS })', RP));
     ok('upgrades: prices match the game\'s', JSON.stringify(real) === JSON.stringify({ ...U, bag: [0, 1, 2, 3, 4, 5, 9, 20].map(U.bag) }));
     ok('upgrades: Inventory space goes 50, 250, 500, 750, 1,000 and on by 250', JSON.stringify([0, 1, 2, 3, 4, 5].map(U.bag)) === '[50,250,500,750,1000,1250]');
     const none = { xp: 0, wealth: 0, plat: 0 }, chk = (a, b, l = none) => checkSave(a, b, 20, l, Date.now(), lim(a, b)).ok;
     const rich = at(fresh, s => { s.plat = 5000; s.coins = 5e6; });
-    const all = { bag: [50, s => { s.bagCap = 75; }], builder: [1000, s => { s.builders = 1; }], queue: [100, s => { s.qslots = 1; }], assistant: [2000, s => { s.assistOwn = 1; }], restock: [1000, s => { s.restockOwn = 1; }], autoequip: [1000, s => { s.autoGearOwn = 1; }], perfect: [250, s => { s.perfUp = 1; }], quiver: [250, s => { s.quiver = 1; }] };
+    const all = { bag: [50, s => { s.bagCap = 75; }], builder: [1000, s => { s.builders = 1; }], queue: [100, s => { s.qslots = 1; }], assistant: [2000, s => { s.assistOwn = 1; }], restock: [1000, s => { s.restockOwn = 1; }], autoequip: [1000, s => { s.autoGearOwn = 1; }], feathers: [500, s => { s.featherOwn = 1; }], perfect: [250, s => { s.perfUp = 1; }], quiver: [250, s => { s.quiver = 1; }] };
     ok('upgrades: the third Inventory upgrade costs 500', (() => { const a2 = at(rich, s => { s.bagCap = 100; }); return chk(a2, at(a2, s => { s.bagCap = 125; s.plat -= 500; })) && !chk(a2, at(a2, s => { s.bagCap = 125; s.plat -= 50; }), null); })());
     ok('upgrades: upgrades bought at the old prices are never charged again', (() => { const old = at(rich, s => { s.bagCap = 150; s.qslots = 3; }); return chk(old, at(old, s => { s.coins += 10; })); })());
     for (const [name, [cost, f]] of Object.entries(all)) {
@@ -197,7 +197,7 @@ const { rankFields } = require('./rank');
       ok('gloves: twice as much, for the same XP and bait', g0.n > 0 && g1.n === g0.n * 2 && g1.x === g0.x && g1.left === g0.left); }
     ok('upgrades: saying it was paid in coins without paying is turned down', !chk(rich, at(rich, s => { s.assistOwn = 1; s.stats.platCoins = 250000; }), null));
     ok('upgrades: paying too little is turned down', !chk(rich, at(rich, s => { s.assistOwn = 1; s.plat -= 100; }), null));
-    ok('upgrades: everything at once, paid both ways, is fine', chk(rich, at(rich, s => { for (const k in all) all[k][1](s); s.plat -= 2650; s.coins -= 3e6; s.stats.platCoins = 3e6; })));
+    ok('upgrades: everything at once, paid both ways, is fine', chk(rich, at(rich, s => { for (const k in all) all[k][1](s); s.plat -= 3150; s.coins -= 3e6; s.stats.platCoins = 3e6; })));
     const owner = at(rich, s => { for (const k in all) all[k][1](s); s.stats.platCoins = 700000; });
     ok('upgrades: starting over is fine', chk(owner, fresh)); ok('upgrades: owning them already changes nothing', chk(owner, at(owner, s => { s.stats.played += 20; })));
     { const p2 = at(rich, s => { s.perfUp = 2; }); ok('upgrades: the third Perfect hits upgrade costs 1,000', chk(p2, at(p2, s => { s.perfUp = 3; s.plat -= 1000; })) && !chk(p2, at(p2, s => { s.perfUp = 3; s.plat -= 250; }), null));
@@ -301,6 +301,9 @@ const { rankFields } = require('./rank');
   ok('achievements: 38 for Crafting and Dexterity, all can be earned, none at the start', n === 38 && dv.filter(x => x !== 'q_hunt1').length === 0 && nw.length === 0, JSON.stringify([n, dv, nw]));
   if (!run('CR_LIVE')) ok('achievements: players don\'t see or earn them yet', pl === 0, pl);
   const no = JSON.parse(run("JSON.stringify([...ACHIEVEMENTS, ...ACH_CATS].map(a => a.img).filter(Boolean))")).filter(p => !fs.existsSync(path.join(root, p))); ok('achievements: every picture is there', !fs.existsSync(path.join(root, 'art')) || !no.length, no.join(' ')); }
+/* 0.1.113b: Double Feathers */
+{ const vm = require('vm'), g = require('./replay').ctx(), f = (own, id = 'chicken') => vm.runInContext(`(() => { const w = S; S = fresh(); S.bagCap = 500; ${own ? 'S.featherOwn = 1;' : ''} S.act = { skill: 'strength', action: '${id}' }; const r = grant(action(), 4000), o = [S.inv.feather || 0, S.inv.small_bones || 0, S.inv.raw_chicken || 0]; S = w; return o.join(); })()`, g).split(',').map(Number), a = f(0), b = f(1);
+  ok('double feathers: Chickens give twice as many, and nothing else changes', Math.abs(b[0] / a[0] - 2) < .08 && a[2] === b[2] && Math.abs(b[1] / a[1] - 1) < .1, a + ' / ' + b); }
 /* 0.1.113: every code file in index.html carries the right version and fingerprint (run tools/stamp.py before a release) */
 { const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
   if (fs.existsSync(path.join(root, 'index.html'))) { const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), ver = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8')).v, l = [...html.matchAll(/(?:src|href)="((?:js\/[\w.-]+\.js|styles\.css))(\?[^"]*)?"/g)];
