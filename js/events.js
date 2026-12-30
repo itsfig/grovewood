@@ -8,6 +8,14 @@ const YULE = { id: 'yule2026', name: 'Yuletide', from: new Date(2026, 11, 16), t
 const yuleOn = (t = Date.now()) => t >= +YULE.from && t < +YULE.to;
 const yuleEnd = () => S.yule?.start ? S.yule.start + YULE.hours * 3600e3 : 0;
 const yuleActive = (t = Date.now()) => !!S.yule?.start && t >= S.yule.start && t < yuleEnd();
+/* 0.1.118: the Yuletide title: Spruce trees chopped from the moment this came out until Yuletide ends. S.yuleT = { id, base: how many you had
+   chopped before, n: since then, at: when it was last counted }. Trees from time away that ran past the end count for the part before it */
+function yuleCount() {
+  if (navigator.userAgent === 'server') return;
+  const c = S.stats?.targets?.spruce || 0, now = Date.now(); let y = S.yuleT;
+  if (yuleOn(now)) { if (y?.id !== YULE.id || c < y.base) y = S.yuleT = { id: YULE.id, base: Math.max(0, c - (y?.id === YULE.id ? y.n : 0)), n: y?.id === YULE.id ? y.n : 0 }; y.n = Math.max(y.n, c - y.base); y.at = now; }
+  else if (y?.id === YULE.id && !y.end && now >= +YULE.to) { const more = c - y.base - y.n; if (more > 0 && y.at < +YULE.to) y.n += Math.round(more * (+YULE.to - y.at) / (now - y.at)); y.end = 1; }
+}
 const yuleReady = () => yuleOn() && !yuleActive() && S.yule?.day !== dayKey();   // today's 2 hours haven't been started yet
 /* ---------- ROTATING EVENTS (0.1.102) ----------
    The same for everyone at the same moment. Each one lasts 2 days and the next starts right after it, always changing at 16:00 UTC
@@ -118,7 +126,9 @@ function eventsHTML() {
     const state = active ? `<div class="evstate on"><b>2× XP is on</b><span data-evtimer="boost">${hms(yuleEnd() - Date.now())}</span><small>left today</small></div>`
       : ready ? `<button class="btn wide evgo" data-yule="1">Start ${YULE.hours} hours of 2× XP</button><small class="evhint">Start it whenever suits you. It keeps going while you're away.</small>`
       : `<div class="evstate"><b>Today's 2× XP is used up</b><small>Your next ${YULE.hours} hours are ready in <span data-evtimer="midnight">${hms(untilMidnight())}</span></small></div>`;
-    yule = `<div class="evcard yule">${SNOW}<div class="evtop"><span class="evtag">Event · until ${ends}</span><h3>Yuletide</h3><p>Happy holidays! Every day until the end of the year, get <b>${YULE.hours} hours of double XP</b> in every skill.</p></div>${state}${x?.e.fx.xp ? '<small class="evhint">Doesn\'t stack with other 2× XP, so save it for a skill that isn\'t in the event.</small>' : ''}</div>`;
+    yuleCount(); const T = TITLES.find(t => t.id === YULE.id), n = Math.min(YULE_TREES, S.yuleT?.n || 0), won = n >= YULE_TREES;
+    const goal = `<div class="yutitle"><span class="yutop">${titleBadge(T)}<b>${fmt(n)} / ${fmt(YULE_TREES)}</b></span><span class="mini"><i style="width:${n / YULE_TREES * 100}%"></i></span><small>${T.has() ? 'You earned it. Nobody can ever earn this one again.' : won ? 'You did it! Collect your title in the Journal, under Achievements.' : `Chop ${YULE_TREES.toLocaleString('en-US')} Spruce trees before Yuletide ends for this title. It will never come back.${lvl('logging').L < 50 ? ' Spruce trees need Logging level 50.' : ''}`}</small></div>`;
+    yule = `<div class="evcard yule">${SNOW}<div class="evtop"><span class="evtag">Event · until ${ends}</span><h3>Yuletide</h3><p>Happy holidays! Every day until the end of the year, get <b>${YULE.hours} hours of double XP</b> in every skill.</p></div>${state}${x?.e.fx.xp ? '<small class="evhint">Doesn\'t stack with other 2× XP, so save it for a skill that isn\'t in the event.</small>' : ''}${goal}</div>`;
   }
   const next = evNext(3), coming = `<h3 class="evh">Coming up</h3><div class="evlist">${next.map((n, i) => `<div class="evrow" style="--evc:${n.e.c};--evbg:url('${n.e.bg}')"><span class="evth" aria-hidden="true"></span><span><b>${n.e.name}</b><small>${n.e.sum}</small><em>${evDay(n.from)} to ${evDay(n.to)}${i || x ? '' : ` · starts in <span data-evtimer="next">${evLeft(n.from - Date.now())}</span>`}</em></span></div>`).join('')}</div>`;
   return (x ? evCard(x) : '') + yule + coming;

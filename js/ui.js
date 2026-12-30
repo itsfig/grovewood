@@ -1230,6 +1230,7 @@ function platInit() {
 /* A lucky find while skilling */
 function platFound(n) { bigPop('Lucky find!', `${n > 1 ? n + ' ' : ''}Platinum${n > 1 ? ' coins' : ' coin'}`, `+${n} Platinum`, `<span class="si platic">${PLAT}</span>`, 'A rare, shiny find. Platinum will be spent in the Shop, coming soon.'); rTop(); }
 function checkAch(quiet) {
+  if (navigator.userAgent !== 'server' && typeof yuleCount === 'function') yuleCount();   // 0.1.118
   checkQuest(quiet);
   if (typeof dqEnsure === 'function') { dqEnsure(); dqTick(quiet); }   // 0.1.81: daily quests
   rQuestLive();

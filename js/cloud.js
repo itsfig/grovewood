@@ -316,35 +316,55 @@ const acctSheetUp = () => !$('sheet').hidden && !!$('sheetBody').querySelector('
 let profTab = 'profile';
 const profUp = () => !$('sheet').hidden && !!$('sheetBody').querySelector('[data-profile]');
 function openProfile(tab) {
-  if (tab) profTab = tab === 'records' ? tab : 'profile';
+  if (tab) profTab = tab === 'records' || tab === 'titles' ? tab : 'profile';
   const signed = CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Adventurer') : S.nick || 'Guest';
   const t = TITLES.find(x => x.id === S.title), y = $('sheetBody').scrollTop;
   const sync = signed ? { saved: 'Saved to your account', pending: 'Saving soon', saving: 'Saving…', error: 'Not saved yet' }[CLOUD.sync] : 'Saved on this device';
   const tabs = [['profile', 'Profile'], ['records', 'Game Stats']];
-  const titles = [{ id: '', name: 'No title' }, ...TITLES.filter(x => x.has())];
   const body = {
-    profile: `<div class="phero" id="profHero"><button class="btn gold" type="button" data-look="1">Change look</button></div><h3 class="sth">Title</h3><p class="phint">Shown beside your name in Rankings</p>
-      <div class="tchips" role="radiogroup" aria-label="Title">${titles.map(x => `<button class="chip2" role="radio" aria-pressed="${(S.title || '') === x.id}" aria-checked="${(S.title || '') === x.id}" data-title="${x.id || 'none'}">${x.c ? titleBadge(x) : x.name}</button>`).join('')}</div>
-      ${lockedTitles()}${typeof inviteRow === 'function' ? inviteRow() : ''}
+    profile: `<div class="phero" id="profHero"><button class="btn gold" type="button" data-look="1">Change look</button></div><h3 class="sth">Title</h3>${ttBanner(nm)}
+      <button class="btn wide ttopen" data-ptab="titles"><span class="tti">${TROPHY}</span><span>${S.title ? 'Change title' : 'Pick a title'}</span><small>${TITLES.filter(x => x.has()).length} of ${ttAll().length} earned</small></button>
+      ${typeof inviteRow === 'function' ? inviteRow() : ''}
       <h3 class="sth">Account</h3>${accountHTML().replace('<h2>Account</h2>', '')}`,
     records: statsHTML(),
+    titles: profTab === 'titles' ? titlesHTML(nm) : '',
   }[profTab];
   sheetId = null;
   $('sheetBody').innerHTML = `<i data-profile data-acctsheet hidden></i>
     <div class="phead">${faceTag(myFace(), signed ? esc((nm[0] || '?').toUpperCase()) : PERSON, 'pav big')}
       <div><b>${esc(nm)}${t ? ` ${titleBadge(t)}` : ''}</b><small class="pst"><span><i>Total level ${totalLvl()}</i><i>${dur(S.stats.played || 0)} played</i></span></small><small class="psync ${signed ? CLOUD.sync : 'local'}">${sync}</small></div>
       ${S.set.dev ? `<button class="btn pfb" type="button" data-opendev="1" aria-label="Dev Menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a2 2 0 0 0 3.2 3.2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span>Dev Menu</span></button>` : ''}<button class="btn ghost pclose" data-close="1" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
-    <div class="seg ptabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-ptab="${k}" aria-selected="${profTab === k}">${n}</button>`).join('')}</div>
+    ${profTab === 'titles' ? '' : `<div class="seg ptabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-ptab="${k}" aria-selected="${profTab === k}">${n}</button>`).join('')}</div>`}
     <div class="pbody">${body}</div>`;
   $('sheet').hidden = false; profHero(); facesOn();
   if (!tab) $('sheetBody').scrollTop = y;   // a refresh keeps your place
 }
-/* Titles still to earn, each with the achievement that gives it */
-function lockedTitles() {
-  const l = TITLES.filter(t => t.ach && !t.has()).map(t => ({ t, a: ACHIEVEMENTS.find(a => a.id === t.ach) })).filter(x => x.a); if (!l.length) return '';
-  return `<details class="fold tlocked"${lockedTitles.open ? ' open' : ''}><summary><span class="fname">Titles to earn (${l.length})</span></summary><div class="tlk">${l.map(({ t, a }) => { const p = Math.min(a.goal, a.progress()), f = a.fmtv || fmt; return `<div>${titleBadge(t)}<small>${a.desc}</small><em>${f(p)} / ${f(a.goal)}</em></div>`; }).join('')}</div></details>`;
+/* ---------- Titles (0.1.118): their own page in the Profile. The ones you've earned to pick from, and every one there is to earn, as cards ---------- */
+let ttTab = 'got';
+const TT_SKILL = new Set(['forged2', ...TITLES.filter(t => /_l80$/.test(t.ach || '')).map(t => t.id)]);
+const ttKind = t => !t.ach || t.id === YULE.id ? 'special' : TT_SKILL.has(t.id) ? 'skills' : 'big';
+/* every title a player can see: { t, a: its achievement, p: 0 to 1, has, ready: earned, waiting in the Journal } */
+const ttAll = () => TITLES.map(t => ({ t, a: t.ach && ACHIEVEMENTS.find(a => a.id === t.ach), has: !!t.has() })).filter(x => x.has || (x.a && !x.a.hidden)).map(x => ({ ...x, ready: !!x.a && S.ach[x.a.id] === 'ready', p: x.has ? 1 : Math.min(1, x.a.progress() / (typeof x.a.goal === 'function' ? x.a.goal() : x.a.goal)) }));
+/* your row the way the Rankings show it */
+const ttBanner = nm => { const t = TITLES.find(x => x.id === S.title); return `<div class="board ttban"><div class="brow${t ? ' plate' : ''}"${plateCss(t)}>${plateArt(t)}<span class="medal">You</span>${faceTag(myFace(), esc((nm[0] || 'Y').toUpperCase()))}<span class="who"><b>${esc(nm)}</b>${t ? `<span class="plt">${t.name}</span>` : '<small>No title</small>'}</span><span class="valbox"><span class="val">Lv ${fmt(totalLvl())}</span></span></div></div>`; };
+function ttCard({ t, a, has, ready, p }) {
+  const on = has && S.title === t.id, f = a?.fmtv || fmt, tag = has && !on ? 'button' : 'div';
+  return `<${tag} class="ttc${has ? ' got' : ''}${on ? ' on' : ''}${ready ? ' rdy' : ''}"${plateCss(t)}${tag === 'button' ? ` data-title="${t.id}" aria-label="Wear the title ${t.name}"` : ''}>${t.id === YULE.id && !has ? '<i class="ttlim">Limited time</i>' : ''}<img src="${TP[t.id].R}" alt=""><b>${t.name}</b><small>${a ? a.desc : t.id === 'alpha' ? 'For everyone who plays during the Alpha' : 'Made this game'}</small>${on ? '<em class="ttw">✓ Wearing</em>' : has ? '<em class="ttw">Wear</em>' : ready ? `<button class="btn gold" data-ttgo="${a.id}">Claim</button>` : `<span class="mini"><i style="width:${p * 100}%"></i></span><em>${f(Math.min(a.goal, a.progress()))} / ${f(a.goal)}</em>`}</${tag}>`;
 }
-document.addEventListener('toggle', e => { if (e.target.classList?.contains('tlocked')) lockedTitles.open = e.target.open; }, true);
+function titlesHTML(nm) {
+  const all = ttAll(), of = k => all.filter(x => ttKind(x.t) === k), got = all.filter(x => x.has), by = l => [...l].sort((x, y) => y.ready - x.ready || y.has - x.has || y.p - x.p);
+  const near = by(all.filter(x => !x.has)).slice(0, 4), tabs = [['got', 'Earned', got], ['skills', 'Skills', of('skills')], ['big', 'Goals', of('big')], ['special', 'Special', of('special')]];
+  const grid = l => `<div class="ttg">${l.map(ttCard).join('')}</div>`;
+  return `<button class="achback" data-ptab="profile">‹ Profile</button><h3 class="sth tth">Titles <small>${got.length} of ${all.length} earned</small></h3><p class="phint">This is how you look in the Rankings.</p>${ttBanner(nm)}
+    <div class="seg ttabs" role="tablist">${tabs.map(([k, n, l]) => `<button role="tab" data-ttab="${k}" aria-selected="${ttTab === k}">${n}<small>${k === 'got' ? l.length : `${l.filter(x => x.has).length}/${l.length}`}</small></button>`).join('')}</div>
+    ${ttTab === 'got' ? `${grid(got.sort((x, y) => (y.t.id === S.title) - (x.t.id === S.title)))}${S.title ? '<button class="btn ghost wide ttno" data-title="none">Wear no title</button>' : ''}${near.length ? `<h3 class="sth">Closest to earning</h3>${grid(near)}` : ''}`
+      : `${ttTab === 'special' ? '<p class="phint">From events and special moments. Some can only be earned for a short time.</p>' : ttTab === 'skills' ? '<p class="phint">Show everyone what you\'re best at.</p>' : '<p class="phint">For the most determined players.</p>'}${grid(by(tabs.find(x => x[0] === ttTab)[2]))}`}`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-ttab],[data-ttgo]'); if (!t) return;
+  if (t.dataset.ttab) { ttTab = t.dataset.ttab; openProfile(); return; }
+  e.stopPropagation(); closeSheet(); openAch(t.dataset.ttgo);
+});
 function openAccount() { openProfile('account'); }
 /* One gentle nudge on the Skills screen, after a few quest steps, until you sign up or say Not now */
 function acctPromptHTML() {

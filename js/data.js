@@ -33,13 +33,14 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.117a';
+const GAME_VERSION = 'Alpha 0.1.118';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
    Shown in Rankings for now; later on profiles, chat and guilds.
    has() says who can pick it: Founder is only for the developer, Alpha Tester for everyone playing the alpha.
    ach: earned with that achievement (0.1.99i). Those are put on the Rankings by the server (as tt), once it has checked the achievement */
+const YULE_TREES = 7500;   // Spruce trees for the Yuletide title (see yuleCount in js/events.js)
 const TITLES = [
   { id: 'founder', name: 'Developer',      c: '#c98a14', has: () => !!S.set.dev || (typeof CLOUD !== 'undefined' && !!CLOUD.admin) },   // the developer: Dev Menu, or an account marked admin in Firebase
   { id: 'alpha',   name: 'Alpha Tester', c: '#2f7fd0', has: () => true },
@@ -54,6 +55,23 @@ const TITLES = [
   { id: 'curator',   name: 'Curator',         c: '#4a7fa8', ach: 'col250' },
   { id: 'slayer2',   name: 'Slayer',          c: '#b0382e', ach: 'kill100k' },
   { id: 'tycoon2',   name: 'Tycoon',          c: '#8f7414', ach: 'coins10m' },
+  /* 0.1.118: one for every skill (level 80), and some for doing one thing for a very long time */
+  { id: 'timber',    name: 'Timber Baron',      c: '#5f7a2c', ach: 'logging_l80' },
+  { id: 'mountain',  name: 'Mountain Mover',    c: '#5c7088', ach: 'mining_l80' },
+  { id: 'river',     name: 'Lord of the River', c: '#1f7aa8', ach: 'fishing_l80' },
+  { id: 'chef',      name: 'Master Chef',       c: '#b0403a', ach: 'cooking_l80' },
+  { id: 'fletcher',  name: 'Master Fletcher',   c: '#857c30', ach: 'fletching_l80' },
+  { id: 'shadow',    name: 'Shadow Hand',       c: '#4c5080', ach: 'pickpocketing_l80' },
+  { id: 'blessed',   name: 'The Blessed',       c: '#a8842e', ach: 'faith_l80' },
+  { id: 'gemcutter', name: 'Gemcutter',         c: '#5a48b0', ach: 'jewel_l80' },
+  { id: 'warlord',   name: 'Warlord',           c: '#96282e', ach: 'strength_l80' },
+  { id: 'deadeye',   name: 'Deadeye',           c: '#247a56', ach: 'dexterity_l80' },
+  { id: 'tailor',    name: 'Tailor of Shadows', c: '#6b4684', ach: 'crafting_l80' },
+  { id: 'shark',     name: 'Shark Hunter',      c: '#34688c', ach: 'shark25k' },
+  { id: 'perfect',   name: 'Perfectionist',     c: '#a06a14', ach: 'perfect25k' },
+  { id: 'pincushion', name: 'Pincushion',       c: '#9c546a', ach: 'dx_shots2' },
+  { id: 'nightowl',  name: 'Night Owl',         c: '#34448c', ach: 'hour1000' },
+  { id: 'yule2026',  name: 'Yuletide Champion', c: '#1f7a44', ach: 'yule2026' },   // only in December 2026: next year gets its own
   { id: 'legend2',   name: 'Living Legend',   c: '#7a4fc0', ach: 'maxed' },
 ];
 TITLES.forEach(t => { if (t.ach) t.has = () => achGot(t.ach); });
