@@ -889,11 +889,11 @@ Object.assign(ITEMS, {
 });
 /* k, name, level, the leather it's made from, XP a leather, sell price of one leather's worth. def, acc: for each piece in CRAFT_PIECES' order */
 const CRAFT_SETS = [
-  { k: 'leather', name: 'Leather', lvl: 1,  mat: 'leather',        xp: 105,  v: 15, hide: 'leather', def: [1, 1, 1, 1, 2],  acc: [0, 0, 0, 0, 1] },
-  { k: 'studded', name: 'Studded', lvl: 10, mat: 'leather',        xp: 180,  v: 15, hide: 'leather', def: [1, 1, 2, 2, 4],  acc: [0, 0, 1, 1, 1], extra: 'bar_iron' },
-  { k: 'wolf',    name: 'Wolf',    lvl: 20, mat: 'cured_wolf',     xp: 350,  v: 20, hide: 'wolf',    def: [2, 2, 2, 3, 5],  acc: [1, 1, 1, 1, 2] },
-  { k: 'bear',    name: 'Bear',    lvl: 30, mat: 'cured_bear',     xp: 470,  v: 32, hide: 'bear',    def: [2, 2, 3, 5, 7],  acc: [1, 1, 2, 2, 2] },
-  { k: 'shadow',  name: 'Shadow',  lvl: 50, mat: 'shadow_leather', xp: 1150, v: 45, hide: 'shadow',  def: [3, 3, 5, 7, 11], acc: [2, 2, 3, 3, 4] },
+  { k: 'leather', name: 'Leather', lvl: 1,  mat: 'leather',        xp: 105,  v: 15, hide: 'leather', def: [1, 1, 1, 1, 2], acc: [0, 0, 0, 0, 1] },
+  { k: 'studded', name: 'Studded', lvl: 10, mat: 'leather',        xp: 180,  v: 15, hide: 'leather', def: [1, 1, 2, 2, 4], acc: [1, 1, 1, 1, 2], extra: 'bar_iron' },
+  { k: 'wolf',    name: 'Wolf',    lvl: 20, mat: 'cured_wolf',     xp: 350,  v: 20, hide: 'wolf',    def: [2, 2, 3, 3, 5], acc: [1, 1, 1, 2, 2] },
+  { k: 'bear',    name: 'Bear',    lvl: 30, mat: 'cured_bear',     xp: 470,  v: 32, hide: 'bear',    def: [3, 3, 4, 5, 7], acc: [1, 1, 2, 2, 3] },
+  { k: 'shadow',  name: 'Shadow',  lvl: 50, mat: 'shadow_leather', xp: 1150, v: 45, hide: 'shadow',  def: [4, 4, 5, 7, 11], acc: [2, 2, 3, 3, 4] },
 ];
 const CRAFT_PIECES = [
   { p: 'vambraces', slot: 'hands', n: 1, off: 0, sw: 3, many: 1 }, { p: 'boots', slot: 'feet', n: 1, off: 2, sw: 3, many: 1 }, { p: 'hood', slot: 'head', n: 2, off: 4, sw: 5 },

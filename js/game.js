@@ -211,7 +211,7 @@ function outOf(a) {
 
 /* 0.1.113: something you only make once is finished: a pop-up, then the Task queue carries on, or you stop */
 function onceMade(a) {
-  bigPop('You made it', ITEMS[a.drop].name, a.drop === 'hunter_quiver' ? `${pct(ammoBack())} of your arrows and bolts now come back` : 'One of a kind', itemIcon(a.drop), 'Tap to see it', a.drop === 'hunter_quiver' ? 'quiver' : 'bag');
+  bigPop('You made it', ITEMS[a.drop].name, a.drop === 'hunter_quiver' ? `${pct(quiverBack())} of your arrows and bolts now come back` : 'One of a kind', itemIcon(a.drop), 'Tap to see it', a.drop === 'hunter_quiver' ? 'quiver' : 'bag');
   if (typeof tqRunning === 'function' && tqRunning() && (tqFinish() || tqBack())) { rAll(); save(); return; }
   if (typeof assistFallback === 'function' && assistFallback(false, `Your ${ITEMS[a.drop].name} is finished.`)) { rAll(); save(); return; }
   S.on = false; onceTidy();
@@ -454,7 +454,7 @@ function offlineRun() {
       if (r.out && typeof assistFallback === 'function' && assistFallback(true, action().hp ? `Ran out of ${ammoKind()}s.` : onceWhy(action()) === 'have' ? `Finished your ${action().name}.` : `Ran out of materials for ${action().name}.`)) continue;
       break;
     }
-    if (!g || !r.used) break;   // no goal: this task had all the time
+    if (!r.used || (!g && !r.more)) break;   // no goal: this task had all the time
   }
   S.stats.away += away;
   if (awayNotes.length || Object.keys(awayBuys).length) { if (rep) takeAwayNotes(rep); else { const t = takeAwayNotes({}); setTimeout(() => toast([...t.notes, ...buyLines(t.buys)].join(' · ')), 1500); } }
@@ -464,7 +464,7 @@ const goalXp = g => Math.max(0, xpTo(g.target) - (S.skills[g.sk]?.xp || 0));
 const xpEach = (a, sk) => Math.max(1, a.xp * xpGapK(a, sk) * (1 + (mods(sk).xp || 0)));
 function offlineSeg(left, g, away) {
   const a = action(), swing = swingsFor(a) * swingT(), p = successFor(a);
-  let tries = Math.floor(left / swing); if (a.inputs) tries = Math.min(tries, canMake(a));
+  let tries = Math.floor(left / swing); const room = tries; if (a.inputs) tries = Math.min(tries, canMake(a));
   const need = !g ? Infinity : g.mode === 'lvl' ? Math.ceil(goalXp(g) / xpEach(a, g.sk)) : tqLeft(g);
   if (need < Infinity) tries = Math.min(tries, Math.max(1, Math.ceil(need / Math.max(p, .01))));
   let times = rolls(tries, p); if (times > need) times = need;
@@ -476,7 +476,7 @@ function offlineSeg(left, g, away) {
   const out = !!a.inputs && canMake(a) < 1; if (out) S.on = false;   // used up the materials while away
   const used = tries * swing;
   report({ sec: used, a, done: times, failed: tries - times, r, out: out && onceWhy(a) !== 'have' && !canRestock(a) && !g?.max && !(typeof tqRunning === 'function' && S.tq?.length > 1), ranFor: used, closed: true, capped: awayRaw > away + 60 ? awayRaw : 0 });
-  return { used, out };
+  return { used, out, more: !out && !!a.inputs && tries < room && canMake(a) >= 1 };   // more: some materials were kept (0.1.114: these used to be left lying there for the rest of the time away)
 }
 
 function offlineFight(left, g, away) {

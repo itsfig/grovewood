@@ -586,7 +586,8 @@ const archerWhy = (sk = S.act.skill) => sk !== 'dexterity' ? '' : !ITEMS[S.load?
 const shotRate = (a, sk = S.act.skill) => { const t = killTime(a, sk); return (t - RESPAWN) / weaponSpd(sk) / t; };
 /* 0.1.113: the Hunter's Quiver: the share of your shots that come back, and how fast arrows really go with it */
 const quiverUp = () => Math.max(0, Math.min(QUIVER_PRICES.length, Math.floor(S.quiver) || 0));
-const ammoBack = () => S.inv.hunter_quiver > 0 ? QUIVER_BACK[quiverUp()] : 0;
+const quiverBack = () => S.inv.hunter_quiver > 0 ? QUIVER_BACK[quiverUp()] : 0;
+const ammoBack = () => { const q = quiverBack(); return q + (1 - q) * .5 * evOf('ammo', 'dexterity'); };   // an event gives half of the rest back
 /* The style to fight with for materials: an archer with no bow or nothing left to shoot uses Strength */
 const matStyle = () => { const st = S.style && !SKILL[S.style]?.soon ? S.style : 'strength'; return st === 'dexterity' && archerWhy('dexterity') ? 'strength' : st; };
 const ammoRate = (a, sk) => shotRate(a, sk) * (1 - ammoBack());
@@ -668,7 +669,10 @@ function eatOne() {
 }
 /* Chance a swing lands (trees have base/max): starts at base, +1% per level above the tree's
    unlock level up to max, then the tool's bonus on top. Anything without a base always lands. */
-const successFor = (a, sk = S.act.skill) => a.base == null ? 1 : Math.min(1, (a.maxAt && lvl(sk).L >= a.maxAt ? a.max : Math.min(a.max, a.base + Math.max(0, lvl(sk).L - a.lvl) * .01)) + mods(sk).acc);
+/* An event can make a skill never fail (sure). While away it counts for the part of the time it was on */
+const evOf = (k, sk) => typeof evShare === 'function' ? evShare(k, sk) : 0;
+const successFor = (a, sk = S.act.skill) => { if (a.base == null) return 1; const p = successOwn(a, sk); return p + (1 - p) * evOf('sure', sk); };
+const successOwn = (a, sk) => Math.min(1, (a.maxAt && lvl(sk).L >= a.maxAt ? a.max : Math.min(a.max, a.base + Math.max(0, lvl(sk).L - a.lvl) * .01)) + mods(sk).acc);
 const swingsFor = (a, sk = S.act.skill) => a.hp ? killTime(a, sk) / weaponSpd(sk) : a.swings;   // monsters: average attacks per kill
 /* How many times a recipe can be made from what's in the bag (Infinity for gathering) */
 /* 0.1.113: things made only once, and recipes a side quest gives: why it can't be made ('have', 'recipe'), or '' */
@@ -699,6 +703,7 @@ const perfUp = () => Math.max(0, Math.min(PERF_PRICES.length, Math.floor(S.perfU
 const perfPct = (n = perfUp()) => Math.round((PERF_X[n] - 1) * 100) + '%';
 let perfLoot = 0;   // the chance of double loot for the action being given out right now (set just around grant, like perfMult)
 let perfMult = 1;   // 0.1.65: a Perfect hit while skilling gives this action more XP (set just around grant)
+const EV_HIDES = new Set(['cowhide', 'wolf_pelt', 'bear_hide', 'rotten_cloth']);
 const EV_BONES = new Set(typeof FAITH_BONES === 'undefined' ? [] : FAITH_BONES.map(x => x[0]));
 /* 0.1.112b: gloves that make two of something a skill makes, for the same materials and XP: the Stitcher's gloves (every leather) and the
    Fletching gloves (shafts, headless arrows, arrows and bolts) */
@@ -713,7 +718,7 @@ function grant(a, times) {
   if (a.inputs) {
     times = Math.min(times, canMake(a));
     if (times <= 0) return { n: 0, x: 0, up: 0, from: L0, none: true };
-    const used = twice && craft ? 0 : times - rolls(times, m.save);   // `save`: a chance each time to keep the materials
+    const used = twice && craft ? 0 : times - rolls(times, m.save + (1 - m.save) * .5 * evOf('save', sk));   // `save`: a chance each time to keep the materials
     for (const id in a.inputs) S.inv[id] -= a.inputs[id] * used;
   }
   let n = times;
@@ -724,12 +729,12 @@ function grant(a, times) {
   /* 0.1.102: rotating events (js/events.js). ev: 0 when there's nothing extra, 1 when there is, and in between for time away that it only partly covers */
   const ev = k => typeof evShare === 'function' ? evShare(k, sk) : 0, evLoot = ev('loot'), evBones = a.hp ? ev('bones') : 0, evLuck = 1 + ev('luck'), more = (k, f) => f && k ? k + rolls(k, f) : k;
   if (twice && !craft) n *= 2;
-  n = more(n, evLoot); if (EV_BONES.has(a.drop)) n = more(n, evBones);
+  n = more(n, evLoot); if (a.group === 'Bars') n = more(n, ev('bars')); if (sk === 'fletching' && (a.group === 'Arrows' || a.group === 'Bolts')) n = more(n, ev('arrows')); if (EV_BONES.has(a.drop)) n = more(n, evBones);
   const x = Math.round(quickSum(sk, times, a.xp * xpGapK(a, sk) * (typeof devXp === 'number' ? devXp : 1) * (typeof xpBoostMult === 'function' ? xpBoostMult(sk) : 1) * perfMult, 1 + m.xp));   // devXp: dev panel boost; xpBoostMult: events like Yuletide's 2× XP
   let drop = a.drop; const bonus = [];   // drop: what this success gave (a stall's list: the first of them; any others come along as extras)
   if (a.pool) { const got = rollPool(a.pool, n).map(([id, k]) => ({ id, n: addItem(id, k) })).filter(e => e.n); n = got[0]?.n || 0; drop = got[0]?.id || a.drop; bonus.push(...got.slice(1)); }
   else { if (a.range) n = rollRange(coinRange(a, sk), n); if (a.once) n = 1; n = addItem(a.drop, n, a.drop === 'favor' || a.once); }   // 0 if the Bag was full (Favor always fits)
-  const extra = [...bonus, ...(a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? (1 + faithFx(sk).luck) * evLuck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); k *= dropX(a, e.id); if (EV_BONES.has(e.id)) k = more(k, evBones); if (a.steal && e.p >= .01) k = more(k, evLoot); if (twice && k && e.p >= .01 && !ITEMS[e.id]?.slot && !/^gem_/.test(e.id)) k *= 2; if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n)];   // extra drops, each rolled
+  const extra = [...bonus, ...(a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? (1 + faithFx(sk).luck) * evLuck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); k *= dropX(a, e.id); if (EV_BONES.has(e.id)) k = more(k, evBones); if (a.hp && EV_HIDES.has(e.id)) k = more(k, ev('hides')); if (a.steal && e.p >= .01) k = more(k, evLoot); if (twice && k && e.p >= .01 && !ITEMS[e.id]?.slot && !/^gem_/.test(e.id)) k *= 2; if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n)];   // extra drops, each rolled
   /* Mining: a small chance of a gem with every ore */
   if (sk === 'mining' && typeof GEM_P === 'number') {
     const k = rolls(n, Math.min(1, gemP(a) * devLuck * (1 + faithFx(sk).gem) * (1 + ev('gem')))), got = {};   // 0.1.86: Miner's Fortune

@@ -17,6 +17,10 @@ const yuleReady = () => yuleOn() && !yuleActive() && S.yule?.day !== dayKey();  
    fx (what it does; a list of skills, 'combat', or 1 for everything):
      xp: 2x XP   loot: twice what you get each time   gem: gems twice as often in Mining
      bones: monsters drop twice the bones   luck: rare drops (1 in 100 or rarer) twice as often
+     0.1.114: sure: never fails (nothing burns, you're never caught)   save: half of the materials are kept
+     bars: twice the bars from smelting   arrows: twice the arrows and bolts from Fletching
+     hides: monsters drop twice the hides   ammo: half of what you shoot comes back
+   soon: waits for Crafting and Dexterity to come out (it's in no EV_PLAN line until then)
    2x XP doesn't stack with Yuletide's: the save checks leave room for 2x, not 4x */
 const EV_DAY = 864e5, EV_T0 = Date.UTC(2026, 11, 25, 16), EV_K = 2;
 const EVENTS = {
@@ -29,8 +33,22 @@ const EVENTS = {
   feast:   { name: 'Harvest Feast', bg: 'art/cooking/bg-kitchen.webp', c: '#ffce7a', d: '#3a1f0a', fall: 'leaf2', fx: { xp: ['cooking', 'fishing'] }, say: 'Every table in the village needs filling.', sum: '2× XP in Cooking and Fishing' },
   thieves: { name: "Thieves' Fair", bg: 'art/pick/bg-market.webp', c: '#ffd76a', d: '#1c1a33', fall: 'coin', fx: { loot: ['pickpocketing'] }, say: 'The market is packed, and nobody is watching their purse.', sum: 'Twice the loot from Pickpocketing' },
   candles: { name: 'Festival of Candles', bg: 'art/faith/bg-shrine.webp', c: '#ffe3a0', d: '#33260f', fall: 'candle', fx: { xp: ['faith'], bones: 1 }, say: 'Sister Ilse lights a candle for everyone who comes.', sum: '2× Faith XP, and twice the bones from monsters' },
+  /* 0.1.114 */
+  bounty:  { name: 'Timber Bounty', bg: 'art/logging/bg2-spruce.webp', c: '#a8d98a', d: '#14301c', fall: 'leaf', fx: { loot: ['logging'] }, say: 'The builders will take every log they can get.', sum: 'Twice the logs from every chop' },
+  lode:    { name: 'The Motherlode', bg: 'art/mining/bg2-gold.webp', c: '#ffd98a', d: '#38260d', fall: 'gem', fx: { loot: ['mining'] }, say: 'Somebody hit a vein that just keeps going.', sum: 'Twice the ore and coal from every rock' },
+  smelt:   { name: 'The Great Smelt', bg: 'art/smithing/bg-forge.webp', c: '#ff8a5a', d: '#3f130a', fall: 'ember', fx: { bars: 1 }, say: 'Every furnace is lit, and nobody is getting any sleep.', sum: 'Twice the bars every time you smelt' },
+  cookoff: { name: 'The Great Cook-Off', bg: 'art/cooking/bg-kitchen.webp', c: '#ffb38a', d: '#3b150c', fall: 'ember', fx: { xp: ['cooking'], sure: ['cooking'] }, say: 'Elder Bram is judging. He brought his own spoon.', sum: '2× Cooking XP, and nothing ever burns' },
+  quills:  { name: 'A Thousand Arrows', bg: 'art/fletching/bg-range.webp', c: '#d9e79a', d: '#28300f', fall: 'leaf2', fx: { arrows: 1 }, say: 'The watch wants a thousand arrows by Friday. Each.', sum: 'Twice the arrows from every go in Fletching' },
+  corin:   { name: "Corin's Challenge", bg: 'art/jewel/bg-jewel.webp', c: '#9fe0ff', d: '#10283f', fall: 'gem', fx: { save: ['jewel'] }, say: 'Corin says nobody can waste less than he does. Prove him wrong.', sum: 'Keep half of your gems and bars in Jewelcrafting' },
+  moonlit: { name: 'Moonlit Market', bg: 'art/pick/bg-market.webp', c: '#b9b4ff', d: '#14132f', fall: 'star', fx: { xp: ['pickpocketing'], sure: ['pickpocketing'] }, say: 'The lanterns are low, and so is everyone\'s guard.', sum: '2× Pickpocketing XP, and you never get caught' },
+  pilgrim: { name: 'The Pilgrimage', bg: 'art/faith/bg-shrine.webp', c: '#fff0c2', d: '#2f2a18', fall: 'candle', fx: { loot: ['faith'] }, say: 'The road to the shrine is full, and everyone brought something.', sum: 'Twice the Favor from every offering' },
+  tanners: { soon: 1, name: "Tanners' Fair", bg: 'art/crafting/bg-crafting.webp', c: '#e8b27a', d: '#35200f', fall: 'leaf2', fx: { xp: ['crafting'], hides: 1 }, say: 'It smells terrible. Everybody came anyway.', sum: '2× Crafting XP, and twice the hides from monsters' },
+  archers: { soon: 1, name: "Archers' Contest", bg: 'art/combat/bg-woods.webp', c: '#a5e0a0', d: '#12301f', fall: 'leaf', fx: { xp: ['dexterity'], ammo: 1 }, say: 'Captain Hale is keeping score. He is also losing.', sum: '2× Dexterity XP, and half of your arrows and bolts come back' },
 };
-const EV_PLAN = [{ from: 0, list: ['lumber', 'gems', 'hunt', 'catch', 'forge', 'stars', 'feast', 'thieves', 'candles'] }];   // an odd number, so each one gets both weekends and weekdays
+const EV_PLAN = [{ from: 0, list: ['lumber', 'gems', 'hunt', 'catch', 'forge', 'stars', 'feast', 'thieves', 'candles'] },   // an odd number, so each one gets both weekends and weekdays
+  { from: 5, list: ['stars', 'cookoff', 'thieves', 'lode', 'candles', 'bounty', 'feast', 'smelt', 'moonlit', 'quills', 'gems', 'pilgrim', 'hunt', 'corin', 'catch', 'lumber', 'forge'] }];   // 0.1.114: 17, from January 12 (the turns before that had already been announced)
+/* The day Crafting and Dexterity come out: put the next turn here (evNext(1) says which). Their two events go first, and there are 19 */
+if (CR_LIVE) EV_PLAN.push({ from: 5, list: ['tanners', 'cookoff', 'thieves', 'archers', 'lode', 'candles', 'bounty', 'feast', 'smelt', 'moonlit', 'quills', 'gems', 'pilgrim', 'hunt', 'corin', 'catch', 'lumber', 'forge', 'stars'] });
 const evSlot = k => { const at = EV_T0 + Math.floor(k / 2) * 7 * EV_DAY + (k % 2 ? 4 * EV_DAY : 0), P = EV_PLAN.filter(p => p.from <= k).pop(), id = P.list[(k - P.from) % P.list.length]; return { k, id, e: EVENTS[id], from: at, to: at + (k % 2 ? 2 : 3) * EV_DAY }; };
 const evTurn = t => { const w = Math.floor((t - EV_T0) / (7 * EV_DAY)); return w < 0 ? -1 : 2 * w + (t - EV_T0 - w * 7 * EV_DAY >= 4 * EV_DAY ? 1 : 0); };   // the turn t is in, or in the break after
 let evDev = '';   // Dev Mode: try one out
@@ -66,7 +84,7 @@ const xpBoostMult = (sk = S.act?.skill) => xpBoostOverride ?? xpBoostAt(Date.now
 /* How long something takes with 2x XP counted for as long as it lasts. t: seconds without any */
 function boostSecs(t, sk) { const all = t; for (let i = 0; i < 12; i++) t = (t + all / Math.max(1, xpBoostAvg(Date.now(), Date.now() + t * 1000, sk))) / 2; return t; }
 /* In a few words, what the event does for one skill ('' if nothing) */
-const evPerk = (e, sk) => evHas(e, 'xp', sk) ? '2× XP' : evHas(e, 'loot', sk) ? (sk === 'fishing' ? '2× fish' : '2× loot') : sk === 'mining' && evHas(e, 'gem', sk) ? '2× gems' : isCombat(sk) && evHas(e, 'bones', sk) ? '2× bones' : evHas(e, 'luck', sk) ? '2× rare drops' : '';
+const evPerk = (e, sk) => evHas(e, 'xp', sk) ? '2× XP' : evHas(e, 'loot', sk) ? ({ fishing: '2× fish', logging: '2× logs', mining: '2× ore', faith: '2× Favor' })[sk] || '2× loot' : sk === 'smithing' && evHas(e, 'bars', sk) ? '2× bars' : sk === 'fletching' && evHas(e, 'arrows', sk) ? '2× arrows' : evHas(e, 'save', sk) ? 'Keep half your materials' : isCombat(sk) && evHas(e, 'hides', sk) ? '2× hides' : sk === 'mining' && evHas(e, 'gem', sk) ? '2× gems' : isCombat(sk) && evHas(e, 'bones', sk) ? '2× bones' : evHas(e, 'luck', sk) ? '2× rare drops' : '';
 const evLeft = ms => { const m = Math.max(0, Math.ceil(ms / 60e3)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24; return d ? `${d}d${h ? ` ${h}h` : ''}` : h ? `${h}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`; };
 function startYule() {
   if (!yuleReady()) return;
