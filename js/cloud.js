@@ -130,7 +130,7 @@ async function adminBan(uid, on, name) {
 function takeRkReset(d) {
   const t = d?.rkReset?.at?.toMillis?.() || 0; if (!t || t <= (S.rkResetSeen || 0)) return;
   S.rkResetSeen = t; S.rk ||= {};
-  for (const k of ['week', 'month']) if (d.rkReset[k] === perNow(k)) S.rk[k] = { id: perNow(k), x: allXp(), l: totalLvl() };
+  for (const k of ['week', 'month']) if (d.rkReset[k] === perNow(k)) S.rk[k] = { id: perNow(k), x: allXp(), l: totalLvl(), cd: lateOn() };
   _localSave(); rankCache = {};
 }
 function bannedScreen() {

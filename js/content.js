@@ -111,15 +111,18 @@ feat('collection', 'rare_all', null, 'The full collection', 'Own all 11 rare ski
 /* THE COLLECTION LOG (0.1.107). COLLECT: every item players can get today, worked out from the game's own lists (what gathering,
    recipes, stalls, monsters and the castle give, gems, and both shops), so anything added to the game joins by itself.
    Coins and Favor don't count, nor do blessed copies of jewelry. S.everHad remembers all you've ever had */
-const COLLECT = (() => {
+const colItems = () => {
   const s = new Set(), add = id => id && s.add(id);
   for (const k of SKILLS) if (k.actions && !k.soon) for (const a of k.actions) if (!a.soon && !a.dev && !a.disabled && !(a.stage && STAGES.find(x => x.id === a.stage)?.soon)) { add(a.drop); add(a.fail); (a.pool || []).forEach(([id]) => add(id)); (a.extra || []).forEach(e => add(e.id)); }
   DUN_FOES.forEach(f => { add(f.drop); (f.extra || []).forEach(e => add(e.id)); }); EBONY_GEAR.forEach(add); GEM_LIST.forEach(g => add(g.id)); SHOP.forEach(e => add(e.id));
   for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot && (it.cost > 0 && !it.noBuy || it.plat && SKILL[it.skill]?.actions) && !SKILL[it.skill]?.soon) add(id); }
   return Object.keys(ITEMS).filter(id => s.has(id) && !ITEMS[id].offBag && !ITEMS[id].soon && !ITEMS[id].insc);
-})();
+};
+const COLLECT = colItems();
+function colLinks() { COLLECT.splice(0, COLLECT.length, ...colItems()); }   // Crafting and Dexterity on or off (craftLinks)
 const colHas = id => !!S.everHad?.[id], colCount = () => COLLECT.reduce((t, id) => t + (colHas(id) ? 1 : 0), 0);
 [[25, 10, 'Pocketful'], [50, 15, 'Packrat'], [100, 25, 'Hoarder'], [150, 50, 'Archivist'], [200, 75, 'Treasure room'], [250, 125, 'Museum piece']].forEach(([g, p, name]) => feat('collection', 'col' + g, null, name, `Find ${g} different items for your Collection Log`, g, p, colCount, C1));
+feat('collection', 'col300', null, 'Curator', 'Find 300 different items for your Collection Log', 300, 150, () => hidOn() ? colCount() : 0, C1); Object.defineProperty(ACHIEVEMENTS[ACHIEVEMENTS.length - 1], 'hidden', { get: () => !hidOn() });   // there are over 300 once Crafting and Dexterity are out
 const COL_ACH = ACHIEVEMENTS.filter(a => /^col\d+$/.test(a.id));   // the rewards shown along the top of the Collection Log
 /* General */
 const T = { img: 'art/icons/trophy.webp' };
@@ -465,7 +468,8 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
-  { v: '0.1.113b', at: '2026-12-29', notes: ['New upgrade in the Shop: Double Feathers, for 500 Platinum. Chickens give twice as many Feathers, and you keep it forever', 'Auto-Equip: you can now pick what it puts on: weapons, armor, tools, skilling outfits, and rings and amulets. Rings and amulets are off unless you turn them on', 'Pickpocketing: the Merchant now carries fewer coins. Stealing from the Merchant still earns more than anything else, but it was making more than twice as much as the next best skill at high levels', 'Fixed: the achievements Goblin-proof and King of the hill were missing their picture', 'More work behind the scenes for an upcoming update'] },
+  { v: '0.1.114', at: '2026-12-29', notes: ['More work behind the scenes for an upcoming update'] },
+  { v: '0.1.113b', at: '2026-12-29', notes: ['New upgrade in the Shop: Double Feathers, for 500 Platinum. Chickens give twice as many Feathers, and you keep it forever', 'Auto-Equip: you can now pick what it puts on: weapons, armor, tools, skilling outfits, and rings and amulets. Rings and amulets are off unless you turn them on', 'Pickpocketing: the Merchant now carries fewer coins. From about level 45, stealing from the Merchant still earns more than any other skill, but it was making more than twice as much as the next best skill at high levels', 'Fixed: the achievements Goblin-proof and King of the hill were missing their picture', 'More work behind the scenes for an upcoming update'] },
   { v: '0.1.113a', at: '2026-12-29', notes: ['Fixed: queued daily quests could stop early when a fight left you with little health. Now you eat first, and if you have no food while you\'re away, you rest for a few seconds and carry on', 'Get more for Feathers now takes you to fight Chickens, since the Shop only sells 500 a day. When you run out of Feathers you can pick either one'] },
   { v: '0.1.113', at: '2026-12-29', notes: ['Fixed: some players could only train Strength and kept getting "Something went wrong", even after reloading. Updates now check that every game file arrived correctly, so this can\'t get stuck again', 'The Reload button on that message now also downloads the game\'s files again', 'More work behind the scenes for an upcoming update.'] },
   { v: '0.1.112b', at: '2026-12-29', notes: ['Fletching gloves: now in the Shop for 1,000 Platinum, and much better. Arrow shafts, headless arrows and arrows come out double from the same materials, for the same XP', 'Already found a pair? You keep them, and they work the new way. Wolves no longer drop them, and they no longer make you faster', 'Collection Log: gloves from the Shop count now', 'Gifts sent to your Inbox now show in a pop-up, so you won\'t miss one', 'Pickpocketing: the Leather stall, coming later, is now called the Hide stall', 'More behind the scenes work for an upcoming update'] },

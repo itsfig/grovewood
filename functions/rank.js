@@ -36,13 +36,16 @@ function rankFields(save, rank, base, reset, now, ap, prev = null, most = 0) {
   f.ap = Math.max(0, Math.min(100000, Math.floor(Number(ap) || 0)));
   const born = Number(save.born) || 0, jn = [born, Number(rank?.jn) || 0].filter(t => t > 1.6e12 && t <= now);
   if (jn.length) f.jn = Math.min(...jn);
+  /* 0.1.114: Crafting and Dexterity start counting when they come out: XP from before that isn't XP gained this week (the game's rkLate, js/state.js) */
+  const cd = live.some(s => s.id === 'dexterity') ? 1 : 0, late = k => ['crafting', 'dexterity'].reduce((t, id) => t + (k[id]?.xp || 0), 0);
   const nb = { ...(base || {}) }, resetAt = reset?.at?.toMillis?.() || 0;
   for (const k of ['week', 'month']) {
-    const id = perId(k, PER[k](now)), b = nb[k];
-    if (b && b.id !== id) nb[k] = { id, x: Math.min(tx, ptx), l: Math.min(tl, ptl), resetAt: b.resetAt || 0, fx: 1 };   // a new week or month: from the last save before it
+    const id = perId(k, PER[k](now)); if (nb[k] && nb[k].id === id && (nb[k].cd || 0) !== cd) nb[k] = { ...nb[k], x: nb[k].x + (cd ? 1 : -1) * late(prev?.skills || sk), cd };
+    const b = nb[k];
+    if (b && b.id !== id) nb[k] = { id, x: Math.min(tx, ptx), l: Math.min(tl, ptl), resetAt: b.resetAt || 0, fx: 1, ...(cd ? { cd } : {}) };   // a new week or month: from the last save before it
     else if (!b) {
       /* a new week or month, or the first time the server counts it: carry on from what the Rankings show */
-      nb[k] = { id, x: tx - (Number(rank?.['g_' + id]) || 0), l: tl - (Number(rank?.['l_' + id]) || 0), resetAt: 0 };
+      nb[k] = { id, x: tx - (Number(rank?.['g_' + id]) || 0), l: tl - (Number(rank?.['l_' + id]) || 0), resetAt: 0, ...(cd ? { cd } : {}) };
     }
     /* This week only, once for each player: the game kept the right starting point (save.rk), so use it if it's believable */
     if (k === 'week' && id === FIX_WEEK && !nb[k].fx) {
@@ -50,7 +53,7 @@ function rankFields(save, rank, base, reset, now, ap, prev = null, most = 0) {
       if (c && c.id === id && !(w.resetAt >= PER.week(now)) && c.x >= 0 && c.x < w.x && w.x - c.x <= most && c.l >= 0 && c.l <= w.l) nb[k] = { ...w, x: c.x, l: c.l };
       nb[k] = { ...nb[k], fx: 1 };
     }
-    if (reset && reset[k] === id && resetAt > (nb[k].resetAt || 0)) nb[k] = { id, x: tx, l: tl, resetAt, fx: 1 };   // an admin set it back to 0
+    if (reset && reset[k] === id && resetAt > (nb[k].resetAt || 0)) nb[k] = { id, x: tx, l: tl, resetAt, fx: 1, ...(cd ? { cd } : {}) };   // an admin set it back to 0
     f[k === 'week' ? 'wk' : 'mo'] = id;
     f['g_' + id] = Math.max(0, tx - nb[k].x); f['l_' + id] = Math.max(0, tl - nb[k].l);
   }

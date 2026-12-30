@@ -1643,26 +1643,29 @@ let achCat = null;   // the achievement category open in the Journal (null: the 
 let colCat = null, colShow = 'all', colSort = 'cat';   // the group open (null: the tiles), which items show, and how the log is sorted: 'cat' (the tiles), 'rar' or 'name'
 const COL_GROUPS = [   // Weapons and Armor come first (0.1.108b)
   { id: 'weapons', name: 'Weapons', img: 'art/icons/wep-steel-sword.webp', test: id => ITEMS[id].skill === 'strength' && ITEMS[id].type === 'weapon' },
-  { id: 'armor', name: 'Armor and shields', img: 'art/icons/wep-steel-shield.webp', test: id => ITEMS[id].skill === 'strength' && ITEMS[id].type === 'armor' },
-  { id: 'gather', name: 'Logs, ores and bars', img: ITEMS.bar_steel.look.iconImg, cats: ['logs', 'ores', 'bars'] }, { id: 'gems', name: 'Gems and jewelry', skill: 'jewel', cats: ['gems'], test: id => !!ITEMS[id].jewel },
-  { id: 'food', name: 'Food and fish', skill: 'cooking', cats: ['food', 'bait'] }, { id: 'bows', name: 'Bows and arrows', skill: 'fletching', cats: ['fletchmat', 'bolts', 'fletched'] },
+  { id: 'armor', name: 'Armor and shields', img: 'art/icons/wep-steel-shield.webp', test: id => ['strength', 'dexterity'].includes(ITEMS[id].skill) && ITEMS[id].type === 'armor' },
+  { id: 'gather', get name() { return SKILL.crafting.actions ? 'Logs, bars and leather' : 'Logs, ores and bars'; }, img: ITEMS.bar_steel.look.iconImg, cats: ['logs', 'ores', 'bars', 'leathers'] }, { id: 'gems', name: 'Gems and jewelry', skill: 'jewel', cats: ['gems'], test: id => !!ITEMS[id].jewel },
+  { id: 'food', name: 'Food and fish', skill: 'cooking', cats: ['food', 'bait'] }, { id: 'bows', name: 'Bows and arrows', skill: 'fletching', cats: ['fletchmat', 'bolts', 'fletched'], test: id => id === 'hunter_quiver' || (ITEMS[id].skill === 'dexterity' && ITEMS[id].type === 'weapon') },
   { id: 'drops', name: 'Monster drops', skill: 'strength', cats: ['drops'] }, { id: 'tools', name: 'Tools and outfits', skill: 'mining', test: id => !!ITEMS[id].slot },
   { id: 'misc', name: 'Everything else', img: 'art/icons/trophy.webp', test: () => true }];
 /* The parts of a category's page (0.1.108b): by material for weapons, armor and tools; by kind for the rest. Anything new that fits none goes under Other */
 const COL_MATS = ['Training', 'Bronze', 'Iron', 'Steel', 'Mithril', 'Ebony', 'Moonsilver', 'Emberforged', 'Starmetal'], COL_KINDS = ['dagger', 'sword', 'whammer', 'gsword', 'baxe', 'helm', 'plate', 'legs', 'gloves', 'boots', 'shield', 'axe', 'pick', 'hammer'];
 const COL_WOODS = ['normal', 'oak', 'willow', 'maple', 'spruce', 'yew', 'cedar', 'redwood'];
 const colMat = id => COL_MATS.find(m => ITEMS[id].name.startsWith(m + ' '));
+const COL_HIDES = CRAFT_SETS.map(s => s.name), colArch = id => /^xbow_/.test(id) ? 'Crossbows' : ITEMS[id].wkind === 'shortbow' ? 'Shortbows' : ITEMS[id].wkind === 'longbow' ? 'Longbows' : /^fl_arrow_/.test(id) ? 'Arrows' : /^fl_bolt_(?!shafts)/.test(id) ? 'Bolts' : id === 'hunter_quiver' ? 'Other' : 'Parts';   // 0.1.114: bows are weapons once Dexterity is out
 const COL_SECS = {
-  weapons: [COL_MATS, colMat], armor: [COL_MATS, colMat],
+  weapons: [COL_MATS, colMat], armor: [[...COL_MATS, ...COL_HIDES], id => colMat(id) || COL_HIDES.find(m => ITEMS[id].name.startsWith(m + ' '))],
   tools: [[...COL_MATS, 'Other tools', 'Outfits'], id => colMat(id) || (ITEMS[id].type === 'tool' ? 'Other tools' : 'Outfits')],
-  gather: [['Logs', 'Ores', 'Bars'], id => ({ logs: 'Logs', ores: 'Ores', bars: 'Bars' })[catOf(id)]],
+  gather: [['Logs', 'Ores', 'Bars', 'Leather'], id => ({ logs: 'Logs', ores: 'Ores', bars: 'Bars', leathers: 'Leather' })[catOf(id)]],
   gems: [['Gems', 'Jewelry'], id => ITEMS[id].jewel ? 'Jewelry' : 'Gems'],
   food: [['Cooked', 'Raw', 'Burnt', 'Bait'], id => catOf(id) === 'bait' ? 'Bait' : ['Cooked', 'Raw', 'Burnt'].find(k => ITEMS[id].name.startsWith(k + ' '))],
-  bows: [['Bows', 'Arrows & Misc'], id => /bow$/i.test(ITEMS[id].name) ? 'Bows' : 'Arrows & Misc'],
+  get bows() { return SKILL.dexterity.soon ? [['Bows', 'Arrows & Misc'], id => /bow$/i.test(ITEMS[id].name) ? 'Bows' : 'Arrows & Misc'] : [['Shortbows', 'Longbows', 'Crossbows', 'Arrows', 'Bolts', 'Parts'], colArch]; },
 };
 /* the order inside a part: same kinds in the same order everywhere, arrows from Bronze up, bows from Normal to Yew */
 function colRank(g, id) {
   const n = ITEMS[id].name, k = (list, x) => { const i = list.indexOf(x); return i < 0 ? 99 : i; };
+  if (g === 'armor' && ITEMS[id].skill === 'dexterity') return CRAFT_PIECES.findIndex(q => id.startsWith(q.p + '_'));
+  if (g === 'bows' && !SKILL.dexterity.soon) { const w = COL_WOODS.findIndex(x => id === 'fl_stock_' + x); if (w >= 0) return 20 + w; if (/^limbs_/.test(id)) return 40 + k(COL_MATS, colMat(id)); if (ITEMS[id].slot) return ITEMS[id].req; return colMat(id) ? k(COL_MATS, colMat(id)) : k(['fl_shafts', 'fl_headless', 'fl_bolt_shafts', 'sinew', 'bow_string'], id); }
   if (g === 'weapons' || g === 'armor' || g === 'tools') return colMat(id) || ITEMS[id].type === 'tool' ? k(COL_KINDS, id.split('_')[0]) : k(SKILLS.map(s => s.id), ITEMS[id].skill);   // outfits: a skill's pieces stay together
   if (g === 'bows') return /bow$/i.test(n) ? k(COL_WOODS, (/^(\w+) \w+bow$/.exec(n)?.[1] || 'normal').toLowerCase()) * 2 + /longbow/i.test(n) : colMat(id) ? k(COL_MATS, colMat(id)) : 20 + k(['fl_headless', 'fl_shafts', 'bow_string', 'sinew'], id);
   if (g === 'food') return k(COLLECT, id.replace(/^(cooked|burnt)_/, 'raw_'));   // the same food in the same place under Cooked, Raw and Burnt
@@ -1676,7 +1679,7 @@ function colSections(g, ids, show) {
     return l.length ? `<h3 class="colrar colpart${n === t.length ? ' full' : ''}"><b>${nm}</b><small>${n} / ${t.length}${n === t.length ? ' ✓' : ''}</small></h3>${grid(l)}` : ''; }).join('');
 }
 let colMap = null;
-const colGroups = () => { if (!colMap) { colMap = new Map(COL_GROUPS.map(g => [g.id, []])); for (const id of COLLECT) colMap.get(COL_GROUPS.find(g => g.test?.(id) || g.cats?.includes(catOf(id))).id).push(id); } return colMap; };
+const colGroups = () => { if (!colMap || colMap.n !== COLLECT.length) { colMap = new Map(COL_GROUPS.map(g => [g.id, []])); for (const id of COLLECT) colMap.get(COL_GROUPS.find(g => g.test?.(id) || g.cats?.includes(catOf(id))).id).push(id); colMap.n = COLLECT.length; } return colMap; };
 const colSecret = id => !colHas(id) && ITEMS[id].rarity === 'legendary' && !ITEMS[id].slot && catOf(id) === 'drops';   // the rarest trophies stay a surprise, as in a monster's drop list
 function colTile(id) {
   const has = colHas(id), sec = colSecret(id);
@@ -1699,8 +1702,8 @@ function colHTML() {
       ${segBtns('data-colshow', [['all', 'All'], ['need', `Missing ${ids.length - n}`], ['got', `Found ${n}`]], colShow)}
       ${show.length ? colSections(G.id, ids, show) : `<p class="empty">${colShow === 'got' ? 'Nothing found here yet.' : 'You\'ve found everything here!'}</p>`}`;
   }
-  const next = COL_ACH.find(a => !achGot(a.id) && S.ach[a.id] !== 'ready'), due = COL_ACH.filter(a => S.ach[a.id] === 'ready');
-  const steps = COL_ACH.map(a => { const g = achGot(a.id), rd = S.ach[a.id] === 'ready', t = titleOfAch(a.id);
+  const ACH = COL_ACH.filter(a => !a.hidden || S.ach[a.id]), next = ACH.find(a => !achGot(a.id) && S.ach[a.id] !== 'ready'), due = ACH.filter(a => S.ach[a.id] === 'ready');
+  const steps = ACH.map(a => { const g = achGot(a.id), rd = S.ach[a.id] === 'ready', t = titleOfAch(a.id);
     return `<div class="colstep${g ? ' got' : rd ? ' rdy' : a === next ? ' next' : ''}" data-achid="${a.id}"><b>${a.goal}</b><span>${PLAT}${platOf(a)}</span>${t ? `${titleBadge(t)}` : ''}${rd ? `<button class="btn gold clm" data-achget="${a.id}" aria-label="Claim the reward for ${a.goal} items">Claim</button>` : `<small>${g ? '✓ Claimed' : `${Math.min(got, a.goal)} / ${a.goal}`}</small>`}</div>`; }).join('');
   return `<div class="card colhead"><div class="colsum"><b>${got}<small> / ${all}</small></b><span>items found</span></div>${bar(got, all)}<small class="colnext">${next ? `${next.goal - got} more for your next reward` : due.length ? 'Your rewards are ready' : 'Every reward is yours'}</small></div>
     <div class="colsteps" id="colSteps">${steps}</div>
