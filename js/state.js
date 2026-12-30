@@ -31,7 +31,7 @@ function fresh() {
     set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'whimsical', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
     seenUp: {},
     everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, },
-    newItems: {},                                     // items not yet seen in the Bag (1 or 2, see addItem)
+    newItems: {},                                     // items not yet seen in the Inventory (see gotNew). 1: the tab shows it too, 2: only the item does
     locked: {},
     mail: {}, mailRead: {},                          // gifts claimed and messages opened (js/inbox.js)
     ach: {},                                          // achievement id -> 'done' (finished) or 'claimed'
@@ -355,10 +355,12 @@ const sellValue = id => ITEMS[id].noSell ? 0 : ITEMS[id].sell ? ITEMS[id].sell :
 const spareOf = id => Math.max(0, (S.inv[id] || 0) - (ITEMS[id]?.jewel ? jewelWorn(id) : isEquipped(id) ? 1 : 0));
 function sellGear(id) {
   if (!(spareOf(id) > 0) || !sellValue(id) || S.locked[id]) return false;
-  const v = sellValue(id); S.inv[id] -= 1; S.coins += v; S.stats.coins += v; S.stats.sold += 1; if (ITEMS[id].sell) S.stats.rareSold = (S.stats.rareSold || 0) + 1; return true;
+  const v = sellValue(id); S.inv[id] -= 1; soldOut(id); S.coins += v; S.stats.coins += v; S.stats.sold += 1; if (ITEMS[id].sell) S.stats.rareSold = (S.stats.rareSold || 0) + 1; return true;
 }
+/* 0.1.115c: NEW in the Inventory: the first time you get an item, and again when you had sold them all. Not for more of what you have, and not when you only used them up (ore, food, arrows) */
+const soldOut = id => { if (!(S.inv[id] > 0)) (S.soldOut ||= {})[id] = 1; };
 function gotNew(id) {
-  if (!S.everHad[id]) { S.everHad[id] = 1; if (!ITEMS[id]?.offBag) S.newItems[id] = 1; }
+  if (!S.everHad[id] || S.soldOut?.[id]) { S.everHad[id] = 1; if (S.soldOut) delete S.soldOut[id]; if (ITEMS[id] && !ITEMS[id].offBag) S.newItems[id] = 1; }
   if (!(S.autoGearOwn && S.autoGear !== false) && betterGear(id) && typeof toast === 'function') toast(`${ITEMS[id].name} is better than what you're using. Equip it from your Inventory`);
 }
 /* Gear upgrades: outside combat you choose what to wear in the Bag, and the game points out anything better you own */
@@ -395,14 +397,11 @@ let afkGrant = false;
 function addItem(id, n, force) {   // force: always fits (rare finds are never lost to a full Bag)
   if (ITEMS[id]?.coin) { S.coins += n; S.stats.coins += n; const g = S.stats.got || (S.stats.got = {}); g[id] = (g[id] || 0) + n; return n; }   // 0.1.100: coins from Pickpocketing
   if (!force && !afkGrant && !(S.inv[id] > 0) && bagUsed() >= bagCap()) { if (typeof bagFull === 'function') bagFull(id); return 0; }   // full: a new kind of item is left behind (Dev Mode too, so it can be tested; the Dev Menu's own Give always fits)
-  const none = !(S.inv[id] > 0);
   S.inv[id] = (S.inv[id] || 0) + n; gotNew(id);
-  /* 0.1.103e: NEW in the Inventory. 1: never had it, or a rare find (even another one), which also lights the tab's dot. 2: you had run out, so it's back */
-  if (n > 0 && !ITEMS[id]?.offBag && (none || force)) S.newItems[id] = force || S.newItems[id] === 1 ? 1 : 2;
   if (S.stats) { const g = S.stats.got || (S.stats.got = {}); g[id] = (g[id] || 0) + n; }   // 0.1.92: every item ever gained, for quests (bones, gems)
   return n;
 }
-function sell(id) { if (id === 'hunter_quiver') return 0; const n = S.inv[id] || 0; S.coins += n * ITEMS[id].value; S.stats.coins += n * ITEMS[id].value; S.stats.sold += n; S.inv[id] = 0; return n; }
+function sell(id) { if (id === 'hunter_quiver') return 0; const n = S.inv[id] || 0; S.coins += n * ITEMS[id].value; S.stats.coins += n * ITEMS[id].value; S.stats.sold += n; S.inv[id] = 0; if (n) soldOut(id); return n; }
 
 /* ---------- action timing and rewards ---------- */
 const devK = () => typeof devSpeed === 'number' ? devSpeed : 1;   // dev panel speed boost
@@ -581,6 +580,8 @@ function ammoNow() {
   const kind = ammoKind(), L = lvl('dexterity').L, ok = ammoAll(kind).filter(id => S.inv[id] > 0 && L >= ammoReq(id)), pick = S.set?.ammo?.[kind];
   return ok.includes(pick) ? pick : ok[0] || null;
 }
+/* the ones you picked ran out: back to using the best first */
+const ammoGone = id => { const k = ammoKind(); if (!(S.inv[id] > 0) && S.set?.ammo?.[k] === id) S.set.ammo = { ...S.set.ammo, [k]: 'auto' }; };
 const ammoAtk = sk => sk === 'dexterity' ? AMMO_ATK[ammoMetal(ammoNow())] || 0 : 0;
 /* why an archer can't fight right now: '' if they can */
 const archerWhy = (sk = S.act.skill) => sk !== 'dexterity' ? '' : !ITEMS[S.load?.dexterity?.mainHand]?.wkind ? 'bow' : !ammoNow() ? ammoKind() : '';
@@ -598,7 +599,7 @@ function fightPart(a, sec) {
   if (S.act.skill !== 'dexterity') return fightFor(a, sec);
   if (archerWhy()) return { kills: 0, hp: S.hp, died: false, t: 0, ate: {}, out: true };
   const id = ammoNow(), r = ammoRate(a), can = S.inv[id] / r, f = fightFor(a, Math.min(sec, can)), n = f.t >= can - 1e-6 ? S.inv[id] : Math.min(S.inv[id], Math.floor(f.t * r + Math.random()));
-  S.inv[id] -= n; f.shots = { [id]: n }; S.stats.shots = (S.stats.shots || 0) + Math.round(f.t * shotRate(a)); return f;
+  S.inv[id] -= n; ammoGone(id); f.shots = { [id]: n }; S.stats.shots = (S.stats.shots || 0) + Math.round(f.t * shotRate(a)); return f;
 }
 /* ---------- THE DUNGEON (0.1.101, see DUNGEONS in data.js) ---------- */
 const dunState = () => S.dun ||= { room: 0, k: 0, hp: 0 };

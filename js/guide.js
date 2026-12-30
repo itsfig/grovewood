@@ -57,6 +57,10 @@ const gCover = () => [...document.querySelectorAll('#sheet, #modal, #dev, .modal
 const gPerfect = why => S.set.perfect !== false && S.set.scene !== false && !(S.stats.perfect > 0) && view === 'skill' && vs === S.act.skill && S.on
   ? { sel: '#scene', say: 'Try a Perfect hit!', why, soft: true } : null;
 const PLAY = '\u25B6\uFE0E';   // the green play button (shown as text, not an emoji)
+/* 0.1.115c: on the way to your first fight: the arrow beside Combat Skills, and what it shows. Tapping Strength instead is fine too */
+const gCombatStats = () => view !== 'skills' || gSeen('cstats') || !document.querySelector('#p-skills .cshead') ? null
+  : !S.set.cstats ? { sel: '#p-skills .cshead', say: 'Tap Combat Skills', why: 'Before your first fight, see how strong you are. The arrow shows and hides your combat stats.' }
+    : { sel: '#p-skills .cstat', say: 'These are your combat stats', why: 'They go up as you level up and wear better gear. Tap Combat Skills again any time to hide them.', soft: true, once: 'cstats' };
 const GUIDES = {
   g1: () => {
     if (doing('logging')) return null;   // the first steps (gTour) take it from here
@@ -106,7 +110,7 @@ const GUIDES = {
     if (card) return { el: card, say: 'Tap your Bronze helmet', why: 'Tap any gear to see its stats and equip it.' };
     return { sel: '#p-bag [data-btab=gear]', say: 'Tap Gear', why: 'Armor, weapons and tools are on the Gear tab.' };
   },
-  g10: () => doing(S.style, 'slime') ? (view === 'combat' && S.set.perfect !== false && S.set.scene !== false && !gSeen('perfFight') ? { sel: '#scene', say: 'Perfect hits work in fights too', why: `Tap the picture just as the golden ring closes on the Slime: +${perfPct()} damage.`, soft: true, once: 'perfFight' } : null) : gFight('slime', `Tap ${PLAY} on Slime`, 'Slimes are the easiest monster. Your character fights on their own and heals between fights.'),
+  g10: () => doing(S.style, 'slime') ? (view === 'combat' && S.set.perfect !== false && S.set.scene !== false && !gSeen('perfFight') ? { sel: '#scene', say: 'Perfect hits work in fights too', why: `Tap the picture just as the golden ring closes on the Slime: +${perfPct()} damage.`, soft: true, once: 'perfFight' } : null) : gCombatStats() || gFight('slime', `Tap ${PLAY} on Slime`, 'Slimes are the easiest monster. Your character fights on their own and heals between fights.'),
   g11: () => doing(S.style, 'chicken') ? null : gFight('chicken', `Tap ${PLAY} on Chicken`, 'Chickens drop Raw chicken. You\'ll cook it into food that heals you. Collect 5.'),
   g12: () => {
     if (doing('cooking')) return null;

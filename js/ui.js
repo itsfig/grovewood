@@ -63,7 +63,7 @@ function rDots() {
   for (const id in S.newItems) if (!(S.inv[id] > 0) || !ITEMS[id] || ITEMS[id].offBag) delete S.newItems[id];   // gone before you looked (used up, sold, or an item that no longer exists): nothing to see
   const any = combat => SKILLS.some(s => s.actions && !s.soon && (s.group === 'combat') === combat && canUpgrade(s.id));
   { const t = document.querySelector('.tabs [data-tab=skills]'), u = any(false) || any(true); t.classList.toggle('dot', u); }   // combat lives on the Skills screen now
-  document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.values(S.newItems).includes(1) || gearUpgrades().some(id => !S.upSeen?.[id]));   // new items, or better gear you haven't looked at yet
+  document.querySelector('.tabs [data-tab=bag]').classList.toggle('dot', Object.values(S.newItems).includes(1));   // a new item you haven't looked at yet
   /* 0.1.107: each has its own place in the menu. Quests: quest news and daily quest rewards. Journal: achievements to claim. Events: today's 2x XP, or a new event */
   const put = (id, n, ev) => { const t = document.querySelector(`.tabs [data-tab=${id}]`), c = ev ? 'Event' : n > 9 ? '9+' : String(n); if (t.dataset.count !== c) t.dataset.count = c; t.classList.toggle('badge', n > 0 || !!ev); t.classList.toggle('evbadge', !!ev); };
   put('quests', (S.jNew || 0) + dqDue().n); put('journal', achDue().length);
@@ -574,7 +574,7 @@ function combatHTML() {
     ['Attack', `${attackOf(sk)} <small>(${Math.round(lvlBonus(sk) * t)} level + ${st.atk} gear${ammoAtk(sk) ? ` + ${ammoAtk(sk)} ${ammoKind()}s` : ''})</small>`], ['Damage range per hit', `${minHit(sk, a)} to ${maxHit(sk, a)} <small>(average ${d.toFixed(1)} with crits)</small>`],
     ['Attack speed', `${t}s`], ['Accuracy', `${+accuracyOf(sk).toFixed(1)}`],
     ['Crit chance', `${+(critChance(sk) * 100).toFixed(2)}% <small>(Dexterity Lv ${lvl('dexterity').L})</small>`], ['Crit damage', `${Math.round(critMult(sk) * 100)}% <small>(Spirit Lv ${lvl('spirit').L})</small>`],
-    ['Spirit luck', `Lv ${lvl('spirit').L} <small>(average roll ${Math.round(luckN() / (luckN() + 1) * 100)}% of the range)</small>`],
+    ['Luck', `Lv ${lvl('spirit').L} <small>(average roll ${Math.round(luckN() / (luckN() + 1) * 100)}% of the range)</small>`],
     [`Hit chance vs ${a.name}`, pct(p)], ['Damage per second', (d * p / t).toFixed(1)],
     ['Defense', `${defenseOf(sk)} <small>(${lvlBonus(sk)} level + ${st.def} gear)</small>`], ['Damage reduction', `${+(cutFrom(a, sk) * 100).toFixed(2)}%`], ['Food', foodHp() ? `${fmt(foods().reduce((t, id) => t + S.inv[id], 0))} <small>(${fmt(foodHp())} health)</small>` : 'None']];
   const skills = SKILLS.filter(s => s.actions && !s.soon).map(s => { const l = lvl(s.id); return [s.name, `Lv ${l.L} <small>${l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP`}</small>`]; });
@@ -613,12 +613,24 @@ function skillCards(list) {
     </button>`;
   }).join('')}</div>`;
 }
+/* 0.1.115c: your fighting stats, above the combat skills. Each line is raised by the skill beside it. Tap it for the full list (Combat Stats in your profile) */
+const csStyle = () => S.on && isCombat(S.act?.skill) ? S.act.skill : S.style || 'strength';
+function combatPanel() {
+  const open = SKILLS.filter(s => s.group === 'combat' && s.actions && !s.soon && skillOpen(s.id)); if (!open.length) return '';
+  const sk = csStyle(), P = x => `${+(x * 100).toFixed(1)}%`, n = luckN(), row = (id, cells) => `<span class="csrow">${skillIcon(SKILL[id])}${cells.map(([k, v]) => `<span><small>${k}</small><b>${v}</b></span>`).join('')}</span>`;
+  return `<button class="cstat" data-prof="combat" aria-label="Your combat stats. Tap for more"><span class="cshp"><span><small>Health</small><b id="csHp">${Math.ceil(S.hp)} / ${hpMax()}</b></span><span class="mini"><i id="csHpBar" style="width:${S.hp / hpMax() * 100}%"></i></span></span>
+    ${row('strength', [['Attack', fmt(attackOf(sk))], ['Defense', fmt(defenseOf(sk))]])}${row('dexterity', [['Accuracy', fmt(Math.round(accuracyOf(sk)))], ['Critical chance', P(critChance(sk))]])}${row('spirit', [['Critical damage', P(critMult(sk))], ['Luck', P(n / (n + 1))]])}
+    ${open.length > 1 ? `<small class="csnote">With your ${SKILL[sk].name} gear</small>` : ''}</button>`;
+}
+if (navigator.userAgent !== 'server') $('p-skills').addEventListener('click', e => { if (e.target.closest('[data-cstats]')) { S.set.cstats = !S.set.cstats; rSkills(); save(); } });
+if (navigator.userAgent !== 'server') setInterval(() => { const e = view === 'skills' && $('csHp'); if (!e) return; const t = `${Math.ceil(S.hp)} / ${hpMax()}`; if (e.textContent !== t) { e.textContent = t; $('csHpBar').style.width = S.hp / hpMax() * 100 + '%'; } }, 500);
 function rSkills() {
   const tip = S.tipDone ? '' : `<div class="tip"><b>Welcome to ${GAME_NAME}!</b><span>Pick a skill and your character gets to work. They keep going while you're away for up to 8 hours. Follow the quest guide to learn your way around. The first tab in the menu always takes you to the skill you're training, and you can tap any item to see what it does.</span><button class="btn gold" data-tip="1">Got it</button></div>`;
   /* 0.1.101c: no quest box here any more: the current quest is in the bar at the top (second page) and in the Journal */
   morph($('p-skills'), tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + (() => {   /* live skills by type, then everything not out yet in its own section */
     const live = s => s.actions && !s.soon, soon = SKILLS.filter(s => !live(s)).sort((a, b) => (b.group === 'combat') - (a.group === 'combat'));   // combat styles first, like above
-    return `<h2>Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group === 'combat'))}<h2 style="margin-top:22px">Non-Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group !== 'combat'))}`
+    const cs = combatPanel(), up = !!S.set.cstats;   // hidden until you open it
+    return `<h2>${cs ? `<button class="cshead" data-cstats="1" aria-expanded="${up}" aria-label="Combat Skills. ${up ? 'Hide' : 'Show'} your combat stats">Combat Skills${CHEV}</button>` : 'Combat Skills'}</h2>${up ? cs : ''}${skillCards(SKILLS.filter(s => live(s) && s.group === 'combat'))}<h2 style="margin-top:22px">Non-Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group !== 'combat'))}`
       + (soon.length ? `<h2 style="margin-top:22px">Coming in a Future Update</h2>${skillCards(soon)}` : '');
   })());
 }
@@ -943,7 +955,7 @@ function sellTidy() { for (const id in bagSell) { const m = sellMax(id); if (!m)
 /* The Inventory's Equipment button opens the skill you're doing, or one with something better to put on */
 const eqBagSkill = () => eqUps(S.act.skill).length ? S.act.skill : eqSkills().find(s => eqUps(s.id).length)?.id || S.act.skill;
 /* Something in the Inventory still has a NEW mark (the tab shows it too) */
-const bagNews = () => Object.keys(S.newItems).some(id => S.inv[id] > 0) || gearUpgrades().some(id => !S.upSeen?.[id]);
+const bagNews = () => Object.keys(S.newItems).some(id => S.inv[id] > 0);
 const bagActsHTML = () => bagSell ? '<b class="sellhint">Tap what you want to sell</b><button class="btn ghost" data-sellmode="off">Cancel</button>'
   : `<button class="btn ghost" data-eqopen="${eqBagSkill()}">${EQ_IC}Equipment${eqUps(eqBagSkill()).length ? EQ_UP : ''}</button><button class="btn ghost" data-sellmode="on">${COIN}Sell</button>${bagNews() ? '<button class="btn ghost seenall" data-seenall="bag">Clear all notifications</button>' : ''}`;
 const pickTick = id => bagSell[id] ? '<i class="ck on">✓</i>' : '<i class="ck"></i>';
@@ -968,7 +980,7 @@ function rSellBar() {
 }
 function sellPicked() {
   sellTidy(); const many = { ...bagSell }, { n, v } = sellSum(); if (!n) return;
-  for (const id in many) { S.inv[id] -= many[id]; if (ITEMS[id].slot && ITEMS[id].sell) S.stats.rareSold = (S.stats.rareSold || 0) + many[id]; }
+  for (const id in many) { S.inv[id] -= many[id]; soldOut(id); if (ITEMS[id].slot && ITEMS[id].sell) S.stats.rareSold = (S.stats.rareSold || 0) + many[id]; }
   S.coins += v; S.stats.coins += v; S.stats.sold += n; bagSell = null; sellLast = null;
   const ids = Object.keys(many); salePop(ids[0], n, v, ids.length > 1 ? many : null);
   checkAch(); checkQuest(); rTop(); rBag(); save();
@@ -1183,7 +1195,7 @@ setInterval(() => { if (bagFullShown && bagUsed() < bagCap()) bagFullShown = fal
 let bagSaw = {};   // 0.1.103e: what's been on screen since you opened the Inventory. Tabs you didn't open keep their NEW badges
 /* 0.1.106a: NEW fades away by itself once the item has been on screen for a moment. Ones further down keep it until you get to them */
 let bagIO = null; const bagT = {};
-const bagIsNew = id => !!S.newItems[id] || (betterGear(id) && !S.upSeen?.[id]);
+const bagIsNew = id => !!S.newItems[id];
 function bagWatch() {
   bagIO ||= new IntersectionObserver(l => l.forEach(e => { const id = e.target.dataset.item; if (e.isIntersecting) { bagSaw[id] = 1; bagT[id] ||= setTimeout(() => bagSeen(id), 1500); } else { clearTimeout(bagT[id]); delete bagT[id]; } }), { threshold: .6 });
   bagIO.disconnect(); const on = {}; if (view === 'bag') document.querySelectorAll('#bagList [data-item]').forEach(el => { const id = el.dataset.item; if (bagIsNew(id)) { on[id] = 1; bagIO.observe(el); } });
@@ -1193,7 +1205,7 @@ function bagSeen(id) {
   if (document.hidden || document.querySelector('.modal:not([hidden]), .sheet:not([hidden]), .fullpop, #moreMenu:not([hidden])')) { bagT[id] = setTimeout(() => bagSeen(id), 1000); return; }   // something is over it
   delete bagT[id]; if (view !== 'bag') return;
   document.querySelector(`#bagList [data-item="${id}"]`)?.classList.add('bseen');
-  setTimeout(() => { if (!bagIsNew(id)) return; delete S.newItems[id]; if (betterGear(id)) (S.upSeen ||= {})[id] = 1; clearTimeout(bagSeen.t); bagSeen.t = setTimeout(() => { if (view === 'bag') rBag(true); rDots(); save(); }, 60); }, 450);
+  setTimeout(() => { if (!bagIsNew(id)) return; delete S.newItems[id]; clearTimeout(bagSeen.t); bagSeen.t = setTimeout(() => { if (view === 'bag') rBag(true); rDots(); save(); }, 60); }, 450);
 }
 function rBag(live) {
   const have = Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id] && !ITEMS[id].offBag);
@@ -1203,7 +1215,7 @@ function rBag(live) {
   const shown = have.filter(id => q ? ITEMS[id].name.toLowerCase().includes(q) : bagTabOf(id) === tab);
   bagShown = shown; if (typeof IntersectionObserver === 'undefined') shown.forEach(id => bagSaw[id] = 1); else setTimeout(bagWatch);
   const order = ['gear', 'res', 'drops'];
-  const tabs = `<div class="seg segn bagtabs" role="tablist" style="--n:3">${order.map(t => BAG_TABS.find(x => x.id === t)).map(t => `<button data-btab="${t.id}" aria-selected="${!q && t.id === tab}"${have.some(id => bagTabOf(id) === t.id && (S.newItems[id] || (t.id === 'gear' && betterGear(id) && !S.upSeen?.[id]))) ? ' class="dot"' : ''}>${t.name}</button>`).join('')}</div>`;
+  const tabs = `<div class="seg segn bagtabs" role="tablist" style="--n:3">${order.map(t => BAG_TABS.find(x => x.id === t)).map(t => `<button data-btab="${t.id}" aria-selected="${!q && t.id === tab}"${have.some(id => bagTabOf(id) === t.id && S.newItems[id]) ? ' class="dot"' : ''}>${t.name}</button>`).join('')}</div>`;
   /* Type keeps category headings; every other sort is one list */
   const cats = BAG_CATS.filter(c => shown.some(id => catOf(id) === c.id));
   const list = bagSort === 'type'
@@ -1834,7 +1846,7 @@ function go(v) {
   if (v === 'quests' && S.jNew) { S.jNew = 0; save(); setTimeout(rDots); }   // seeing the Quests clears their part of the number; achievements wait until you look at them
   if (v === 'bag') { S.stats.bagOpens = (S.stats.bagOpens || 0) + 1; checkQuest(); }
   bagSell = null;
-  if (view === 'bag' && v !== 'bag') { for (const id in S.newItems) if (bagSaw[id]) delete S.newItems[id]; else S.newItems[id] = 2; bagSaw = {}; gearUpgrades().forEach(id => (S.upSeen ||= {})[id] = 1); save(); rDots(); }   // leaving the Inventory: what you saw is no longer new. The rest keeps its badge, but the tab's dot goes out
+  if (view === 'bag' && v !== 'bag') { for (const id in S.newItems) if (bagSaw[id]) delete S.newItems[id]; else S.newItems[id] = 2; bagSaw = {}; save(); rDots(); }   // leaving the Inventory: what you saw is no longer new. The rest keeps its badge, but the tab's dot goes out
   view = v;
   document.body.dataset.view = v;
   document.body.toggleAttribute('data-stage', stageView());
@@ -2041,7 +2053,7 @@ function onTap(e) {
   if (d.qsub) { questSub = d.qsub; dqView = null; rQuests(); return; }
   if (d.qmap != null) { const i = +d.qmap; if (i >= 0 && i <= curMap()) { mapView = i === curMap() ? null : i; rQuests(); } return; }
   if (d.seenall) {   // 0.1.96: everything here has been seen
-    if (d.seenall === 'bag') { S.newItems = {}; gearUpgrades().forEach(id => (S.upSeen ||= {})[id] = 1); rBag(); }
+    if (d.seenall === 'bag') { S.newItems = {}; rBag(); }
     save(); rDots(); return; }
   if (d.dqday) { if (+d.dqday <= dqDay()) { dqView = +d.dqday; rQuests(); } return; }
   if (d.dqgo) { const [dd, i] = d.dqgo.split(':').map(Number); dqGo(dd, i); return; }
@@ -2165,7 +2177,7 @@ function salePopText(a, v) {
 
 /* ---------- item details sheet ---------- */
 let sheetId = null, sheetQty = null;   // sheetQty null = "all", which follows the count as it grows
-function openSheet(id) { sheetShop = false; sheetId = id; sheetQty = null; monId = null; nodeId = null; if (betterGear(id)) (S.upSeen ||= {})[id] = 1; if (S.newItems[id]) delete S.newItems[id]; rDots(); rSheet(); $('sheet').hidden = false; }
+function openSheet(id) { sheetShop = false; sheetId = id; sheetQty = null; monId = null; nodeId = null; if (S.newItems[id]) delete S.newItems[id]; rDots(); rSheet(); $('sheet').hidden = false; }
 const sheetMax = () => ITEMS[sheetId]?.type === 'resource' ? S.inv[sheetId] || 0 : spareOf(sheetId);   // gear and jewelry: the ones you wear never sell
 const qtyNow = () => { const own = sheetMax(); return Math.max(1, Math.min(own, sheetQty ?? own)); };
 /* Change the amount without redrawing the sheet, so typing is never interrupted */
@@ -2331,7 +2343,7 @@ function sellN(id, n) {
   if (ITEMS[id].type !== 'resource') { const v = sellValue(id); let k = 0; while (k < n && sellGear(id)) k++; if (k) { salePop(id, k, v * k); checkAch(); } return; }
   n = Math.min(n, S.inv[id] || 0); if (!n) return;
   const v = n * ITEMS[id].value;
-  S.inv[id] -= n; S.coins += v; S.stats.coins += v; S.stats.sold += n;
+  S.inv[id] -= n; soldOut(id); S.coins += v; S.stats.coins += v; S.stats.sold += n;
   salePop(id, n, v); checkAch();
 }
 /* Sale pop-up: what sold, the coins, and Undo for about 3 seconds */
@@ -2347,7 +2359,7 @@ function undoSale() {
   const l = lastSale; if (!l) return;
   if (S.coins < l.v) { toast('Those coins are already spent'); return; }
   S.coins -= l.v; S.stats.coins -= l.v; S.stats.sold -= l.n;
-  for (const [id, n] of Object.entries(l.many || { [l.id]: l.n })) { S.inv[id] = (S.inv[id] || 0) + n; if (ITEMS[id].slot && ITEMS[id].sell) S.stats.rareSold = Math.max(0, (S.stats.rareSold || 0) - n); }
+  for (const [id, n] of Object.entries(l.many || { [l.id]: l.n })) { S.inv[id] = (S.inv[id] || 0) + n; if (S.soldOut) delete S.soldOut[id]; if (ITEMS[id].slot && ITEMS[id].sell) S.stats.rareSold = Math.max(0, (S.stats.rareSold || 0) - n); }
   lastSale = null; clearTimeout(saleTimer); $('salePop').hidden = true;
   rTop(); rPanel(); if (sheetId) rSheet(); save(); toast('Sale undone');
 }
@@ -3871,14 +3883,13 @@ function rAmmo() {
 }
 function openAmmo() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
-  const kind = ammoKind(), Kind = kind === 'bolt' ? 'Bolts' : 'Arrows', now = ammoNow(), want = S.set.ammo?.[kind], pick = S.inv[want] > 0 ? want : 'auto', L = lvl('dexterity').L, list = ammoAll(kind).filter(id => S.inv[id] > 0), use = list.filter(id => S.inv[id] > 0 && L >= ammoReq(id)), n = use.reduce((t, id) => t + S.inv[id], 0);
+  const kind = ammoKind(), Kind = kind === 'bolt' ? 'Bolts' : 'Arrows', now = ammoNow(), L = lvl('dexterity').L, list = ammoAll(kind).filter(id => S.inv[id] > 0), use = list.filter(id => S.inv[id] > 0 && L >= ammoReq(id)), n = use.reduce((t, id) => t + S.inv[id], 0), best = use[0], own = now && now !== best;   // the best are used by themselves; own: you tapped others
   const a = S.act.skill === 'dexterity' ? action() : lastFor('dexterity') || MONSTERS[0], left = n && ITEMS[loadout('dexterity').mainHand]?.wkind ? dur(n / ammoRate(a, 'dexterity')) : '';
-  const row = (id, name, sub, ic) => `<button class="card foodrow${pick === id ? ' cur' : ''}" data-ammopick="${id}" aria-pressed="${pick === id}"${id !== 'auto' && L < ammoReq(id) ? ' disabled' : ''}>${ic}<div><b>${name}${id === now ? '<em class="ammouse">In use</em>' : ''}</b><small>${sub}</small></div><span class="tick">${pick === id ? '✓' : ''}</span></button>`;
+  const row = id => `<button class="card foodrow${id === now ? ' cur' : ''}" data-ammopick="${id === best ? 'auto' : id}" aria-pressed="${id === now}"${L < ammoReq(id) ? ' disabled' : ''}>${rIcon(id)}<div><b>${ITEMS[id].name}${id === now ? '<em class="ammouse">In use</em>' : ''}</b><small>Attack +${AMMO_ATK[ammoMetal(id)]} · You have ${fmt(S.inv[id])}${L < ammoReq(id) ? `<br>Needs Dexterity level ${ammoReq(id)}` : ''}</small></div></button>`;
   $('sheetBody').innerHTML = `<div class="shead"><span class="ic">${itemIcon(now || `fl_${kind}_bronze`)}</span><div data-ammonow="${now || ''}"><b>${now ? ITEMS[now].name : Kind}</b><small>${now ? `In use now · ${fmt(S.inv[now])} left${left ? `<br>${n > S.inv[now] ? `All ${fmt(n)} last` : 'Lasts'} about ${left}` : ''}` : list.length ? `None you can use yet` : 'You have none'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <p class="sdesc">Every shot uses one ${kind}, and its Attack is added to your ${kind === 'bolt' ? 'crossbow' : 'bow'}'s. ${kind === 'bolt' ? 'Shortbows and longbows use arrows.' : 'Crossbows use bolts.'}</p>
-    ${quiverRow()}${list.length ? `<h3 class="fh">${Kind} to use</h3><div class="list">${row('auto', `Best ${kind}s first`, now && pick === 'auto' ? `Using your ${ITEMS[now].name} now` : 'Uses the strongest you have', '<span class="ic autoic">★</span>')}
-    ${list.map(id => row(id, ITEMS[id].name, `Attack +${AMMO_ATK[ammoMetal(id)]} · You have ${fmt(S.inv[id])}${L < ammoReq(id) ? `<br>Needs Dexterity level ${ammoReq(id)}` : ''}`, rIcon(id))).join('')}</div>` : ''}
-    <p class="note">${list.length ? `When the ${kind}s you pick run out, the next best are used. With none left, you stop fighting.` : `You can't fight without ${kind}s.`}</p>
+    ${quiverRow()}${list.length ? `<h3 class="fh">Your ${kind}s</h3><div class="list">${list.map(row).join('')}</div>` : ''}
+    <p class="note">${!n ? `You can't fight without ${kind}s you can use.` : `${own ? `You picked your ${ITEMS[now].name}. Tap your ${ITEMS[best].name} to go back to using your best.<br>` : use.length > 1 ? `Your best ${kind}s are used first. Tap others to use those instead.<br>` : ''}${use.length > 1 ? 'When they run out, your next best take over. ' : ''}With none left, you stop fighting.`}</p>
     <button class="btn ghost wide" data-ammomake="${kind}">Make ${kind}s in Fletching</button>`;
   $('sheet').hidden = false;
 }

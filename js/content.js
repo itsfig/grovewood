@@ -468,6 +468,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.115c', at: '2026-12-30', notes: ['The NEW badge on your Inventory now shows only the first time you get an item, or when you sold them all and get another. More of something you already have no longer lights it up. Better gear still shows Upgrade.', 'See your combat stats on the Skills screen: tap the arrow beside Combat Skills to show or hide Health, Attack, Defense, Accuracy, Critical chance, Critical damage and Luck.', 'The quest guide shows new players their combat stats before their first fight.', 'Small changes behind the scenes for a future update.'] },
   { v: '0.1.115b', at: '2026-12-29', notes: ['Small changes behind the scenes for a future update.'] },
   { v: '0.1.115a', at: '2026-12-29', notes: ['Small art fixes behind the scenes for a future update.'] },
   { v: '0.1.115', at: '2026-12-29', notes: ['Fishing has new custom animated art for the net, both fishing poles and both harpoons, for both heroes. Your colors, Fishing hat and Fishing gloves all show.', 'With a pole you now wind up, cast, wait for a bite and reel your fish in.'] },

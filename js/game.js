@@ -85,7 +85,7 @@ function hurtFx() {
 function shotUsed() {
   const id = ammoNow(); S.stats.shots = (S.stats.shots || 0) + 1; if (Math.random() < ammoBack()) return;   // the Hunter's Quiver
   S.inv[id] -= 1;
-  if (S.inv[id] > 0) return; const next = ammoNow(); if (next) toast(`Out of ${plural(id, 2)}. Now using ${plural(next, 2)}`);
+  if (S.inv[id] > 0) return; ammoGone(id); const next = ammoNow(); if (next) toast(`Out of ${plural(id, 2)}. Now using ${plural(next, 2)}`);
 }
 /* No bow, or nothing left to shoot: the Task queue or the AFK Assistant carries on, or the fight stops */
 function outOfAmmo(a) {
