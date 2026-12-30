@@ -2978,7 +2978,9 @@ button.wkrow{cursor:pointer}[data-item].wkrow,[data-mon].wkrow,[data-wk].wkrow,.
 .scene.archer .skov b{width:100%}
 .scene.archer .skov>span:not(.skbar){margin:1px 0 0}
 .scene.archer .skov small{margin:0}
-.scene.archer .skov .skbar{display:none}
+.scene.archer .skov .skbar{order:0;align-self:center;width:84px;flex:0 0 84px;margin:2px 0 0}
+@media (min-width:600px){.scene.archer .skov .skbar{width:150px;flex-basis:150px}}
+@media (max-height:540px){.scene.archer .skov .skbar{width:48px;flex-basis:48px}}
 .seg.segn[style*="--n:5"] button[data-rtab]{font-size:13px;padding-inline:2px;letter-spacing:-.02em}
 @media (max-width:379px){.seg.segn[style*="--n:5"] button[data-rtab]{font-size:11.5px}}
 .foodbtn[hidden]{display:none}
