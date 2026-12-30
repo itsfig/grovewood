@@ -592,7 +592,7 @@ function fightPart(a, sec) {
   if (S.act.skill !== 'dexterity') return fightFor(a, sec);
   if (archerWhy()) return { kills: 0, hp: S.hp, died: false, t: 0, ate: {}, out: true };
   const id = ammoNow(), r = ammoRate(a), can = S.inv[id] / r, f = fightFor(a, Math.min(sec, can)), n = f.t >= can - 1e-6 ? S.inv[id] : Math.min(S.inv[id], Math.floor(f.t * r + Math.random()));
-  S.inv[id] -= n; f.shots = { [id]: n }; return f;
+  S.inv[id] -= n; f.shots = { [id]: n }; S.stats.shots = (S.stats.shots || 0) + Math.round(f.t * shotRate(a)); return f;
 }
 /* ---------- THE DUNGEON (0.1.101, see DUNGEONS in data.js) ---------- */
 const dunState = () => S.dun ||= { room: 0, k: 0, hp: 0 };

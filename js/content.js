@@ -13,7 +13,7 @@ const gearOwned = () => Object.keys(S.inv).filter(id => ITEMS[id]?.slot && S.inv
 const ACH_CATS = [   // each is a tile in the Journal (skill: that skill's icon, img: a picture)
   { id: 'logging', name: 'Logging', skill: 'logging' }, { id: 'mining', name: 'Mining', skill: 'mining' }, { id: 'smithing', name: 'Smithing', skill: 'smithing' },
   { id: 'fishing', name: 'Fishing', skill: 'fishing' }, { id: 'cooking', name: 'Cooking', skill: 'cooking' }, { id: 'fletching', name: 'Fletching', skill: 'fletching' },
-  { id: 'pickpocketing', name: 'Pickpocketing', skill: 'pickpocketing' }, { id: 'combat', name: 'Combat', skill: 'strength' }, { id: 'quests', name: 'Quests', img: 'art/npc/bram-face.webp' }, { id: 'homestead', name: 'Homestead', img: 'art/home/b/home-3.webp' }, { id: 'wealth', name: 'Wealth', img: 'art/icons/wealth.webp' },
+  { id: 'crafting', name: 'Crafting', skill: 'crafting' }, { id: 'pickpocketing', name: 'Pickpocketing', skill: 'pickpocketing' }, { id: 'combat', name: 'Combat', skill: 'strength' }, { id: 'dexterity', name: 'Dexterity', skill: 'dexterity' }, { id: 'quests', name: 'Quests', img: 'art/npc/bram-face.webp' }, { id: 'homestead', name: 'Homestead', img: 'art/home/b/home-3.webp' }, { id: 'wealth', name: 'Wealth', img: 'art/icons/wealth.webp' },
   { id: 'collection', name: 'Collection', img: 'art/icons/mining-helmet2.webp' }, { id: 'general', name: 'General', img: 'art/icons/trophy.webp' },
 ];
 const achPoints = () => ACHIEVEMENTS.filter(a => achGot(a.id)).reduce((t, a) => t + a.pts, 0);
@@ -134,6 +134,25 @@ feat('general', 'idle24', null, 'Idle hands', 'Spend 24 hours away while your ch
 feat('general', 'idle7d', null, 'Long nap', 'Spend 7 days away in total', 604800, 50, () => st().away, { ...T, fmtv: v => dur(v) });
 feat('general', 'tq10', null, 'Planner', 'Finish 10 tasks from the Task queue', 10, 10, () => st().tqDone || 0, { img: 'art/icons/task-queue.webp' });
 feat('general', 'tq100', null, 'Clockwork', 'Finish 100 tasks from the Task queue', 100, 25, () => st().tqDone || 0, { img: 'art/icons/task-queue.webp' });
+/* 0.1.113b: Crafting and Dexterity. Like the skills themselves, only developers see or earn these until CR_LIVE */
+{ const from = ACHIEVEMENTS.length, dexed = id => st().dexT?.[id] || 0, sewn = k => CRAFT_PIECES.filter(q => made1(`cr_${q.p}_${k}`) > 0).length;
+  ladder({ sk: 'crafting', cat: 'crafting', icon: 'crafting', noun: 'leatherworker', act: n => `Tan or sew ${n} times`, actIds: ['craft100', 'craft1k', 'craft10k', 'craft100k'], actNames: ['Thick skinned', 'Hide and seek', 'Calloused hands', 'The tannery never sleeps'], actPts: [5, 25, 25, 50] });
+  feat('crafting', 'cr_first', 'crafting', 'Fits like a glove', 'Sew your first piece of armor', 1, 10, () => CRAFT_ACTIONS.some(a => a.set && made1(a.id) > 0) ? 1 : 0);
+  feat('crafting', 'cr_needle', 'crafting', 'Mind your thumb', 'Own a Steel needle', 1, 10, () => had('needle_steel'));
+  feat('crafting', 'cr_wolf5', 'crafting', 'In wolf\'s clothing', 'Sew every piece of the Wolf set', 5, 25, () => sewn('wolf'));
+  feat('crafting', 'cr_bear5', 'crafting', 'Grin and bear it', 'Sew every piece of the Bear set', 5, 50, () => sewn('bear'));
+  feat('crafting', 'cr_shadow5', 'crafting', 'Tailor of shadows', 'Sew every piece of the Shadow set', 5, 100, () => sewn('shadow'));
+  feat('crafting', 'cr_quiver1', 'crafting', 'Never runs dry', 'Make the Hunter\'s Quiver', 1, 50, () => had('hunter_quiver'));
+  ladder({ sk: 'dexterity', cat: 'dexterity', icon: 'dexterity', noun: 'archer', act: n => `Defeat ${n} monsters with Dexterity`, actIds: ['dex100', 'dex1k', 'dex10k', 'dex100k'], actNames: ['Loose!', 'Hail of arrows', 'Eagle eye', 'Nothing left standing'], actPts: [10, 25, 50, 100] });
+  feat('dexterity', 'dx_shots', 'dexterity', 'Pincushion', 'Shoot 10,000 arrows or bolts', 10000, 25, () => st().shots || 0);
+  feat('dexterity', 'dx_shots2', 'dexterity', 'A forest of arrows', 'Shoot 250,000 arrows or bolts', 250000, 100, () => st().shots || 0);
+  feat('dexterity', 'dx_xbow', 'dexterity', 'Point and click', 'Own a crossbow', 1, 10, () => XBOWS.some(([k]) => had('xbow_' + k)) ? 1 : 0);
+  feat('dexterity', 'dx_xebony', 'dexterity', 'Black and bolted', 'Own an Ebony crossbow', 1, 75, () => had('xbow_ebony'));
+  feat('dexterity', 'dx_vamp', 'dexterity', 'From a safe distance', 'Defeat 100 Vampires with Dexterity', 100, 25, () => dexed('vampire'));
+  feat('dexterity', 'dx_king', 'dexterity', 'One shot at the king', 'Defeat the Ebony King with Dexterity', 1, 50, () => dexed('eb_king'));
+  feat('quests', 'q_hunt1', null, 'Tricks of the trade', 'Finish the story The Hunter\'s Trade', 1, 50, () => huntIn && lineDone('hunt1') ? 1 : 0, { img: 'art/npc/hale-face.webp' });
+  feat('quests', 'q_side_quiver', null, 'A brass hawk', 'Finish the side quest The Bottomless Quiver', 1, 50, () => sideDone('quiver') ? 1 : 0, { img: 'art/npc/hale-face.webp' });
+  ACHIEVEMENTS.slice(from).forEach(a => { const f = a.progress; a.progress = () => hidOn() ? f() : 0; Object.defineProperty(a, 'hidden', { get: () => !hidOn() }); }); }
 /* a goal can be worked out when it's read (number of monsters, buildings or skills) */
 ACHIEVEMENTS.forEach(a => { if (typeof a.goal === 'function') { const f = a.goal; Object.defineProperty(a, 'goal', { get: f }); } });
 
@@ -446,6 +465,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.113b', at: '2026-12-29', notes: ['Fixed: the achievements Goblin-proof and King of the hill were missing their picture', 'More work behind the scenes for an upcoming update'] },
   { v: '0.1.113a', at: '2026-12-29', notes: ['Fixed: queued daily quests could stop early when a fight left you with little health. Now you eat first, and if you have no food while you\'re away, you rest for a few seconds and carry on', 'Get more for Feathers now takes you to fight Chickens, since the Shop only sells 500 a day. When you run out of Feathers you can pick either one'] },
   { v: '0.1.113', at: '2026-12-29', notes: ['Fixed: some players could only train Strength and kept getting "Something went wrong", even after reloading. Updates now check that every game file arrived correctly, so this can\'t get stuck again', 'The Reload button on that message now also downloads the game\'s files again', 'More work behind the scenes for an upcoming update.'] },
   { v: '0.1.112b', at: '2026-12-29', notes: ['Fletching gloves: now in the Shop for 1,000 Platinum, and much better. Arrow shafts, headless arrows and arrows come out double from the same materials, for the same XP', 'Already found a pair? You keep them, and they work the new way. Wolves no longer drop them, and they no longer make you faster', 'Collection Log: gloves from the Shop count now', 'Gifts sent to your Inbox now show in a pop-up, so you won\'t miss one', 'Pickpocketing: the Leather stall, coming later, is now called the Hide stall', 'More behind the scenes work for an upcoming update'] },
