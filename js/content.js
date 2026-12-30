@@ -468,6 +468,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.115b', at: '2026-12-29', notes: ['Small changes behind the scenes for a future update.'] },
   { v: '0.1.115a', at: '2026-12-29', notes: ['Small art fixes behind the scenes for a future update.'] },
   { v: '0.1.115', at: '2026-12-29', notes: ['Fishing has new custom animated art for the net, both fishing poles and both harpoons, for both heroes. Your colors, Fishing hat and Fishing gloves all show.', 'With a pole you now wind up, cast, wait for a bite and reel your fish in.'] },
   { v: '0.1.114a', at: '2026-12-29', notes: ['Selling from an item\'s details has a new look: one tidy Sell card, with Lock in its corner', 'Weapons, armor, tools and jewelry now sell like everything else: pick any amount with the slider, or tap All but 1 to clear out spares and keep one', 'More work behind the scenes for an upcoming update'] },

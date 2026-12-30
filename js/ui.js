@@ -3867,17 +3867,18 @@ function rAmmo() {
   if (!ammoBtn) return; ammoBtn.hidden = vs !== 'dexterity'; if (ammoBtn.hidden) return;
   const id = ammoNow(), t = ammoKind() === 'bolt' ? 'Bolts' : 'Arrows'; ammoBtn.classList.toggle('dullno', !id && !!archerWhy('dexterity'));
   const h = `<span>${t}:</span> ${id ? `${itemIcon(id)}<b>${fmt(S.inv[id])}</b>` : '<b class="wnone">None</b>'}`; if (ammoBtn.dataset.h !== h) { ammoBtn.innerHTML = h; ammoBtn.dataset.h = h; }
+  const open = $('sheet').hidden ? null : document.querySelector('#sheetBody [data-ammonow]'); if (open && open.dataset.ammonow !== (id || '')) openAmmo();   // ran out while the menu is open: show what's used now
 }
 function openAmmo() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
-  const kind = ammoKind(), Kind = kind === 'bolt' ? 'Bolts' : 'Arrows', now = ammoNow(), pick = S.set.ammo?.[kind] || 'auto', L = lvl('dexterity').L, list = ammoAll(kind).filter(id => S.inv[id] > 0 || S.everHad[id]), use = list.filter(id => S.inv[id] > 0 && L >= ammoReq(id)), n = use.reduce((t, id) => t + S.inv[id], 0);
+  const kind = ammoKind(), Kind = kind === 'bolt' ? 'Bolts' : 'Arrows', now = ammoNow(), want = S.set.ammo?.[kind], pick = S.inv[want] > 0 ? want : 'auto', L = lvl('dexterity').L, list = ammoAll(kind).filter(id => S.inv[id] > 0), use = list.filter(id => S.inv[id] > 0 && L >= ammoReq(id)), n = use.reduce((t, id) => t + S.inv[id], 0);
   const a = S.act.skill === 'dexterity' ? action() : lastFor('dexterity') || MONSTERS[0], left = n && ITEMS[loadout('dexterity').mainHand]?.wkind ? dur(n / ammoRate(a, 'dexterity')) : '';
-  const row = (id, name, sub, ic) => `<button class="card foodrow${pick === id ? ' cur' : ''}" data-ammopick="${id}" aria-pressed="${pick === id}">${ic}<div><b>${name}</b><small>${sub}</small></div><span class="tick">${pick === id ? '✓' : ''}</span></button>`;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic">${itemIcon(now || `fl_${kind}_bronze`)}</span><div><b>${Kind}</b><small>${left ? `${fmt(n)} left · Lasts about ${left}` : `You have none`}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  const row = (id, name, sub, ic) => `<button class="card foodrow${pick === id ? ' cur' : ''}" data-ammopick="${id}" aria-pressed="${pick === id}"${id !== 'auto' && L < ammoReq(id) ? ' disabled' : ''}>${ic}<div><b>${name}${id === now ? '<em class="ammouse">In use</em>' : ''}</b><small>${sub}</small></div><span class="tick">${pick === id ? '✓' : ''}</span></button>`;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic">${itemIcon(now || `fl_${kind}_bronze`)}</span><div data-ammonow="${now || ''}"><b>${now ? ITEMS[now].name : Kind}</b><small>${now ? `In use now · ${fmt(S.inv[now])} left${left ? `<br>${n > S.inv[now] ? `All ${fmt(n)} last` : 'Lasts'} about ${left}` : ''}` : list.length ? `None you can use yet` : 'You have none'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <p class="sdesc">Every shot uses one ${kind}, and its Attack is added to your ${kind === 'bolt' ? 'crossbow' : 'bow'}'s. ${kind === 'bolt' ? 'Shortbows and longbows use arrows.' : 'Crossbows use bolts.'}</p>
-    ${quiverRow()}<h3 class="fh">${Kind} to use</h3><div class="list">${row('auto', `Best ${kind}s first`, 'Uses the strongest you have', '<span class="ic autoic">★</span>')}
-    ${list.map(id => row(id, ITEMS[id].name, `Attack +${AMMO_ATK[ammoMetal(id)]} · ${L < ammoReq(id) ? `Needs Dexterity level ${ammoReq(id)}` : `${fmt(S.inv[id] || 0)} in your Inventory`}`, rIcon(id))).join('')}</div>
-    <p class="note">When the ${kind}s you pick run out, the next best are used. With none left, you stop fighting.</p>
+    ${quiverRow()}${list.length ? `<h3 class="fh">${Kind} to use</h3><div class="list">${row('auto', `Best ${kind}s first`, now && pick === 'auto' ? `Using your ${ITEMS[now].name} now` : 'Uses the strongest you have', '<span class="ic autoic">★</span>')}
+    ${list.map(id => row(id, ITEMS[id].name, `Attack +${AMMO_ATK[ammoMetal(id)]} · You have ${fmt(S.inv[id])}${L < ammoReq(id) ? `<br>Needs Dexterity level ${ammoReq(id)}` : ''}`, rIcon(id))).join('')}</div>` : ''}
+    <p class="note">${list.length ? `When the ${kind}s you pick run out, the next best are used. With none left, you stop fighting.` : `You can't fight without ${kind}s.`}</p>
     <button class="btn ghost wide" data-ammomake="${kind}">Make ${kind}s in Fletching</button>`;
   $('sheet').hidden = false;
 }
