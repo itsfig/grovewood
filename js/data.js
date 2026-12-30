@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.117';
+const GAME_VERSION = 'Alpha 0.1.117a';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -67,6 +67,7 @@ const rareDrops = sk => Object.keys(ITEMS).filter(id => ITEMS[id].drop && ITEMS[
 
 /* Background songs players can pick in Settings */
 const SONGS = [
+  { id: 'vibrant',     name: 'Vibrant Realm',         src: 'music/vibrant-realm.mp3' },   // the main song since 0.1.117a
   { id: 'whimsical',   name: 'Whimsical Realm',       src: 'music/whimsical-realm.mp3' },
   { id: 'cozy',        name: 'Cozy Village',          src: 'music/cozy-village.mp3' },
   { id: 'lanterns',    name: 'Lanterns in the Pines', src: 'music/lanterns-in-the-pines.mp3' },

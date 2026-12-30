@@ -1745,7 +1745,7 @@ function rSettings() {
   const sw = (k, t, d) => `<button class="set" role="switch" aria-checked="${!!S.set[k]}" data-set="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`;
   const slider = (id, t, v) => `<label class="set"><span><b>${t}</b><small>${Math.round(v * 100)}%</small></span><input type="range" id="${id}" min="0" max="100" value="${Math.round(v * 100)}" aria-label="${t}"></label>`;
   const grp = (t, body) => `<section class="sgw"><h3 class="sgh">${t}</h3><div class="sgrp">${body}</div></section>`;
-  const song = S.set.song || 'whimsical', txt = textPick();
+  const song = S.set.song || SONGS[0].id, txt = textPick();
   const signed = typeof CLOUD !== 'undefined' && CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Signed in') : 'Guest adventurer';
   $('p-settings').innerHTML = `<h2>Settings</h2>
   <button class="set profrow" data-prof="profile"><span class="pav">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span><span><b>${esc(nm)}</b><small>${signed ? 'Title, account and game stats' : 'Sign in to save your progress'}</small></span><span class="chev">›</span></button>

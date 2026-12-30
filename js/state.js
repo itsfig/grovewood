@@ -28,7 +28,7 @@ function fresh() {
     act: { skill: 'logging', action: 'normal' },     // what the character is doing
     on: false,                                       // 0.1.105c: a new player starts Logging themselves
     seen: 0,
-    set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'whimsical', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
+    set: { float: true, fx: true, music: true, vol: .5, sfx: true, sfxVol: .7, song: 'vibrant', scene: true, guide: true, autoEat: true, eatAt: .2, food: 'auto' },
     seenUp: {},
     everHad: { axe_bronze: 1, sword_training: 1, shield_training: 1, },
     newItems: {},                                     // items not yet seen in the Inventory (see gotNew). 1: the tab shows it too, 2: only the item does
@@ -193,6 +193,7 @@ function mergeSave(d) {
     n.mig = { ...n.mig, rare61: 1 };
   }
   if (!n.set.song2) { if (!n.set.song || n.set.song === 'lanterns') n.set.song = 'whimsical'; n.set.song2 = 1; }   // 0.1.40: Whimsical Realm is the new default (Lanterns was the old one, so it moves over once; picks of other songs stay)
+  if (!n.set.song3) { n.set.song = 'vibrant'; n.set.song3 = 1; }   // 0.1.117a: Vibrant Realm is the main song: everyone hears it once, then what they pick in Settings stays
   return n;
 }
 function loadSave() {
