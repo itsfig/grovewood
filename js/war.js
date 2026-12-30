@@ -67,7 +67,7 @@ function warPlan(K, look, ld) {
 }
 /* puts them together: one picture for the hero, and one with only what shines, which fades in and out over it */
 async function warDraw(P, look, N = 12) {
-  const src = 'art/hero/war/', [px, py, w, h] = WAR_POSE[P.p], of = l => (l.bow ? 'art/hero/bow/' : src) + l.n, pics = await Promise.all(P.L.map(async l => l.pic ? [await LK.load(src + l.pic + '.webp')] : Promise.all([LK.load(of(l) + '.webp'), WAR_ART[l.n][4] ? LK.load(of(l) + '-mask.webp') : null, ...(l.cut || []).map(n => LK.load('art/hero/bow/' + n + '.webp'))])));
+  const src = 'art/hero/war/', [px, py, w, h] = WAR_POSE[P.p], of = l => (l.bow ? 'art/hero/bow/' : src) + l.n + (l.bow && /-(body|grip|arm)$/.test(l.n) ? 2 : ''), pics = await Promise.all(P.L.map(async l => l.pic ? [await LK.load(src + l.pic + '.webp')] : Promise.all([LK.load(of(l) + '.webp'), WAR_ART[l.n][4] ? LK.load(of(l) + '-mask.webp') : null, ...(l.cut || []).map(n => LK.load('art/hero/bow/' + n + (n.endsWith('-boot') ? '2.webp' : '.webp')))])));
   const cv = LK.canvas(w * N, h), g = cv.getContext('2d'), shiny = P.L.some(l => WAR_SHINE[l.m] && !l.pic), gv = shiny ? LK.canvas(w * N, h) : null, z = gv?.getContext('2d'); g.imageSmoothingQuality = 'high';
   const part = (l, i) => {
     const [im, mk, ...cuts] = pics[i];
