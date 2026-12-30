@@ -468,6 +468,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.117', at: '2026-12-30', notes: ['Harpooning is here! Catch Tuna at Fishing level 50 and Swordfish at 60 with the Harpoon, then Marlin at 70 and Shark at 80 with the Reinforced harpoon. Both harpoons are in the Shop.', 'Cook all four into the best food in the game. Cooked shark heals 200 health.', 'New custom art for all four fish: raw, cooked and burnt.', 'New icons for Crafting and Dexterity, which are coming soon.', 'Skill Calculator: just tap the box and type the level or amount you want.', 'Fixed: adding arrows or bolts to your Task queue from the Skill Calculator queued too many.'] },
   { v: '0.1.116', at: '2026-12-30', notes: ['New: the Skill Calculator. Tap the calculator beside the Task queue at the top, or find it in More. Pick a skill and what you want to do, then see how much it takes to reach a level, how long it takes, what you need and what you get. You can also pick an amount and see what level you would be.', 'Everything you have unlocked is listed from fastest to slowest, and one tap adds it to your Task queue.', 'The add to queue button turns green with a check mark when that task is in your Task queue already.', 'Redwood trees now need Logging level 80 (was 75). Redwood logs you already have are still yours.', 'Fishing with a pole has new, much sharper custom animated art, for both poles and both heroes.', 'Your Profile is simpler. Records is now called Game Stats, and your combat stats are on the Skills page under Combat Skills, and in Equipment.', 'Messages about gear now read right for things like gloves and boots: they are on, not is on.', 'Small changes behind the scenes for a future update.'] },
   { v: '0.1.115c', at: '2026-12-30', notes: ['The NEW badge on your Inventory now shows only the first time you get an item, or when you sold them all and get another. More of something you already have no longer lights it up. Better gear still shows Upgrade.', 'See your combat stats on the Skills screen: tap the arrow beside Combat Skills to show or hide Health, Attack, Defense, Accuracy, Critical chance, Critical damage and Luck.', 'The quest guide shows new players their combat stats before their first fight.', 'Small changes behind the scenes for a future update.'] },
   { v: '0.1.115b', at: '2026-12-29', notes: ['Small changes behind the scenes for a future update.'] },
@@ -1551,7 +1552,7 @@ const NODE_FLAVOR = {
   f_salmon: 'A rushing stretch of river where salmon leap upstream.',
   f_bass: 'Deep, lazy water under the reeds. The bass here bite hard.',
   f_ray: 'Wide, sandy shallows. Watch for shadows gliding over the bottom.',
-  f_tuna: 'Open, deep water. Big shapes race past beneath your boat.',
+  f_tuna: 'Big shapes race past, deep below the surface.',
   f_swordfish: 'Deep blue water where something fast slices the waves.',
   f_marlin: 'Far out where the water turns dark. Legends are caught here.',
   f_shark: 'A fin circles slowly. Are you fishing for it, or is it fishing for you?',

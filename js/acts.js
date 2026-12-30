@@ -165,6 +165,7 @@ function actFrame(now) {
 function actHit(K) { if (K === 'pick' || K === 'faith' || K === 'net' || K === 'pole' || K === 'harpoon') return; const fx = SKILL[vs].fx; chips(fx); sfx(fx); }
 /* caught: he snatches his hand back and straightens up */
 const PICK_BAD = [[6, 310], [5, 380], [4, 450], [3, 520], [2, 600], [1, 690]];
+const HARP_BIG = { raw_tuna: 38, raw_swordfish: 50, raw_marlin: 54, raw_shark: 56 };   // big fish look big on the spear (0.1.117)
 function pickCaught(now, f) { const t = now - caughtAt; if (t < 0) return f; for (const [q, end] of PICK_BAD) if (t < end) return q; return f >= 8 || f === 0 ? 0 : f; }
 
 /* ---------- what's in the hero's hands ---------- */
@@ -227,7 +228,7 @@ const ACT_ITEM = {
     if (s && f >= 2 && f <= 5) { const p = actPt('net', [actAt('net').at[f][0], 603]); actRing(top, [p.x, p.y], (Math.max(0, s.t - s.q.st[2]) / 700) % 1, 1.200); } else if (!won) actPutIn(top, '', '');
   },
   harpoon(g, top, s, f, a, now) {
-    const won = s && actWon.ok && now - actWon.at < 900 && f >= 8, src = won ? actItemPic(actWon.id) : ''; actPutIn(g, src, actPicAt(src, 36));
+    const won = s && actWon.ok && now - actWon.at < 900 && f >= 8, src = won ? actItemPic(actWon.id) : ''; actPutIn(g, src, actPicAt(src, HARP_BIG[actWon.id] || 36));
     if (won) { const D = actAt('harpoon'), p = actPt('harpoon', D.at[f]), r = D.rot[f] * Math.PI / 180; actMove(g, p.x - Math.cos(r) * 6, p.y - Math.sin(r) * 6, D.rot[f] + 75 + 10 * Math.sin(now / 40)); }
     if (s && f >= 6 && f <= 8) { const p = actPt('harpoon', actAt('harpoon').at[7]); actRing(top, [p.x, p.y - 3], Math.min(1, (s.t - s.q.st[6]) / 420), .9); } else actPutIn(top, '', '');
   },

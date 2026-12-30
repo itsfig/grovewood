@@ -6,7 +6,7 @@
 let cSk = '', cId = '', cMode = 'lvl', cLvl = 0, cN = 1000, cAll = false;
 const cActs = sk => SKILL[sk].actions.filter(a => !a.soon && !a.dev && !a.disabled && !a.dun && !a.once && !a.recipe && !(a.stage && STAGES.find(s => s.id === a.stage)?.soon));
 /* what the amount counts: kills, times stolen, or things made or gathered */
-const cPer = (sk, a, m) => a.hp || a.steal ? 1 : (a.qty || 1) * (1 + m.dbl + (madeTwice(a, m) ? 1 : 0));
+const cPer = (sk, a, m) => a.hp || a.steal ? 1 : a.drop === 'favor' ? Object.values(a.inputs)[0] : (a.qty || 1) * (1 + m.dbl + (madeTwice(a, m) ? 1 : 0));
 /* Go from the level you are now (or the level it unlocks at) up to level `to`, or through `n` of them */
 function calcRun(sk, a, { to, n }) {
   const real = S.skills[sk], xp0 = Math.max(real?.xp || 0, xpTo(a.lvl)), away = evAway, over = xpBoostOverride;
@@ -41,7 +41,7 @@ const cName = a => a.hp || a.steal || !ITEMS[a.drop] || a.drop === 'favor' ? a.n
 const cIcon = (sk, a) => a.hp || a.steal || GATHER_SKILLS.includes(sk) && a.look?.img ? `<div class="ic">${miniTarget(a.look)}</div>` : rIcon(a.drop === 'favor' ? Object.keys(a.inputs)[0] : a.drop);
 /* “1,240 Oak logs”, “Defeat Wolf 300 times”, “Steal from Farmer 90 times”, “Offer 40 Bones” */
 const cSay = (sk, a, r) => { const n = cUp(r.count), t = cUp(r.wins), x = k => `${cNo(k)} time${k === 1 ? '' : 's'}`;
-  return a.hp ? `Defeat ${a.name} ${x(n)}` : a.steal ? `${a.name}: steal ${x(n)}` : a.drop === 'favor' ? `Offer ${cNo(cUp(r.tries * Object.values(a.inputs)[0]))} ${plural(Object.keys(a.inputs)[0], 2)}` : `${{ logging: 'Chop', mining: 'Mine', fishing: 'Catch', cooking: 'Cook' }[sk] || 'Make'} ${cNo(n)} ${plural(a.drop, n).replace(sk === 'cooking' ? /^Cooked (.)/ : sk === 'fishing' ? /^Raw (.)/ : /^$/, (_, c) => (c || '').toUpperCase())}`; };
+  return a.hp ? `Defeat ${a.name} ${x(n)}` : a.steal ? `${a.name}: steal ${x(n)}` : a.drop === 'favor' ? `Offer ${cNo(n)} ${plural(Object.keys(a.inputs)[0], n)}` : `${{ logging: 'Chop', mining: 'Mine', fishing: 'Catch', cooking: 'Cook' }[sk] || 'Make'} ${cNo(n)} ${plural(a.drop, n).replace(sk === 'cooking' ? /^Cooked (.)/ : sk === 'fishing' ? /^Raw (.)/ : /^$/, (_, c) => (c || '').toUpperCase())}`; };
 function cPick(sk, id) {   // the skill, and what to do in it: what you asked for, what you're doing, or the best you've unlocked
   cSk = wkSkills().some(s => s.id === sk) ? sk : wkSkills()[0].id; const l = cActs(cSk), L = lvl(cSk).L, now = S.act.skill === cSk && S.act.action;
   cId = (l.find(a => a.id === id) || l.find(a => a.id === now) || [...l].sort((x, y) => y.lvl - x.lvl).find(a => a.lvl <= L) || l[0]).id; cLvl = 0; cAll = false;
@@ -62,7 +62,7 @@ function cOutHTML() {
   const head = lv ? `<b>${cSay(sk, a, r)}</b><small>to go from level ${r.from} to level ${g}</small>`
     : `<b>${r.end.L > r.from ? `You'd be level ${r.end.L}` : `You'd still be level ${r.end.L}`}</b><small>${cSay(sk, a, r)} from level ${r.from}${toNext}.</small>`;
   const ways = lv ? cActs(sk).filter(x => x.lvl <= L).map(x => ({ a: x, r: calcRun(sk, x, { to: Math.max(g, L + 1) }) })).sort((x, y) => x.r.secs - y.r.secs) : [], show = cAll ? ways : ways.slice(0, 5);
-  const ev = xpBoostMult(sk), canQ = skillOpen(sk) && L >= a.lvl && cUp(r.count) <= 99999;
+  const ev = xpBoostMult(sk), canQ = skillOpen(sk) && L >= a.lvl && cUp(r.wins) <= 99999;
   return `<div class="card cres"><div class="crh">${cIcon(sk, a)}<div>${head}</div></div>
       ${r.late ? `<p class="crn">${LOCK} ${a.name} unlocks at level ${a.lvl}, so this starts from there.</p>` : ''}
       <div class="crg">${cStat('Time', cTime(r.secs))}${cStat('XP', cNo(Math.round(r.xp)))}${miss > 0 && !a.hp ? cStat('Tries', cNo(cUp(r.tries))) + cStat(a.fail ? 'Burnt' : 'Misses', `About ${cNo(miss)}`) : ''}${!a.hp && !a.steal && a.drop !== 'favor' && cUp(r.wins) !== cUp(r.count) && !(miss > 0) ? cStat('Times to make', cNo(cUp(r.wins))) : ''}${r.coins ? cStat('Coins', `<span class="nw">${COIN}About ${cNo(Math.round(r.coins))}</span>`) : ''}</div>
@@ -75,12 +75,11 @@ function cOutHTML() {
 }
 function cFormHTML() {
   const a = cAct(), l = cActs(cSk), groups = [...new Set(l.map(x => x.group || (x.stage ? STAGES.find(s => s.id === x.stage)?.name : '') || ''))], grp = x => x.group || (x.stage ? STAGES.find(s => s.id === x.stage)?.name : '') || '';
-  const opt = x => `<option value="${x.id}"${x.id === cId ? ' selected' : ''}>${x.name} · Lv ${x.lvl}</option>`, lv = cMode === 'lvl', what = a.hp ? `How many times to defeat ${a.name}` : a.steal ? 'How many times to steal' : a.drop === 'favor' ? 'How much Favor to earn' : `How many ${plural(a.drop, 2)} to ${{ logging: 'chop', mining: 'mine', fishing: 'catch', cooking: 'cook' }[cSk] || 'make'}`;
+  const opt = x => `<option value="${x.id}"${x.id === cId ? ' selected' : ''}>${x.name} · Lv ${x.lvl}</option>`, lv = cMode === 'lvl', what = a.hp ? `How many times to defeat ${a.name}` : a.steal ? 'How many times to steal' : a.drop === 'favor' ? `How many ${plural(Object.keys(a.inputs)[0], 2)} to offer` : `How many ${plural(a.drop, 2)} to ${{ logging: 'chop', mining: 'mine', fishing: 'catch', cooking: 'cook' }[cSk] || 'make'}`;
   return `<div class="card cform"><label class="tqnum"><span>Skill</span><select id="cSk">${wkSkills().map(s => `<option value="${s.id}"${s.id === cSk ? ' selected' : ''}>${s.name} · Level ${lvl(s.id).L}</option>`).join('')}</select></label>
     <label class="tqnum"><span>What you'll do</span><select id="cId">${groups.length > 1 ? groups.map(g => `<optgroup label="${g || 'Other'}">${l.filter(x => grp(x) === g).map(opt).join('')}</optgroup>`).join('') : l.map(opt).join('')}</select></label>
     <div class="seg seg2" role="tablist"><button role="tab" data-cmode="lvl" aria-selected="${lv}">Reach a level</button><button role="tab" data-cmode="n" aria-selected="${!lv}">Do an amount</button></div>
-    <label class="tqnum"><span>${lv ? `${SKILL[cSk].name} level to reach` : what}</span><input id="cNum" type="number" inputmode="numeric" min="1" max="${lv ? MAX_LVL : 9999999}" value="${lv ? cGoal() : cN}"></label>
-    <div class="tqqs${lv ? ' three' : ''}">${(lv ? [1, 5, 10] : [100, 500, 1000, 5000]).map(v => `<button class="qs" data-cq="${v}">+${cNo(v)}</button>`).join('')}</div></div>`;
+    <label class="tqnum"><span>${lv ? `${SKILL[cSk].name} level to reach` : what}</span><input id="cNum" type="number" inputmode="numeric" min="1" max="${lv ? MAX_LVL : 9999999}" value="${lv ? cGoal() : cN}"></label></div>`;
 }
 function rCalc(p, back) {
   if (!cSk || !wkSkills().some(s => s.id === cSk) || !cAct()) cPick(cSk || S.act.skill);
@@ -90,15 +89,17 @@ function rCalc(p, back) {
 const cDraw = () => { $('cForm').innerHTML = cFormHTML(); $('cOut').innerHTML = cOutHTML(); };
 function openCalc(sk, from) { if (sk) cPick(sk); else if (!cSk) cPick(S.act.skill); openWiki('c:', from); }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-calc],[data-cmode],[data-cq],[data-cway],[data-call],[data-cgo],[data-cqueue]'); if (!t) return; const d = t.dataset;
+  const t = e.target.closest('[data-calc],[data-cmode],[data-cway],[data-call],[data-cgo],[data-cqueue]'); if (!t) return; const d = t.dataset;
   if (d.calc != null) return openCalc(d.calc, wkFrom);
   if (d.cmode) { cMode = d.cmode; cDraw(); return; }
-  if (d.cq) { const v = Math.floor(+$('cNum').value) || 0; if (cMode === 'lvl') cLvl = Math.min(MAX_LVL, Math.max(v, cFrom()) + +d.cq); else cN = Math.min(9999999, (v === 1 ? 0 : v) + +d.cq); $('cNum').value = cMode === 'lvl' ? cGoal() : cN; $('cOut').innerHTML = cOutHTML(); return; }
   if (d.call) { cAll = !cAll; $('cOut').innerHTML = cOutHTML(); return; }
   if (d.cway) { const g = cLvl; cId = d.cway; cLvl = g; cDraw(); wkTop(); return; }
   if (d.cgo) { const [sk, id, n] = d.cgo.split(':'); cPick(sk, id); cMode = 'n'; cN = +n; cDraw(); wkTop(); return; }
-  if (d.cqueue) { const n = cMode === 'lvl' ? cGoal() : Math.max(1, cN || 1); tqMode = cMode; openTqAdd(cSk, cId); const i = $('tqN'); if (i) i.value = n; }
+  if (d.cqueue) { const n = cMode === 'lvl' ? cGoal() : Math.max(1, cUp(calcRun(cSk, cAct(), { n: Math.max(1, cN || 1) }).wins));   // the queue counts goes: 334 of them for 5,000 arrows
+    tqMode = cMode; openTqAdd(cSk, cId); const i = $('tqN'); if (i) i.value = n; }
 });
+document.addEventListener('focusin', e => { if (e.target.id === 'cNum') setTimeout(() => e.target.select(), 0); });   // tap and type over it
+document.addEventListener('keydown', e => { if (e.target.id === 'cNum' && e.key === 'Enter') e.target.blur(); });
 document.addEventListener('change', e => {
   if (e.target.id === 'cSk') { cPick(e.target.value); cDraw(); }
   else if (e.target.id === 'cId') { cId = e.target.value; cDraw(); }
