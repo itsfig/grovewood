@@ -10,8 +10,8 @@ const yuleEnd = () => S.yule?.start ? S.yule.start + YULE.hours * 3600e3 : 0;
 const yuleActive = (t = Date.now()) => !!S.yule?.start && t >= S.yule.start && t < yuleEnd();
 const yuleReady = () => yuleOn() && !yuleActive() && S.yule?.day !== dayKey();   // today's 2 hours haven't been started yet
 /* ---------- ROTATING EVENTS (0.1.102) ----------
-   A new one every few days, the same for everyone at the same moment: Friday to Monday (3 days), then Tuesday to Thursday
-   (2 days), always changing at 16:00 UTC (11 in the morning in New York in winter), with a day's break in between.
+   The same for everyone at the same moment. Each one lasts 2 days and the next starts right after it, always changing at 16:00 UTC
+   (11 in the morning in New York in winter). The very first was 3 days with a day's break after it: until 0.1.114 it was 3 days, then 2, with breaks.
    Which one is on comes only from the clock, so the server's copy of the game always agrees.
    To add or reorder events: add a line to EV_PLAN that starts at a FUTURE turn, and leave the old lines alone.
    fx (what it does; a list of skills, 'combat', or 1 for everything):
@@ -40,12 +40,13 @@ const EVENTS = {
   moonlit: { name: 'Moonlit Market', bg: 'art/pick/bg-market.webp', c: '#b9b4ff', d: '#14132f', fall: 'star', fx: { fast: ['pickpocketing'], sure: ['pickpocketing'], save: ['jewel'] }, say: 'Corin is selling by lantern light. Mind your purse.', sum: 'Pickpocketing is 50% faster and you never get caught, and Jewelcrafting only uses half the gems and bars' },
   hunters: { soon: 1, name: "The Hunters' Fair", bg: 'art/combat/bg-woods.webp', c: '#a5e0a0', d: '#12301f', fall: 'leaf', fx: { fast: ['crafting'], hides: 1, ammo: 1 }, say: 'Archers on one side, tanners on the other. Stand with the archers.', sum: 'Twice the hides from monsters, Crafting is 50% faster, and half of your arrows and bolts come back' },
 };
-const EV_PLAN = [{ from: 0, list: ['lumber', 'gems', 'hunt', 'catch', 'forge', 'stars', 'feast', 'thieves', 'candles'] },   // an odd number, so each one gets both weekends and weekdays
-  { from: 5, list: ['stars', 'quills', 'thieves', 'lode', 'candles', 'catch', 'gems', 'pilgrim', 'lumber', 'moonlit', 'forge', 'feast', 'hunt'] }];   // 0.1.114: 13, from January 12 (the turns before that had already been announced)
-/* The day Crafting and Dexterity come out: put the next turn here (evNext(1) says which). The Hunters' Fair goes first and comes twice, which keeps the number odd */
+const EV_PLAN = [{ from: 0, list: ['lumber', 'gems', 'hunt', 'catch', 'forge', 'stars', 'feast', 'thieves', 'candles'] },
+  { from: 5, list: ['stars', 'quills', 'thieves', 'lode', 'candles', 'catch', 'gems', 'pilgrim', 'lumber', 'moonlit', 'forge', 'feast', 'hunt'] }];   // 0.1.114: 13, from January 6 (the turns before that had already been announced). Not 7 or 14: then each one would always be on the same days of the week
+/* The day Crafting and Dexterity come out: put the next turn here (evNext(1) says which). The Hunters' Fair goes first and comes twice */
 if (CR_LIVE) EV_PLAN.push({ from: 5, list: ['hunters', 'quills', 'thieves', 'lode', 'candles', 'catch', 'gems', 'hunters', 'pilgrim', 'lumber', 'moonlit', 'forge', 'feast', 'hunt', 'stars'] });
-const evSlot = k => { const at = EV_T0 + Math.floor(k / 2) * 7 * EV_DAY + (k % 2 ? 4 * EV_DAY : 0), P = EV_PLAN.filter(p => p.from <= k).pop(), id = P.list[(k - P.from) % P.list.length]; return { k, id, e: EVENTS[id], from: at, to: at + (k % 2 ? 2 : 3) * EV_DAY }; };
-const evTurn = t => { const w = Math.floor((t - EV_T0) / (7 * EV_DAY)); return w < 0 ? -1 : 2 * w + (t - EV_T0 - w * 7 * EV_DAY >= 4 * EV_DAY ? 1 : 0); };   // the turn t is in, or in the break after
+const EV_T1 = EV_T0 + 4 * EV_DAY, EV_LEN = 2 * EV_DAY;   // from the second event (December 29) on
+const evSlot = k => { const P = EV_PLAN.filter(p => p.from <= k).pop(), id = P.list[(k - P.from) % P.list.length], from = k ? EV_T1 + (k - 1) * EV_LEN : EV_T0; return { k, id, e: EVENTS[id], from, to: from + (k ? EV_LEN : 3 * EV_DAY) }; };
+const evTurn = t => t < EV_T0 ? -1 : t < EV_T1 ? 0 : 1 + Math.floor((t - EV_T1) / EV_LEN);   // the turn t is in
 let evDev = '';   // Dev Mode: try one out
 const evNow = (t = Date.now()) => { if (evDev && DEVSNAP) return { k: -1, id: evDev, e: EVENTS[evDev], from: t - 36e5, to: t + 2 * EV_DAY + 5 * 36e5 }; const k = evTurn(t), x = k < 0 ? null : evSlot(k); return x && t < x.to ? x : null; };
 const evNext = (n = 3, t = Date.now()) => { const out = []; for (let k = Math.max(0, evTurn(t)); out.length < n; k++) { const x = evSlot(k); if (x.from > t) out.push(x); } return out; };
