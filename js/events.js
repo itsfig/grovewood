@@ -19,7 +19,7 @@ const yuleReady = () => yuleOn() && !yuleActive() && S.yule?.day !== dayKey();  
      bones: monsters drop twice the bones   luck: rare drops (1 in 100 or rarer) twice as often
      0.1.114: sure: never fails (nothing burns, you're never caught)   save: half of the materials are kept
      bars: twice the bars from smelting   arrows: twice the arrows and bolts from Fletching
-     hides: monsters drop twice the hides   ammo: half of what you shoot comes back
+     hides: monsters drop twice the hides
    soon: waits for Crafting and Dexterity to come out (it's in no EV_PLAN line until then)
    2x XP doesn't stack with Yuletide's: the save checks leave room for 2x, not 4x */
 const EV_DAY = 864e5, EV_T0 = Date.UTC(2026, 11, 25, 16), EV_K = 2;
@@ -33,22 +33,17 @@ const EVENTS = {
   feast:   { name: 'Harvest Feast', bg: 'art/cooking/bg-kitchen.webp', c: '#ffce7a', d: '#3a1f0a', fall: 'leaf2', fx: { xp: ['cooking', 'fishing'] }, say: 'Every table in the village needs filling.', sum: '2× XP in Cooking and Fishing' },
   thieves: { name: "Thieves' Fair", bg: 'art/pick/bg-market.webp', c: '#ffd76a', d: '#1c1a33', fall: 'coin', fx: { loot: ['pickpocketing'] }, say: 'The market is packed, and nobody is watching their purse.', sum: 'Twice the loot from Pickpocketing' },
   candles: { name: 'Festival of Candles', bg: 'art/faith/bg-shrine.webp', c: '#ffe3a0', d: '#33260f', fall: 'candle', fx: { xp: ['faith'], bones: 1 }, say: 'Sister Ilse lights a candle for everyone who comes.', sum: '2× Faith XP, and twice the bones from monsters' },
-  /* 0.1.114 */
-  bounty:  { name: 'Timber Bounty', bg: 'art/logging/bg2-spruce.webp', c: '#a8d98a', d: '#14301c', fall: 'leaf', fx: { loot: ['logging'] }, say: 'The builders will take every log they can get.', sum: 'Twice the logs from every chop' },
-  lode:    { name: 'The Motherlode', bg: 'art/mining/bg2-gold.webp', c: '#ffd98a', d: '#38260d', fall: 'gem', fx: { loot: ['mining'] }, say: 'Somebody hit a vein that just keeps going.', sum: 'Twice the ore and coal from every rock' },
-  smelt:   { name: 'The Great Smelt', bg: 'art/smithing/bg-forge.webp', c: '#ff8a5a', d: '#3f130a', fall: 'ember', fx: { bars: 1 }, say: 'Every furnace is lit, and nobody is getting any sleep.', sum: 'Twice the bars every time you smelt' },
-  cookoff: { name: 'The Great Cook-Off', bg: 'art/cooking/bg-kitchen.webp', c: '#ffb38a', d: '#3b150c', fall: 'ember', fx: { xp: ['cooking'], sure: ['cooking'] }, say: 'Elder Bram is judging. He brought his own spoon.', sum: '2× Cooking XP, and nothing ever burns' },
-  quills:  { name: 'A Thousand Arrows', bg: 'art/fletching/bg-range.webp', c: '#d9e79a', d: '#28300f', fall: 'leaf2', fx: { arrows: 1 }, say: 'The watch wants a thousand arrows by Friday. Each.', sum: 'Twice the arrows from every go in Fletching' },
-  corin:   { name: "Corin's Challenge", bg: 'art/jewel/bg-jewel.webp', c: '#9fe0ff', d: '#10283f', fall: 'gem', fx: { save: ['jewel'] }, say: 'Corin says nobody can waste less than he does. Prove him wrong.', sum: 'Keep half of your gems and bars in Jewelcrafting' },
-  moonlit: { name: 'Moonlit Market', bg: 'art/pick/bg-market.webp', c: '#b9b4ff', d: '#14132f', fall: 'star', fx: { xp: ['pickpocketing'], sure: ['pickpocketing'] }, say: 'The lanterns are low, and so is everyone\'s guard.', sum: '2× Pickpocketing XP, and you never get caught' },
-  pilgrim: { name: 'The Pilgrimage', bg: 'art/faith/bg-shrine.webp', c: '#fff0c2', d: '#2f2a18', fall: 'candle', fx: { loot: ['faith'] }, say: 'The road to the shrine is full, and everyone brought something.', sum: 'Twice the Favor from every offering' },
-  tanners: { soon: 1, name: "Tanners' Fair", bg: 'art/crafting/bg-crafting.webp', c: '#e8b27a', d: '#35200f', fall: 'leaf2', fx: { xp: ['crafting'], hides: 1 }, say: 'It smells terrible. Everybody came anyway.', sum: '2× Crafting XP, and twice the hides from monsters' },
-  archers: { soon: 1, name: "Archers' Contest", bg: 'art/combat/bg-woods.webp', c: '#a5e0a0', d: '#12301f', fall: 'leaf', fx: { xp: ['dexterity'], ammo: 1 }, say: 'Captain Hale is keeping score. He is also losing.', sum: '2× Dexterity XP, and half of your arrows and bolts come back' },
+  /* 0.1.114: each one is for two skills that belong together */
+  quills:  { name: 'A Thousand Arrows', bg: 'art/fletching/bg-range.webp', c: '#d9e79a', d: '#28300f', fall: 'leaf2', fx: { loot: ['logging'], arrows: 1 }, say: 'The watch wants a thousand arrows by Friday. Each.', sum: 'Twice the logs, and twice the arrows in Fletching' },
+  lode:    { name: 'The Motherlode', bg: 'art/mining/bg2-gold.webp', c: '#ffd98a', d: '#38260d', fall: 'gem', fx: { loot: ['mining'], bars: 1 }, say: 'Somebody hit a vein that just keeps going, and every furnace is lit.', sum: 'Twice the ore and coal, and twice the bars when you smelt' },
+  pilgrim: { name: 'The Pilgrimage', bg: 'art/faith/bg-shrine.webp', c: '#fff0c2', d: '#2f2a18', fall: 'candle', fx: { loot: ['faith'], xp: ['cooking'], sure: ['cooking'] }, say: 'The road to the shrine is full, and everyone arrives hungry.', sum: 'Twice the Favor, 2× Cooking XP, and nothing ever burns' },
+  moonlit: { name: 'Moonlit Market', bg: 'art/pick/bg-market.webp', c: '#b9b4ff', d: '#14132f', fall: 'star', fx: { xp: ['pickpocketing'], sure: ['pickpocketing'], save: ['jewel'] }, say: 'Corin is selling by lantern light. Mind your purse.', sum: '2× Pickpocketing XP, you never get caught, and you keep half your gems and bars in Jewelcrafting' },
+  hunters: { soon: 1, name: "The Hunters' Fair", bg: 'art/combat/bg-woods.webp', c: '#a5e0a0', d: '#12301f', fall: 'leaf', fx: { xp: ['crafting', 'dexterity'], hides: 1 }, say: 'Archers on one side, tanners on the other. Stand with the archers.', sum: '2× XP in Crafting and Dexterity, and twice the hides from monsters' },
 };
 const EV_PLAN = [{ from: 0, list: ['lumber', 'gems', 'hunt', 'catch', 'forge', 'stars', 'feast', 'thieves', 'candles'] },   // an odd number, so each one gets both weekends and weekdays
-  { from: 5, list: ['stars', 'cookoff', 'thieves', 'lode', 'candles', 'bounty', 'feast', 'smelt', 'moonlit', 'quills', 'gems', 'pilgrim', 'hunt', 'corin', 'catch', 'lumber', 'forge'] }];   // 0.1.114: 17, from January 12 (the turns before that had already been announced)
-/* The day Crafting and Dexterity come out: put the next turn here (evNext(1) says which). Their two events go first, and there are 19 */
-if (CR_LIVE) EV_PLAN.push({ from: 5, list: ['tanners', 'cookoff', 'thieves', 'archers', 'lode', 'candles', 'bounty', 'feast', 'smelt', 'moonlit', 'quills', 'gems', 'pilgrim', 'hunt', 'corin', 'catch', 'lumber', 'forge', 'stars'] });
+  { from: 5, list: ['stars', 'quills', 'thieves', 'lode', 'candles', 'catch', 'gems', 'pilgrim', 'lumber', 'moonlit', 'forge', 'feast', 'hunt'] }];   // 0.1.114: 13, from January 12 (the turns before that had already been announced)
+/* The day Crafting and Dexterity come out: put the next turn here (evNext(1) says which). The Hunters' Fair goes first and comes twice, which keeps the number odd */
+if (CR_LIVE) EV_PLAN.push({ from: 5, list: ['hunters', 'quills', 'thieves', 'lode', 'candles', 'catch', 'gems', 'hunters', 'pilgrim', 'lumber', 'moonlit', 'forge', 'feast', 'hunt', 'stars'] });
 const evSlot = k => { const at = EV_T0 + Math.floor(k / 2) * 7 * EV_DAY + (k % 2 ? 4 * EV_DAY : 0), P = EV_PLAN.filter(p => p.from <= k).pop(), id = P.list[(k - P.from) % P.list.length]; return { k, id, e: EVENTS[id], from: at, to: at + (k % 2 ? 2 : 3) * EV_DAY }; };
 const evTurn = t => { const w = Math.floor((t - EV_T0) / (7 * EV_DAY)); return w < 0 ? -1 : 2 * w + (t - EV_T0 - w * 7 * EV_DAY >= 4 * EV_DAY ? 1 : 0); };   // the turn t is in, or in the break after
 let evDev = '';   // Dev Mode: try one out

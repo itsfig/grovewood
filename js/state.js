@@ -587,10 +587,9 @@ const shotRate = (a, sk = S.act.skill) => { const t = killTime(a, sk); return (t
 /* 0.1.113: the Hunter's Quiver: the share of your shots that come back, and how fast arrows really go with it */
 const quiverUp = () => Math.max(0, Math.min(QUIVER_PRICES.length, Math.floor(S.quiver) || 0));
 const quiverBack = () => S.inv.hunter_quiver > 0 ? QUIVER_BACK[quiverUp()] : 0;
-const ammoBack = () => { const q = quiverBack(); return q + (1 - q) * .5 * evOf('ammo', 'dexterity'); };   // an event gives half of the rest back
 /* The style to fight with for materials: an archer with no bow or nothing left to shoot uses Strength */
 const matStyle = () => { const st = S.style && !SKILL[S.style]?.soon ? S.style : 'strength'; return st === 'dexterity' && archerWhy('dexterity') ? 'strength' : st; };
-const ammoRate = (a, sk) => shotRate(a, sk) * (1 - ammoBack());
+const ammoRate = (a, sk) => shotRate(a, sk) * (1 - quiverBack());
 /* fightFor, using up ammo. An archer stops early when the arrows in use run out (fightRun carries on with the next best) */
 function fightPart(a, sec) {
   if (S.act.skill !== 'dexterity') return fightFor(a, sec);
