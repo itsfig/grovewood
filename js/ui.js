@@ -1803,12 +1803,12 @@ function setLook() {
   setUi2();
 }
 /* 0.1.119: the new look being tried out (Settings > Display > New look, testers only for now): dark wood, brass and serif type. styles.css, "NEW LOOK".
-   Everything about it hangs on html.ui2, so turning it off gives back exactly the game as it was. ?look=new in the address shows it too */
+   Everything about it hangs on html.ui2, so turning it off gives back exactly the game as it was; html.soft is the middle ground Fig picked (thin gold lines, more room) */
 const UI2_FONT = 'https://fonts.googleapis.com/css2?family=Gelasio:wght@400;500;600;700&display=swap';
 const ui2May = () => !!(S.set.dev || S.hid);
 function setUi2() {
-  const on = new URLSearchParams(location.search).get('look') === 'new' || (!!S.set.ui2 && ui2May()), h = document.documentElement;
-  if (on === h.classList.contains('ui2')) return; h.classList.toggle('ui2', on);
+  const on = !!S.set.ui2 && ui2May(), h = document.documentElement;
+  if (on === h.classList.contains('ui2')) return; h.classList.toggle('ui2', on); h.classList.toggle('soft', on);
   if (on && !document.getElementById('ui2font')) { const l = document.createElement('link'); l.id = 'ui2font'; l.rel = 'stylesheet'; l.href = UI2_FONT; document.head.append(l); }
   if (typeof fitView === 'function') requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }

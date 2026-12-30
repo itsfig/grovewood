@@ -3127,6 +3127,8 @@ html.ui2 body .tabs [data-tab=home].hnew[aria-selected=true]::before{opacity:1}
 }
 @media (orientation:portrait) and (min-width:560px){
   html.ui2 body[data-stage] .scene{aspect-ratio:1.84}
+}
+@media (orientation:portrait) and (min-width:660px){
   html.ui2 body .top{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
   html.ui2 body .titlebox{flex-direction:row;align-items:center;gap:10px}
   html.ui2 body .top .brand{flex:none}html.ui2 body .top .brand img{height:56px;width:auto}
@@ -3134,6 +3136,8 @@ html.ui2 body .tabs [data-tab=home].hnew[aria-selected=true]::before{opacity:1}
   html.ui2 body .top .titlebox .subrow{flex-wrap:wrap;min-width:0;gap:5px 8px;padding-top:4px}
   html.ui2 body .top .chips{gap:0}
   html.ui2 body .top #moneyChip{border-radius:99px 0 0 99px;padding-right:10px}html.ui2 body .top #lvlChip{border-radius:0 99px 99px 0;margin-left:-1.5px}
+}
+@media (orientation:portrait) and (min-width:560px){
   html.ui2 body .nowpager{max-width:none}html.ui2 body .nowwrap{padding-left:10px;padding-right:10px}
   html.ui2 body[data-stage] main{padding-left:12px;padding-right:12px;max-width:none}
 }
@@ -3163,3 +3167,42 @@ html.ui2 body :is(.box h2,h2,.gtip small,.gscroll,.sth,.qstory,.updbox b,.icn,.i
 html.ui2 body .eqsolo button,html.ui2 body .brow:not(.plate):not(.card){border:1px solid transparent;border-image:url(art/ui2/edge.webp) 40/13px/1px stretch;border-radius:10px;background:var(--wd) padding-box;box-shadow:0 3px 8px rgba(0,0,0,.35)}
 html.ui2 body .brow.me:not(.plate):not(.card){border-image-source:url(art/ui2/edgeon.webp)}
 html.ui2 body .shead>.ic{background:#1b120a;box-shadow:0 0 0 1.5px #8f6a3c,inset 0 2px 6px rgba(0,0,0,.45)}
+/* ===== NEW LOOK, MIDDLE GROUND (html.ui2.soft): the scene's gold frame and the kit's buttons stay; every box gets one thin gold line, the wood is fainter, the glow is gone, and there's more room ===== */
+html.ui2.soft{--wd:linear-gradient(rgba(31,21,13,.8),rgba(27,18,11,.84)),url(art/ui2/wood.webp) 0 0/270px 105px;--pn:linear-gradient(#271b11,#20160e);--gb:linear-gradient(#d3a861,#8a6335);--gb2:linear-gradient(#f3cf80,#b98838)}
+html.ui2.soft body{--mute:#c4ae8a;--gold:#efc266}
+html.ui2.soft body h2{font-weight:600}
+html.ui2.soft body :is(small,.succ,.rate,.icn,.ings,.nxp,.skov small,.val small){font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+html.ui2.soft body :is(.card,.sk,.gss,.sgrp,.box,.tip,.soonbox,.set.profrow,.dailybox,.aphead>div,.monsay,.gsk div,.dlycard,.stile,.achtile,.evcard,.eqsolo button,.brow:not(.plate)),html.ui2.soft body .nowwrap .now,html.ui2.soft body .seg{border:1px solid transparent;border-image:none;border-radius:13px;background:var(--pn) padding-box,var(--gb) border-box;box-shadow:0 2px 5px rgba(0,0,0,.3)}
+html.ui2.soft body :is(.card.cur,.sk.on,.card.rdy,.brow.me:not(.plate)){background:linear-gradient(#3b2a14,#2d1f10) padding-box,var(--gb2) border-box;box-shadow:0 0 0 1px rgba(240,200,110,.35)}
+html.ui2.soft body .monsay.ok{background:linear-gradient(#2a3a1e,#223018) padding-box,linear-gradient(#8fb567,#4c6e35) border-box}html.ui2.soft body .monsay.bad{background:linear-gradient(#43231a,#351b14) padding-box,linear-gradient(#c9705a,#7c3a2c) border-box}
+html.ui2.soft body .sbox:not(.devbox){border-image:url(art/ui2/frame.webp) 42/19px/2px stretch;background:var(--wd) padding-box}
+html.ui2.soft body .seg{padding:4px}
+html.ui2.soft body .seg button{border-radius:10px}
+html.ui2.soft body .seg button[aria-selected=true],html.ui2.soft body .tabs button[aria-selected=true]{border:1px solid transparent;border-image:none;background:linear-gradient(#5d4319,#402c10) padding-box,var(--gb2) border-box;box-shadow:none;color:#ffe6ae}
+html.ui2.soft body .tabs button[aria-selected=true]{border-radius:12px}
+html.ui2.soft body .seg button+button:not([aria-selected=true]){box-shadow:none}
+html.ui2.soft body .btn{font-weight:600}
+html.ui2.soft body .top{background:linear-gradient(#e0b668,#96692f) 0 100%/100% 2px no-repeat,var(--wd);box-shadow:none}
+html.ui2.soft body .tabs{background:linear-gradient(#e0b668,#96692f) 0 0/100% 2px no-repeat,var(--wd);box-shadow:none}
+html.ui2.soft body .tabs button{font-weight:500}html.ui2.soft body .tabs button+button:not(.hnew)::before{opacity:.5}
+html.ui2.soft body .top .chip:not(.acchip){background:rgba(18,11,6,.7);box-shadow:inset 0 0 0 1px rgba(196,150,84,.75)}
+html.ui2.soft body .boostpill{background:rgba(120,86,24,.6);box-shadow:inset 0 0 0 1px #c99b45}
+html.ui2.soft body .card .ic,html.ui2.soft body .sk .si,html.ui2.soft body .now .si,html.ui2.soft body .shead>.ic{background:#17100a;box-shadow:0 0 0 1px rgba(176,130,74,.7);border-radius:10px}
+html.ui2.soft body .now .nchev{background:none;box-shadow:none}
+html.ui2.soft body .nbtns :is(.nqueue,#nowCalc){box-shadow:0 0 0 1px #b1854b}
+html.ui2.soft body .qadd{box-shadow:0 0 0 1px rgba(176,130,74,.8)}html.ui2.soft body .qadd.in{box-shadow:0 0 0 1px rgba(124,207,102,.8)}
+html.ui2.soft body .card .icl{background:#2b1d11;box-shadow:0 0 0 1px #b1854b;font-weight:600}html.ui2.soft body .card .icn{box-shadow:0 0 0 1px rgba(176,130,74,.8)}
+html.ui2.soft body .scene::before{--n:10px;border-image:url(art/ui2/frame.webp) 42/20px stretch;box-shadow:none}
+html.ui2.soft body .skov b{text-transform:none;letter-spacing:.005em}html.ui2.soft body .skov{padding-left:20px;padding-top:14px;background:radial-gradient(100% 100% at 0 0,rgba(10,6,2,.6),rgba(10,6,2,.32) 50%,transparent 78%)}
+html.ui2.soft body .sceneinfo{box-shadow:0 0 0 1px #d0a25c;top:14px;right:14px}
+html.ui2.soft body #p-trees .list{gap:9px}html.ui2.soft body main{--sp:10px}
+@media (orientation:portrait) and (min-width:660px){html.ui2.soft body .top .verlink{background:rgba(18,11,6,.7);box-shadow:inset 0 0 0 1px rgba(196,150,84,.75)}}
+@media (min-width:560px){
+  html.ui2.soft body #p-trees .card.actc:not(.locked){padding:11px 14px}
+  html.ui2.soft body #p-trees .card.actc .ic{width:62px;height:62px;margin-left:4px}html.ui2.soft body #p-trees .card.actc .ic>svg,html.ui2.soft body #p-trees .card.actc .ic>img{width:50px;height:50px}
+  html.ui2.soft body #p-trees .card.actc .icl{left:-8px;top:-6px;font-size:12.5px;padding:2px 8px}
+  html.ui2.soft body #p-trees .card.actc:not(.locked)>div>b{font-size:18px;margin-bottom:3px}
+  html.ui2.soft body #p-trees .card .btn.ibtn{width:68px;min-height:43px;height:43px}
+}
+@media (max-width:559px){html.ui2.soft body .card.actc:not(.locked){padding:11px 13px}html.ui2.soft body .card.actc .btn.ibtn{min-height:42px;height:42px}}
+html.ui2.soft body .awlv{border:1px solid transparent;border-radius:13px;background:var(--pn) padding-box,var(--gb) border-box;box-shadow:none}html.ui2.soft body .awlv.up{background:linear-gradient(#3b2a14,#2d1f10) padding-box,var(--gb2) border-box}
