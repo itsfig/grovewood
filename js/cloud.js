@@ -381,7 +381,7 @@ async function loadProfile() {
     CLOUD.name = r.exists ? r.data().name || null : null;
     /* Accounts marked admin in Firebase (admins/<their id>) get the Founder title on any device */
     let sure = true; try { CLOUD.admin = (await fbDb.collection('admins').doc(CLOUD.user.uid).get()).exists; } catch (e) { CLOUD.admin = false; sure = false; }
-    setDev(CLOUD.admin, sure);
+    setDev(CLOUD.admin, sure); if (S.set.ui2 || S.set.ui3) setLook();   // the looks being tried out: only for accounts that may see them
     if (CLOUD.admin && !S.mig?.founder) { S.title = 'founder'; S.mig = { ...S.mig, founder: 1 }; save(); }   // switched on once; change it freely after
     cloudUI();
     /* 0.1.83: the server renamed this player because their name wasn't allowed: ask for a new one (once per rename) */

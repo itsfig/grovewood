@@ -188,7 +188,7 @@ function skovLive() {
   if (!vs || !$('skov')) return;
   const l = lvl(vs);
   $('skovLv').textContent = `Lv. ${l.L}`;
-  $('skovFill').style.width = (l.max ? 100 : l.into / l.next * 100) + '%';
+  $('skovFill').style.width = (l.max ? 100 : l.into / l.next * 100) + '%'; if (document.documentElement.classList.contains('ui3')) { ui3Bits(); $('skovFill').parentNode.dataset.t = l.max ? 'Max level' : `${Math.floor(l.into).toLocaleString('en-US')} / ${Math.round(l.next).toLocaleString('en-US')} XP`; }
   $('skovNext').textContent = l.max ? 'Max level' : `${Math.ceil(l.next - l.into).toLocaleString('en-US')} XP to ${l.L + 1}`;
 }
 /* In a fight, your health bar sits just under the title corner: the XP bar there ends before it, so both show */
@@ -1799,7 +1799,7 @@ applyName();
 function setLook() {
   if (S.set.autoBack === undefined) S.set.autoBack = true;   // on unless turned off
   const q = new URLSearchParams(location.search).get('look');
-  document.body.classList.toggle('calm', q !== 'off');
+  setUi3(); if (!document.documentElement.classList.contains('ui3')) document.body.classList.toggle('calm', q !== 'off');
   setUi2();
 }
 /* 0.1.119: the new look being tried out (Settings > Display > New look, testers only for now): dark wood, brass and serif type. styles.css, "NEW LOOK".
@@ -1807,10 +1807,23 @@ function setLook() {
 const UI2_FONT = 'https://fonts.googleapis.com/css2?family=Gelasio:wght@400;500;600;700&display=swap';
 const ui2May = () => !!(S.set.dev || S.hid);
 function setUi2() {
-  const on = !!S.set.ui2 && ui2May(), h = document.documentElement;
+  const h = document.documentElement, on = !!S.set.ui2 && ui2May() && !h.classList.contains('ui3');
   if (on === h.classList.contains('ui2')) return; h.classList.toggle('ui2', on); h.classList.toggle('soft', on);
   if (on && !document.getElementById('ui2font')) { const l = document.createElement('link'); l.id = 'ui2font'; l.rel = 'stylesheet'; l.href = UI2_FONT; document.head.append(l); }
   if (typeof fitView === 'function') requestAnimationFrame(() => dispatchEvent(new Event('resize')));
+}
+/* Storybook (0.1.120): a very experimental full overhaul, switched on in the Dev Menu and only for one account (ui3Mine). story.css is loaded only when it's on */
+const UI3_FONT = 'https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&family=Fira+Sans:wght@400;500;600&display=swap';
+const ui3Mine = () => ui2May() && (typeof CLOUD === 'undefined' || CLOUD.state !== 'in' || !CLOUD.name || (CLOUD.admin && /^fig$/i.test(CLOUD.name)));
+function setUi3() {
+  const h = document.documentElement, on = !!S.set.ui3 && ui3Mine(); if (on === h.classList.contains('ui3')) return;
+  h.classList.toggle('ui3', on); document.body.classList.toggle('calm', !on); if (on) h.dataset.theme = 'light'; else delete h.dataset.theme;
+  const o = $('skov'); if (o) (on ? document.querySelector('.stage .scene') : $('scene')).insertAdjacentElement(on ? 'afterend' : 'beforeend', o);
+  if (on && !$('ui3css')) for (const [id, u] of [['ui3css', 'story.css?v=' + GAME_VERSION.split(' ').pop()], ['ui3font', UI3_FONT]]) { const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = u; l.onload = () => { if (typeof fitView === 'function') fitView(); }; document.head.append(l); }
+  ui3Bits(); requestAnimationFrame(() => dispatchEvent(new Event('resize')));
+}
+function ui3Bits() {   // which skill is on screen, and Logging's still picture
+  const on = document.documentElement.classList.contains('ui3'); $('scene')?.classList.toggle('still', on && vs === 'logging'); $('skov')?.classList.toggle('log', on && vs === 'logging'); if ($('now')) $('now').dataset.sk = S.act?.skill || '';
 }
 setLook();
 function rAll() { rTop(); rStatus(); rSegs(); rPanel(); if (typeof rTq === 'function') rTq(true); }
