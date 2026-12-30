@@ -2176,7 +2176,8 @@ function openMon(id) {
   sheetId = null; monId = id; nodeId = null;
   const sk = vs, got = S.stats.loot?.[id] || {}, kills = S.stats.targets[id] || 0, dr = drainOf(a, sk), st = STAGES.find(s => s.id === a.stage);
   const drops = [{ id: a.drop, p: 1 }, ...(a.extra || []).filter(e => !inDun || !EBONY_GEAR.includes(e.id))];   // Ebony gear: one line for all of it
-  const row = e => { const n = got[e.id] || 0, rare = e.p < .01;   // 0.1.118b: rare drops aren't a secret any more
+  if (inDun) drops.push({ eb: 1, p: a.ebony }); drops.sort((x, y) => y.p - x.p);   // 0.1.118c: the most common first, the rarest last
+  const row = e => { if (e.eb) return `<div class="card drow rare">${rIcon('helm_ebony')}<div><b>Ebony gear</b><small><em class="rtag ep">Rare drop</em>Any of the 11 pieces · Got ${fmt(EBONY_GEAR.reduce((t, x) => t + (got[x] || 0), 0))} from ${a.name}s</small></div><span class="dchance">${odds(a.ebony)}</span></div>`; const n = got[e.id] || 0, rare = e.p < .01;   // 0.1.118b: rare drops aren't a secret any more
     return `<div class="card drow${rare ? ' rare' : ''}"${e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rIcon(e.id)}<div><b>${e.id === 'coin' ? `${span(a.range)} gold` : ITEMS[e.id].name}</b><small>${rare ? rareTag(e.id) : ''}${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name.replace(/f$/, "ve")}s`}${e.amt ? ` · ${dropX(a, e.id)}-${e.amt.length * dropX(a, e.id)} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${odds(e.p)}</span></div>`; };
   /* 0.1.118b: what helps you decide comes first (is it safe, and how you do against it), then the rest, one line each */
   const gap = xpGapK(a, sk), last = dr > 0 ? (hpMax() + foodHp()) / dr : 0, food = foodHp() > 0;
@@ -2187,7 +2188,7 @@ function openMon(id) {
     <div class="monsay ${say[0]}">${say[0] === 'ok' ? HEART : WARN_IC}<div><b>${say[1]}</b><small>${say[2]}</small></div></div>
     ${gsTiles([['Your Damage', `${span([minHit(sk, a), maxHit(sk, a)])} <i>dmg</i>`], ['Your Hit Chance', pct(hitChance(a, sk))], ['Amount Killed', fmt(kills)]])}
     ${gsSec('Creature Stats', skillIcon(SKILL[sk]), cstats, gap < 1 ? `<p class="note mongap">* You get ${Math.round((1 - gap) * 100)}% less XP because this monster is far below your level.</p>` : '')}
-    <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}${inDun ? `<div class="card drow rare">${rIcon('helm_ebony')}<div><b>Ebony gear</b><small><em class="rtag ep">Rare drop</em>Any of the 11 pieces · Got ${fmt(EBONY_GEAR.reduce((t, x) => t + (got[x] || 0), 0))} from ${a.name}s</small></div><span class="dchance">${odds(a.ebony)}</span></div>` : ''}</div>
+    <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}</div>
     ${lvl(sk).L >= (inDun ? CASTLE.lvl : a.lvl) ? (inDun && !castleOpen() ? '<button class="btn ghost wide" disabled>Opens in the story The Black Gate</button>' : S.on && S.act.skill === sk && S.act.action === (inDun ? 'ebony' : id) ? `<button class="btn ghost wide" disabled>Fighting</button>` : `<button class="btn wide" data-act="${inDun ? 'ebony' : id}" data-close-after="1">${inDun ? 'Enter the castle' : 'Fight'}</button>`) : `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`}`;
   $('sheet').hidden = false;
 }
@@ -2200,7 +2201,7 @@ function openNode(id) {
   const per = 3600 * p / (swingsFor(a, sk) * swingFor(sk));
   const gems = sk === 'mining' && typeof GEM_P === 'number' ? (() => { const w = gemOdds(a), tot = w.reduce((t, [, x]) => t + x, 0); return w.map(([id, x]) => ({ id, p: gemP(a) * x / tot, note: 'Gem', gem: true })); })() : [];
   const pt = a.pool?.reduce((t, [, w]) => t + w, 0), first = a.range ? [{ id: 'coin', p: 1, note: `${span(coinRange(a, sk))} gold each time. Grows with your level` }] : a.pool ? a.pool.map(([id, w]) => ({ id, p: w / pt, gem: true, note: ITEMS[id].heal ? `Heals ${ITEMS[id].heal} health` : `Worth ${fmt(sellValue(id))} coins` })) : [{ id: a.drop, p: 1, note: 'Each success' }];
-  const drops = [...first, ...(a.extra || []).map(e => ({ id: e.id, p: e.p, ...(a.steal && /^gem_/.test(e.id) ? { gem: true, note: 'Gem' } : {}) })), ...gems, ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))];
+  const drops = [...first, ...(a.extra || []).map(e => ({ id: e.id, p: e.p, ...(a.steal && /^gem_/.test(e.id) ? { gem: true, note: 'Gem' } : {}) })), ...gems, ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))].sort((x, y) => y.p - x.p);
   const row = e => { const rare = e.p < .01 && !e.gem, seen = S.everHad[e.id];   // gems always show (they're a known part of mining)
     return `<div class="card drow${rare ? ' rare' : ''}"${e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rIcon(e.id)}<div><b>${e.id === 'coin' ? 'Coins' : ITEMS[e.id].name}</b><small>${e.note || (rare ? rareTag(e.id, 'Rare find') + (seen ? 'Found' : 'Not found yet') : 'Extra drop')}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${odds(e.p)}</span></div>`; };
   const tool = a.tool && ITEMS[a.tool];
