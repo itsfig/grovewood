@@ -31,7 +31,7 @@ const WAR_HIDE = { leather: ['#a97a4b', '#b08150'], wolf: ['#4b4f59', '#565b66']
 const WAR_TREE = { fl_shortbow: 'normal', fl_longbow: 'normal' }, warWood = id => WAR_TREE[id] || (id || '').split('_')[1];
 function bowPlan(K, look, ld) {
   const k = K.slice(3), W = WAR[k], p = W.p, h = look.h, id = ITEMS[ld.mainHand] ? ld.mainHand : '', wear = {}, L = []; for (const s in WAR_SLOTS) { const m = ITEMS[ld[WAR_SLOTS[s]]]?.look?.part; if (m) wear[s] = m; }
-  const gear = id && (p === 'x' ? warMetal(id) : warWood(id)), ammo = !id ? '' : ld === S.load.dexterity ? ammoMetal(ammoNow()) : 'steel', hand = WAR_HIDE[wear.gloves]?.[0], sleeve = WAR_HIDE[wear.chest]?.[1];
+  const gear = id && (p === 'x' ? warMetal(id) : warWood(id)), ammo = !id || ld.noArrow ? '' : ld === S.load.dexterity ? ammoMetal(ammoNow()) : 'steel', hand = WAR_HIDE[wear.gloves]?.[0], sleeve = WAR_HIDE[wear.chest]?.[1];
   const add = (n, o) => { if (WAR_ART[`${p}-${n}`]) L.push({ n: `${p}-${n}`, bow: 1, ...o }); }, on = (s, n) => wear[s] && add(`${wear[s]}-${n}`, { halo: WAR_HIDE[wear[s]]?.[2] });
   add(`${h}-body`, { dye: hand ? { 7: hand } : null, cut: [wear.helmet && `${p}-${h}-hair`, wear.legs && wear.chest && `${p}-cloth`, wear.boots && `${p}-${h}-boot`].filter(Boolean) });
   on('legs', wear.chest ? 'chaps' : h + 'chapso'); on('boots', 'boots'); on('gloves', 'vb'); on('chest', h + 'tunic'); on('helmet', h + 'hood');
@@ -46,12 +46,12 @@ function warPlan(K, look, ld) {
   const k = K.slice(3), W = WAR[k], h = look.h, gear = ld.mainHand && ITEMS[ld.mainHand] ? warMetal(ld.mainHand) : '', off = !W.two && k !== 'dagger' && ld.offHand && ITEMS[ld.offHand] ? warMetal(ld.offHand) : '';
   const wear = {}; for (const s in WAR_SLOTS) { const m = ITEMS[ld[WAR_SLOTS[s]]]?.look?.part; if (m) wear[s] = m; }
   const p = W.two ? 'g' : off ? 's' : k === 'dagger' ? 'd' : 'h', L = [], armed = Object.keys(wear).length > 0;
-  const own = n => WAR_ART[`${p}-${h}-${n}`] && L.push({ n: `${p}-${h}-${n}` }), plate = (s, n = s) => { const m = wear[s], a = `${p}-${m}-${n}`, b = WAR_ART[a] ? a : `${a}-${h}`; if (WAR_ART[b]) L.push({ n: b, m }); }, open = () => wear.helmet && !WAR_OWN.includes(wear.helmet);
+  const own = n => WAR_ART[`${p}-${h}-${n}`] && L.push({ n: `${p}-${h}-${n}` }), plate = (s, n = s) => { const m = wear[s], a = `${p}-${m}-${n}`, b = WAR_ART[a] ? a : `${a}-${h}`; if (WAR_ART[b]) L.push({ n: b, m, sz: s === 'helmet' && WAR_OWN.includes(m) ? WAR_HELM : 0 }); }, open = () => wear.helmet && !WAR_OWN.includes(wear.helmet);
   if (!armed) own('all');
   else if (p === 'd') {
-    const b = s => wear[s] ? 1 : 0;
-    if (wear.chest) { own(`Lc${b('legs')}${b('boots')}`); own('Ca'); if (!wear.gloves) own('Ar'); own('He' + b('helmet')); } else { own(`Lo${b('legs')}${b('boots')}`); own('To' + b('gloves')); own('He' + b('helmet')); }
-    for (const s in WAR_SLOTS) if (wear[s]) { plate(s); if (s === 'chest' && wear.helmet) own('He1'); }
+    const b = s => wear[s] ? 1 : 0, closed = WAR_OWN.includes(wear.helmet);   // closed: nothing of the head shows
+    if (wear.chest) { own(`Lc${b('legs')}${b('boots')}`); own('Ca'); if (!wear.gloves) own('Ar'); if (!closed) own('He' + b('helmet')); } else { own(`Lo${b('legs')}${b('boots')}`); own('To' + b('gloves')); if (!closed) own('He' + b('helmet')); }
+    for (const s in WAR_SLOTS) if (wear[s]) { plate(s); if (s === 'chest' && wear.helmet && !closed) own('He1'); }
   } else {
     own('cape');
     for (const n of p === 'g' ? ['legs', 'boots', 'chest', 'helmet', 'gloves'] : ['legs', 'boots', 'back', 'chest', 'helmet', 'front']) {
@@ -64,6 +64,16 @@ function warPlan(K, look, ld) {
   if (armed && wear.gloves) plate('gloves', 'grip'); else own('grip');
   const [x, y, w, H] = WAR_POSE[p];
   return { war: true, p, L, k, gear, A: { x, y: y + 131, w, h: H }, key: [K, LK.lookKey(look), p, gear, off, ...Object.keys(WAR_SLOTS).map(s => wear[s] || '')].join('|') };
+}
+/* 0.1.118b: the closed helmets (WAR_OWN) were a little big for the armor. Each frame is drawn smaller, keeping the bottom of the helmet, at the neck, where it is */
+let WAR_HELM = .88;
+function warSmaller(c, w, h, n, k) {
+  const o = LK.canvas(w * n, h), g = o.getContext('2d'), d = c.getContext('2d').getImageData(0, 0, w * n, h).data; g.imageSmoothingQuality = 'high';
+  for (let f = 0; f < n; f++) {
+    let x0 = w, x1 = 0, y1 = 0; for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w * n + f * w + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; y1 = y; }
+    if (!y1) continue; const cx = (x0 + x1) / 2; g.drawImage(c, f * w, 0, w, h, f * w + cx * (1 - k), y1 * (1 - k), w * k, h * k);
+  }
+  c.width = 0; return o;
 }
 /* puts them together: one picture for the hero, and one with only what shines, which fades in and out over it */
 async function warDraw(P, look, N = 12) {
@@ -80,7 +90,7 @@ async function warDraw(P, look, N = 12) {
       }
       return;
     }
-    const [lw, lh, dx, dy] = WAR_ART[l.n], c = LK.layer(im, mk, 0, 0, lw * N, lh, look, WAR_AT.ref[look.h], l.dye), put = (q, s) => { for (let f = 0; f < N; f++) if (!l.skip?.includes(f)) q.drawImage(s, f * lw, 0, lw, lh, f * w + dx - px, dy - py, lw, lh); };
+    const [lw, lh, dx, dy] = WAR_ART[l.n], c = l.sz ? warSmaller(LK.layer(im, mk, 0, 0, lw * N, lh, look, WAR_AT.ref[look.h], l.dye), lw, lh, N, l.sz) : LK.layer(im, mk, 0, 0, lw * N, lh, look, WAR_AT.ref[look.h], l.dye), put = (q, s) => { for (let f = 0; f < N; f++) if (!l.skip?.includes(f)) q.drawImage(s, f * lw, 0, lw, lh, f * w + dx - px, dy - py, lw, lh); };
     if (cuts.length) { const q = c.getContext('2d'); q.globalCompositeOperation = 'destination-out'; cuts.forEach((e, j) => { const [cw, ch, cx, cy] = WAR_ART[l.cut[j]]; for (let f = 0; f < N; f++) { q.save(); q.beginPath(); q.rect(f * lw, 0, lw, lh); q.clip(); q.drawImage(e, f * cw, 0, cw, ch, f * lw + cx - dx, cy - dy, cw, ch); q.restore(); } }); }
     if (l.halo) { g.shadowColor = l.halo; g.shadowBlur = 7; } put(g, c); if (l.halo) { g.shadowBlur = 0; g.shadowColor = 'transparent'; } if (!z) return;
     z.globalCompositeOperation = 'destination-out'; put(z, c); z.globalCompositeOperation = 'source-over';

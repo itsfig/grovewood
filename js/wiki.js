@@ -4,7 +4,6 @@
    up to date. Only the "How it works" lines and the Basics are written by hand, and their numbers come from the game too.
    ========================================================= */
 let wkPage = null, wkFrom = null, wkKind = 'all', wkQ = '';   // the page open (null: the front page; 'sk:logging', 'b:away'), the skill screen to go back to, which unlocks show, the search
-const wkCalcCard = (sk, t) => `<button class="card wkrow ccard" data-calc="${sk}"><div class="ic">${CALC_IC}</div><div><b>Skill Calculator</b><small>${t}</small></div><span class="wkarr">›</span></button>`;
 const wkSkills = () => SKILLS.filter(s => s.actions && !s.soon);
 const wkPct = x => `${+(x * 100).toFixed(1)}%`;
 const wkCoins = n => `<span class="nw">${COIN}${fmt(n)}</span>`, wkPlat = n => `<span class="nw">${PLAT}${fmt(n)}</span>`;
@@ -56,7 +55,7 @@ const wkMat = id => { const s = wkSrc(id), n = sourcesOf(id).filter(x => !x.t.in
 function wkUnlocks(sk) {
   const s = SKILL[sk], out = [];
   for (const a of s.actions) if (!a.soon && !a.dev && !a.disabled && !(a.stage && STAGES.find(x => x.id === a.stage)?.soon)) out.push({ lvl: a.lvl, kind: a.hp ? 'Monsters' : a.group || s.actionsLabel, a });
-  for (const id in ITEMS) { const it = ITEMS[id]; if (it.skill === sk && it.slot && !it.soon && !it.disabled && !it.drop && !it.from && !it.insc && COLLECT.includes(id) && (!colSecret(id) || colHas(id))) out.push({ lvl: it.req || 1, kind: isCombat(sk) ? 'Gear' : s.toolLabel || 'Tools', id }); }
+  for (const id in ITEMS) { const it = ITEMS[id]; if (it.skill === sk && it.slot && !it.soon && !it.disabled && !it.drop && !it.from && !it.insc && COLLECT.includes(id)) out.push({ lvl: it.req || 1, kind: isCombat(sk) ? 'Gear' : s.toolLabel || 'Tools', id }); }
   if (sk === 'faith') BLESSINGS.forEach(b => out.push({ lvl: b.lvl, kind: 'Blessings', b }));
   return out.sort((x, y) => x.lvl - y.lvl || !!x.id - !!y.id);
 }
@@ -78,14 +77,13 @@ function wkSkill(sk) {
   const show = all.filter(u => wkKind === 'all' || u.kind === wkKind), lv = [...new Set(show.map(u => u.lvl))], next = lv.find(x => x > L);
   const live = s.actions.filter(a => !a.soon && !a.dev && !a.disabled), mats = sk === 'dexterity' ? ['fl_arrow_bronze', 'fl_bolt_bronze', 'cooked_chicken'] : isCombat(sk) ? ['cooked_chicken', 'whet_coarse'] : [...new Set(live.flatMap(a => Object.keys(a.inputs || {})))];
   const first = TOOL_SKILLS[sk], tools = sk === 'dexterity' ? ['fl_shortbow'] : isCombat(sk) ? ['sword_training', 'shield_training'] : first ? [first] : [...new Set(live.map(a => a.tool).filter(Boolean))];
-  const gear = Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && ITEMS[id].slot && (ITEMS[id].from || ITEMS[id].drop) && COLLECT.includes(id) && (!colSecret(id) || colHas(id))), b = typeof BUILDINGS !== 'undefined' && BUILDINGS.find(x => x.skill === sk && !x.soon);
+  const gear = Object.keys(ITEMS).filter(id => ITEMS[id].skill === sk && ITEMS[id].slot && (ITEMS[id].from || ITEMS[id].drop) && COLLECT.includes(id)), b = typeof BUILDINGS !== 'undefined' && BUILDINGS.find(x => x.skill === sk && !x.soon);
   const bl = sk === 'faith' ? [] : BLESSINGS.filter(x => x.kind === 'speed:' + sk || x.kind === 'acc:' + sk || (x.kind === 'gem' && sk === 'mining') || (x.kind === 'save' && CRAFT_SKILLS.includes(sk)) || (x.kind === 'dbl' && GATHER_SKILLS.includes(sk)) || (isCombat(sk) && ['cut', 'dmg', 'regen', 'accP'].includes(x.kind)));
   const bonus = gear.map(id => `<div class="card wkrow" data-item="${id}">${rIcon(id)}<div><b>${ITEMS[id].name}</b><small>${wkStats(ITEMS[id])}</small><small>${ITEMS[id].from || wkSrc(id)?.t || ''}</small></div>${colHas(id) ? '<span class="wkok">✓</span>' : ''}</div>`).join('')
     + (b ? `<button class="card wkrow" data-wkgo="home"><div class="ic">${picIcon('art/home/b/home-3.webp')}</div><div><b>${b.name}</b><small>Homestead building: +${wkPct(xpAt(1))} ${s.name} XP, and more with each level</small></div></button>` : '')
     + (bl.length ? `<button class="card wkrow" data-wk="sk:faith"><div class="ic">${skillIcon(SKILL.faith)}</div><div><b>Blessings</b><small>${bl.map(x => `${x.name}: ${x.d[0].toLowerCase() + x.d.slice(1)}`).join('. ')}</small></div></button>` : '')
     + (sk !== 'jewel' && sk !== 'faith' ? `<button class="card wkrow" data-wk="sk:jewel"><div class="ic">${skillIcon(SKILL.jewel)}</div><div><b>Rings and amulets</b><small>Made in Jewelcrafting, and they work in this skill too</small></div></button>` : '');
   return `<div class="achcathead">${skillIcon(s)}<div><b>${s.name}</b><small>${open ? `You're level ${L}` : `Unlocks with the quest “${skillLockQuest(sk)?.name}”`}</small></div>${open && !wkFrom ? `<button class="btn" data-wkskill="${sk}">Open</button>` : ''}</div>
-    ${wkCalcCard(sk, `How much ${s.name} to reach a level, and what you\'ll get`)}
     <h2 class="wkh">How it works</h2><div class="card wkcard">${wkLines(WIKI[sk] || [s.d])}</div>
     ${tools.length || mats.length ? `<h2 class="wkh">What you need</h2><div class="list">${[...tools, ...mats].map(wkMat).join('')}</div>` : ''}
     <h2 class="wkh">What unlocks when</h2>${kinds.length > 1 ? `<div class="wkkinds">${[['all', 'All'], ...kinds.map(k => [k, k])].map(([k, t]) => `<button data-wkkind="${k}" aria-pressed="${wkKind === k}">${t}</button>`).join('')}</div>` : ''}
@@ -95,9 +93,9 @@ function wkSkill(sk) {
 /* ---------- search: skills, basics, and every item with where to get it ---------- */
 function wkFind(q) {
   const t = q.trim().toLowerCase(), hit = x => x.toLowerCase().includes(t), rank = n => n.toLowerCase().startsWith(t) ? 0 : 1;
-  const calc = hit('Skill Calculator') || hit('XP level time'), sk = wkSkills().filter(s => hit(s.name)), bs = wkBasics().filter(b => hit(b.name) || hit(b.d)), it = COLLECT.filter(id => !colSecret(id) && hit(ITEMS[id].name)).sort((a, b) => rank(ITEMS[a].name) - rank(ITEMS[b].name) || ITEMS[a].name.localeCompare(ITEMS[b].name));
+  const sk = wkSkills().filter(s => hit(s.name)), bs = wkBasics().filter(b => hit(b.name) || hit(b.d)), it = COLLECT.filter(id => hit(ITEMS[id].name)).sort((a, b) => rank(ITEMS[a].name) - rank(ITEMS[b].name) || ITEMS[a].name.localeCompare(ITEMS[b].name));
   const mon = SKILL.strength.actions.filter(m => !m.soon && !m.dev && !m.dun && hit(m.name));
-  const html = (calc ? wkCalcCard('', 'How much to do to reach a level') : '') + sk.map(s => `<button class="card wkrow" data-wk="sk:${s.id}"><div class="ic">${skillIcon(s)}</div><div><b>${s.name}</b><small>${s.d}</small></div></button>`).join('')
+  const html = sk.map(s => `<button class="card wkrow" data-wk="sk:${s.id}"><div class="ic">${skillIcon(s)}</div><div><b>${s.name}</b><small>${s.d}</small></div></button>`).join('')
     + bs.map(b => `<button class="card wkrow" data-wk="b:${b.id}"><div class="ic">${picIcon(b.ic)}</div><div><b>${b.name}</b><small>${b.d}</small></div></button>`).join('')
     + mon.map(m => `<div class="card wkmat"><div class="ic" data-mon="${m.id}">${miniTarget(m.look)}</div><div data-mon="${m.id}"><b>${m.name}</b><small>Level ${m.lvl} monster · ${STAGES.find(s => s.id === m.stage)?.name || ''}</small></div>${wkGo(`act:strength:${m.id}`)}</div>`).join('')
     + it.slice(0, 40).map(wkMat).join('');
@@ -106,7 +104,7 @@ function wkFind(q) {
 const wkTile = (go, icon, name, sub) => `<button class="achtile" data-wk="${go}">${icon}<b>${name}</b><small>${sub}</small></button>`;
 const wkHome = () => `<div class="achgrid">${wkSkills().map(s => wkTile('sk:' + s.id, skillIcon(s), s.name, skillOpen(s.id) ? `Level ${lvl(s.id).L}` : 'Not unlocked yet')).join('')}</div>
   <h2 class="wkh">The basics</h2><div class="list">${wkBasics().map(b => `<button class="card wkrow" data-wk="b:${b.id}"><div class="ic">${picIcon(b.ic)}</div><div><b>${b.name}</b><small>${b.d}</small></div><span class="wkarr">›</span></button>`).join('')}</div>`;
-const wkFront = () => `${wkCalcCard('', 'How much to do to reach a level, how long it takes, and what you\'ll get')}<h2 class="wkh">Skills</h2>${wkHome()}`;
+const wkFront = () => `<h2 class="wkh">Skills</h2>${wkHome()}`;
 function rWiki() {
   const p = $('p-wiki'), [k, id] = (wkPage || '').split(':');
   if (!wkPage) {
@@ -115,7 +113,6 @@ function rWiki() {
     return;
   }
   const back = `<button class="achback" data-wkback="1">‹ ${wkFrom ? `Back to ${SKILL[wkFrom].name}` : wkQ.trim() ? 'Search results' : 'Guide'}</button>${wkFrom ? '<button class="achback wkall" data-wk="">All guides</button>' : ''}`;
-  if (k === 'c') return rCalc(p, back);
   const b = k === 'b' && WIKI_BASICS.find(x => x.id === id);
   const kx = p.querySelector('.wkkinds')?.scrollLeft || 0;
   p.innerHTML = back + (b ? `<div class="achcathead">${picIcon(b.ic)}<div><b>${b.name}</b><small>${b.d}</small></div></div><div class="card wkcard">${wkLines(b.l())}</div>` : wkSkill(id));

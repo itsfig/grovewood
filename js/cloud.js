@@ -322,8 +322,8 @@ function openProfile(tab) {
   const sync = signed ? { saved: 'Saved to your account', pending: 'Saving soon', saving: 'Saving…', error: 'Not saved yet' }[CLOUD.sync] : 'Saved on this device';
   const tabs = [['profile', 'Profile'], ['records', 'Game Stats']];
   const body = {
-    profile: `<div class="phero" id="profHero"><button class="btn gold" type="button" data-look="1">Change look</button></div><h3 class="sth">Title</h3>${ttBanner(nm)}
-      <button class="btn wide ttopen" data-ptab="titles"><span class="tti">${TROPHY}</span><span>${S.title ? 'Change title' : 'Pick a title'}</span><small>${TITLES.filter(x => x.has()).length} of ${ttAll().length} earned</small></button>
+    profile: `<div class="phero" id="profHero"><button class="btn gold" type="button" data-look="1">Change look</button></div><h3 class="sth ttcap"><span>Title</span><small>${TITLES.filter(x => x.has()).length} of ${ttAll().length} earned</small></h3>${ttBanner(nm)}
+      <button class="btn gold ttopen" type="button" data-ptab="titles">${S.title ? 'Change title' : 'Pick a title'}</button>
       ${typeof inviteRow === 'function' ? inviteRow() : ''}
       <h3 class="sth">Account</h3>${accountHTML().replace('<h2>Account</h2>', '')}`,
     records: statsHTML(),
@@ -684,7 +684,7 @@ function openPlayer(id) {
     <div class="slist pstats">${stat('Date joined', d.jn ? new Date(d.jn).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—')}${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString('en-US'))}${stat('Total Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}${stat('Quests completed', d.qd != null ? fmt(d.qd) : '—')}${CLEARS.filter(c => d['c_' + c.id] > 0).map(c => stat(`${c.name} clears`, fmt(d['c_' + c.id]))).join('')}</div>
     <h3 class="psh">Skills</h3><div class="list pskills">${skills}</div>`;
   $('sheet').hidden = false; facesOn();
-  const c = $('lkIdle'); if (c) heroStage(c, { bg: null, top: 6, foot: 14 }).show((own ? myFace() : rankHero(d)?.look) || cleanLook(null)).catch(() => {});
+  const c = $('lkIdle'); if (c) heroStage(c, { bg: null, top: 6, foot: 14, quiet: POP_STILL }).show((own ? myFace() : rankHero(d)?.look) || cleanLook(null)).catch(() => {});
 }
 document.addEventListener('click', e => { const r = e.target.closest('[data-rkp]'); if (r && view === 'rankings') openPlayer(r.dataset.rkp); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = e.target.closest?.('[data-rkp]'); if (r) openPlayer(r.dataset.rkp); } });

@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.118a';
+const GAME_VERSION = 'Alpha 0.1.118b';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -519,7 +519,13 @@ const STAGES = [
 ];
 /* 0.1.99j: rare skilling gear is a 1 in 1,000 drop from one kind of monster each (before, 1 in 10,000 while training its skill).
    from marks it as a rare drop; the item's own page finds the monster by itself */
-MONSTERS.forEach(m => (m.extra || []).forEach(e => { const it = ITEMS[e.id]; if (it?.slot && e.p < .01) it.from = `Dropped by ${m.name.replace(/f$/, 've')}s (${+(e.p * 100).toFixed(2)}%)`; }));
+/* 0.1.118b: drop chances as a fraction: 1/500. 1/N when that's close enough, then the simplest fraction that is (3/5) */
+const odds = p => {
+  if (p >= 1) return 'Always'; const n = Math.round(1 / p); if (Math.abs(1 / n / p - 1) < .05) return `1/${n.toLocaleString('en-US')}`;
+  for (let d = 2; d <= 100; d++) { const t = Math.round(p * d); if (t && Math.abs(t / d / p - 1) < .025) return `${t}/${d}`; }
+  return `1/${n.toLocaleString('en-US')}`;
+};
+MONSTERS.forEach(m => (m.extra || []).forEach(e => { const it = ITEMS[e.id]; if (it?.slot && e.p < .01) it.from = `Dropped by ${m.name.replace(/f$/, 've')}s (${odds(e.p)})`; }));
 MONSTERS.forEach(m => { const st = STAGES.find(s => s.id === m.stage); if (st?.bg && !m.look.bg) m.look.bg = st.bg; });
 
 

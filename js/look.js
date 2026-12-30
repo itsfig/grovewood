@@ -138,8 +138,11 @@ const LK = (() => {
 
 /* ---------- a hero standing in a place ----------
    heroStage(canvas): .show(look), .zoom(1 for the face, 0 for the whole hero), .stop() */
-function heroStage(cv, { bg = 'art/logging/bg2-normal.webp', top = 16, foot = 26, at = .5, face = 0, near = 168 } = {}) {
-  const A = LOOK_ART.idle, x = cv.getContext('2d'), SUM = A.ms.reduce((a, b) => a + b), still = matchMedia('(prefers-reduced-motion:reduce)').matches; let pic = null, back = null, job = 0, z = face, to = face, last = '', on = true;
+/* 0.1.118b: Safari (and every browser on iPhone and iPad) redraws the whole pop-up window each time a picture inside it moves. In a tall window
+   that left it flickering and blank, so heroes stand still there. The welcome screens and the hero maker aren't in that window and still move */
+const POP_STILL = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\/|Chromium|Android/.test(navigator.userAgent);
+function heroStage(cv, { bg = 'art/logging/bg2-normal.webp', top = 16, foot = 26, at = .5, face = 0, near = 168, quiet = false } = {}) {
+  const A = LOOK_ART.idle, x = cv.getContext('2d'), SUM = A.ms.reduce((a, b) => a + b), still = quiet || matchMedia('(prefers-reduced-motion:reduce)').matches; let pic = null, back = null, job = 0, z = face, to = face, last = '', on = true;
   if (bg) LK.load(bg).then(i => { back = i; last = ''; }).catch(() => {});
   const draw = now => {
     if (!on) return; if (!cv.isConnected) { on = false; return; } requestAnimationFrame(draw);
@@ -233,7 +236,7 @@ function rankHero(d) { let L = null; try { L = JSON.parse(d.eq || ''); } catch (
 const PROF_HERO = { cv: null, st: null, was: '' };
 function profHero() {
   const at = document.getElementById('profHero'); if (!at) return; const P = PROF_HERO, l = cleanLook(S.look);
-  if (!P.cv || !P.st.live()) { P.cv = document.createElement('canvas'); P.cv.setAttribute('role', 'img'); P.cv.setAttribute('aria-label', 'Your hero'); P.was = ''; at.prepend(P.cv); P.st = heroStage(P.cv, { top: 14, foot: 20, at: .33 }); } else at.prepend(P.cv);
+  if (!P.cv || !P.st.live()) { P.cv = document.createElement('canvas'); P.cv.setAttribute('role', 'img'); P.cv.setAttribute('aria-label', 'Your hero'); P.was = ''; at.prepend(P.cv); P.st = heroStage(P.cv, { top: 14, foot: 20, at: .33, quiet: POP_STILL }); } else at.prepend(P.cv);
   const k = JSON.stringify(l); if (k !== P.was) { P.was = k; P.st.show(l).catch(() => { P.was = ''; at.hidden = true; }); }
 }
 if (navigator.userAgent !== 'server') {

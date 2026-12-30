@@ -773,7 +773,7 @@ function ebNote(sk) {
   return `<p class="dnote ebn">Stronger in the castle: an Ebony weapon hits <b>${ebPct(EB_DMG)} harder</b>, and each piece of Ebony armor takes off <b>${ebPct(EB_CUT)} more damage</b>.<br>${on.length ? `You're getting <b class="ebon">${on.join(' and ')}</b>.` : 'You aren\'t wearing any yet.'}</p>`;
 }
 function dunHTML() {
-  const foe = f => { const gear = f.ebony; return `<div class="card tapcard" data-mon="${f.id}"><div class="ic">${miniTarget(f.look)}</div><div><b>${named(f.name)}</b><small><span class="xpp"><span><span>${fmt(f.hp)} HP</span><span>${fmt(Math.round(f.xp * xpGapK(f, vs)))} XP</span></span></span></small><small class="rate">Ebony gear: 1 in ${Math.round(1 / gear)}</small>
+  const foe = f => { const gear = f.ebony; return `<div class="card tapcard" data-mon="${f.id}"><div class="ic">${miniTarget(f.look)}</div><div><b>${named(f.name)}</b><small><span class="xpp"><span><span>${fmt(f.hp)} HP</span><span>${fmt(Math.round(f.xp * xpGapK(f, vs)))} XP</span></span></span></small><small class="rate">Ebony gear: ${odds(gear)}</small>
     <span class="loot">${[f.drop, ...f.extra.filter(e => !EBONY_GEAR.includes(e.id)).map(e => e.id)].map(id => `<span class="lt" title="${ITEMS[id].name}">${itemIcon(id)}</span>`).join('')}</span></div></div>`; };
   const found = EBONY_GEAR.filter(id => S.everHad[id]).length;
   return `<div id="dunBox">${dunBoxHTML()}</div><h3 class="fh">Who's inside</h3><div class="list">${DUN_FOES.map(foe).join('')}</div>
@@ -1074,7 +1074,7 @@ function usageOf(id) {
   return out;
 }
 /* A drop chance: "every time", 50% or 0.01% */
-const oddsTxt = p => p >= 1 ? 'every time' : `${+(p * 100).toFixed(p < .01 ? 4 : 0)}% chance`;
+const oddsTxt = p => p >= 1 ? 'every time' : `${odds(p)} chance`;
 /* How to get an item: each way as { t: text, go: where "Go there" takes you } */
 function sourcesOf(id) {
   const out = [], seen = {}, it = ITEMS[id];
@@ -1089,14 +1089,14 @@ function sourcesOf(id) {
     const mats = a.inputs && Object.entries(a.inputs).map(([i, q]) => `${q} ${plural(i, q)}`).join(' + ');
     add(a, a.hp ? `Combat: ${a.name} (Level ${a.lvl}), every time` : `${sk.name}: ${a.name} (Level ${a.lvl})${mats ? `, ${sk.id === 'fishing' ? 'uses' : 'from'} ${mats}` : ''}`, go);
   }));
-  for (const f of DUN_FOES) { const g = EBONY_GEAR.includes(id) ? f.ebony : 0, e = g ? 0 : f.drop === id ? 1 : f.extra.find(x => x.id === id)?.p; if (g || e) out.push({ t: `Dungeon: ${f.name} in the Ebony Castle, ${g ? `any piece 1 in ${Math.round(1 / g)}` : oddsTxt(e)}`, go: 'act:strength:ebony' }); }   // 0.1.101
+  for (const f of DUN_FOES) { const g = EBONY_GEAR.includes(id) ? f.ebony : 0, e = g ? 0 : f.drop === id ? 1 : f.extra.find(x => x.id === id)?.p; if (g || e) out.push({ t: `Dungeon: ${f.name} in the Ebony Castle, ${g ? `any piece ${odds(g)}` : oddsTxt(e)}`, go: 'act:strength:ebony' }); }   // 0.1.101
   const gem = GEM_LIST.find(g => g.id === id);
   if (gem) out.push({ t: `Mining: a rare find in any rock${gem.high > gem.low ? ', more often in higher-level ones' : ''}`, go: 'skill:mining' });
   const later = it.soon || (it.slot && SKILL[it.skill]?.soon), sh = typeof shopEntry === 'function' && shopEntry(id);
   if (later && it.slot) out.push({ t: `Coming ${LATER}` });
   else {
     if (it.slot && it.cost > 0 && !it.noBuy && !sh) out.push({ t: `Buy in ${SKILL[it.skill].gear ? SKILL[it.skill].toolLabel : `${SKILL[it.skill].gearName || SKILL[it.skill].name} gear`} for ${fmt(it.cost)} coins`, go: `gear:${it.skill}` });
-    if (it.drop) out.push({ t: `Rare find while training ${SKILL[it.skill].name} (${+(it.drop * 100).toFixed(4)}% each ${({ Trees: 'log', Rocks: 'ore', Recipes: 'item made' })[SKILL[it.skill].actionsLabel] || 'action'})`, go: `skill:${it.skill}` });
+    if (it.drop) out.push({ t: `Rare find while training ${SKILL[it.skill].name} (${odds(it.drop)} each ${({ Trees: 'log', Rocks: 'ore', Recipes: 'item made' })[SKILL[it.skill].actionsLabel] || 'action'})`, go: `skill:${it.skill}` });
     else if (it.plat) out.push({ t: `Shop: ${fmt(it.plat)} Platinum`, go: 'shop' });
     else if (it.from) { if (!out.length) out.push({ t: it.from }); }
     else if (it.insc) out.push({ t: `Faith: inscribe a ${ITEMS[id.split('~')[0]].name} with ${BLESS[it.insc.b].name}`, go: 'skill:faith' });
@@ -1671,14 +1671,13 @@ function colSections(g, ids, show) {
 }
 let colMap = null;
 const colGroups = () => { if (!colMap || colMap.n !== COLLECT.length) { colMap = new Map(COL_GROUPS.map(g => [g.id, []])); for (const id of COLLECT) colMap.get(COL_GROUPS.find(g => g.test?.(id) || g.cats?.includes(catOf(id))).id).push(id); colMap.n = COLLECT.length; } return colMap; };
-const colSecret = id => !colHas(id) && ITEMS[id].rarity === 'legendary' && !ITEMS[id].slot && catOf(id) === 'drops';   // the rarest trophies stay a surprise, as in a monster's drop list
 function colTile(id) {
-  const has = colHas(id), sec = colSecret(id);
-  return `<button class="btile coltile${has ? ' has' : ' no'}" ${sec ? `data-colsecret="${id}"` : `data-item="${id}"`} aria-label="${sec ? 'A rare drop you haven\'t found' : ITEMS[id].name + (has ? ', found' : ', not found yet')}"><span class="bti" style="--rc:${has ? rar(id).c : 'transparent'}">${sec ? '<i class="colq">?</i>' : itemIcon(id)}</span><small>${sec ? 'Rare drop' : ITEMS[id].name}</small></button>`;
+  const has = colHas(id);
+  return `<button class="btile coltile${has ? ' has' : ' no'}" data-item="${id}" aria-label="${ITEMS[id].name + (has ? ', found' : ', not found yet')}"><span class="bti" style="--rc:${has ? rar(id).c : 'transparent'}">${itemIcon(id)}</span><small>${ITEMS[id].name}</small></button>`;
 }
 /* Every item on one page: by rarity (the rarest first, each with its own count) or from A to Z */
 function colAllHTML(got, all) {
-  const show = COLLECT.filter(id => colShow === 'all' || colHas(id) === (colShow === 'got')), az = (a, b) => colSecret(a) - colSecret(b) || ITEMS[a].name.localeCompare(ITEMS[b].name);   // drops still a surprise go last, so their place doesn't give the name away
+  const show = COLLECT.filter(id => colShow === 'all' || colHas(id) === (colShow === 'got')), az = (a, b) => ITEMS[a].name.localeCompare(ITEMS[b].name);
   const grid = ids => `<div class="bgrid colgrid">${ids.map(colTile).join('')}</div>`, rarOf = id => RARITY[ITEMS[id].rarity] ? ITEMS[id].rarity : 'common';
   const body = !show.length ? `<p class="empty">${colShow === 'got' ? 'Nothing found yet.' : 'You\'ve found everything!'}</p>` : colSort === 'name' ? grid([...show].sort(az))
     : Object.keys(RARITY).reverse().map(r => { const ids = show.filter(id => rarOf(id) === r).sort(az), of = COLLECT.filter(id => rarOf(id) === r); return ids.length ? `<h3 class="colrar" style="--rc:${RARITY[r].c}"><b>${RARITY[r].name}</b><small>${of.filter(colHas).length} / ${of.length}</small></h3>${grid(ids)}` : ''; }).join('');
@@ -1705,8 +1704,7 @@ function colHTML() {
 }
 const colTo = () => { const s = $('colSteps'), e = s?.querySelector('.rdy') || s?.querySelector('.next'); if (e) s.scrollLeft = e.offsetLeft - s.offsetLeft - 8; };   // the row of rewards starts at the one that matters now
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-colcat],[data-colshow],[data-colsecret],[data-colsort]'); if (!b) return; const d = b.dataset;
-  if (d.colsecret) { toast('A rare drop. Beat monsters to find out what it is'); return; }
+  const b = e.target.closest('[data-colcat],[data-colshow],[data-colsort]'); if (!b) return; const d = b.dataset;
   if (d.colsort) { if (d.colsort === colSort) return; colSort = d.colsort; colShow = 'all'; } else if (d.colshow) colShow = d.colshow; else { colCat = d.colcat || null; colShow = 'all'; }
   rJournal(); if (d.colcat != null) { $('main').scrollTop = 0; $('scroller').scrollTop = 0; } colTo();
 });
@@ -1990,14 +1988,14 @@ function pressedBtn(e) {
   return same || b;
 }
 function onTap(e) {
-  if (e.target.id === 'sheet') { closeSheet(); return; }
+  if (e.target.id === 'sheet') { calcReturn() || closeSheet(); return; }
   if (gearTap(e)) return;
   const ql = e.target.closest('[data-qline]'); if (ql) { const f = document.querySelector(`details[data-line="${ql.dataset.qline}"]`); if (f) { f.open = true; f.scrollIntoView({ block: 'start', behavior: 'smooth' }); } else if ($('qPager')) { const L = QUEST_LINES.find(x => x.id === ql.dataset.qline); qpGo((S.qstep || 0) - L.start, true); $('qPager').scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }   // the story you're on: its card at the top
   const b = pressedBtn(e);
   if (b?.classList.contains('btile')) { if (ITEMS[b.dataset.item]) openSheet(b.dataset.item); return; }   // a Bag tile
   if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const node = e.target.closest('[data-node]'); if (node && !e.target.closest('[data-item]:not([data-node])')) { openNode(node.dataset.node); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
   if (b.disabled) return; const d = b.dataset;
-  if (d.close) { closeSheet(); return; }
+  if (d.close) { calcReturn() || closeSheet(); return; }
   if (d.places) { openPlaces(); return; }
   if (d.place) { const s = STAGES.find(x => x.id === d.place); if (s?.soon) { toast(`${s.name} is coming soon`); return; } S.mstage = d.place; const m = firstIn(d.place), sk = isCombat(vs) ? vs : S.style || 'strength', fighting = S.on && S.act.skill === sk;
     areaPeek = !fighting && m && lvl(sk).L < m.lvl ? d.place : null;
@@ -2096,7 +2094,7 @@ let sfxTry = 0;
 $('main').addEventListener('input', e => {
   if (e.target.id === 'sfxVol') { S.set.sfxVol = e.target.value / 100; e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; if (Date.now() - sfxTry > 350) { sfxTry = Date.now(); sfx(skill().fx); } save(); return; }   // 0.1.88a: one sample sound at a time, not one per tiny move
   if (e.target.id === 'vol') { S.set.vol = e.target.value / 100; setVol(); e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; save(); } });
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden && !e.target.closest?.('input,textarea,select')) closeSheet(); });   // any pop-up, not only items
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden && !e.target.closest?.('input,textarea,select')) calcReturn() || closeSheet(); });   // any pop-up, not only items
 
 
 /* ---------- patch notes ---------- */
@@ -2169,21 +2167,27 @@ $('sheet').addEventListener('pointerdown', e => { if (e.target.id === 'qtyR') sl
 for (const k of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) addEventListener(k, () => { sliding = false; });
 /* Monster details: its stats against you, and every drop with its chance and how many you've got from it */
 let monId = null;
+const span = l => l.map(n => short(n).toUpperCase()).join(' - ');   // “12 - 46”, “1.5K - 3K”
+/* “Rare drop” in the colour of its rarity: purple for Epic and up, blue for the rest */
+const rareTag = (id, t = 'Rare drop') => `<em class="rtag${['epic', 'legendary'].includes(ITEMS[id]?.rarity) ? ' ep' : ''}">${t}</em>`;
+const WARN_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.800 20h18.400Z"/><path d="M12 10.500v4.200M12 17.300v.1"/></svg>';
 function openMon(id) {
   const a = foeById(id); if (!a) return; const inDun = a.stage === 'ebony'; id = a.id;   // the dungeon's knights and king
   sheetId = null; monId = id; nodeId = null;
   const sk = vs, got = S.stats.loot?.[id] || {}, kills = S.stats.targets[id] || 0, dr = drainOf(a, sk), st = STAGES.find(s => s.id === a.stage);
   const drops = [{ id: a.drop, p: 1 }, ...(a.extra || []).filter(e => !inDun || !EBONY_GEAR.includes(e.id))];   // Ebony gear: one line for all of it
-  const chance = p => p >= 1 ? 'Always' : p >= .01 ? pct(p) : `${+(p * 100).toFixed(4)}%`;
-  const row = e => { const n = got[e.id] || 0, rare = e.p < .01, seen = n > 0 || S.everHad[e.id];
-    return `<div class="card drow${rare ? ' rare' : ''}"${seen && e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare drop' : e.id === 'coin' ? `${a.range.map(fmt).join(' to ')} coins` : ITEMS[e.id].name}</b><small>${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name.replace(/f$/, "ve")}s`}${e.amt ? ` · ${dropX(a, e.id)}-${e.amt.length * dropX(a, e.id)} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${chance(e.p)}</span></div>`; };
-  const cells = [['Kills per hour', fmt(Math.round(3600 / killTime(a, sk) * devK()))], ['Health', a.hp], ['XP per kill', xpGapK(a, sk) < 1 ? `${fmt(Math.round(a.xp * xpGapK(a, sk)))} (−${Math.round((1 - xpGapK(a, sk)) * 100)}%, far below your level)` : a.xp], ['Kills', fmt(kills)],
-    ['Your hit chance', pct(hitChance(a, sk))], ['Its Evasion', a.evade], ['Hits you for', `${+monHit(a, sk).toFixed(1)} <small>every ${a.spd}s</small>`], ['Fighting it', dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`]];
+  const row = e => { const n = got[e.id] || 0, rare = e.p < .01;   // 0.1.118b: rare drops aren't a secret any more
+    return `<div class="card drow${rare ? ' rare' : ''}"${e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rIcon(e.id)}<div><b>${e.id === 'coin' ? `${span(a.range)} gold` : ITEMS[e.id].name}</b><small>${rare ? rareTag(e.id) : ''}${rare && !n ? 'Not found yet' : `Got ${fmt(n)} from ${a.name.replace(/f$/, "ve")}s`}${e.amt ? ` · ${dropX(a, e.id)}-${e.amt.length * dropX(a, e.id)} each time` : ''}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${odds(e.p)}</span></div>`; };
+  /* 0.1.118b: what helps you decide comes first (is it safe, and how you do against it), then the rest, one line each */
+  const gap = xpGapK(a, sk), last = dr > 0 ? (hpMax() + foodHp()) / dr : 0, food = foodHp() > 0;
+  const say = dr <= 0 ? ['ok', 'Safe to idle', 'Your health heals faster than it can hurt you.'] : [last >= 3600 ? 'so' : 'bad', `You'd last about ${dur(last)}`, food ? 'That counts your food. Bring more to fight longer.' : 'You have no food. Bring some to fight longer.'];
+  const cstats = [['Hitpoints', fmt(a.hp)], ['Evasion', a.evade], ['Max Hit', `${fmt(Math.ceil(monHit(a, sk) - 1e-9))} dmg`], ['Attack Speed', `${a.spd}s`], ['XP per Kill', gap < 1 ? `<s>${fmt(a.xp)}xp</s> ${fmt(Math.round(a.xp * gap))}xp* <i class="xpcut">-${Math.round((1 - gap) * 100)}%</i>` : `${fmt(a.xp)}xp`]];   // Max Hit: after your armor (monHitRoll rounds up or down)
   const thumb = `<div class="ic monic">${miniTarget(a.look)}</div>`;
   $('sheetBody').innerHTML = `<div class="shead">${thumb}<div><b>${a.name}</b><small>${st ? st.name + ' · ' : ''}Level ${a.lvl} monster</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <div class="stg monstats">${cells.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
-    <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}${inDun ? `<div class="card drow rare">${rIcon('helm_ebony')}<div><b>Ebony gear</b><small>Any of the 11 pieces · Got ${fmt(EBONY_GEAR.reduce((t, x) => t + (got[x] || 0), 0))} from ${a.name}s</small></div><span class="dchance">${chance(a.ebony)}</span></div>` : ''}</div>
-    ${inDun ? '' : '<p class="note">Counts start from version 0.0.88.</p>'}
+    <div class="monsay ${say[0]}">${say[0] === 'ok' ? HEART : WARN_IC}<div><b>${say[1]}</b><small>${say[2]}</small></div></div>
+    ${gsTiles([['Your Damage', `${span([minHit(sk, a), maxHit(sk, a)])} <i>dmg</i>`], ['Your Hit Chance', pct(hitChance(a, sk))], ['Amount Killed', fmt(kills)]])}
+    ${gsSec('Creature Stats', skillIcon(SKILL[sk]), cstats, gap < 1 ? `<p class="note mongap">* You get ${Math.round((1 - gap) * 100)}% less XP because this monster is far below your level.</p>` : '')}
+    <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}${inDun ? `<div class="card drow rare">${rIcon('helm_ebony')}<div><b>Ebony gear</b><small><em class="rtag ep">Rare drop</em>Any of the 11 pieces · Got ${fmt(EBONY_GEAR.reduce((t, x) => t + (got[x] || 0), 0))} from ${a.name}s</small></div><span class="dchance">${odds(a.ebony)}</span></div>` : ''}</div>
     ${lvl(sk).L >= (inDun ? CASTLE.lvl : a.lvl) ? (inDun && !castleOpen() ? '<button class="btn ghost wide" disabled>Opens in the story The Black Gate</button>' : S.on && S.act.skill === sk && S.act.action === (inDun ? 'ebony' : id) ? `<button class="btn ghost wide" disabled>Fighting</button>` : `<button class="btn wide" data-act="${inDun ? 'ebony' : id}" data-close-after="1">${inDun ? 'Enter the castle' : 'Fight'}</button>`) : `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`}`;
   $('sheet').hidden = false;
 }
@@ -2194,15 +2198,14 @@ function openNode(id) {
   sheetId = null; monId = null; nodeId = id;
   const L = lvl(sk).L, lock = L < a.lvl, t = swingsFor(a, sk) * swingFor(sk), p = successFor(a, sk), m = mods(sk);
   const per = 3600 * p / (swingsFor(a, sk) * swingFor(sk));
-  const chance = q => q >= 1 ? 'Always' : q >= .01 ? pct(q) : `${+(q * 100).toFixed(4)}%`;
   const gems = sk === 'mining' && typeof GEM_P === 'number' ? (() => { const w = gemOdds(a), tot = w.reduce((t, [, x]) => t + x, 0); return w.map(([id, x]) => ({ id, p: gemP(a) * x / tot, note: 'Gem', gem: true })); })() : [];
-  const pt = a.pool?.reduce((t, [, w]) => t + w, 0), first = a.range ? [{ id: 'coin', p: 1, note: `${coinRange(a, sk).map(fmt).join(' to ')} each time. Grows with your level` }] : a.pool ? a.pool.map(([id, w]) => ({ id, p: w / pt, gem: true, note: ITEMS[id].heal ? `Heals ${ITEMS[id].heal} health` : `Worth ${fmt(sellValue(id))} coins` })) : [{ id: a.drop, p: 1, note: 'Each success' }];
-  const drops = [...first, ...(a.extra || []).map(e => ({ id: e.id, p: e.p, ...(a.steal && /^gem_/.test(e.id) ? { gem: true, note: 'Gem', odds: `1 in ${Math.round(1 / e.p)}` } : {}) })), ...gems, ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))];
+  const pt = a.pool?.reduce((t, [, w]) => t + w, 0), first = a.range ? [{ id: 'coin', p: 1, note: `${span(coinRange(a, sk))} gold each time. Grows with your level` }] : a.pool ? a.pool.map(([id, w]) => ({ id, p: w / pt, gem: true, note: ITEMS[id].heal ? `Heals ${ITEMS[id].heal} health` : `Worth ${fmt(sellValue(id))} coins` })) : [{ id: a.drop, p: 1, note: 'Each success' }];
+  const drops = [...first, ...(a.extra || []).map(e => ({ id: e.id, p: e.p, ...(a.steal && /^gem_/.test(e.id) ? { gem: true, note: 'Gem' } : {}) })), ...gems, ...rareDrops(sk).map(r => ({ id: r, p: ITEMS[r].drop }))];
   const row = e => { const rare = e.p < .01 && !e.gem, seen = S.everHad[e.id];   // gems always show (they're a known part of mining)
-    return `<div class="card drow${rare ? ' rare' : ''}"${(seen || !rare) && e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rare && !seen ? '<div class="ic qic">?</div>' : rIcon(e.id)}<div><b>${rare && !seen ? 'Rare find' : e.id === 'coin' ? 'Coins' : ITEMS[e.id].name}</b><small>${e.note || (rare ? (seen ? 'Rare find' : 'Not found yet') : 'Extra drop')}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${e.odds || chance(e.p)}</span></div>`; };
+    return `<div class="card drow${rare ? ' rare' : ''}"${e.id !== 'coin' ? ` data-item="${e.id}"` : ''}>${rIcon(e.id)}<div><b>${e.id === 'coin' ? 'Coins' : ITEMS[e.id].name}</b><small>${e.note || (rare ? rareTag(e.id, 'Rare find') + (seen ? 'Found' : 'Not found yet') : 'Extra drop')}</small></div><span class="dchance${e.p >= 1 ? ' always' : ''}">${odds(e.p)}</span></div>`; };
   const tool = a.tool && ITEMS[a.tool];
-  const cells = [['Level needed', a.lvl], ['XP each', fmt(a.xp * (1 + m.xp))], ['Success chance', lock ? '—' : pct(p)], ['Time per try', `${t.toFixed(1)}s`],
-    ['XP per hour', lock ? '—' : fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult(sk) : 1))], tool ? ['Tool needed', tool.name] : a.range ? ['Coins per hour', lock ? '—' : fmt(per * dropWorth(a, sk) * (typeof evShare === 'function' ? 1 + evShare('loot', sk) : 1))] : a.pool ? ['Takes', '1 at a time'] : [`${plural(a.drop, 2)} owned`, fmt(S.inv[a.drop] || 0)]];
+  const xpEa = fmt(a.xp * (1 + m.xp)), tiles = lock ? [['Unlocks at', `Level ${a.lvl}`], ['XP each', xpEa]] : [['XP per hour', fmt(per * a.xp * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult(sk) : 1))], ['Success chance', pct(p)]];
+  const info = [a.range && !lock && ['Coins per hour', fmt(per * dropWorth(a, sk) * (typeof evShare === 'function' ? 1 + evShare('loot', sk) : 1))], !lock && ['XP each', xpEa], ['Time per try', `${t.toFixed(1)}s`], tool && ['Tool needed', tool.name], !a.range && !a.pool && ['You have', `${fmt(S.inv[a.drop] || 0)} <small>${plural(a.drop, 2)}</small>`]];
   const verb = ({ logging: 'Chop', mining: 'Mine', fishing: 'Fish', pickpocketing: 'Steal' })[sk] || 'Start';
   const cur = S.on && S.act.skill === sk && S.act.action === id;
   const btn = lock ? `<button class="btn ghost wide" disabled>Unlocks at ${SKILL[sk].name} Lv ${a.lvl}</button>`
@@ -2210,7 +2213,7 @@ function openNode(id) {
     : cur ? `<button class="btn ghost wide" disabled>${SKILL[sk].verb} now</button>` : `<button class="btn wide" data-act="${id}" data-close-after="1">${verb}</button>`;
   $('sheetBody').innerHTML = `<div class="shead"><div class="ic monic">${miniTarget(a.look)}</div><div><b>${a.name}</b><small>${SKILL[sk].name} · Level ${a.lvl}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     ${NODE_FLAVOR[id] ? `<p class="flav">${NODE_FLAVOR[id]}</p>` : ''}
-    <div class="stg monstats">${cells.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+    ${gsTiles(tiles)}${gsSec('Details', skillIcon(SKILL[sk]), info)}
     <h3 class="fh">Drops</h3><div class="list">${drops.map(row).join('')}</div>
     <p class="note" style="text-align:left">${a.steal ? 'If you\'re caught you get nothing that time, and you try again. You never lose coins. ' : ''}Every success also has a tiny chance of a Platinum coin.</p>
     ${btn}`;
@@ -2253,7 +2256,7 @@ function openFood() {
   $('sheet').hidden = false;
 }
 function closeSheet() {
-  sheetId = null; monId = null; nodeId = null; sheetShop = false; $('sheet').hidden = true;
+  sheetId = null; monId = null; nodeId = null; sheetShop = false; tqOpen = false; if (typeof cBack !== 'undefined') cBack = null; $('sheet').hidden = true;
   if (notesShown) { notesShown = false; if (typeof notesRead === 'function') notesRead(); }   // update notes count as read once closed
 }
 /* 0.1.105b: on a skill or fight screen, the level-up and rare drop pop-ups are a banner that stays off the rings: just under the scene, or in its
@@ -2684,10 +2687,10 @@ const inMore = id => document.querySelector(`.tabs [data-tab=${id}]`)?.matches('
 function toggleMore(btn) {
   let m = $('moreMenu'); if (m && !m.hidden) { closeMore(); return; }
   if (!m) { m = document.createElement('div'); m.id = 'moreMenu'; m.className = 'moremenu'; m.setAttribute('role', 'menu'); document.body.append(m);
-    m.addEventListener('click', e => { const t = e.target.closest('[data-more]'); if (t) { closeMore(); t.dataset.more === 'calc' ? openCalc('') : t.dataset.more === 'wiki' ? openWiki() : go(t.dataset.more); } }); }   // the Guide from the menu always starts at its front page
+    m.addEventListener('click', e => { const t = e.target.closest('[data-more]'); if (t) { closeMore(); t.dataset.more === 'wiki' ? openWiki() : go(t.dataset.more); } }); }   // the Guide from the menu always starts at its front page
   m.innerHTML = MORE_ALL.filter(([id]) => inMore(id)).map(([id, name]) => { const tb = document.querySelector(`.tabs [data-tab=${id}]`), src = tb?.querySelector('svg');
     const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.up') && !tb.matches('.hnew') ? '<i class="mnew mbuild">BUILD</i>' : tb?.matches('.dot, .hnew, .badge') ? `<i class="mnew">${['inbox', 'journal', 'events'].includes(id) ? tb.dataset.count : id === 'shop' && tb.matches('.badge') ? 'REWARD' : 'NEW'}</i>` : '';
-    return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span>${tag}</button>${id === 'wiki' ? `<button role="menuitem" data-more="calc">${CALC_IC}<span>Calculator</span></button>` : ''}`; }).join('');
+    return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span>${tag}</button>`; }).join('');
   m.hidden = false; btn.setAttribute('aria-expanded', 'true');
   /* place it next to the button: above a bottom bar, below a top bar, to the right of a side bar */
   const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
@@ -3336,7 +3339,7 @@ function rTq(fromAll) {
     b.addEventListener('click', e => { e.stopPropagation(); openTq(); });
     {   // 0.1.116: the Skill Calculator, for what you're doing now
       const c = document.createElement('button'); c.id = 'nowCalc'; c.type = 'button'; c.className = 'nqueue ncalc'; c.setAttribute('aria-label', 'Skill Calculator'); c.title = 'Skill Calculator'; c.innerHTML = CALC_IC; b.before(c);
-      c.addEventListener('click', e => { e.stopPropagation(); closeSheet(); cPick(S.act.skill, S.act.action); openWiki('c:', cSk); wkTop(); }); } }
+      c.addEventListener('click', e => { e.stopPropagation(); openCalc(S.act.skill, S.act.action); }); } }
   const n = tqList().length;
   b.innerHTML = TQ_IC + (n ? `<span class="nqn">${n}</span>` : '');
   b.classList.toggle('on', tqRunning());
@@ -3384,11 +3387,11 @@ function tqPut(sk, id, top) {
   if (tqMode === 'n' && tqMaxOn && tqMaxOk(a)) t = TQ_ALL;
   else if (tqMode === 'lvl') { if (t <= L) { toast(`Pick a level above ${L}`); return; } t = Math.min(MAX_LVL, t); } else if (t < 1) { toast('Pick at least 1'); return; }
   const e = { sk, id, mode: tqMode, target: t, done: 0, ...(t === TQ_ALL ? { max: 1 } : {}) };
-  if (!S.on && !tqList().length) { tqList().push(e); if (tqStart()) { toast(`Started: ${tqGoalTxt(e)} · ${a.name}`); closeSheet(); } else { tqList().shift(); toast(`${a.name} can't start right now`); } save(); rTq(); return; }
+  if (!S.on && !tqList().length) { tqList().push(e); if (tqStart()) { toast(`Started: ${tqGoalTxt(e)} · ${a.name}`); calcReturn() || closeSheet(); } else { tqList().shift(); toast(`${a.name} can't start right now`); } save(); rTq(); return; }
   if (!tqRoom()) { openTqAdd(sk, id); return; }
   if (top) { const run = tqRunning(); tqFlush(); tqList().unshift(e); if (run) { if (!tqStart()) { toast(`${a.name} can't start right now`); tqList().shift(); tqStart(); } } }
   else tqList().push(e);
-  save(); rTq(); closeSheet(); toast(`${top ? 'Top of the queue' : 'Queued'}: ${tqGoalTxt(e)} · ${a.name}`);
+  save(); rTq(); calcReturn() || closeSheet(); toast(`${top ? 'Top of the queue' : 'Queued'}: ${tqGoalTxt(e)} · ${a.name}`);
 }
 /* ---------- daily quests in the queue (0.1.98; one slot for a whole day, and getting the materials first: 0.1.99e) ---------- */
 const dqEntry = q => (S.tq || []).find(e => e.dq && !e.dq.all && e.dq.w === S.dq?.wk && dqKey(e).a === q.a && e.dq.s === q.s);
@@ -3551,7 +3554,7 @@ function openTq() {
     return;
   }
   tqSig = sig;
-  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = true;
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = true; cBack = null;
   const status = !h ? `<div class="card tqnow"><span class="tqlbl">Queue is empty</span><small>Tap ${TQ_ADD_IC} next to any task to add it.</small></div>`
     : `<div class="card tqnow ${run ? 'run' : 'idle'}"><div class="tqhead"><div><span class="tqlbl">${run ? 'Queue running' : h.xp0 != null ? 'Queue paused' : 'Queue is idle'}</span>
         <b>${skillIcon(SKILL[h.sk])}${tqName(h)}${tqTag(h)}</b><small class="tqprog">${tqLine(h)}</small></div>

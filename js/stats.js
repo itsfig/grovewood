@@ -5,7 +5,8 @@ const gsN = n => Math.round(n || 0).toLocaleString('en-US');
 const gsActs = (sk, f = () => true) => (SKILL[sk]?.actions || []).filter(f).reduce((t, a) => t + (S.stats.targets[a.id] || 0), 0);
 /* coins from quests aren't in stats.coins */
 const questCoins = () => { let t = 0; QUESTS.slice(0, S.qstep || 0).forEach(q => { t += q.reward || 0; }); for (const q of SIDE_QUESTS) q.steps.slice(0, S.side?.[q.id]?.k || 0).forEach(x => { t += x.reward || 0; }); return t; };
-const gsSec = (name, icon, rows) => { rows = rows.filter(Boolean); return rows.length ? `<section class="gss"><h3>${icon}<span>${name}</span></h3>${rows.map(([k, v]) => `<div class="gsr"><span>${k}</span><b>${v}</b></div>`).join('')}</section>` : ''; };
+const gsSec = (name, icon, rows, after = '') => { rows = rows.filter(Boolean); return rows.length ? `<section class="gss"><h3>${icon}<span>${name}</span></h3>${rows.map(([k, v]) => `<div class="gsr"><span>${k}</span><b>${v}</b></div>`).join('')}${after}</section>` : ''; };
+const gsTiles = l => `<div class="gsk two">${l.map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>`;   // two big numbers (monsters, trees, rocks)
 function gsTime() {
   const o = skSecs(), l = SKILLS.filter(s => s.actions && o[s.id] >= 60).sort((a, b) => o[b.id] - o[a.id]), top = o[l[0]?.id] || 1;
   return l.length ? `<section class="gss"><h3>${GS_CLOCK}<span>Time in each skill</span></h3>${l.map(s => `<div class="gst">${skillIcon(s)}<div><span><em>${s.name}</em><b>${dur(o[s.id])}</b></span><i class="mini"><i style="width:${Math.max(2, o[s.id] / top * 100)}%;background:${s.c}"></i></i></div></div>`).join('')}</section>` : '';

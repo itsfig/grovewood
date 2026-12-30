@@ -1,5 +1,5 @@
 /* =========================================================
-   SKILL CALCULATOR (0.1.116): More > Calculator, the top of the Guide, and every skill's Guide page.
+   SKILL CALCULATOR (0.1.116): the calculator beside the Task queue at the top. Its own pop-up window since 0.1.118b.
    How much of something to do to reach a level, or the level you'd be after an amount. It uses the game's own numbers
    (success, speed, XP, gear, Blessings, Homestead) one level at a time, since most of them change as you level.
    ========================================================= */
@@ -34,7 +34,7 @@ function calcRun(sk, a, { to, n }) {
   } finally { if (real) S.skills[sk] = real; else delete S.skills[sk]; evAway = away; xpBoostOverride = over; }
   r.end = lvlFrom(xp); r.endXp = xp; r.late = xp0 > (real?.xp || 0); return r;
 }
-/* ---------- the page ---------- */
+/* ---------- the window ---------- */
 const cNo = n => Math.round(n).toLocaleString('en-US');   // the whole number: 21,248, not 21.2k
 const cUp = x => Math.ceil(x - 1e-6), cFmt = x => cNo(cUp(x)), cTime = s => s < 60 ? 'Under a minute' : `About ${dur(s)}`;
 const cName = a => a.hp || a.steal || !ITEMS[a.drop] || a.drop === 'favor' ? a.name : ITEMS[a.drop].name;
@@ -81,20 +81,28 @@ function cFormHTML() {
     <div class="seg seg2" role="tablist"><button role="tab" data-cmode="lvl" aria-selected="${lv}">Reach a level</button><button role="tab" data-cmode="n" aria-selected="${!lv}">Do an amount</button></div>
     <label class="tqnum"><span>${lv ? `${SKILL[cSk].name} level to reach` : what}</span><input id="cNum" type="number" inputmode="numeric" min="1" max="${lv ? MAX_LVL : 9999999}" value="${lv ? cGoal() : cN}"></label></div>`;
 }
-function rCalc(p, back) {
-  if (!cSk || !wkSkills().some(s => s.id === cSk) || !cAct()) cPick(cSk || S.act.skill);
-  if ($('cOut') && p.contains($('cOut')) && $('cSk').value === cSk && $('cId').value === cId) { if (document.activeElement?.id !== 'cNum') $('cNum').value = cMode === 'lvl' ? cGoal() : cN; morph($('cOut'), cOutHTML()); return; }   // a level up while you type: only the answer changes
-  p.innerHTML = `${back}<div class="wktop"><h1>Skill Calculator</h1><small>Find out how much you need to do, how long it takes, and what you'll get.</small></div><div id="cForm">${cFormHTML()}</div><div id="cOut">${cOutHTML()}</div>`;
-}
+const cUpNow = () => !$('sheet').hidden && !!$('sheetBody').querySelector('.calc-root');
 const cDraw = () => { $('cForm').innerHTML = cFormHTML(); $('cOut').innerHTML = cOutHTML(); };
-function openCalc(sk, from) { if (sk) cPick(sk); else if (!cSk) cPick(S.act.skill); openWiki('c:', from); }
+const cBox = () => $('sheetBody').closest('.sbox') || $('sheetBody'), cTop = () => { cBox().scrollTop = 0; };
+/* cBack: an item or the Task queue was opened from here, so closing that comes back to where you were (its value: how far down) */
+let cBack = null, cSig = '';
+function openCalc(sk, id) {
+  if (sk) cPick(sk, id); else if (!cSk || !wkSkills().some(s => s.id === cSk) || !cAct()) cPick(cSk || S.act.skill);
+  sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false; cBack = null; cSig = cState();
+  $('sheetBody').innerHTML = `<div class="shead calc-root"><span class="ic calcic">${CALC_IC}</span><div><b>Skill Calculator</b><small>Plan your next level</small></div><button class="btn ghost" data-close="1">Close</button></div><div id="cForm">${cFormHTML()}</div><div id="cOut">${cOutHTML()}</div>`;
+  $('sheet').hidden = false; cTop();
+}
+function calcReturn() { if (cBack == null || cUpNow()) return false; const y = cBack; openCalc(); cBox().scrollTop = y; return true; }
+/* while it's open: a level up, or more of what you need, changes the answer */
+const cState = () => { const a = cAct(); return a ? [lvl(cSk).L, ...Object.keys(a.inputs || {}).map(id => S.inv[id] || 0), S.inv[a.drop] || 0, xpBoostMult(cSk)].join() : ''; };
+setInterval(() => { if (document.hidden || !cUpNow()) return; const s = cState(); if (s === cSig) return; cSig = s; if (document.activeElement?.id !== 'cNum' && cMode === 'lvl') $('cNum').value = cGoal(); morph($('cOut'), cOutHTML()); }, 3000);
+document.addEventListener('click', e => { if (cUpNow() && e.target.closest('#sheet [data-item],#sheet [data-cqueue]')) { const y = cBox().scrollTop; setTimeout(() => { if (!$('sheet').hidden && !cUpNow()) cBack = y; }, 0); } }, true);
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-calc],[data-cmode],[data-cway],[data-call],[data-cgo],[data-cqueue]'); if (!t) return; const d = t.dataset;
-  if (d.calc != null) return openCalc(d.calc, wkFrom);
+  const t = e.target.closest('[data-cmode],[data-cway],[data-call],[data-cgo],[data-cqueue]'); if (!t) return; const d = t.dataset;
   if (d.cmode) { cMode = d.cmode; cDraw(); return; }
   if (d.call) { cAll = !cAll; $('cOut').innerHTML = cOutHTML(); return; }
-  if (d.cway) { const g = cLvl; cId = d.cway; cLvl = g; cDraw(); wkTop(); return; }
-  if (d.cgo) { const [sk, id, n] = d.cgo.split(':'); cPick(sk, id); cMode = 'n'; cN = +n; cDraw(); wkTop(); return; }
+  if (d.cway) { const g = cLvl; cId = d.cway; cLvl = g; cDraw(); cTop(); return; }
+  if (d.cgo) { const [sk, id, n] = d.cgo.split(':'); cPick(sk, id); cMode = 'n'; cN = +n; cDraw(); cTop(); return; }
   if (d.cqueue) { const n = cMode === 'lvl' ? cGoal() : Math.max(1, cUp(calcRun(cSk, cAct(), { n: Math.max(1, cN || 1) }).wins));   // the queue counts goes: 334 of them for 5,000 arrows
     tqMode = cMode; openTqAdd(cSk, cId); const i = $('tqN'); if (i) i.value = n; }
 });
