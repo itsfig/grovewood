@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.115c';
+const GAME_VERSION = 'Alpha 0.1.116';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -541,7 +541,7 @@ const SKILLS = [
       { id: 'spruce', name: 'Spruce tree', lvl: 50, base: .25, max: .55, swings: 7, xp: 110, drop: 'log_spruce', look: { img: 'art/logging/tree2-spruce.webp', dx: -7, bg: 'art/logging/bg2-spruce.webp', bark: '#6a5a4c', leaf: ['#3f6a55', '#2a4a3e'], shape: 'cone', tall: 1 } },
       { id: 'yew',    name: 'Yew tree',    lvl: 60, base: .20, max: .50, swings: 8, xp: 150, drop: 'log_yew',    look: { img: 'art/logging/tree2-yew.webp', bg: 'art/logging/bg2-yew.webp', bark: '#4a2f1c', leaf: ['#2f7a6a', '#1e5248'], shape: 'cone' } },
       { id: 'cedar', name: 'Cedar tree', lvl: 70, base: .20, max: .50, swings: 8, xp: 220, drop: 'log_cedar', look: { img: 'art/logging/tree2-cedar.webp', dx: -4, bg: 'art/logging/bg2-cedar.webp', bark: '#9a5238', leaf: ['#6a8a4a', '#48663a'], shape: 'cone', tall: 1 } },
-      { id: 'redwood', name: 'Redwood tree', lvl: 75, base: .15, max: .45, swings: 9, xp: 280, drop: 'log_redwood', look: { img: 'art/logging/tree2-redwood.webp', bg: 'art/logging/bg2-redwood.webp', bark: '#7e3a24', leaf: ['#5a6a30', '#3e4c22'], shape: 'cone', tall: 1 } },
+      { id: 'redwood', name: 'Redwood tree', lvl: 80, base: .15, max: .45, swings: 9, xp: 280, drop: 'log_redwood', look: { img: 'art/logging/tree2-redwood.webp', bg: 'art/logging/bg2-redwood.webp', bark: '#7e3a24', leaf: ['#5a6a30', '#3e4c22'], shape: 'cone', tall: 1 } },
     ] },
   { id: 'fletching', iconImg: 'art/icons/skill-fletching.webp', gear: 'none', name: 'Fletching', gearName: 'Fletching', verb: 'Fletching', heroBase: 'art/hero/fletch-base.webp', hold: true, scene: 'forest', fx: 'shave', actionsLabel: 'Recipes', toolLabel: 'Knives', slots: ['mainHand', 'head', 'hands'], groupOrder: ['Arrows', 'Bolts', 'Strings', 'Bows', 'Crossbows'], d: 'Turn logs and feathers into bows and arrows', c: '#5f7a2e',
     /* Batches: qty is how many one go makes (from what it uses). Fletching never fails */

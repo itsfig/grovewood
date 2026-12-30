@@ -357,11 +357,14 @@ function sellGear(id) {
   if (!(spareOf(id) > 0) || !sellValue(id) || S.locked[id]) return false;
   const v = sellValue(id); S.inv[id] -= 1; soldOut(id); S.coins += v; S.stats.coins += v; S.stats.sold += 1; if (ITEMS[id].sell) S.stats.rareSold = (S.stats.rareSold || 0) + 1; return true;
 }
+/* 0.1.115d: things that come as more than one: Leather chaps ARE on, a Bronze helmet IS on (bass and Eyeglass are one thing) */
+const isMany = name => /s$/i.test(name) && !/(ss|bass)$/i.test(name);
+const isAre = name => isMany(name) ? 'are' : 'is', itThem = name => isMany(name) ? 'them' : 'it';
 /* 0.1.115c: NEW in the Inventory: the first time you get an item, and again when you had sold them all. Not for more of what you have, and not when you only used them up (ore, food, arrows) */
 const soldOut = id => { if (!(S.inv[id] > 0)) (S.soldOut ||= {})[id] = 1; };
 function gotNew(id) {
   if (!S.everHad[id] || S.soldOut?.[id]) { S.everHad[id] = 1; if (S.soldOut) delete S.soldOut[id]; if (ITEMS[id] && !ITEMS[id].offBag) S.newItems[id] = 1; }
-  if (!(S.autoGearOwn && S.autoGear !== false) && betterGear(id) && typeof toast === 'function') toast(`${ITEMS[id].name} is better than what you're using. Equip it from your Inventory`);
+  if (!(S.autoGearOwn && S.autoGear !== false) && betterGear(id) && typeof toast === 'function') toast(`${ITEMS[id].name} ${isAre(ITEMS[id].name)} better than what you're using. Equip ${itThem(ITEMS[id].name)} from your Inventory`);
 }
 /* Gear upgrades: outside combat you choose what to wear in the Bag, and the game points out anything better you own */
 function gearScore(it) { return (it.rarity === 'legendary' ? 1e6 : 0) + (it.req || 1) * 1000 + (it.cost || 0) / 100; }
@@ -463,7 +466,7 @@ function wearTick(sec, sk = S.act.skill, quiet) {
   const d = Math.max(0, dura(id) - WEAR_PER_SEC * sec); (S.dura ||= {})[id] = d;
   const st = d <= sharpAt() * 100 ? sharpen(id, quiet) : null;
   if (st) { delete S.dullWarn; if (!(S.inv[st] > 0) && !stonesFor(id).some(w => S.inv[w] > 0)) wearWarn(id, quiet, `That was your last whetstone for your ${ITEMS[id].name.toLowerCase()}. Buy more in the Shop before it goes dull.`); }
-  else if (d < 50 && S.dullWarn !== id) wearWarn(id, quiet, `Your ${ITEMS[id].name.toLowerCase()} is dull (${Math.floor(d)}%) and you have no whetstone for it: your damage is dropping. Buy whetstones in the Shop.`, true);
+  else if (d < 50 && S.dullWarn !== id) wearWarn(id, quiet, `Your ${ITEMS[id].name.toLowerCase()} ${isAre(ITEMS[id].name)} dull (${Math.floor(d)}%) and you have no whetstone for it: your damage is dropping. Buy whetstones in the Shop.`, true);
   return st;
 }
 /* 0.1.63: say so once when a weapon goes dull with nothing to sharpen it, or the last whetstone is used */
@@ -535,7 +538,11 @@ const gearCut = (sk = S.act.skill) => { const g = Math.max(0, stats(sk).def); re
 const dmgCut = (sk = S.act.skill) => Math.min(.75, gearCut(sk) + lvlBonus(sk) * .0025 + faithFx(sk).cut);   // 0.1.86: Iron Skin
 const cutFrom = (a, sk = S.act.skill) => Math.min(.75, dmgCut(sk) + castleFx(a, sk).cut);
 const maxHp = (sk = S.act.skill) => 100 + 10 * (lvl(sk).L - 1);
-const hpMax = () => maxHp(S.on && SKILL[S.act?.skill]?.group === 'combat' ? S.act.skill : S.style);   // your health belongs to the combat style you picked
+/* Your health belongs to the style you fight with (also while that fight is paused), or else the one you looked at last */
+const hpStyle = () => SKILL[S.act?.skill]?.group === 'combat' ? S.act.skill : S.style || 'strength';
+const hpMax = () => maxHp(hpStyle());
+/* Do something else now. A style with other levels has more or less health: you stay as hurt as you were */
+function setAct(o) { const was = hpStyle(), m = hpMax(); S.act = o; if (hpStyle() !== was) S.hp = Math.min(1, (S.hp || 0) / m) * hpMax(); }
 /* Damage a monster's attack does to you, on average (0.1.55q: not rounded, so every point of Defense counts).
    A landed hit rounds up or down by chance: 1.6 hits for 2 six times in ten and for 1 the rest */
 const monHit = (a, sk = S.act.skill) => devGod ? 0 : a.hit * (1 - cutFrom(a, sk));

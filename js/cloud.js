@@ -312,22 +312,21 @@ function cloudChip() {
 const acctSheetUp = () => !$('sheet').hidden && !!$('sheetBody').querySelector('[data-acctsheet]');   // the account pop-up is the one showing
 /* The account options in a pop-up (from the chip or the sign-up card) */
 /* ---------- Profile pop-up (the profile button at the top, or Total Lv) ----------
-   Who you are at the top, then tabs: Overview (title and skill levels), Combat stats, Records, Account */
+   Who you are at the top, then tabs: Profile (hero, title, account) and Game Stats. Combat stats left in 0.1.116: they're on the Skills page and in Equipment */
 let profTab = 'profile';
 const profUp = () => !$('sheet').hidden && !!$('sheetBody').querySelector('[data-profile]');
 function openProfile(tab) {
-  if (tab) profTab = tab === 'overview' || tab === 'account' ? 'profile' : tab;
+  if (tab) profTab = tab === 'records' ? tab : 'profile';
   const signed = CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Adventurer') : S.nick || 'Guest';
-  const t = TITLES.find(x => x.id === S.title), c = combatHTML(), y = $('sheetBody').scrollTop;
+  const t = TITLES.find(x => x.id === S.title), y = $('sheetBody').scrollTop;
   const sync = signed ? { saved: 'Saved to your account', pending: 'Saving soon', saving: 'Saving…', error: 'Not saved yet' }[CLOUD.sync] : 'Saved on this device';
-  const tabs = [['profile', 'Profile'], ['combat', 'Combat Stats'], ['records', 'Records']];
+  const tabs = [['profile', 'Profile'], ['records', 'Game Stats']];
   const titles = [{ id: '', name: 'No title' }, ...TITLES.filter(x => x.has())];
   const body = {
     profile: `<div class="phero" id="profHero"><button class="btn gold" type="button" data-look="1">Change look</button></div><h3 class="sth">Title</h3><p class="phint">Shown beside your name in Rankings</p>
       <div class="tchips" role="radiogroup" aria-label="Title">${titles.map(x => `<button class="chip2" role="radio" aria-pressed="${(S.title || '') === x.id}" aria-checked="${(S.title || '') === x.id}" data-title="${x.id || 'none'}">${x.c ? titleBadge(x) : x.name}</button>`).join('')}</div>
       ${lockedTitles()}${typeof inviteRow === 'function' ? inviteRow() : ''}
       <h3 class="sth">Account</h3>${accountHTML().replace('<h2>Account</h2>', '')}`,
-    combat: c.combat,
     records: statsHTML(),
   }[profTab];
   sheetId = null;

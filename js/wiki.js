@@ -4,6 +4,7 @@
    up to date. Only the "How it works" lines and the Basics are written by hand, and their numbers come from the game too.
    ========================================================= */
 let wkPage = null, wkFrom = null, wkKind = 'all', wkQ = '';   // the page open (null: the front page; 'sk:logging', 'b:away'), the skill screen to go back to, which unlocks show, the search
+const wkCalcCard = (sk, t) => `<button class="card wkrow ccard" data-calc="${sk}"><div class="ic">${CALC_IC}</div><div><b>Skill Calculator</b><small>${t}</small></div><span class="wkarr">›</span></button>`;
 const wkSkills = () => SKILLS.filter(s => s.actions && !s.soon);
 const wkPct = x => `${+(x * 100).toFixed(1)}%`;
 const wkCoins = n => `<span class="nw">${COIN}${fmt(n)}</span>`, wkPlat = n => `<span class="nw">${PLAT}${fmt(n)}</span>`;
@@ -84,6 +85,7 @@ function wkSkill(sk) {
     + (bl.length ? `<button class="card wkrow" data-wk="sk:faith"><div class="ic">${skillIcon(SKILL.faith)}</div><div><b>Blessings</b><small>${bl.map(x => `${x.name}: ${x.d[0].toLowerCase() + x.d.slice(1)}`).join('. ')}</small></div></button>` : '')
     + (sk !== 'jewel' && sk !== 'faith' ? `<button class="card wkrow" data-wk="sk:jewel"><div class="ic">${skillIcon(SKILL.jewel)}</div><div><b>Rings and amulets</b><small>Made in Jewelcrafting, and they work in this skill too</small></div></button>` : '');
   return `<div class="achcathead">${skillIcon(s)}<div><b>${s.name}</b><small>${open ? `You're level ${L}` : `Unlocks with the quest “${skillLockQuest(sk)?.name}”`}</small></div>${open && !wkFrom ? `<button class="btn" data-wkskill="${sk}">Open</button>` : ''}</div>
+    ${wkCalcCard(sk, `How much ${s.name} to reach a level, and what you\'ll get`)}
     <h2 class="wkh">How it works</h2><div class="card wkcard">${wkLines(WIKI[sk] || [s.d])}</div>
     ${tools.length || mats.length ? `<h2 class="wkh">What you need</h2><div class="list">${[...tools, ...mats].map(wkMat).join('')}</div>` : ''}
     <h2 class="wkh">What unlocks when</h2>${kinds.length > 1 ? `<div class="wkkinds">${[['all', 'All'], ...kinds.map(k => [k, k])].map(([k, t]) => `<button data-wkkind="${k}" aria-pressed="${wkKind === k}">${t}</button>`).join('')}</div>` : ''}
@@ -93,9 +95,9 @@ function wkSkill(sk) {
 /* ---------- search: skills, basics, and every item with where to get it ---------- */
 function wkFind(q) {
   const t = q.trim().toLowerCase(), hit = x => x.toLowerCase().includes(t), rank = n => n.toLowerCase().startsWith(t) ? 0 : 1;
-  const sk = wkSkills().filter(s => hit(s.name)), bs = wkBasics().filter(b => hit(b.name) || hit(b.d)), it = COLLECT.filter(id => !colSecret(id) && hit(ITEMS[id].name)).sort((a, b) => rank(ITEMS[a].name) - rank(ITEMS[b].name) || ITEMS[a].name.localeCompare(ITEMS[b].name));
+  const calc = hit('Skill Calculator') || hit('XP level time'), sk = wkSkills().filter(s => hit(s.name)), bs = wkBasics().filter(b => hit(b.name) || hit(b.d)), it = COLLECT.filter(id => !colSecret(id) && hit(ITEMS[id].name)).sort((a, b) => rank(ITEMS[a].name) - rank(ITEMS[b].name) || ITEMS[a].name.localeCompare(ITEMS[b].name));
   const mon = SKILL.strength.actions.filter(m => !m.soon && !m.dev && !m.dun && hit(m.name));
-  const html = sk.map(s => `<button class="card wkrow" data-wk="sk:${s.id}"><div class="ic">${skillIcon(s)}</div><div><b>${s.name}</b><small>${s.d}</small></div></button>`).join('')
+  const html = (calc ? wkCalcCard('', 'How much to do to reach a level') : '') + sk.map(s => `<button class="card wkrow" data-wk="sk:${s.id}"><div class="ic">${skillIcon(s)}</div><div><b>${s.name}</b><small>${s.d}</small></div></button>`).join('')
     + bs.map(b => `<button class="card wkrow" data-wk="b:${b.id}"><div class="ic">${picIcon(b.ic)}</div><div><b>${b.name}</b><small>${b.d}</small></div></button>`).join('')
     + mon.map(m => `<div class="card wkmat"><div class="ic" data-mon="${m.id}">${miniTarget(m.look)}</div><div data-mon="${m.id}"><b>${m.name}</b><small>Level ${m.lvl} monster · ${STAGES.find(s => s.id === m.stage)?.name || ''}</small></div>${wkGo(`act:strength:${m.id}`)}</div>`).join('')
     + it.slice(0, 40).map(wkMat).join('');
@@ -104,14 +106,16 @@ function wkFind(q) {
 const wkTile = (go, icon, name, sub) => `<button class="achtile" data-wk="${go}">${icon}<b>${name}</b><small>${sub}</small></button>`;
 const wkHome = () => `<div class="achgrid">${wkSkills().map(s => wkTile('sk:' + s.id, skillIcon(s), s.name, skillOpen(s.id) ? `Level ${lvl(s.id).L}` : 'Not unlocked yet')).join('')}</div>
   <h2 class="wkh">The basics</h2><div class="list">${wkBasics().map(b => `<button class="card wkrow" data-wk="b:${b.id}"><div class="ic">${picIcon(b.ic)}</div><div><b>${b.name}</b><small>${b.d}</small></div><span class="wkarr">›</span></button>`).join('')}</div>`;
+const wkFront = () => `${wkCalcCard('', 'How much to do to reach a level, how long it takes, and what you\'ll get')}<h2 class="wkh">Skills</h2>${wkHome()}`;
 function rWiki() {
   const p = $('p-wiki'), [k, id] = (wkPage || '').split(':');
   if (!wkPage) {
-    const q = $('wkQ'); if (q && $('wkBody')) { if (q.value !== wkQ) q.value = wkQ; $('wkBody').innerHTML = wkQ.trim() ? wkFind(wkQ) : `<h2 class="wkh">Skills</h2>${wkHome()}`; return; }   // keeps the cursor in the search box when something levels up
-    p.innerHTML = `<div class="wktop"><h1>Guide</h1><small>How every skill works, what unlocks when, and where to find things.</small></div><input type="search" id="wkQ" placeholder="Search skills and items" value="${wkQ.replace(/"/g, '&quot;')}" aria-label="Search the Guide" autocomplete="off"><div id="wkBody">${wkQ.trim() ? wkFind(wkQ) : `<h2 class="wkh">Skills</h2>${wkHome()}`}</div>`;
+    const q = $('wkQ'); if (q && $('wkBody')) { if (q.value !== wkQ) q.value = wkQ; $('wkBody').innerHTML = wkQ.trim() ? wkFind(wkQ) : wkFront(); return; }   // keeps the cursor in the search box when something levels up
+    p.innerHTML = `<div class="wktop"><h1>Guide</h1><small>How every skill works, what unlocks when, and where to find things.</small></div><input type="search" id="wkQ" placeholder="Search skills and items" value="${wkQ.replace(/"/g, '&quot;')}" aria-label="Search the Guide" autocomplete="off"><div id="wkBody">${wkQ.trim() ? wkFind(wkQ) : wkFront()}</div>`;
     return;
   }
   const back = `<button class="achback" data-wkback="1">‹ ${wkFrom ? `Back to ${SKILL[wkFrom].name}` : wkQ.trim() ? 'Search results' : 'Guide'}</button>${wkFrom ? '<button class="achback wkall" data-wk="">All guides</button>' : ''}`;
+  if (k === 'c') return rCalc(p, back);
   const b = k === 'b' && WIKI_BASICS.find(x => x.id === id);
   const kx = p.querySelector('.wkkinds')?.scrollLeft || 0;
   p.innerHTML = back + (b ? `<div class="achcathead">${picIcon(b.ic)}<div><b>${b.name}</b><small>${b.d}</small></div></div><div class="card wkcard">${wkLines(b.l())}</div>` : wkSkill(id));
@@ -132,6 +136,6 @@ document.addEventListener('click', e => {
   if (!wkPage) wkScroll = Math.max($('main').scrollTop, $('scroller').scrollTop); if (!d.wk) { wkQ = ''; wkFrom = null; }
   wkPage = d.wk || null; wkKind = 'all'; const c = document.querySelector('.wkkinds'); if (c) c.scrollLeft = 0; if (view !== 'wiki') go('wiki'); else { rWiki(); wkTop(); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'wkQ') { wkQ = e.target.value; $('wkBody').innerHTML = wkQ.trim() ? wkFind(wkQ) : `<h2 class="wkh">Skills</h2>${wkHome()}`; } });
+document.addEventListener('input', e => { if (e.target.id === 'wkQ') { wkQ = e.target.value; $('wkBody').innerHTML = wkQ.trim() ? wkFind(wkQ) : wkFront(); } });
 $('sceneInfo').addEventListener('pointerdown', e => e.stopPropagation());   // not a tap for a Perfect hit
 document.querySelector('.tabs').addEventListener('click', e => { if (e.target.closest('[data-tab=wiki]')) { wkPage = null; wkFrom = null; } }, true);

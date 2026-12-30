@@ -163,7 +163,7 @@ const gReading = () => !guideBox.hidden && !!gNow && !!(gNow.once || gNow.key ||
    something else while your character works, from the 4th quest on; it goes away when you tap it (or any other tab) */
 function gActive() {
   if (gSeen('nowTab') || (S.qstep || 0) < 3 || !S.on || sheetUp()) return null;
-  const fight = isCombat(S.act.skill); if (fight ? view === 'combat' : view === 'skill' && vs === S.act.skill) return null;
+  const fight = isCombat(S.act.skill); if (view === (fight ? 'combat' : 'skill') && vs === S.act.skill) return null;
   return { sel: '#nowTab', say: 'This is your active skill', why: `You're still ${SKILL[S.act.skill].verb.toLowerCase()} while you look around. Tap this button any time to jump straight back.`, key: 'nowTab', once: 'nowTab' };
 }
 document.querySelector('.tabs').addEventListener('click', e => { if (gNow?.key === 'nowTab' && e.target.closest('#nowTab')) gMark('nowTab'); }, true);

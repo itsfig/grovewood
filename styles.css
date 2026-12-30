@@ -1014,7 +1014,7 @@ body[data-devmode] .devpill{animation:dvpulse 2s ease-in-out infinite}
 .tchips .chip2[aria-pressed=true]{background:var(--card);color:var(--ink);border:2px solid var(--leaf);padding:0 13px}
 .tchips .chip2[aria-pressed=true]::before{content:"✓";color:var(--leaf);font-weight:800}
 
-.seg.ptabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.ptabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Combat Stats: a simple list */
 .slist{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:12px}
 .slist>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 16px}
@@ -3007,3 +3007,20 @@ h2.kind .sqopt{font-size:12px;letter-spacing:0;text-transform:none;font-weight:6
 .csrow>:first-child{width:34px;height:34px}.csnote{padding-top:4px}
 .cshead{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:-9px -8px;padding:0 8px;font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;cursor:pointer}
 .cshead .chev{width:22px;height:22px;color:inherit;transform:rotate(90deg);transition:transform .2s}.cshead[aria-expanded=true] .chev{transform:rotate(-90deg)}
+
+/* 0.1.116: the Skill Calculator */
+.ccard{width:100%;margin:12px 0 0;border-color:rgba(232,184,74,.55)}.ccard .ic{display:grid;place-items:center;color:var(--gold)}.ccard .ic svg{width:34px;height:34px}
+.achcathead+.ccard{margin:0}
+.cform{display:block;padding:16px}.cform .tqnum{margin-bottom:12px}.cform select{-webkit-appearance:none;appearance:none;padding-right:40px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2b43c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:18px!important;text-overflow:ellipsis;font:inherit;font-size:17px;font-weight:600;width:100%;min-width:0;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink)}
+.cform select optgroup,.cform select option{background:#2a2018;color:#f1e4c8}.cform .tqnum input{width:100%;box-sizing:border-box}.cform .seg{margin-bottom:12px}.cform .tqqs{margin-bottom:0}
+.cres .btn.wide{width:100%}.cres{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:16px;margin-top:14px;border-color:rgba(232,184,74,.55)}.crh{display:flex;align-items:center;gap:14px}.crh .ic{flex:none}.crh>div:last-child{display:grid;gap:4px;min-width:0}.crh b{font-size:21px;line-height:1.2;color:var(--gold)}.crh small{font-size:15px;color:var(--ink);line-height:1.35}
+.crn{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--mute)}.crn svg{flex:none;width:18px;height:18px}
+.crg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crg>div{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25)}.crg small{color:var(--mute);font-size:13px}.crg b{font-size:17px}.crg>div:last-child:nth-child(odd){grid-column:1/-1}
+.cwn{margin:0 0 8px;text-align:left}.cmore{margin-top:10px}button.wkrow.cur{border-color:var(--gold)}
+/* 0.1.116: the add to queue button when it's in your queue already */
+.qadd.in,.qadd.in:hover{color:#8fdc78;border-color:rgba(124,207,102,.75);background:rgba(124,207,102,.14)}
+.tqin{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:10px 14px;border-radius:14px;border:1px solid rgba(124,207,102,.55);background:rgba(124,207,102,.1);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.tqin svg{flex:none;color:#8fdc78}.tqin span{flex:1;min-width:0;display:grid;gap:2px}.tqin small{color:var(--mute);font-size:14px}.tqin em{flex:none;font-style:normal;font-weight:700;font-size:14px;color:var(--gold)}
+.ncalc svg{width:22px;height:22px}
+@media (max-width:480px){#now.compact .nbtns{gap:6px}#now.compact .nlv{padding-left:6px}}
+/* 0.1.116: phones: the level sits in the line under the bar, so the name has room beside the three buttons */
+@media (max-width:559px){#now .nlv,#now.compact .nlv{display:none}#now #nowXp::before,#now #nowSub::before{content:attr(data-l) "\00a0\00b7\00a0";color:var(--gold);font-weight:700}#now{grid-template-columns:48px minmax(0,1fr) auto}#now.compact{grid-template-columns:36px minmax(0,1fr) auto}#now.compact #nowXp{font-size:12px}}

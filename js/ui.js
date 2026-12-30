@@ -42,7 +42,7 @@ function fmt(n) {
 const short = n => Math.abs(n) >= 1000 && Math.abs(n) < 1e4 ? +(n / 1e3).toFixed(1) + 'k' : fmt(n);
 const pct = v => `${Math.round(v * 100)}%`;
 /* Plural name: an item can set `pl` (or `pl: ''` for words like beef that don't take an s) */
-const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? ITEMS[id].name.replace(/([^aeiou])y$/, '$1ie') + 's';   // platebody -> platebodies
+const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? (isMany(ITEMS[id].name) ? ITEMS[id].name : ITEMS[id].name.replace(/([^aeiou])y$/, '$1ie') + (/ss$/.test(ITEMS[id].name) ? 'es' : 's'));   // platebody -> platebodies
 const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img class="siimg" src="${s.iconImg}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
 const isCombat = id => SKILL[id]?.group === 'combat';   // 0.1.90e: rings and amulets belong to no one skill
 /* Things that unlock in a skill between two levels (from, to] */
@@ -386,7 +386,7 @@ function dqGo(d, i) {
   const q = S.dq?.days?.[d]?.[i], a = q && dqAct(q); if (!a) return;
   let sk = q.s; if (a.hp && sk !== 'dexterity') { const st = matStyle(); if (lvl(st).L >= a.lvl) sk = st; }   // any style counts for a Strength quest: keep yours if it's high enough. Dexterity's need a bow
   if (!skillOpen(sk)) { toast(lockMsg(sk)); return; }
-  if (lvl(sk).L < (a.lvl || 1)) { goThere(`skill:${sk}:${a.id}`); toast(`${a.name} needs ${SKILL[sk].name} level ${a.lvl}`); return; }
+  if (lvl(sk).L < (a.lvl || 1)) { goThere(`skill:${sk}:${a.id}`); toast(`${a.name} ${isMany(a.name) ? 'need' : 'needs'} ${SKILL[sk].name} level ${a.lvl}`); return; }
   const doing = () => S.on && S.act.skill === sk && S.act.action === a.id;
   if (!doing()) {
     if (a.inputs && canMake(a) < 1 && !restockFor(a)) { goThere(`skill:${sk}:${a.id}`); outPop(a, sk); return; }
@@ -466,11 +466,11 @@ function rNow() {
   const a = action(), broke = !S.on && a.inputs && canMake(a) < 1;   // a recipe you can't afford: can't resume, just say why
   $('nowTxt').textContent = broke ? onceWhy(a) === 'have' ? `${a.name} finished` : `Out of materials for ${a.name}` : S.on ? `${a.doing || `${sk.verb} ${a.name}`}` : !(S.stats.acts?.logging > 0) && !(S.qstep > 0) ? 'Ready to begin' : `${sk.name} is paused`;
   const eta = broke ? 0 : nextLvlSecs(), left = eta ? ` · ${eta < 60 ? '<1m' : `~${dur(eta)}`}` : '';
-  const xpTxt = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)}${slimNow.matches ? '' : ' XP'}${left}`;
+  const xpTxt = l.max ? 'Max level' : eta && slimNow.matches ? `${eta < 60 ? '<1m' : `~${dur(eta)}`} to ${l.L + 1}` : `${fmt(l.into)} / ${fmt(l.next)}${slimNow.matches ? '' : ' XP'}${left}`;
   if ($('nowXp').textContent !== xpTxt) $('nowXp').textContent = xpTxt;   // the closed bar
   $('nowSub').textContent = l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP to level ${l.L + 1}${left}`;   // the opened one
   $('nowNext').textContent = nextUnlock(sk.id);
-  $('nowLv').textContent = l.L;
+  $('nowLv').textContent = l.L; $('nowXp').dataset.l = $('nowSub').dataset.l = `Lv ${l.L}`;   // phones: the level is in the line under the bar (0.1.116)
   /* Pause / resume button: pause bars while working, a play triangle while paused */
   const pb = $('nowPause');
   pb.innerHTML = S.on ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>'
@@ -563,32 +563,9 @@ function rSegs() {
   if (typeof rWhet === 'function') { rWhet(); rAmmo(); }
   $('foodBtn').innerHTML = S.set.autoEat === false ? '<span>Food:</span> <b>Off</b>' : f ? `<span>Food:</span> ${itemIcon(f)}<b>${fmt(S.inv[f])}× ${ITEMS[f].short || ITEMS[f].name}</b>` : '<span>Food:</span> <b>None</b>';
 }
-/* Combat stats overlay */
 const swingFor = sk => swingT(sk);
-/* Your stats: opens from Total Lv at the top, on any screen. Combat stats for your fighting style
-   (against the monster you're fighting, or last fought), then every skill's level. */
-function combatHTML() {
-  const sk = S.style || 'strength', a = S.act.skill === sk ? action() : lastFor(sk) || MONSTERS.find(m => !m.dev);
-  const d = avgDmg(sk, a), t = weaponSpd(sk), st = stats(sk), p = hitChance(a, sk);
-  const cells = [['Style', `${SKILL[sk].name} · Lv ${lvl(sk).L}`], ['Health', `${Math.ceil(S.hp)} / ${hpMax()}`],
-    ['Attack', `${attackOf(sk)} <small>(${Math.round(lvlBonus(sk) * t)} level + ${st.atk} gear${ammoAtk(sk) ? ` + ${ammoAtk(sk)} ${ammoKind()}s` : ''})</small>`], ['Damage range per hit', `${minHit(sk, a)} to ${maxHit(sk, a)} <small>(average ${d.toFixed(1)} with crits)</small>`],
-    ['Attack speed', `${t}s`], ['Accuracy', `${+accuracyOf(sk).toFixed(1)}`],
-    ['Crit chance', `${+(critChance(sk) * 100).toFixed(2)}% <small>(Dexterity Lv ${lvl('dexterity').L})</small>`], ['Crit damage', `${Math.round(critMult(sk) * 100)}% <small>(Spirit Lv ${lvl('spirit').L})</small>`],
-    ['Luck', `Lv ${lvl('spirit').L} <small>(average roll ${Math.round(luckN() / (luckN() + 1) * 100)}% of the range)</small>`],
-    [`Hit chance vs ${a.name}`, pct(p)], ['Damage per second', (d * p / t).toFixed(1)],
-    ['Defense', `${defenseOf(sk)} <small>(${lvlBonus(sk)} level + ${st.def} gear)</small>`], ['Damage reduction', `${+(cutFrom(a, sk) * 100).toFixed(2)}%`], ['Food', foodHp() ? `${fmt(foods().reduce((t, id) => t + S.inv[id], 0))} <small>(${fmt(foodHp())} health)</small>` : 'None']];
-  const skills = SKILLS.filter(s => s.actions && !s.soon).map(s => { const l = lvl(s.id); return [s.name, `Lv ${l.L} <small>${l.max ? 'Max level' : `${fmt(l.into)} / ${fmt(l.next)} XP`}</small>`]; });
-  const grid = list => `<div class="stg">${list.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
-  const list = rows => `<div class="slist">${rows.map(([k, v]) => { const m = v.match(/^(.*?)\s*<small>\((.*)\)<\/small>$/); return `<div><span>${k}</span><b>${m ? m[1] : v}${m ? `<small>${m[2]}</small>` : ''}</b></div>`; }).join('')}</div>`;
-  return { skills: grid(skills), combat: `${list(cells)}<p class="note" style="text-align:left;margin:10px 0 0">${fightNote(a, sk)} Health comes back ${+(REGEN_FIGHT * regenK(a, sk) * 100).toFixed(2)}% a second in this fight and 5% a second while resting. Below 20% health you eat your best food.</p>` };
-}
+/* Total Lv at the top opens your profile */
 function openStats() { openProfile('profile'); }
-/* Can you fight this monster forever, or how long will you last? */
-function fightNote(a, sk) {
-  const dr = drainOf(a, sk);
-  const fh = foodHp();
-  return dr <= 0 ? `You heal faster than the ${a.name} hurts you, so you can fight it forever.` : `The ${a.name} wears you down: from full health you last about ${dur((hpMax() + fh) / dr)}${fh ? `, counting your food (${fmt(fh)} health)` : ''}.`;
-}
 /* Too hurt to start a fight? (under 30% health) */
 function tooHurt(sk) {
   if (archerWhy(sk)) { ammoPop(); return true; }   // no bow, or nothing to shoot
@@ -613,12 +590,12 @@ function skillCards(list) {
     </button>`;
   }).join('')}</div>`;
 }
-/* 0.1.115c: your fighting stats, above the combat skills. Each line is raised by the skill beside it. Tap it for the full list (Combat Stats in your profile) */
-const csStyle = () => S.on && isCombat(S.act?.skill) ? S.act.skill : S.style || 'strength';
+/* 0.1.115c: your fighting stats, above the combat skills. Each line is raised by the skill beside it. Tap it for your Equipment, which shows what each piece adds */
+const csStyle = () => hpStyle();
 function combatPanel() {
   const open = SKILLS.filter(s => s.group === 'combat' && s.actions && !s.soon && skillOpen(s.id)); if (!open.length) return '';
   const sk = csStyle(), P = x => `${+(x * 100).toFixed(1)}%`, n = luckN(), row = (id, cells) => `<span class="csrow">${skillIcon(SKILL[id])}${cells.map(([k, v]) => `<span><small>${k}</small><b>${v}</b></span>`).join('')}</span>`;
-  return `<button class="cstat" data-prof="combat" aria-label="Your combat stats. Tap for more"><span class="cshp"><span><small>Health</small><b id="csHp">${Math.ceil(S.hp)} / ${hpMax()}</b></span><span class="mini"><i id="csHpBar" style="width:${S.hp / hpMax() * 100}%"></i></span></span>
+  return `<button class="cstat" data-cseq="${sk}" aria-label="Your combat stats. Tap to see your Equipment"><span class="cshp"><span><small>Health</small><b id="csHp">${Math.ceil(S.hp)} / ${hpMax()}</b></span><span class="mini"><i id="csHpBar" style="width:${S.hp / hpMax() * 100}%"></i></span></span>
     ${row('strength', [['Attack', fmt(attackOf(sk))], ['Defense', fmt(defenseOf(sk))]])}${row('dexterity', [['Accuracy', fmt(Math.round(accuracyOf(sk)))], ['Critical chance', P(critChance(sk))]])}${row('spirit', [['Critical damage', P(critMult(sk))], ['Luck', P(n / (n + 1))]])}
     ${open.length > 1 ? `<small class="csnote">With your ${SKILL[sk].name} gear</small>` : ''}</button>`;
 }
@@ -689,7 +666,7 @@ function actionRow(a, sk, L, active) {
   return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card actc${cur ? ' cur' : ''}${lock ? ' locked' : ''}${why1 === 'have' || (why1 === 'recipe' && sideShown(sideOf(a.recipe))) ? ' lit' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
     <div><b>${soon ? a.name : named(a.name)}</b><small>${soon ? dots(a.name !== 'Coming soon' && '<b class="soontag">Coming soon</b>', `Level ${a.lvl}`) + (a.note || '') : a.disabled ? 'Disabled for now: only swords can be used in fights' : why1 === 'have' ? `You have it. ${pct(quiverBack())} of your ammo comes back` : why1 === 'recipe' ? `Crafting level ${a.lvl}. The recipe comes from the side quest ${sideOf(a.recipe).name}` : lock ? `${away} level${away > 1 ? 's' : ''} away` : info}</small>
     ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
-    ${soon || a.disabled || why1 ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${a.once ? 'You only make this once' : rate}</small>`}${a.once && recipe && !lock ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}${!lock && a.drop && ITEMS[a.drop]?.disabled ? '<small class="noeq">Can\'t be equipped yet</small>' : ''}${loot}</div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add ${a.name} to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>`;
+    ${soon || a.disabled || why1 ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${a.once ? 'You only make this once' : rate}</small>`}${a.once && recipe && !lock ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}${!lock && a.drop && ITEMS[a.drop]?.disabled ? '<small class="noeq">Can\'t be equipped yet</small>' : ''}${loot}</div>${lock ? btn : `<span class="abtns">${qaddBtn(vs, a, a.name)}${btn}</span>`}</div>`;
 }
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
@@ -784,7 +761,7 @@ function dunBoxHTML() {
   const run = dunRun(vs), xph = run.x / run.t * 3600 * (1 + (mods(vs).xp || 0)) * (typeof xpBoostMult === 'function' ? xpBoostMult(vs) : 1), food = Math.max(0, run.lost);
   const btn = lock ? `<button class="btn ghost lkbtn" disabled aria-label="${story ? 'Opens in the story' : `Unlocks at level ${a.lvl}`}">${LOCK}${story ? 'Story' : `Lv ${a.lvl}`}</button>` : on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause the dungeon">${PAUSE_IC}</button>` : `<button class="btn ibtn" data-act="${a.id}" aria-label="Enter the Ebony Castle">${PLAY_IC}</button>`;
   const steps = DUN_ROOMS.map((r, i) => `<span class="dstep${i < d.room ? ' done' : i === d.room ? ' here' : ''}" title="${r.name}"><i>${i < d.room ? '✓' : r.foe === 'eb_king' ? '♛' : i + 1}</i></span>`).join('');
-  return `<div class="card dcard${on ? ' cur' : ''}" data-card="${a.id}"><div class="dtop"><div class="ic">${miniTarget(R.look)}</div><div><small>Room ${d.room + 1} of ${DUN_ROOMS.length}</small><b>${R.name}</b><small>${foeOf(R).name}${R.n > 1 ? `s · ${k} of ${R.n} beaten` : ''}</small></div>${lock ? btn : `<span class="abtns"><button class="qadd" data-tqadd="${vs}:${a.id}" aria-label="Add the Ebony Castle to your Task queue" title="Add to Task queue">${TQ_ADD_IC}</button>${btn}</span>`}</div>
+  return `<div class="card dcard${on ? ' cur' : ''}" data-card="${a.id}"><div class="dtop"><div class="ic">${miniTarget(R.look)}</div><div><small>Room ${d.room + 1} of ${DUN_ROOMS.length}</small><b>${R.name}</b><small>${foeOf(R).name}${R.n > 1 ? `s · ${k} of ${R.n} beaten` : ''}</small></div>${lock ? btn : `<span class="abtns">${qaddBtn(vs, a, 'the Ebony Castle')}${btn}</span>`}</div>
     <div class="dsteps">${steps}</div>
     <div class="dfacts"><span><small>One run</small><b>~${minTxt(run.t)}</b></span><span><small>XP per hour</small><b>${fmt(xph)}</b></span><span><small>Food per run</small><b>${food > 0 ? `${fmt(food)} HP` : 'None'}</b></span><span><small>Runs finished</small><b>${fmt(runs)}</b></span></div>
     <p class="dnote">${story ? `Opens in the story <b>The Black Gate</b>, once you've finished its quest <b>${QUESTS[CASTLE_QUEST].name}</b>. Best at ${sk.name} level ${a.best}.` : lock ? `Opens at ${sk.name} level ${a.lvl}. Best at level ${a.best}.` : `${L < a.best ? `Best at ${sk.name} level ${a.best}, so bring good armor and plenty of food. ` : ''}Runs repeat until you stop, also while you're away. If you're knocked out you keep everything and start again from room 1.`}</p></div>`;
@@ -810,7 +787,7 @@ function dunMoved() {
 function openPlaces() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
   const sk = SKILL[vs] || SKILL.strength, L = lvl(sk.id).L, cur = STAGES.some(s => s.id === S.mstage) ? S.mstage : STAGES[0].id;
-  const here = S.on && isCombat(S.act.skill) ? action().stage : null;
+  const here = S.on && S.act.skill === sk.id ? action().stage : null;
   const card = s => { const story = s.dungeon && !castleOpen(), lock = s.soon || story || L < placeNeed(s);
     return `<button class="plcard${s.id === cur ? ' on' : ''}${lock ? ' lock' : ''}" data-place="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}><span class="plimg${s.bg ? '' : ' plq'}"${s.bg ? ` style="background-image:url(${s.bg})"` : ''}>${s.bg ? '' : '?'}</span>${s.id === here ? '<span class="pltag">Fighting</span>' : lock && !s.soon ? `<span class="pltag dim">${story ? 'Story' : `Needs Lv ${placeNeed(s)}`}</span>` : ''}<b>${s.name}</b>${placeSub(s, L, 1)}</button>`; };
   $('sheetBody').innerHTML = `<div class="places"><div class="plhead"><b>Where to fight</b><button class="btn ghost" data-close="1">Close</button></div>
@@ -991,7 +968,7 @@ function gearTap(e) {
   if (pk) { const id = pk.dataset.pick, m = sellMax(id); if (!m) return true; if (bagSell[id]) delete bagSell[id]; else { bagSell[id] = m; sellLast = id; } sellNewest(); $('sbN')?.blur(); rBag(true); return true; }
   const b = e.target.closest('button'); if (!b || b.disabled) return false; const d = b.dataset;
   if (d.eqopen) { openEquip(d.eqopen); return true; }
-  if (d.jwear) { const sk = S.act.skill; if (equip(d.jwear, sk)) { toast(`${ITEMS[d.jwear].name} is on for ${eqLabel(SKILL[sk])}`); eqChanged(sk); } rSheet(); return true; }
+  if (d.jwear) { const sk = S.act.skill; if (equip(d.jwear, sk)) { toast(`${ITEMS[d.jwear].name} ${isAre(ITEMS[d.jwear].name)} on for ${eqLabel(SKILL[sk])}`); eqChanged(sk); } rSheet(); return true; }
   if (d.eqslot) { eqSlot = d.eqslot; eqNew = []; rEquip(); $('sheetBody').scrollTop = 0; return true; }
   if (d.eqback) { eqSlot = null; eqNew = []; rEquip(); return true; }
   if (d.eqput) { if (equip(d.eqput, eqSk)) { eqSlot = null; eqNew = [ITEMS[d.eqput].slot]; eqChanged(eqSk); } rEquip(); return true; }
@@ -1076,7 +1053,7 @@ function catchesOf(id, it) {
 /* Gear: what wearing or holding it does */
 const TOOL_DOES = { logging: 'chop trees', mining: 'mine rocks', smithing: 'smelt bars and forge gear', fletching: 'make arrows and bows' };
 function gearUse(id, it) {
-  const sk = SKILL[it.skill], many = /(gloves|boots|legs|goggles|overalls)$/.test(it.name);
+  const sk = SKILL[it.skill], many = isMany(it.name);
   if (sk.soon) return [`For ${sk.name}, which is coming ${LATER}`];
   if (!isCombat(it.skill)) return bySpot(it) ? catchesOf(id, it) : it.slot === 'mainHand' ? [`Equip it to ${TOOL_DOES[it.skill] || 'train'} (${sk.name})`] : [`Wear ${many ? 'them' : 'it'} while training ${sk.name} to get ${many ? 'their' : 'its'} bonus`];
   if (it.slot !== 'mainHand') return [`${it.slot === 'offHand' ? 'Hold it' : many ? 'Wear them' : 'Wear it'} in fights to take less damage`];
@@ -1771,7 +1748,7 @@ function rSettings() {
   const song = S.set.song || 'whimsical', txt = textPick();
   const signed = typeof CLOUD !== 'undefined' && CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Signed in') : 'Guest adventurer';
   $('p-settings').innerHTML = `<h2>Settings</h2>
-  <button class="set profrow" data-prof="profile"><span class="pav">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span><span><b>${esc(nm)}</b><small>${signed ? 'Title, account and combat stats' : 'Sign in to save your progress'}</small></span><span class="chev">›</span></button>
+  <button class="set profrow" data-prof="profile"><span class="pav">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span><span><b>${esc(nm)}</b><small>${signed ? 'Title, account and game stats' : 'Sign in to save your progress'}</small></span><span class="chev">›</span></button>
   <div class="sgrid">
   ${grp('Sound', `${'audioSession' in navigator ? sw('loud', 'Play sound in silent mode', 'Off: the game is quiet when your iPhone is on silent, and plays alongside your own music') : ''}
     <button class="set" role="switch" aria-checked="${!!S.set.music}" data-set="music"><span><b>Music</b></span><span class="sw"></span></button>${slider('vol', 'Music volume', S.set.vol ?? .5)}
@@ -1865,19 +1842,16 @@ function openSkill(id) {
   if (vs !== id) skillTab = 'actions';
   vs = id;
   if (isCombat(id)) {
-    /* Picking a combat style on the Skills screen: an ongoing fight carries on with the new style */
-    /* 0.1.112a: each style remembers its own area and monster, so the fight moves to where you were with it. The first time, it stays where you are if your level is enough */
-    const hurt = S.hp / hpMax();
+    /* 0.1.115d: opening a style only looks at it, like any other skill. What you're doing goes on until you start something else.
+       Each style remembers its own area; the first time, it's the one you're in if your level is enough */
+    const hurt = S.hp / hpMax(), was = hpStyle();
     if (S.style !== id) {
-      const was = MONSTERS.find(m => m.id === S.act.action), mine = lastFor(id), L = lvl(id).L, here = STAGES.find(s => s.id === S.mstage), can = s => s && !s.soon && L >= placeNeed(s) && (!s.dungeon || castleOpen());
+      const mine = lastFor(id), L = lvl(id).L, here = STAGES.find(s => s.id === S.mstage), can = s => s && !s.soon && L >= placeNeed(s) && (!s.dungeon || castleOpen());
       S.mst = { ...S.mst, [S.style]: S.mstage };
       S.mstage = S.mst[id] || mine?.stage || (can(here) ? here.id : [...STAGES].reverse().find(s => !s.dungeon && can(s))?.id || STAGES[0].id);
-      if (isCombat(S.act.skill) && !archerWhy(id)) {   // (no bow or no arrows: the fight you're in goes on)
-        const best = [...MONSTERS].reverse().find(m => m.stage === S.mstage && !m.dev && !m.dun && L >= m.lvl), to = (mine?.stage === S.mstage && mine) || (was && L >= was.lvl && was.stage === S.mstage && was) || best || mine || MONSTERS[0];
-        S.act = { skill: id, action: to.id }; S.last = { ...S.last, [id]: to.id }; if (S.on) S.mstage = to.stage; hits = 0; if (to.dun) dunSettle(); restart();
-      }
+      if (S.act.skill === id) S.mstage = action()?.stage || S.mstage;   // where that fight is
     }
-    S.style = id; S.hp = Math.min(1, hurt || 0) * hpMax();   // each style has its own health: you stay as hurt as you were
+    S.style = id; if (hpStyle() !== was) S.hp = Math.min(1, hurt || 0) * hpMax();   // each style has its own health: you stay as hurt as you were
     save(); go('combat');
   } else go('skill');
 }
@@ -1912,14 +1886,14 @@ function startAction(sk, actId) {
   if (isCombat(sk)) { const w = wornWeapon(sk); if (w && dura(w) < 50 && !pickStone(w)) setTimeout(() => toast(`Your ${ITEMS[w].name.toLowerCase()} is dull (${Math.floor(dura(w))}%), so you'll hit for less. Whetstones are in the Shop.`), 600); }
   const a = SKILL[sk].actions.find(x => x.id === actId);
   if (a && a.inputs && canMake(a) < 1) { toast(`Not enough materials for ${a.name}`); return; }
-  if (a && a.soon) { toast(`${a.name} is coming soon`); return; }
+  if (a && a.soon) { toast(`${a.name} ${isAre(a.name)} coming soon`); return; }
   if (a?.dun && !castleOpen()) { toast(castleMsg()); return; }
-  if (a && a.disabled) { toast(`${a.name} is disabled for now`); return; }
+  if (a && a.disabled) { toast(`${a.name} ${isAre(a.name)} disabled for now`); return; }
   const miss = a && !a.hp && needTool(sk, a);
   if (miss) { toast(`You need a ${ITEMS[miss].name.toLowerCase()} for ${SKILL[sk].name}. ${ITEMS[miss].noBuy ? 'Forge one in Smithing' : 'Buy one in the Shop'}`); return; }
   if (a && a.tool) S.load[sk].mainHand = a.tool;   // fishing: pick up the right tool
   if (tooHurt(sk)) return;
-  S.act = { skill: sk, action: actId }; S.last = { ...S.last, [sk]: actId }; S.on = true; hits = 0;
+  setAct({ skill: sk, action: actId }); S.last = { ...S.last, [sk]: actId }; S.on = true; hits = 0;
   if (a?.dun) dunSettle();
   restart(); rScene(); rAll(); setSong();
 }
@@ -2038,10 +2012,10 @@ function onTap(e) {
   if (b.disabled) return; const d = b.dataset;
   if (d.close) { closeSheet(); return; }
   if (d.places) { openPlaces(); return; }
-  if (d.place) { const s = STAGES.find(x => x.id === d.place); if (s?.soon) { toast(`${s.name} is coming soon`); return; } S.mstage = d.place; const m = firstIn(d.place), fighting = S.on && isCombat(S.act.skill), sk = isCombat(vs) ? vs : S.style || 'strength';
+  if (d.place) { const s = STAGES.find(x => x.id === d.place); if (s?.soon) { toast(`${s.name} is coming soon`); return; } S.mstage = d.place; const m = firstIn(d.place), sk = isCombat(vs) ? vs : S.style || 'strength', fighting = S.on && S.act.skill === sk;
     areaPeek = !fighting && m && lvl(sk).L < m.lvl ? d.place : null;
     if (s?.dungeon && !castleOpen()) areaPeek = !fighting ? d.place : null;   // a look from outside
-    else if (!fighting && m && lvl(sk).L >= m.lvl) { S.last = { ...S.last, [sk]: m.id }; if (isCombat(S.act.skill)) { S.act.action = m.id; hits = 0; restart(); } }   // not fighting: start from the area's first monster (a paused fight too, so Play fights what you see)
+    else if (!fighting && m && lvl(sk).L >= m.lvl) { S.last = { ...S.last, [sk]: m.id }; if (S.act.skill === sk) { S.act.action = m.id; hits = 0; restart(); } }   // not fighting: start from the area's first monster (a paused fight too, so Play fights what you see)
     save(); closeSheet(); rSkill(); if (!fighting && stageView()) { rScene(); rAll(); } return; }
   if (d.autoeat) { S.set.autoEat = d.autoeat === 'on'; save(); openFood(); rSegs(); return; }
   if (d.eatat) { S.set.eatAt = +d.eatat; save(); openFood(); rSegs(); return; }
@@ -2083,6 +2057,7 @@ function onTap(e) {
   if (d.sub) { scrollToList(); return; }
   if (d.song) { S.set.song = d.song; setSong(); rSettings(); save(); return; }
   if (d.prof) { openProfile(d.prof); return; }
+  if (d.cseq) { openEquip(d.cseq); return; }
   if (d.ptab) { openProfile(d.ptab); return; }
   if (d.title) { S.title = d.title === 'none' ? '' : d.title; profUp() ? openProfile() : rSettings(); save(); if (typeof pushRank === 'function') { pushRank().catch(() => {}); CLOUD.dirty = true; cloudPush(); }   /* the server puts earned titles on the Rankings with the save */ toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
   if (d.text) { if (d.text === textDef()) delete S.set.text; else S.set.text = d.text; applyLook(); rSettings(); save(); return; }
@@ -2333,7 +2308,7 @@ function rareShow() {
   el.className = 'lvlup rarepop';
   el.innerHTML = `<div class="rays"></div><div class="lvcard rarecard${list ? ' rarelist' : ''}">` + (list
     ? `<small>${head}</small>${top.map(i => { const q = rar(i); return `<button class="rarerow" data-rare="${i}"><span class="rareic">${itemIcon(i)}</span><span class="rarent"><strong>${nm(i)}</strong>${q ? `<i style="color:${q.c}">${q.name}</i>` : ''}</span></button>`; }).join('')}${more ? `<em>and ${more} more</em>` : ''}<em>They're in your Inventory</em>`
-    : `<span class="rareic">${itemIcon(id)}</span><small>${head}</small><b class="rarenm">${nm(id)}</b>${r ? `<span style="color:${r.c}">${r.name}</span>` : ''}<em>${many ? `Also: ${ids.slice(1).map(nm).join(', ')}` : it.slot ? 'Equip it from your Inventory' : 'Added to your Inventory'}</em>`) + '</div>';
+    : `<span class="rareic">${itemIcon(id)}</span><small>${head}</small><b class="rarenm">${nm(id)}</b>${r ? `<span style="color:${r.c}">${r.name}</span>` : ''}<em>${many ? `Also: ${ids.slice(1).map(nm).join(', ')}` : it.slot ? `Equip ${itThem(it.name)} from your Inventory` : 'Added to your Inventory'}</em>`) + '</div>';
   el.querySelector('.lvcard').addEventListener('click', e => { const t = e.target.closest('[data-rare]')?.dataset.rare || (list ? null : id); el.done(); if (t) openSheet(t); });   // tap it to see the item
   popCard(el, list ? 4200 + 700 * (top.length - 1) : 4200, 'rare', over);
   if (list) el.style.animationDuration = 4200 + 700 * (top.length - 1) + 'ms';
@@ -2400,7 +2375,7 @@ function rSheet() {
     const sell = own && sv ? sellCard(spare && !S.locked[id] ? sellBox(id, spare, sv, spare < own) : '', S.locked[id] ? 'Locked, so it can\'t be sold'
       : eq && !spare ? `${bySpot(it) ? 'Fish somewhere else first' : removable(it.slot, it.skill) ? 'Take it off' : 'Equip something else'} to sell it for ${COIN}${fmt(sv)}` : eq ? 'You keep the one you wear' : `${COIN}${fmt(sv)} each`, lockBtn)
       : own ? `<p class="note" style="text-align:left;margin:8px 0 0;width:100%">${it.noSell ? 'This item can\'t be sold.' : 'Starter gear can\'t be sold.'}</p>` : '';
-    const upNote = betterGear(id) ? `<p class="note upnote">▲ ${ITEMS[loadout(it.skill)[it.slot]] ? `Better than your ${ITEMS[loadout(it.skill)[it.slot]].name}` : `Nothing is worn here yet. Equip it to get its bonus`}</p>` : '';
+    const upNote = betterGear(id) ? `<p class="note upnote">▲ ${ITEMS[loadout(it.skill)[it.slot]] ? `Better than your ${ITEMS[loadout(it.skill)[it.slot]].name}` : `Nothing is worn here yet. Equip ${itThem(it.name)} to get ${isMany(it.name) ? 'their' : 'its'} bonus`}</p>` : '';
     const edge = eq && wornWeapon('strength') === id ? `<button class="btn gold" data-openwhet="1">Sharpen (${Math.floor(dura(id))}%)</button>` : '';
     acts = edge + upNote + (it.disabled ? '<button class="btn ghost" disabled>Can\'t be equipped yet</button>' : bySpot(it) && own ? `<button class="btn ghost" disabled>${eq ? 'In use' : 'Owned'}</button>` : eq ? `<button class="btn ghost" disabled>Equipped</button>${removable(it.slot, it.skill) ? `<button class="linkbtn" data-unequip="${it.skill}:${it.slot}">Take it off</button>` : ''}`
       : own && meets ? `<button class="btn" data-equip="${id}">Equip</button>`
@@ -2722,10 +2697,10 @@ const inMore = id => document.querySelector(`.tabs [data-tab=${id}]`)?.matches('
 function toggleMore(btn) {
   let m = $('moreMenu'); if (m && !m.hidden) { closeMore(); return; }
   if (!m) { m = document.createElement('div'); m.id = 'moreMenu'; m.className = 'moremenu'; m.setAttribute('role', 'menu'); document.body.append(m);
-    m.addEventListener('click', e => { const t = e.target.closest('[data-more]'); if (t) { closeMore(); t.dataset.more === 'wiki' ? openWiki() : go(t.dataset.more); } }); }   // the Guide from the menu always starts at its front page
+    m.addEventListener('click', e => { const t = e.target.closest('[data-more]'); if (t) { closeMore(); t.dataset.more === 'calc' ? openCalc('') : t.dataset.more === 'wiki' ? openWiki() : go(t.dataset.more); } }); }   // the Guide from the menu always starts at its front page
   m.innerHTML = MORE_ALL.filter(([id]) => inMore(id)).map(([id, name]) => { const tb = document.querySelector(`.tabs [data-tab=${id}]`), src = tb?.querySelector('svg');
     const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.up') && !tb.matches('.hnew') ? '<i class="mnew mbuild">BUILD</i>' : tb?.matches('.dot, .hnew, .badge') ? `<i class="mnew">${['inbox', 'journal', 'events'].includes(id) ? tb.dataset.count : id === 'shop' && tb.matches('.badge') ? 'REWARD' : 'NEW'}</i>` : '';
-    return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span>${tag}</button>`; }).join('');
+    return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span>${tag}</button>${id === 'wiki' ? `<button role="menuitem" data-more="calc">${CALC_IC}<span>Calculator</span></button>` : ''}`; }).join('');
   m.hidden = false; btn.setAttribute('aria-expanded', 'true');
   /* place it next to the button: above a bottom bar, below a top bar, to the right of a side bar */
   const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
@@ -2767,7 +2742,7 @@ function shopMax(e) {   // packs you can afford and are allowed
 function shopBuy(id, packs) {
   const e = shopEntry(id); if (!e) return;
   const n = Math.min(packs, shopMax(e));
-  if (n < 1) { toast(e.tool && S.inv[id] > 0 ? `You already have a ${ITEMS[id].name}` : e.tool && !meetsReq(id) ? `${ITEMS[id].name} needs ${SKILL[ITEMS[id].skill].name} level ${ITEMS[id].req}` : S.coins < e.price ? `Not enough coins for ${ITEMS[id].name}` : `That's all the ${plural(id, 2)} for today. More tomorrow!`); return; }
+  if (n < 1) { toast(e.tool && S.inv[id] > 0 ? `You already have a ${ITEMS[id].name}` : e.tool && !meetsReq(id) ? `${ITEMS[id].name} ${isMany(ITEMS[id].name) ? 'need' : 'needs'} ${SKILL[ITEMS[id].skill].name} level ${ITEMS[id].req}` : S.coins < e.price ? `Not enough coins for ${ITEMS[id].name}` : `That's all the ${plural(id, 2)} for today. More tomorrow!`); return; }
   if (!addItem(id, n * e.pack)) return;   // inventory full: nothing bought
   const paid = shopCost(e, n); S.coins -= paid;
   if (e.daily) { if ((S.shopDay || {}).day !== dayKey()) S.shopDay = { day: dayKey() }; S.shopDay[id] = (S.shopDay[id] || 0) + n * e.pack; }
@@ -2947,7 +2922,7 @@ document.addEventListener('click', e => {
   closeSheet(); if (g.dataset.moneyGo === 'ach') { jTab = 'ach'; go('journal'); } else go(g.dataset.moneyGo === 'shop' ? 'shop' : 'bag');
 });
 nowTabKey = ''; rNowTab();   // labels are wrapped now, so fill the training tab in
-$('now').addEventListener('click', e => { if (e.target.closest('#nowPause') || e.target.closest('#nowQueue')) return; S.set[bigKey()] = !isBig(); setCompact(); save(); requestAnimationFrame(fitView); });
+$('now').addEventListener('click', e => { if (e.target.closest('#nowPause,#nowQueue,#nowCalc')) return; S.set[bigKey()] = !isBig(); setCompact(); save(); requestAnimationFrame(fitView); });
 $('now').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === $('now')) { e.preventDefault(); $('now').click(); } });
 /* Pause or resume whatever the character is doing */
 $('qTrack').addEventListener('click', () => $('now').click());   // tapping the quest page expands or shrinks the banner too
@@ -3272,6 +3247,17 @@ const tqSay = e => e.dq ? dqStep(e) : `${tqGoalTxt(e)} · ${tqName(e)}`;
 const tqProg = e => e.max ? (n => `${tqGot(e) ? `${fmt(tqGot(e))} made, ` : ''}about ${fmt(n)}${tqGot(e) ? ' more' : ''}`)(tqEst(e.sk, tqAct(e.sk, e.id) || {})) : e.mode === 'lvl' ? `level ${lvl(e.sk).L} of ${e.target}` : `${fmt(Math.min(tqTgt(e), tqGot(e)))} of ${fmt(tqTgt(e))}`;
 const tqPct = e => e.max ? tqGot(e) / Math.max(1, tqGot(e) + tqEst(e.sk, tqAct(e.sk, e.id) || {})) * 100 : e.mode === 'lvl' ? Math.min(100, Math.max(0, ((S.skills[e.sk]?.xp || 0) - (e.xp0 ?? S.skills[e.sk]?.xp ?? 0)) / Math.max(1, xpTo(e.target) - (e.xp0 ?? 0)) * 100)) : Math.min(100, tqGot(e) / Math.max(1, tqTgt(e)) * 100);
 const TQ_ADD_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h11M4 12h11M4 18h7M18 14v8M14 18h8"/></svg>';
+/* 0.1.116: the same list with a check mark: it's in your queue already (on its own, or as a daily quest that isn't done) */
+const TQ_IN_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11M4 12h9M4 18h5M12.500 18l3 3 6-7.500"/></svg>';
+const tqHas = (sk, id) => tqList().filter(e => e.dq ? dqList(e).some(q => q.a === id && q.s === sk && dqRest(q) > 0) : e.sk === sk && e.id === id);
+const qaddTxt = (on, name) => on ? `${name[0].toUpperCase() + name.slice(1)} is in your Task queue. Tap to add more` : `Add ${name} to your Task queue`;
+const qaddBtn = (sk, a, name) => { const on = tqHas(sk, a.id).length > 0; return `<button class="qadd${on ? ' in' : ''}" data-tqadd="${sk}:${a.id}" data-qn="${name}" aria-label="${qaddTxt(on, name)}" title="${on ? 'In your Task queue' : 'Add to Task queue'}">${on ? TQ_IN_IC : TQ_ADD_IC}</button>`; };
+/* the queue changed: every button on the screen shows it, without redrawing the list */
+function qaddMarks() {
+  document.querySelectorAll('.qadd[data-tqadd]').forEach(b => { const [sk, id] = b.dataset.tqadd.split(':'), on = tqHas(sk, id).length > 0; if (on === b.classList.contains('in')) return;
+    b.classList.toggle('in', on); b.innerHTML = on ? TQ_IN_IC : TQ_ADD_IC; b.title = on ? 'In your Task queue' : 'Add to Task queue'; b.setAttribute('aria-label', qaddTxt(on, b.dataset.qn)); });
+}
+const CALC_IC = '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v4h10V5H7zm0 6.500v2.500h2.500v-2.500H7zm3.750 0v2.500h2.500v-2.500h-2.500zm3.750 0v2.500H17v-2.500h-2.500zM7 16v2.500h2.500V16H7zm3.750 0v2.500h2.500V16h-2.500zm3.750 0v2.500H17V16h-2.500z"/></svg>';
 const TQ_IC = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>';
 const TQ_PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
 const TQ_PAUSE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/></svg>';
@@ -3291,7 +3277,7 @@ function tqStart(quiet) {
   if (a.hp) healUp();
   /* remember what you were doing before the queue took over, to go back to it when the queue is done */
   if (!tqChain && S.on && S.act?.skill && !tqList().some(x => x.sk === S.act.skill && x.id === S.act.action)) S.tqPrev = { skill: S.act.skill, action: S.act.action };
-  if (quiet) { if (a.tool) S.load[e.sk].mainHand = a.tool; S.act = { skill: e.sk, action: e.id }; S.last = { ...S.last, [e.sk]: e.id }; S.on = true; }
+  if (quiet) { if (a.tool) S.load[e.sk].mainHand = a.tool; setAct({ skill: e.sk, action: e.id }); S.last = { ...S.last, [e.sk]: e.id }; S.on = true; }
   else { S.tqRun = false; startAction(e.sk, e.id); }
   if (!(S.on && S.act.skill === e.sk && S.act.action === e.id)) return false;
   e.base = S.stats.targets[e.id] || 0; if (e.xp0 == null) e.xp0 = S.skills[e.sk]?.xp || 0;
@@ -3306,7 +3292,7 @@ function tqBack(quiet) {
   if (a.inputs && canMake(a) < 1) return false;
   if (a.hp && archerWhy(p.skill)) return false;
   if (!a.hp && needTool(p.skill, a)) return false;
-  if (quiet) { if (a.tool) S.load[p.skill].mainHand = a.tool; S.act = { ...p }; S.last = { ...S.last, [p.skill]: p.action }; S.on = true; }
+  if (quiet) { if (a.tool) S.load[p.skill].mainHand = a.tool; setAct({ ...p }); S.last = { ...S.last, [p.skill]: p.action }; S.on = true; }
   else startAction(p.skill, p.action);
   return !!(S.on && S.act.skill === p.skill && S.act.action === p.action);
 }
@@ -3360,12 +3346,16 @@ function rTq(fromAll) {
   if (!b) {   // the queue button and pause share one spot in the bar, so its layout stays the same
     b = document.createElement('button'); b.id = 'nowQueue'; b.type = 'button'; b.className = 'nqueue'; b.setAttribute('aria-label', 'Task queue');
     const pb = $('nowPause'), wrap = document.createElement('span'); wrap.className = 'nbtns'; pb.before(wrap); wrap.append(b, pb);
-    b.addEventListener('click', e => { e.stopPropagation(); openTq(); }); }
+    b.addEventListener('click', e => { e.stopPropagation(); openTq(); });
+    {   // 0.1.116: the Skill Calculator, for what you're doing now
+      const c = document.createElement('button'); c.id = 'nowCalc'; c.type = 'button'; c.className = 'nqueue ncalc'; c.setAttribute('aria-label', 'Skill Calculator'); c.title = 'Skill Calculator'; c.innerHTML = CALC_IC; b.before(c);
+      c.addEventListener('click', e => { e.stopPropagation(); closeSheet(); cPick(S.act.skill, S.act.action); openWiki('c:', cSk); wkTop(); }); } }
   const n = tqList().length;
   b.innerHTML = TQ_IC + (n ? `<span class="nqn">${n}</span>` : '');
   b.classList.toggle('on', tqRunning());
   b.classList.toggle('has', !!n && !tqRunning());
   if (tqOpen && !$('sheet').hidden) openTq();
+  qaddMarks();
 }
 let tqOpen = false, tqSig = '', tqSureAt = 0;
 /* Adding a task: pick an amount or a level to reach */
@@ -3375,7 +3365,7 @@ const tqRoom = () => tqList().length < tqCap() + 1;   // the current task plus o
 function openTqAdd(sk, id) {
   const a = tqAct(sk, id); if (!a) return;
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false; tqMaxOn = false; const mx = tqMode === 'n' && tqMaxOk(a);
-  const cap = tqCap(), n = tqList().length, idle = !S.on && !n, L = lvl(sk).L;
+  const cap = tqCap(), n = tqList().length, idle = !S.on && !n, L = lvl(sk).L, inQ = tqHas(sk, id);
   const ic = a.hp || a.steal ? `<span class="ic">${miniTarget(a.look)}</span>` : a.drop ? rIcon(a.drop) : skillIcon(SKILL[sk]);
   let body;
   if (!cap) body = `<p class="sdesc">The Task queue lines up jobs one after another, like “Chop 500 Oak logs, then mine Coal until level 40”, and keeps going while you're away.</p>
@@ -3385,14 +3375,14 @@ function openTqAdd(sk, id) {
   else {
     const def = tqMode === 'lvl' ? Math.min(MAX_LVL, L + 1) : a.dun ? 5 : a.hp ? 50 : 100;
     body = `<div class="seg seg2 tqmode" role="tablist"><button role="tab" data-tqmode="n" aria-selected="${tqMode === 'n'}">${a.dun ? 'Number of runs' : a.hp ? 'Number of kills' : 'Amount'}</button><button role="tab" data-tqmode="lvl" aria-selected="${tqMode === 'lvl'}">Reach a level</button></div>
-      <label class="tqnum"><span>${tqMode === 'lvl' ? `${SKILL[sk].name} level to reach (now ${L})` : a.dun ? 'How many runs to finish' : a.hp ? `How many ${a.name}s to defeat` : a.steal ? 'How many times to steal' : `How many to ${a.inputs ? 'make' : 'get'}`}</span>
+      <label class="tqnum"><span>${tqMode === 'lvl' ? `${SKILL[sk].name} level to reach (now ${L})` : a.dun ? 'How many runs to finish' : a.hp ? `How many ${a.name}s to defeat` : a.steal ? 'How many times to steal' : `How many to ${sk === 'fishing' ? 'catch' : a.inputs ? 'make' : 'get'}`}</span>
         <input id="tqN" type="number" inputmode="numeric" min="${tqMode === 'lvl' ? L + 1 : 1}" max="${tqMode === 'lvl' ? MAX_LVL : 99999}" value="${def}"></label>
       <div class="tqqs${tqMode === 'lvl' ? ' three' : mx ? ' five' : ''}">${(tqMode === 'lvl' ? [1, 5, 10] : a.dun ? [1, 5, 10, 25] : [50, 100, 500, 1000]).map(v => `<button class="qs" data-tqq="${v}">+${mx && v >= 1000 ? v / 1000 + 'k' : fmt(v)}</button>`).join('')}${mx ? '<button class="qs qmax" data-tqq="max" aria-pressed="false">Max</button>' : ''}</div>${mx ? '<p class="note tqmaxn" id="tqMaxN" hidden></p>' : ''}
       ${idle ? `<button class="btn gold sellq" data-tqput="${sk}:${id}">Start now</button>`
         : `<div class="tqputs"><button class="btn gold" data-tqput="${sk}:${id}">Add to queue</button><button class="btn ghost" data-tqput="${sk}:${id}" data-tqtop="1"${n ? '' : ' disabled'}>Top of queue</button></div>`}
       <p class="note">${idle ? 'Nothing is running, so it starts right away.' : tqRunning() ? 'It starts when the queue reaches it. Top of queue starts it now; the current task waits with its progress.' : 'Your queue is paused: tap Start queue in the Task queue when you\'re ready.'}</p>`;
   }
-  $('sheetBody').innerHTML = `<div class="shead">${ic}<div><b>${a.title || a.name}</b><small>${SKILL[sk].name} · Task queue</small></div><button class="btn ghost" data-close="1">Close</button></div>${body}`;
+  $('sheetBody').innerHTML = `<div class="shead">${ic}<div><b>${a.title || a.name}</b><small>${SKILL[sk].name} · Task queue</small></div><button class="btn ghost" data-close="1">Close</button></div>${inQ.length ? `<button class="tqin" data-tqopen="1">${TQ_IN_IC}<span><b>Already in your queue</b><small>${inQ.map(tqLine).join(', ')}</small></span><em>See queue ›</em></button>` : ''}${body}`;
   $('sheet').hidden = false; tqFor = `${sk}:${id}`;
 }
 function tqMaxSet(on) {
@@ -3755,7 +3745,7 @@ function assistFallback(quiet, why, fromQueue) {
   const sk = [first, ...ASSIST_SKILLS.filter(k => k !== first)].find(can); if (!sk) return false;
   const a = can(sk);
   if (S.on && S.act.skill === sk && S.act.action === a.id) return !!fromQueue;
-  if (quiet) { S.act = { skill: sk, action: a.id }; S.last = { ...S.last, [sk]: a.id }; S.on = true; awayNotes.push(`${why ? why + ' ' : ''}The AFK Assistant switched you to ${a.name}.`); }
+  if (quiet) { setAct({ skill: sk, action: a.id }); S.last = { ...S.last, [sk]: a.id }; S.on = true; awayNotes.push(`${why ? why + ' ' : ''}The AFK Assistant switched you to ${a.name}.`); }
   else { startAction(sk, a.id); if (!(S.on && S.act.skill === sk)) return false; toast(`${why ? why + ' ' : ''}AFK Assistant: now ${SKILL[sk].verb.toLowerCase()} ${a.name}`); }
   S.stats.assisted = (S.stats.assisted || 0) + 1;
   return true;
@@ -3798,7 +3788,7 @@ function autoGear() {
   for (const s of eqSkills()) { const ids = autoUps(s.id).filter(id => equip(id, s.id));
     if (ids.length) { got.push(...ids); if (S.act.skill === s.id) restart(); } }
   if (!got.length) return;
-  toast(got.length > 1 ? `Auto-Equip: ${got.length} pieces of better gear are on` : `Auto-Equip: ${ITEMS[got[0]].name} is on`);
+  toast(got.length > 1 ? `Auto-Equip: ${got.length} pieces of better gear are on` : `Auto-Equip: ${ITEMS[got[0]].name} ${isAre(ITEMS[got[0]].name)} on`);
   rScene(); rAll(); rDots(); checkQuest(); save();
   if (!$('sheet').hidden && $('sheetBody').querySelector('.eqm')) { eqNew = got.filter(id => ITEMS[id].skill === eqSk || (ITEMS[id].jewel && loadout(eqSk)[ITEMS[id].slot] === id)).map(id => ITEMS[id].slot); rEquip(); }
 }

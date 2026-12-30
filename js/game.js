@@ -213,7 +213,7 @@ function outOf(a) {
 function onceMade(a) {
   bigPop('You made it', ITEMS[a.drop].name, a.drop === 'hunter_quiver' ? `${pct(quiverBack())} of your arrows and bolts now come back` : 'One of a kind', itemIcon(a.drop), 'Tap to see it', a.drop === 'hunter_quiver' ? 'quiver' : 'bag');
   if (typeof tqRunning === 'function' && tqRunning() && (tqFinish() || tqBack())) { rAll(); save(); return; }
-  if (typeof assistFallback === 'function' && assistFallback(false, `Your ${ITEMS[a.drop].name} is finished.`)) { rAll(); save(); return; }
+  if (typeof assistFallback === 'function' && assistFallback(false, `Your ${ITEMS[a.drop].name} ${isAre(ITEMS[a.drop].name)} finished.`)) { rAll(); save(); return; }
   S.on = false; onceTidy();
 }
 
