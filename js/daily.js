@@ -124,7 +124,7 @@ function dqPool() {
   }
   return out;
 }
-function dqTime(a, sk) { try { const t = a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk); return t > 0 ? t : 3; } catch (e) { return 3; } }
+function dqTime(a, sk) { try { const t = a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingOwn(sk); return t > 0 ? t : 3; } catch (e) { return 3; } }
 const dqPick = (rand, list) => list[Math.floor(rand() * list.length)];
 function dqMake(rand, day) {
   const pool = dqPool(); if (!pool.length) return null;

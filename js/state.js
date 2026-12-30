@@ -407,7 +407,9 @@ function sell(id) { if (id === 'hunter_quiver') return 0; const n = S.inv[id] ||
 /* ---------- action timing and rewards ---------- */
 const devK = () => typeof devSpeed === 'number' ? devSpeed : 1;   // dev panel speed boost
 /* seconds per swing; in combat, the weapon's attack speed */
-const swingT = (sk = S.act.skill) => (isCombat(sk) ? weaponSpd(sk) : 1.1 / (1 + mods(sk).speed)) / devK();
+const swingOwn = (sk = S.act.skill) => (isCombat(sk) ? weaponSpd(sk) : 1.1 / (1 + mods(sk).speed)) / devK();
+const evFast = sk => isCombat(sk) || typeof evShare !== 'function' ? 1 : 1 + EV_FAST * evShare('fast', sk);   // 0.1.114: some events make a skill faster
+const swingT = (sk = S.act.skill) => swingOwn(sk) / evFast(sk);
 
 /* ---------- COMBAT ----------
    Attack:   from your style's level (+5 at Lv 1 up to +90 at Lv 90), scaled by weapon speed so
@@ -589,7 +591,8 @@ const quiverUp = () => Math.max(0, Math.min(QUIVER_PRICES.length, Math.floor(S.q
 const quiverBack = () => S.inv.hunter_quiver > 0 ? QUIVER_BACK[quiverUp()] : 0;
 /* The style to fight with for materials: an archer with no bow or nothing left to shoot uses Strength */
 const matStyle = () => { const st = S.style && !SKILL[S.style]?.soon ? S.style : 'strength'; return st === 'dexterity' && archerWhy('dexterity') ? 'strength' : st; };
-const ammoRate = (a, sk) => shotRate(a, sk) * (1 - quiverBack());
+const ammoBack = () => { const q = quiverBack(); return q + (1 - q) * .5 * evOf('ammo', 'dexterity'); };   // an event gives half of the rest back
+const ammoRate = (a, sk) => shotRate(a, sk) * (1 - ammoBack());
 /* fightFor, using up ammo. An archer stops early when the arrows in use run out (fightRun carries on with the next best) */
 function fightPart(a, sec) {
   if (S.act.skill !== 'dexterity') return fightFor(a, sec);

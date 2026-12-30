@@ -3475,7 +3475,7 @@ function dqKo(quiet) {
 /* About how long the entry has left, in seconds, materials included */
 function dqSecs(sk, a, n, k = 0) {
   if (!a || k > 6 || !(n > 0)) return 0;
-  const tries = a.hp ? n : n / Math.max(.05, successFor(a, sk)); let t = tries * (a.dun ? dunRun(sk).t : a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingT(sk));
+  const tries = a.hp ? n : n / Math.max(.05, successFor(a, sk)); let t = tries * (a.dun ? dunRun(sk).t : a.hp ? killTime(a, sk) : swingsFor(a, sk) * swingOwn(sk));
   if (a.hp && sk === 'dexterity' && !k) { const short = ammoFor(a, n) - ammoHave(), x = short > 0 && ammoMake()[0]; if (x) t += dqSecs(x.sk, x.a, short / dropPer(x.a, x.a.drop), 1); }   // its arrows too
   for (const id in a.inputs || {}) if (!BAITS.includes(id)) { const short = tries * (1 - Math.min(.9, mods(sk).save || 0)) * a.inputs[id] - (S.inv[id] || 0), x = short > 0 && dqSources(id).find(y => lvl(y.sk).L >= y.a.lvl); if (x) t += dqSecs(x.sk, x.a, short / dropPer(x.a, id), k + 1); }
   return t;
@@ -3520,12 +3520,12 @@ const tqLine = e => e.dq ? `${dqStep(e)} · ${tqProg(e)}` : `${tqGoalTxt(e)} · 
 function tqTime(e) {
   if (e.dq) return { t: dqEtaSecs(e) };
   const a = tqAct(e.sk, e.id); if (!a) return { t: 0 };
-  const ok = a.hp ? 1 : Math.max(.05, successFor(a, e.sk)), one = a.dun ? dunRun(e.sk).t : a.hp ? killTime(a, e.sk) : swingsFor(a, e.sk) * swingT(e.sk);
+  const ok = a.hp ? 1 : Math.max(.05, successFor(a, e.sk)), one = a.dun ? dunRun(e.sk).t : a.hp ? killTime(a, e.sk) : swingsFor(a, e.sk) * (e === tqHead() ? swingT(e.sk) : swingOwn(e.sk));
   const tries = (e.mode === 'lvl' ? goalXp(e) / xpEach(a, e.sk) : tqLeft(e)) / ok, bait = Object.keys(a.inputs || {}).every(id => BAITS.includes(id)) && restockOn();
   const can = a.inputs && !bait ? canMake(a) / (1 - Math.min(.9, mods(e.sk).save || 0)) : Infinity;
   if (e.max) return { t: can * one };
   let t = tries * one;
-  if (e.mode === 'lvl' && e === tqHead() && typeof boostSecs === 'function') t = boostSecs(t, e.sk);   // double XP, for as long as it lasts
+  if (e === tqHead() && typeof boostSecs === 'function' && (e.mode === 'lvl' || evFast(e.sk) > 1)) t = boostSecs(t, e.sk, e.mode === 'lvl');   // double XP and faster events, for as long as they last
   return { t: Math.min(t, can * one), out: can * one < t };
 }
 const tqDur = t => t < 60 ? 'less than a minute' : dur(t);

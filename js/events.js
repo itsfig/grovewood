@@ -19,10 +19,10 @@ const yuleReady = () => yuleOn() && !yuleActive() && S.yule?.day !== dayKey();  
      bones: monsters drop twice the bones   luck: rare drops (1 in 100 or rarer) twice as often
      0.1.114: sure: never fails (nothing burns, you're never caught)   save: half of the materials are kept
      bars: twice the bars from smelting   arrows: twice the arrows and bolts from Fletching
-     hides: monsters drop twice the hides
+     hides: monsters drop twice the hides   ammo: half of what you shoot comes back   fast: 50% faster (not for fights)
    soon: waits for Crafting and Dexterity to come out (it's in no EV_PLAN line until then)
    2x XP doesn't stack with Yuletide's: the save checks leave room for 2x, not 4x */
-const EV_DAY = 864e5, EV_T0 = Date.UTC(2026, 11, 25, 16), EV_K = 2;
+const EV_DAY = 864e5, EV_T0 = Date.UTC(2026, 11, 25, 16), EV_K = 2, EV_FAST = .5;
 const EVENTS = {
   lumber:  { name: 'Lumberjack Festival', bg: 'art/logging/bg2-redwood.webp', c: '#8fd16a', d: '#12300f', fall: 'leaf', fx: { xp: ['logging', 'fletching'] }, say: 'The whole forest is ringing with axes.', sum: '2× XP in Logging and Fletching' },
   gems:    { name: 'Gem Rush', bg: 'art/mining/bg2-star.webp', c: '#a9a2ff', d: '#15123f', fall: 'gem', fx: { gem: 1, xp: ['jewel'] }, say: 'Something is glittering deep in the mines.', sum: 'Twice the gems when Mining, and 2× Jewelcrafting XP' },
@@ -30,15 +30,15 @@ const EVENTS = {
   catch:   { name: 'The Big Catch', bg: 'art/fishing/bg-lake.webp', c: '#7fd4ff', d: '#0b2c44', fall: 'bubble', fx: { loot: ['fishing'] }, say: 'The lake is so full that the fish are queueing up.', sum: 'Twice the fish with every catch' },
   forge:   { name: 'Forge Fires', bg: 'art/smithing/bg-forge.webp', c: '#ffa04a', d: '#3a1707', fall: 'ember', fx: { xp: ['mining', 'smithing'] }, say: 'Marta has not let the forge go cold all week.', sum: '2× XP in Mining and Smithing' },
   stars:   { name: 'Lucky Stars', bg: 'art/mining/bg2-moon.webp', c: '#e3d2ff', d: '#231a45', fall: 'star', fx: { luck: 1 }, say: 'Make a wish. Tonight it might come true.', sum: 'Rare drops are twice as likely, everywhere' },
-  feast:   { name: 'Harvest Feast', bg: 'art/cooking/bg-kitchen.webp', c: '#ffce7a', d: '#3a1f0a', fall: 'leaf2', fx: { xp: ['cooking', 'fishing'] }, say: 'Every table in the village needs filling.', sum: '2× XP in Cooking and Fishing' },
+  feast:   { name: 'Harvest Feast', bg: 'art/cooking/bg-kitchen.webp', c: '#ffce7a', d: '#3a1f0a', fall: 'leaf2', fx: { fast: ['fishing', 'cooking'] }, say: 'Every table in the village needs filling.', sum: 'Fishing and Cooking are 50% faster' },   // 0.1.114: was 2x XP (it hadn't been on yet)
   thieves: { name: "Thieves' Fair", bg: 'art/pick/bg-market.webp', c: '#ffd76a', d: '#1c1a33', fall: 'coin', fx: { loot: ['pickpocketing'] }, say: 'The market is packed, and nobody is watching their purse.', sum: 'Twice the loot from Pickpocketing' },
   candles: { name: 'Festival of Candles', bg: 'art/faith/bg-shrine.webp', c: '#ffe3a0', d: '#33260f', fall: 'candle', fx: { xp: ['faith'], bones: 1 }, say: 'Sister Ilse lights a candle for everyone who comes.', sum: '2× Faith XP, and twice the bones from monsters' },
   /* 0.1.114: each one is for two skills that belong together */
-  quills:  { name: 'A Thousand Arrows', bg: 'art/fletching/bg-range.webp', c: '#d9e79a', d: '#28300f', fall: 'leaf2', fx: { loot: ['logging'], arrows: 1 }, say: 'The watch wants a thousand arrows by Friday. Each.', sum: 'Twice the logs, and twice the arrows in Fletching' },
+  quills:  { name: 'A Thousand Arrows', bg: 'art/fletching/bg-range.webp', c: '#d9e79a', d: '#28300f', fall: 'leaf2', fx: { fast: ['logging'], arrows: 1 }, say: 'The watch wants a thousand arrows by Friday. Each.', sum: 'Logging is 50% faster, and you get twice the arrows in Fletching' },
   lode:    { name: 'The Motherlode', bg: 'art/mining/bg2-gold.webp', c: '#ffd98a', d: '#38260d', fall: 'gem', fx: { loot: ['mining'], bars: 1 }, say: 'Somebody hit a vein that just keeps going, and every furnace is lit.', sum: 'Twice the ore and coal, and twice the bars when you smelt' },
   pilgrim: { name: 'The Pilgrimage', bg: 'art/faith/bg-shrine.webp', c: '#fff0c2', d: '#2f2a18', fall: 'candle', fx: { loot: ['faith'], xp: ['cooking'], sure: ['cooking'] }, say: 'The road to the shrine is full, and everyone arrives hungry.', sum: 'Twice the Favor, 2× Cooking XP, and nothing ever burns' },
-  moonlit: { name: 'Moonlit Market', bg: 'art/pick/bg-market.webp', c: '#b9b4ff', d: '#14132f', fall: 'star', fx: { xp: ['pickpocketing'], sure: ['pickpocketing'], save: ['jewel'] }, say: 'Corin is selling by lantern light. Mind your purse.', sum: '2× Pickpocketing XP, you never get caught, and you keep half your gems and bars in Jewelcrafting' },
-  hunters: { soon: 1, name: "The Hunters' Fair", bg: 'art/combat/bg-woods.webp', c: '#a5e0a0', d: '#12301f', fall: 'leaf', fx: { xp: ['crafting', 'dexterity'], hides: 1 }, say: 'Archers on one side, tanners on the other. Stand with the archers.', sum: '2× XP in Crafting and Dexterity, and twice the hides from monsters' },
+  moonlit: { name: 'Moonlit Market', bg: 'art/pick/bg-market.webp', c: '#b9b4ff', d: '#14132f', fall: 'star', fx: { fast: ['pickpocketing'], sure: ['pickpocketing'], save: ['jewel'] }, say: 'Corin is selling by lantern light. Mind your purse.', sum: 'Pickpocketing is 50% faster and you never get caught, and Jewelcrafting only uses half the gems and bars' },
+  hunters: { soon: 1, name: "The Hunters' Fair", bg: 'art/combat/bg-woods.webp', c: '#a5e0a0', d: '#12301f', fall: 'leaf', fx: { fast: ['crafting'], hides: 1, ammo: 1 }, say: 'Archers on one side, tanners on the other. Stand with the archers.', sum: 'Twice the hides from monsters, Crafting is 50% faster, and half of your arrows and bolts come back' },
 };
 const EV_PLAN = [{ from: 0, list: ['lumber', 'gems', 'hunt', 'catch', 'forge', 'stars', 'feast', 'thieves', 'candles'] },   // an odd number, so each one gets both weekends and weekdays
   { from: 5, list: ['stars', 'quills', 'thieves', 'lode', 'candles', 'catch', 'gems', 'pilgrim', 'lumber', 'moonlit', 'forge', 'feast', 'hunt'] }];   // 0.1.114: 13, from January 12 (the turns before that had already been announced)
@@ -55,7 +55,10 @@ let evAway = null;
 const evOver = (x, from, to) => Math.max(0, Math.min(to, x.to) - Math.max(from, x.from));
 function evShare(kind, sk) {   // 0 to 1: how much of the event's extra counts right now
   if (!evAway || (evDev && DEVSNAP)) { const x = evNow(); return x && evHas(x.e, kind, sk) ? 1 : 0; }
-  const { from, to } = evAway; if (!(to > from)) return 0;
+  return evPart(kind, sk, evAway.from, evAway.to);
+}
+function evPart(kind, sk, from, to) {   // the part of a stretch of time that an event with this effect is on
+  if (!(to > from)) return 0;
   let ms = 0; for (let k = Math.max(0, evTurn(from)); k <= evTurn(to); k++) { const x = evSlot(k); if (evHas(x.e, kind, sk)) ms += evOver(x, from, to); }
   return ms / (to - from);
 }
@@ -77,9 +80,13 @@ function xpBoostAvg(from, to, sk = S.act?.skill) {   // average over a stretch o
 }
 const xpBoostMult = (sk = S.act?.skill) => xpBoostOverride ?? xpBoostAt(Date.now(), sk);
 /* How long something takes with 2x XP counted for as long as it lasts. t: seconds without any */
-function boostSecs(t, sk) { const all = t; for (let i = 0; i < 12; i++) t = (t + all / Math.max(1, xpBoostAvg(Date.now(), Date.now() + t * 1000, sk))) / 2; return t; }
+function boostSecs(t, sk, xp = true) {   // t: at the speed you have now. xp: false when it's a number of things to make, not XP
+  const all = t * evFast(sk), test = evDev && DEVSNAP;
+  for (let i = 0; i < 12; i++) { const now = Date.now(), to = now + t * 1000; t = (t + all / (xp ? Math.max(1, xpBoostAvg(now, to, sk)) : 1) / (test ? evFast(sk) : 1 + EV_FAST * (isCombat(sk) ? 0 : evPart('fast', sk, now, to)))) / 2; }
+  return t;
+}
 /* In a few words, what the event does for one skill ('' if nothing) */
-const evPerk = (e, sk) => evHas(e, 'xp', sk) ? '2× XP' : evHas(e, 'loot', sk) ? ({ fishing: '2× fish', logging: '2× logs', mining: '2× ore', faith: '2× Favor' })[sk] || '2× loot' : sk === 'smithing' && evHas(e, 'bars', sk) ? '2× bars' : sk === 'fletching' && evHas(e, 'arrows', sk) ? '2× arrows' : evHas(e, 'save', sk) ? 'Keep half your materials' : isCombat(sk) && evHas(e, 'hides', sk) ? '2× hides' : sk === 'mining' && evHas(e, 'gem', sk) ? '2× gems' : isCombat(sk) && evHas(e, 'bones', sk) ? '2× bones' : evHas(e, 'luck', sk) ? '2× rare drops' : '';
+const evPerk = (e, sk) => evHas(e, 'xp', sk) ? '2× XP' : !isCombat(sk) && evHas(e, 'fast', sk) ? '50% faster' : sk === 'dexterity' && evHas(e, 'ammo', sk) ? '2× hides, half your ammo back' : evHas(e, 'loot', sk) ? ({ fishing: '2× fish', logging: '2× logs', mining: '2× ore', faith: '2× Favor' })[sk] || '2× loot' : sk === 'smithing' && evHas(e, 'bars', sk) ? '2× bars' : sk === 'fletching' && evHas(e, 'arrows', sk) ? '2× arrows' : evHas(e, 'save', sk) ? 'Keep half your materials' : isCombat(sk) && evHas(e, 'hides', sk) ? '2× hides' : sk === 'mining' && evHas(e, 'gem', sk) ? '2× gems' : isCombat(sk) && evHas(e, 'bones', sk) ? '2× bones' : evHas(e, 'luck', sk) ? '2× rare drops' : '';
 const evLeft = ms => { const m = Math.max(0, Math.ceil(ms / 60e3)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24; return d ? `${d}d${h ? ` ${h}h` : ''}` : h ? `${h}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`; };
 function startYule() {
   if (!yuleReady()) return;

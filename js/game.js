@@ -4,7 +4,7 @@
    tab was hidden or the game was closed, and starts the game.
    ========================================================= */
 
-let hits = 0, start = 0, done = 0;           // swings on the current item, loop timing
+let swingWas = 0, swingFrom = 0, hits = 0, start = 0, done = 0;           // swings on the current item, loop timing
 let foe = null, mNext = 0, lastNow = 0;      // combat: monster's health left, when it attacks next, last frame
 let downAt = 0, mAnim = 0;                   // when the monster was beaten (respawn timer), when its attack animation began
 const IMPACT = .7;                          // point in the swing animation where the tool lands
@@ -83,7 +83,7 @@ function hurtFx() {
 }
 /* Archers: one arrow or bolt gone. Says so when a kind runs out and the next best takes over */
 function shotUsed() {
-  const id = ammoNow(); S.stats.shots = (S.stats.shots || 0) + 1; if (Math.random() < quiverBack()) return;   // the Hunter's Quiver
+  const id = ammoNow(); S.stats.shots = (S.stats.shots || 0) + 1; if (Math.random() < ammoBack()) return;   // the Hunter's Quiver
   S.inv[id] -= 1;
   if (S.inv[id] > 0) return; const next = ammoNow(); if (next) toast(`Out of ${plural(id, 2)}. Now using ${plural(next, 2)}`);
 }
@@ -384,7 +384,8 @@ function frame(now) {
       foeBar();
     }
   } else if (S.on) {
-    const T = swingT() * 1000, n = Math.floor((now - start) / T - IMPACT) + 1;
+    const T = swingT() * 1000; if (swingWas && swingWas !== T && swingFrom === start) start = now - (now - start) * T / swingWas;   // faster or slower from here on (an event started or ended): the swings already done stay as they were
+    swingWas = T; swingFrom = start; const n = Math.floor((now - start) / T - IMPACT) + 1;
     if (n > done) { const k = n - done; done = n; k > 3 ? bulk(k) : Array.from({ length: k }).forEach(impact); }
     const e = (now - start) / T, f = e < IMPACT ? 0 : (e - IMPACT) % 1;
     setFill(Math.min(1, (hits + f) / swingsFor(action())));
