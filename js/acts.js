@@ -158,14 +158,14 @@ function actNow(K, now) {
 let actHitN = 0;
 function actFrame(now) {
   const root = $('hero').firstElementChild; if (!root || !root.dataset?.act) return;
-  const sk = vs, a = shown(), K = actKey(sk, a), s = sk === S.act.skill ? actNow(K, now) : null; let f = s ? s.f : 0;
+  const sk = vs, a = shown(), K0 = actKey(sk, a), K = typeof storyAct === 'function' ? storyAct(K0) : K0, s = sk === S.act.skill ? actNow(K, now) : null; let f = s ? s.f : 0;
   if (K === 'pick' && s && caughtAt) f = pickCaught(now, f);
   root.querySelectorAll('.actf').forEach(el => { if (el.dataset.f != f) { el.dataset.f = f; el.setAttribute('x', -el.dataset.w * f); } });
   /* the hits of a try's own loops: chips and sound when the tool lands, not once a swing */
   if (s && ACTS[K].every === 'try') { const h = Math.round(s.land - s.L); if (actHitN && h - actHitN > s.L * .5 && s.dt < 200) actHit(K); actHitN = h; }
   const g = $('actItem'), top = $('actTop'); if (g) K.startsWith('war') ? warFx(g, top, s, K, now) : ACT_ITEM[K]?.(g, top, s, f, a, now);
 }
-function actHit(K) { if (K === 'pick' || K === 'faith' || K === 'net' || K === 'pole' || K === 'harpoon') return; const fx = SKILL[vs].fx; chips(fx); sfx(fx); }
+function actHit(K) { if (K === 'pick' || K === 'faith' || K === 'net' || K === 'pole' || K === 'harpoon' || K.startsWith('st')) return; const fx = SKILL[vs].fx; chips(fx); sfx(fx); }
 /* caught: he snatches his hand back and straightens up */
 const PICK_BAD = [[6, 310], [5, 380], [4, 450], [3, 520], [2, 600], [1, 690]];
 const HARP_BIG = { raw_tuna: 38, raw_swordfish: 50, raw_marlin: 54, raw_shark: 56 };   // big fish look big on the spear (0.1.117)

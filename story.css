@@ -1,15 +1,801 @@
+/* TYPE SCALE START (made by story/type.py from styles.css; don't edit by hand). Five sizes and two fonts for the whole storybook look:
+   --t1 badges, counts, menu labels   --t2 details and normal text   --t3 names, buttons, tabs   --t4 titles   --t5 big numbers.   Bitter: titles, names, tabs. Fira Sans: everything else */
+html.ui3{--t1:13px;--t2:15px;--t3:17px;--t4:20px;--t5:26px;--fu:"Fira Sans",system-ui,sans-serif}
+:where(html.ui3) :where(button,input,select,textarea,small){font-size:var(--t2);font-family:var(--sans)}:where(html.ui3) :where(h1,h2,h3){font-size:var(--t4);font-family:var(--serif);font-weight:600}:where(html.ui3) :where(b,strong){font-weight:600}
+html.ui3 body{font-family:var(--sans);font-size:var(--t2);font-weight:400}html.ui3 :is(.top,.nowwrap,.stage,.tabs){--k:min(var(--tz,1),1.15);--t1:calc(13px*var(--k));--t2:calc(15px*var(--k));--t3:calc(17px*var(--k));--t4:calc(20px*var(--k));--t5:calc(26px*var(--k))}
+:where(html.ui3) body{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .brand{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .chip{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .chip b{font-weight:600}
+:where(html.ui3) .float{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .status .act small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .php,:where(html.ui3) .statbtn{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .mhp b{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .statpanel{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .statpanel h3{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .statpanel h3 button{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .stg small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .stg b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .statpanel p{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .act h1{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .act small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .pause{font-weight:600}
+:where(html.ui3) .xp{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) h2{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .card b{font-weight:600}
+:where(html.ui3) .card small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .btn{font-weight:600}
+:where(html.ui3) .note{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .now.compact .nw b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .now.compact .nlv b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .now.compact .nlv b::before{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .nw b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .nw small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .nlv small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .nlv b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .lv small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .lv b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .sk .nm{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .sk small.d{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .xpl{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .pill{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .seg button{font-weight:600}
+:where(html.ui3) .soonbox b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .set b{font-weight:600}
+:where(html.ui3) .set small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .tabs button{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .toast{font-weight:600}
+:where(html.ui3) .box h2{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+@media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){:where(html.ui3) .brand{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .chip{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .now.stat .nw b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .now.stat .nlv b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .act h1{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .act small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .xp{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) h2{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+}@media (min-width:1024px) and (min-height:600px){:where(html.ui3) .brand{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .chip{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .act h1{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .tabs button{font-size:var(--t2);font-family:var(--sans)}
+}:where(html.ui3) .slot small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .slot b{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .slot.empty b{font-weight:400}
+:where(html.ui3) .bonus span{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .styles b{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .styles small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hp span{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .float.dmg{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .card small.rate{font-weight:600}
+:where(html.ui3) .tip b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .tip span{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .shead b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .chips2 span{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .gains b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .gains span{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .lvcard small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .lvcard b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .lvcard span{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .lvcard em{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .stats small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .stats b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .chip2{font-size:var(--t2);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .chip2 span{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .sortby{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .sortby select{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .qb{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) #qty{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .qpre button{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .gv{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .rname{font-weight:600}
+:where(html.ui3) .src{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .src b{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) #bagSearch{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .salepop small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .salepop b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .set textarea{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .warn{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .devpill{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .devbox h3{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .devbox .dim{font-weight:400}
+:where(html.ui3) .devbox select,:where(html.ui3) .devbox input{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .shead .devic{font-weight:600}
+:where(html.ui3) .ver{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .card.ach small.prog{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) button.ver{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .notes h3{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .notes li{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .verlink{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+@media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px),(min-width:1024px) and (min-height:600px){:where(html.ui3) .verlink{font-size:var(--t1);font-family:var(--sans)}
+}@media (orientation:portrait),(orientation:landscape) and (max-height:540px) and (max-width:699px){:where(html.ui3) .tabs button{font-size:var(--t1);font-family:var(--sans)}
+}@media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){:where(html.ui3) .tabs button{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .medal{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .who b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .who small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .val{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+@media (max-width:420px){:where(html.ui3) .top .chip{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .brand{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+}:where(html.ui3) .valbox small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .ttl{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .set b .ttl{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .ing{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .ing b{font-weight:600}
+:where(html.ui3) .ing small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .seg.segn button{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .subrow .devpill{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .achcount{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .achcount{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) h2{font-weight:600}
+:where(html.ui3) .brand{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .float.miss{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .have{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .succ.max{font-weight:600}
+:where(html.ui3) .soonlbl{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .float.hurt{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .stg b small{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .float.hurt{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .stylecur small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .stylecur b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .awaytiles b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .awaytiles small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .awayh{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .gains .ic.fail{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .pfood b{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .float.heal{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .foodbtn{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .foodbtn span{font-weight:400}
+:where(html.ui3) .fh{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .foodrow .tick{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .ammouse{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .autoic{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .drow .dchance{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .qic{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .float.dmg.big{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .float.dmg.crit{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .float.miss.mmiss{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .quest .qnum{font-weight:600}
+:where(html.ui3) .quest .qchain{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .bigpop small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .bigpop b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .bigpop .rw{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .bigpop .nx{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .fold .fname{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) h2.kind{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .aphead b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .ptsb{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .quest .qnum{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .qbar .qlbl{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .qbar b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .qbar small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .qbar .qgo{font-weight:600}
+:where(html.ui3) .badge::after{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .chip.fbk b{font-weight:600}
+:where(html.ui3) .gtip{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .gtip small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .gscroll{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) #now #nowXp{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) #now #nowNext{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .sth{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .pill.ok{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .qstory{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .gtip .gwhy{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .qtl small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .qtl b{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .qtn{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) #qtNum{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) #qtSub{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) #qtHint{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .gbtn{font-weight:600}
+:where(html.ui3) .acor{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .acform input{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .linkbtn{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .acerr{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .acav{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .acnote{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .rkre{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .medal:not(.m1):not(.m2):not(.m3){font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .updbox b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .updbox small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .devbox .dvcard h3{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .devbox .dvcard h3 .dim{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .dvcard label{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .dvseg button{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dvbtns .btn{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .shead .ic.devic{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .sgh{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .seg.songs button{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .chev{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .pav{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .pav.big{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .phead b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .phead b .ttl{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .phead small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .seg.ptabs button{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .pbody .sth small{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .phint{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .tchips .chip2[aria-pressed=true]::before{font-weight:600}
+:where(html.ui3) .slist span{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .slist b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .slist b small{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .sglbl{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+@media (max-width:480px){:where(html.ui3) .phead .pav.big{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .phead b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+}:where(html.ui3) body.calm h2{font-weight:600}
+:where(html.ui3) body.calm .seg.seg3 button{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .nxpdrop{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .icn{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .heal{font-weight:600}
+:where(html.ui3) .lt .icn{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .nxpdrop.crit{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .nxpdrop.miss{font-weight:600}
+:where(html.ui3) .sptitle{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .splash small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .icl{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .awlvt b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .awlvt em{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .awxp{font-weight:600}
+:where(html.ui3) .awlv small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .awt b{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .awworth{font-weight:600}
+:where(html.ui3) .awnote{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .awbad{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .harrow{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .harrow i{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .harrow.locked::after{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hpop .hnow{font-weight:600}
+:where(html.ui3) .hpop .hnow.no{font-weight:400}
+:where(html.ui3) .hpop .hgive{font-weight:600}
+:where(html.ui3) .harr i{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .harr small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .htiername b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .htag{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) button.ing i{font-weight:600}
+:where(html.ui3) .tabs button.tablock::after{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hlock>b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .hlockart span{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .hreveal p b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .hreveal p small{font-size:var(--t2);font-family:var(--sans)}
+@media (orientation:portrait),(orientation:landscape) and (max-height:540px) and (max-width:699px){:where(html.ui3) .tabs [data-tab=home]{font-size:var(--t1);font-family:var(--sans)}
+}@media (max-width:420px){:where(html.ui3) .tabs [data-tab=home] .lbl{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .hbarea{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .hbuff{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hbuff b{font-weight:600}
+@media (max-width:480px){:where(html.ui3) .hbarea{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .hbuff{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .hlockic{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .achplat{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .moremenu button{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .money h3{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .money h3 b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .money .mh{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .money li{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .shopcur b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .btile small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .bcnt{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .bnew{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .beq{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .bsum{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .card.brow b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .card.brow .gv{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .bval{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .bagworth{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .bagworth small{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .btile .bcnt{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .bagspace{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .bagspace small,:where(html.ui3) .bagworth small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .bagspace em{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+@media (orientation:landscape) and (min-width:700px) and (max-width:1023px),(orientation:landscape) and (min-width:700px) and (max-height:599px){:where(html.ui3) .tabs .lbl{font-size:var(--t1);font-family:var(--sans)}
+}@media (orientation:landscape) and (max-height:400px) and (min-width:700px){:where(html.ui3) .tabs .lbl{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .qtlbl{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dday small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dgift{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .dday:last-child .dgift{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .dday.got i{font-weight:600}
+:where(html.ui3) .achtile b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .achtile small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .achtile .atpts{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .achtile.done small:first-of-type{font-weight:600}
+:where(html.ui3) .achback{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .achcathead b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .evtop h3{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .evtag{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .evstate b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .evstate.on span{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .evgo{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .evhint{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .boostpill{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .notes .nv.cur h3{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) details.nv>summary b,:where(html.ui3) details.nvpre>summary b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) details.nv>summary>span,:where(html.ui3) details.nvpre>summary>span{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) details.nv>summary::after,:where(html.ui3) details.nvpre>summary::after{font-weight:600}
+:where(html.ui3) .card .needs{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .card .needs.miss{font-weight:600}
+:where(html.ui3) .bup{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .upg{font-weight:600}
+:where(html.ui3) .upnote{font-weight:600}
+:where(html.ui3) .tlv h3{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .tlvnums small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .tlvnums b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .tlvnums span{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .tlvsk .lvb{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .tlvhow{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .tlvnums .tlvrank span{font-weight:600}
+:where(html.ui3) .tlvnums b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .btile .bcnt{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .bst{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .btile .bcnt{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .shmeta{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .shmeta b{font-weight:600}
+:where(html.ui3) .qrow2 .qb{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .qrow2 #qty{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .qrow2 .qs{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .shead .shmeta b{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .gothere{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .tabs [data-tab=home].hnew::before{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .hhelp{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .htutic{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .htutc b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .htutc p{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .hnow2 small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .hnow2 b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .hnowb b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .hnowb small{font-weight:400}
+:where(html.ui3) .hstep span{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .hstep small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .hthead b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .hgain>small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .hgain>small:last-child{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .hgain span b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .hgain s{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .hgain i{font-weight:600}
+:where(html.ui3) .hneedh{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hnn{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .hnq{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hnok{font-weight:600}
+:where(html.ui3) .hnget{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dot::after{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .tabs .dot.up::after{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .soonic{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .soontag{font-weight:600}
+:where(html.ui3) .soonbtn{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .skov b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .skov>span:not(.skbar){font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .skov small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .mhp small,:where(html.ui3) .scene.combat .php b{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .mlv{font-weight:600}
+@media (max-width:430px) and (orientation:portrait){:where(html.ui3) .tabs button{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .shoph{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .sinfo b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .sinfo b small{font-weight:400}
+:where(html.ui3) .sprice{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .slimit{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .sbuy b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .sbuy small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .stile b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .stile small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .stile em{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .stile .sbtn{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .buybox .bbh,:where(html.ui3) .sellbox::before{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .buybox #bqty{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) #bqty{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .bstabs button{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .shopbar .shopcur b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .sown{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .platsoon{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) #shopSearch{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+@media (max-width:430px){:where(html.ui3) .brand{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+}@media (max-width:380px){:where(html.ui3) .lvchip{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .moremenu .mnew{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .moremenu .mlock{font-size:var(--t1);font-family:var(--sans)}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){:where(html.ui3) #turnPhone b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) #turnPhone small{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .getpill{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .card .needs+.getpill{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .card .missing{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .slotnow small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .slotnow b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .slotnow i{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .slotdone{font-weight:600}
+:where(html.ui3) .bagspace .bagplus{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .stile .sic>.bdg{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .fpic i{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .fpbox b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .fpbox p{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .fpx{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .rarelist small{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .rarent strong{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .rarent i{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .lvside .lvcard em{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .lvside .lvcard>b:not(.rarenm){font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .lvside .rarecard b.rarenm{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .lvslim .lvcard>span:not(.si):not(.rareic){font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .lvslim .lvcard>b:not(.rarenm){font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .lvslim .rarecard b.rarenm{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .rarecard b.rarenm{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .awcap{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .awcap>span:first-child{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .crashbar{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .crashbar b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .crashbar .cbb .btn{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .dvbkrow small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .devbox .dvcard h3 .dim{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .dvreal{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dvreal span{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .pav{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .psh{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .plv{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .bagworth small{font-size:var(--t1)!important;font-family:var(--sans)}
+:where(html.ui3) .newtag{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) #dtNum{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) #dtSub{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .itip{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .itip b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .itip .ttr{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .itip small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .itip .ttf{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .itip .ttf span{font-weight:400}
+:where(html.ui3) .itip .ttf .ttv{font-weight:600}
+:where(html.ui3) .awlog{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .devbox .dvnote{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .devbox .dvcard label{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .devbox .dvcard>small.dim{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .devbox #devSync{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .devbox .dvcard label .dim{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .tabsleep b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .przrow>span{font-weight:600}
+:where(html.ui3) .przrow .medal,:where(html.ui3) .lastwin .medal{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .prizepop .medal.big{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .przgot{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .awyule{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .rkprize .rkptop>b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .rkend small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .rkend span{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .tabs .evbadge::after{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .admp{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .admban{font-weight:600}
+:where(html.ui3) body .seg [data-qtab=events].yglow::after{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dbgout{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .mepin .mepos{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .mepin .megap{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hpip{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hlvlt{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hbigart p{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hplat{font-weight:600}
+:where(html.ui3) .hdone p{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hjob small{font-weight:600}
+:where(html.ui3) .hbnext{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hbval{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) #p-home button.hbuff{font-size:var(--t1);font-family:var(--sans)}
+@media (max-width:480px){:where(html.ui3) #p-home button.hbuff{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .nqn{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .tqnum span{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .tqnum input{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .tqlbl{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .tqi{font-weight:600}
+:where(html.ui3) .tqempty{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .awchain>b{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .awchain .awnow{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .tqputs small{font-weight:600}
+:where(html.ui3) .tqqs .qs{font-weight:600}
+:where(html.ui3) .qsay p{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .qsay p b{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .npcsay small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .npcsay p{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .npcsay .npcq{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .sk .qll{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .sk .qll b{font-weight:600}
+:where(html.ui3) .bulkoff{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .paybtns .paycoins{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .stile .orc{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .achpin{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .tabs [data-tab=home].up:not(.hnew)::after,:where(html.ui3) .tabs [data-tab=more].build::after{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .restockwarn{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .f.perf,:where(html.ui3) .float.perf{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .scene.artwait::after{font-weight:600}
+@media (max-width:559px){:where(html.ui3) #now:not(.compact) .ntop b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) #now:not(.compact) .nlv b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+}@media (max-width:559px){:where(html.ui3) #now.compact #nowXp{font-size:var(--t1);font-family:var(--sans)}
+}@media (max-width:559px){:where(html.ui3) #now.compact .ntop b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) #now.compact .nlv b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) #now.compact .nlv b::before{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .eqsolo .eqbtn{font-weight:600}
+:where(html.ui3) .eqt{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .eqsk{font-weight:600}
+:where(html.ui3) .eqsk select{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .eqx{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .eqs small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .eqs em{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .eqlink{font-weight:600}
+:where(html.ui3) .sbox .eqnote{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .eqb div{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .sbox .eqb p{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .equp{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .eqh{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .eqr small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .upv{font-weight:600}
+:where(html.ui3) .dnv{font-weight:600}
+:where(html.ui3) .sbox .eqnone{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .eqnext .srcl{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .sellhint{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .ck{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .sbq>span{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .sbq input{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .sbq .qs{font-weight:600}
+@container (max-width:285px){:where(html.ui3) .eqs small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .eqt{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .eqsk{font-size:var(--t2);font-family:var(--sans)}
+}@container (max-width:305px){:where(html.ui3) .sbox .eqnote{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .eqt{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+}:where(html.ui3) .sgrow{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .sgrow em{font-weight:600}
+:where(html.ui3) .plrow b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .plchg{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .places .plhead b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .plsec{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .plcard small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .pltag{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .plq{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .dqslot small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .dqslot span{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dqrws{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dqnote{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .quest.qc .qsay p{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .qrw{font-weight:600}
+:where(html.ui3) .smhead b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .smnav{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .privlink{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .pmc>span{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .pmk.done .pmc>span{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .pmk.fog .pmc>span{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .pml b{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .pml small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .pmhere{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .pmmore{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .qlno{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .xpcut{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .fpbtns .fbn{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .qarr{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+@media (max-width:559px){:where(html.ui3) .top .chip{font-size:var(--t2);font-family:var(--sans)}
+}:where(html.ui3) .moved small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .moved .mvnote{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .moved .linkbtn{font-size:var(--t2);font-family:var(--sans)}
+@media (max-width:430px){:where(html.ui3) body .seg.seg3 button{font-size:var(--t2);font-family:var(--sans)}
+}:where(html.ui3) .ibhead .btn{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .ibt b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .ibt small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .ibr small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .ibr .btn{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .gch{font-weight:600}
+:where(html.ui3) .mbody{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .mgift .gch{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .mbub p{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .mbub small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .mform textarea,:where(html.ui3) .ibform input:not([type=checkbox]),:where(html.ui3) .ibform textarea,:where(html.ui3) .ibform select{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .ibform>label,:where(html.ui3) .ibgift label{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .plpick small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .plpick[aria-checked=true] i::after{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .ibprev>b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .tqdq{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dqrows{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .dqrows small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .dqrows .cur{font-weight:600}
+:where(html.ui3) .ibn{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .ibrow.read b{font-weight:600}
+:where(html.ui3) .lks.off::after{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .lkpick{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .lkpick select{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .pphead b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .ppbody h2{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .ppbody h3{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .weltxt h2{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .welrow{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .welbtns .btn{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .welbtns .btn.ghost{font-size:var(--t2);font-family:var(--sans)}
+@media (max-width:480px){:where(html.ui3) .weltxt h2{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .weltxt p{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .welrow{font-size:var(--t2);font-family:var(--sans)}
+}@media (max-height:560px) and (min-width:560px){:where(html.ui3) .weltxt h2{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .weltxt p{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .welrow{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .welbtns .btn,:where(html.ui3) .welbtns .btn.ghost{font-size:var(--t2);font-family:var(--sans)}
+}:where(html.ui3) .favhead b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .bsh{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .bslot b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .bslot small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .bslot>i{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .bslot.lock>i{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .achttl .ttl{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .tlk em{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .hnd{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+@container (max-width:345px){:where(html.ui3) .eqsk{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .eqt{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+}:where(html.ui3) .dstep i{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dfacts small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .dnote{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .fh small{font-weight:400}
+:where(html.ui3) .awsum b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .awsum small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .awsk>div{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .awlvn{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .awsk .up .awlvn{font-weight:600}
+:where(html.ui3) .awsk .awhd,:where(html.ui3) .awsk .awhd *{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .awh{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .awt.more{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .awt.more small{font-size:var(--t1);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .awtasks summary{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .awtasks summary small{font-weight:600}
+:where(html.ui3) .awtasks>div>span{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .awnotes{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) #away .awnow{font-size:var(--t1);font-family:var(--sans)}
+@media (min-width:700px){:where(html.ui3) .awsk>div{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .awsum b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+}:where(html.ui3) .dccard b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .dccard small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .dlycard b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .dlycard small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .dlycard .dday:not(:last-child) .dgift,:where(html.ui3) .dlycard .dday:not(:last-child) .dgift b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .evcard.rot h3{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .evsum{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .evsk small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .evsk em{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .evends{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .si.evall{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .evrow b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .evrow small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .evrow em{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .evstrip b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .evstrip small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .evstrip em{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .perfl i{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .perfl b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .perfl small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .perfl em{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dqtimes small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .dqtimes b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .dqbon i{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .dqbon small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .dqbon b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .bnw{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .invrow small{font-weight:600}
+:where(html.ui3) .invsteps span{font-weight:600}
+:where(html.ui3) .invlink{font-weight:600}
+:where(html.ui3) .invfr span{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .invfr .ok{font-weight:600}
+:where(html.ui3) .invform input{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .ebbtns small{font-weight:600}
+:where(html.ui3) .dvdrop em{font-weight:600}
+:where(html.ui3) .dvdrop table{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .dvdrop th{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .dveach summary{font-weight:600}
+:where(html.ui3) .dveach span{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .rkby button{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .rkby small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .rkpick b{font-size:var(--t2);font-family:var(--sans)}
+@media (max-width:359px){:where(html.ui3) .rkby button{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .rkpick b{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) body[data-text=larger] .rkby button{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .gtip .ggot{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) #guide.cheer .gtx{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .welstep h2{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .welstep .btn{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .welstep .btn.ghost{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .welstep .acform input{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .welstep .acnote,:where(html.ui3) .welnote{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) #welNameIn{font-size:var(--t4)!important;font-family:var(--serif);font-weight:600}
+:where(html.ui3) .welbram small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .welbram p{font-size:var(--t2);font-family:var(--sans)}
+@media (max-width:480px){:where(html.ui3) .welstep h2{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+}@media (max-width:480px) and (max-height:720px){:where(html.ui3) .welstep>p{font-size:var(--t2);font-family:var(--sans)}
+}:where(html.ui3) .clday{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .now.rdy small[id$=Sub]{font-weight:600}
+:where(html.ui3) .dqslot.dot::after{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .tqasst .on{font-weight:600}
+:where(html.ui3) .tqasst i{font-weight:600}
+:where(html.ui3) .tqlock span{font-weight:600}
+:where(html.ui3) .tqlock em{font-weight:600}
+:where(html.ui3) .tqslotb{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .colsum b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .colsum b small{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .colnext{font-weight:600}
+:where(html.ui3) .colstep b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .colstep small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .colstep.got small{font-weight:600}
+:where(html.ui3) .coltile small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .seg.segn button[data-assk]{font-size:var(--t1);font-family:var(--sans)}
+@media (max-width:379px){:where(html.ui3) .seg.segn button[data-assk]{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .colsort>span{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .colrar{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .colrar small{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .wktop h1{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .wktop small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) #wkQ{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .wkh{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .wkok{font-weight:600}
+:where(html.ui3) .wkarr{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .wkin{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .wklv h3{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .wklv h3 span{font-weight:600}
+:where(html.ui3) .wklv h3 em{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .wkkinds button{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .hmwho button{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .w-hero .hmt{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .w-hero .hmt.hmlk{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .hmtabs button{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .welstep .hmrow .btn,:where(html.ui3) .welstep .hmrow .btn.ghost{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .hmnote{font-size:var(--t2);font-family:var(--sans)}
+@media (max-height:680px) and (max-width:559px){:where(html.ui3) .hmnote{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .w-hero .hmt{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+}@media (max-height:560px) and (min-width:560px){:where(html.ui3) .w-hero .hmt{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+}:where(html.ui3) .lkf{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .shead .lkf.pav{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+@media (max-width:360px){:where(html.ui3) .board .medal{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .plt{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+@media (max-width:360px){:where(html.ui3) .brow.plate .who b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .brow.plate .val{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .plt{font-size:var(--t1);font-family:var(--sans)}
+}@media (max-width:360px){:where(html.ui3) .board .brow:not(.plate) .who b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .board .brow:not(.plate) .val{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+}:where(html.ui3) .qkstrip b{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .qkstrip small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .seg.segn[style*="--n:5"] button[data-rtab]{font-size:var(--t1);font-family:var(--sans)}
+@media (max-width:379px){:where(html.ui3) .seg.segn[style*="--n:5"] button[data-rtab]{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .giftpop .gpk{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .giftpop h2{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .giftpop .gpw b{font-size:var(--t5);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .giftpop .gpw small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) h2.kind .sqopt{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .sellcard .sch>b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .sellcard .sch small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .sellcard .sch .lockb{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .cstat small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .cstat b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .cform select{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .crh b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .crh small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .crn{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .crg small{font-size:var(--t1);font-family:var(--sans)}
+:where(html.ui3) .crg b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .tqin small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .tqin em{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+@media (max-width:559px){:where(html.ui3) #now #nowXp::before,:where(html.ui3) #now #nowSub::before{font-weight:600}
+:where(html.ui3) #now.compact #nowXp{font-size:var(--t1);font-family:var(--sans)}
+}:where(html.ui3) .yutop b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .yutitle small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .ttopen{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .pbody .ttcap small{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .tth{font-size:var(--t4)!important;font-family:var(--serif);font-weight:600}
+:where(html.ui3) .seg.ttabs button{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .seg.ttabs small{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .ttc b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .ttc small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .ttc em{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .ttlim{font-size:var(--t1);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .gsk b{font-size:var(--t4);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .gsk small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .gss h3{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .gsr{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .gsr b{font-weight:600}
+:where(html.ui3) .gsr small{font-size:var(--t2);font-family:var(--sans);font-weight:400}
+:where(html.ui3) .gst span:not(.si){font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .gst b{font-weight:600}
+:where(html.ui3) .monsay b{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+:where(html.ui3) .monsay small{font-size:var(--t2);font-family:var(--sans)}
+:where(html.ui3) .gsr s{font-weight:400}
+:where(html.ui3) .rtag{font-size:var(--t2);font-family:var(--sans);font-weight:600}
+:where(html.ui3) .gsk.two i{font-size:var(--t3);font-family:var(--serif);font-weight:600}
+/* TYPE SCALE END */
 /* ===== STORYBOOK (0.1.120, very experimental, Developer accounts only): light parchment, soft brown edges, green tabs and buttons, storybook icons.
    Loaded only when it's switched on (setUi3 in js/ui.js), and everything hangs on html.ui3 ===== */
 html.ui3{color-scheme:light;--serif:Bitter,Georgia,serif;--sans:"Fira Sans",system-ui,sans-serif;--paper:#f8e8d0 url(art/story/ui-page.webp) 0 0/360px 110px;--gn:linear-gradient(#789551,#627c3b);--ln2:#d9bd95;--ed:#b48c60;background:#f8e8d0}
 html.ui3 body{--bg:#f8e8d0;--card:#fcf1de;--ink:#5a3319;--mute:#876447;--line:rgba(160,116,70,.32);--gold:#a8691c;--gold-ink:#fff6e2;--ol:rgba(150,108,66,.6);--forest:#f3dfc0;--leaf:#6c8843;--gl:rgba(160,116,70,.45);--gsel:#6c8843;--glow:none;--wood:var(--paper);
-  font-family:var(--sans);background:var(--paper);color:var(--ink)}
-html.ui3 body :is(button,input,select,textarea){font-family:var(--sans)}
-html.ui3 body :is(h1,h2,h3,.sth,.shead b,.card.actc>div>b,.sk b,.seg button,.tabs .lbl,#nowTxt,.skov b,.gscroll,.updbox b,.htutc b){font-family:var(--serif);font-weight:600}
+  background:var(--paper);color:var(--ink)}
+html.ui3 body :is(button,input,select,textarea){}
+html.ui3 body :is(h1,h2,h3,.sth,.shead b,.card.actc>div>b,.sk b,.seg button,.tabs .lbl,#nowTxt,.skov b,.gscroll,.updbox b,.htutc b){font-weight:600}
 html.ui3 body :is(h2,h3,.sth){color:#6b3d1c}
 /* top bar */
 html.ui3 body .top{background:var(--paper);color:var(--ink);border:0;box-shadow:inset 0 -1px 0 #cfae84,0 2px 0 #ead0a8;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
 html.ui3 body .brand img{content:url(art/story/logo.webp);height:58px;width:auto;filter:none}
-html.ui3 body .top .chip:not(.acchip){background:#f4e0c1;box-shadow:inset 0 0 0 1.5px #d3b285,0 1px 0 #fff7e8;color:var(--ink);font-weight:500}
+html.ui3 body .top .chip:not(.acchip){background:#f4e0c1;box-shadow:inset 0 0 0 1.5px #d3b285,0 1px 0 #fff7e8;color:var(--ink);font-weight:400}
 html.ui3 body .top .chip b,html.ui3 body .top .coin b,html.ui3 body .top .pl b{color:#5a3319;font-weight:600}html.ui3 body .top .csep{background:#d3b285}
 html.ui3 body .top .verlink{color:#93704f;text-decoration:none}
 html.ui3 body .boostpill{background:var(--gn);color:#fff9e8;box-shadow:inset 0 0 0 1px #566f35;text-shadow:none}
@@ -19,8 +805,8 @@ html.ui3 body .nowwrap{background:none;padding:8px 10px 6px!important}html.ui3 b
 html.ui3 body .nowwrap .now{background:#fcf1de;color:var(--ink);border:1.5px solid #c9a277;border-radius:16px}
 html.ui3 body .now .si{background:none;box-shadow:none;border:0}html.ui3 body .now[data-sk=logging] .si img{content:url(art/story/ui-logs.webp);object-fit:contain}
 html.ui3 body .now .nchev{background:none;box-shadow:none;color:#a07a54}
-html.ui3 body .now :is(small,.nlv small),html.ui3 body .now.compact .nlv b::before{color:#876447}html.ui3 body .now .nlv b{color:#5a3319;font-family:var(--serif)}
-html.ui3 body .now.compact .nlv{border:0;padding:0}html.ui3 body .now.compact .nlv b{display:inline-block;background:#f4e0c1;box-shadow:inset 0 0 0 1.5px #d3b285;border-radius:99px;padding:3px 12px;font-size:16px;line-height:1.35}html.ui3 body .now.compact .nlv b::before{content:"Lv. ";font-size:16px;color:inherit;font-weight:600}
+html.ui3 body .now :is(small,.nlv small),html.ui3 body .now.compact .nlv b::before{color:#876447}html.ui3 body .now .nlv b{color:#5a3319;}
+html.ui3 body .now.compact .nlv{border:0;padding:0}html.ui3 body .now.compact .nlv b{display:inline-block;background:#f4e0c1;box-shadow:inset 0 0 0 1.5px #d3b285;border-radius:99px;padding:3px 12px;font-size:var(--t3);font-family:var(--serif);font-weight:600;line-height:1.35}html.ui3 body .now.compact .nlv b::before{content:"Lv. ";font-size:var(--t3);font-family:var(--serif);font-weight:600;color:inherit;font-weight:600}
 html.ui3 body :is(.nbar,.skov .skbar,.mini){background:#ecd5b2;box-shadow:inset 0 0 0 1.5px #c9a277;border-radius:99px;overflow:hidden}
 html.ui3 body :is(.nbar i,.skbar i,.mini i){background:var(--gn);border-radius:99px}
 html.ui3 body .npause{background:var(--gn);color:#fffaf0;border-radius:12px;box-shadow:inset 0 0 0 1.5px #566f35,0 2px 0 #4e6430}
@@ -32,18 +818,18 @@ html.ui3 body .scene{border-radius:16px;border:3px solid #b98f63;box-shadow:0 0 
 html.ui3 body .scene::before{display:none}
 html.ui3 body .sceneinfo{background:rgba(252,241,222,.92);color:#6b3d1c;box-shadow:0 0 0 1.5px #b98f63}
 html.ui3 body .stage>.skov{position:relative;inset:auto;width:auto;max-width:none;margin:10px 0 2px;padding:11px 16px 13px;background:#fcf1de;border:1.5px solid #c9a277;border-radius:16px;color:var(--ink);text-shadow:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 18px}
-html.ui3 body .stage>.skov b{display:flex;align-items:center;gap:10px;font:700 27px/1.1 var(--serif);text-transform:uppercase;letter-spacing:.02em;color:#6b3d1c}
+html.ui3 body .stage>.skov b{display:flex;align-items:center;gap:10px;font:600 var(--t5)/1.1 var(--serif);text-transform:uppercase;letter-spacing:.02em;color:#6b3d1c}
 html.ui3 body .stage>.skov b::before{content:"";width:46px;height:38px;flex:none;background:var(--ski) center/contain no-repeat}html.ui3 body .stage>.skov.log b::before{background-image:url(art/story/ui-logs.webp)}
-html.ui3 body .stage>.skov>span:not(.skbar){margin:0;background:var(--gn);color:#fffaf0;border-radius:99px;padding:4px 16px;font:600 17px/1.4 var(--sans);box-shadow:inset 0 0 0 1px #5d7739;justify-self:end}
+html.ui3 body .stage>.skov>span:not(.skbar){margin:0;background:var(--gn);color:#fffaf0;border-radius:99px;padding:4px 16px;font:600 var(--t3)/1.4 var(--serif);box-shadow:inset 0 0 0 1px #5d7739;justify-self:end}
 html.ui3 body .stage>.skov .skbar{background:#bb9b70;position:relative;display:block;height:22px;width:auto;margin:0}
-html.ui3 body .stage>.skov .skbar::after{content:attr(data-t);position:absolute;inset:0;display:grid;place-items:center;font:600 13px/1 var(--sans);color:#fffaf0;text-shadow:0 1px 2px rgba(60,40,15,.75)}
-html.ui3 body .stage>.skov small{font:500 15px/1.2 var(--sans);color:#5a3319;margin:0;white-space:nowrap}
+html.ui3 body .stage>.skov .skbar::after{content:attr(data-t);position:absolute;inset:0;display:grid;place-items:center;font:600 var(--t1)/1 var(--sans);color:#fffaf0;text-shadow:0 1px 2px rgba(60,40,15,.75)}
+html.ui3 body .stage>.skov small{font:400 var(--t2)/1.2 var(--sans);color:#5a3319;margin:0;white-space:nowrap}
 /* tabs */
 html.ui3 body .seg{background:#ecd3ac;border:1.5px solid #cfae84;border-radius:14px;padding:4px;gap:4px;box-shadow:none}
 html.ui3 body .seg button{background:none;color:#6b3d1c;border:0;border-radius:10px;box-shadow:none}
 html.ui3 body .seg button[aria-selected=true]{background:var(--gn);color:#fffaf0;box-shadow:inset 0 0 0 1.5px #5d7739}
 html.ui3 body #p-trees>.eqseg{background:none;border:0;padding:0 10px;gap:10px;margin-bottom:-1.5px;border-radius:0;align-items:end;position:relative;z-index:1}
-html.ui3 body #p-trees>.eqseg button{border-radius:14px 14px 0 0;background:#f0d9b5;box-shadow:inset 0 0 0 1.5px #cfae84;font-size:18px;min-height:46px}
+html.ui3 body #p-trees>.eqseg button{border-radius:14px 14px 0 0;background:#f0d9b5;box-shadow:inset 0 0 0 1.5px #cfae84;font-size:var(--t3);font-family:var(--serif);font-weight:600;min-height:46px}
 html.ui3 body #p-trees>.eqseg button[aria-selected=true]{background:var(--gn);box-shadow:inset 0 0 0 1.5px #5d7739;min-height:50px}
 /* trees, rocks, recipes: one sheet of paper with a line between each */
 html.ui3 body #p-trees .list:has(.actc){background:#fcf1de;border:1.5px solid #d3b285;border-radius:18px;padding:8px;gap:0}
@@ -52,7 +838,7 @@ html.ui3 body #p-trees .card.actc+.card.actc::before{content:"";position:absolut
 html.ui3 body #p-trees .card.actc.cur{background:#dfe5c0;border-color:#a9ba7c}
 html.ui3 body #p-trees .card.actc:is(.cur)::before,html.ui3 body #p-trees .card.actc.cur+.card.actc::before{display:none}
 html.ui3 body .card .ic{background:none;box-shadow:none;border:0}
-html.ui3 body .card :is(.icl,.icn){background:#f4e0c1;color:#5a3319;border:0;box-shadow:0 0 0 1.5px #cfae84;font-family:var(--sans);font-weight:600}html.ui3 body .card .icn.zero{color:#a98a68}
+html.ui3 body .card :is(.icl,.icn){background:#f4e0c1;color:#5a3319;border:0;box-shadow:0 0 0 1.5px #cfae84;font-weight:600}html.ui3 body .card .icn.zero{color:#a98a68}
 html.ui3 body .succ.max{color:#a8691c}html.ui3 body .rate{color:#587331}
 html.ui3 body .qadd{background:#f4e0c1;color:#7a4c27;border:0;box-shadow:inset 0 0 0 1.5px #cfae84}
 /* buttons */
@@ -70,7 +856,7 @@ html.ui3 body :is(input:not([type=range]):not([type=checkbox]),select,textarea){
 html.ui3 body .chip2{background:#f6e4c7;color:#6b3d1c;border-color:#cfae84}html.ui3 body .chip2[aria-pressed=true]{background:var(--gn);color:#fffaf0;border-color:#5d7739}
 /* bottom menu */
 html.ui3 body .tabs{background:var(--paper);box-shadow:inset 0 2px 0 #b98f63,inset 0 4px 0 #ecd3ac,0 -3px 10px rgba(110,70,30,.18);padding:9px 8px calc(7px + env(safe-area-inset-bottom))}
-html.ui3 body .tabs button{color:#6b3d1c;gap:1px;border-radius:14px;background:none}html.ui3 body .tabs .lbl{font-size:13.5px}
+html.ui3 body .tabs button{color:#6b3d1c;gap:1px;border-radius:14px;background:none}html.ui3 body .tabs .lbl{font-size:var(--t2);font-family:var(--sans)}
 html.ui3 body .tabs button[aria-selected=true]{background:linear-gradient(#8ba25e,#728b45);color:#fffdf4;box-shadow:none;text-shadow:0 1px 2px rgba(60,75,25,.6)}
 html.ui3 body .tabs button>svg{width:54px;height:40px;background:center/contain no-repeat}html.ui3 body .tabs button:is([data-tab=skills],[data-tab=quests],[data-tab=bag],[data-tab=home],[data-tab=shop])>svg>*{display:none}
 html.ui3 body .tabs [data-tab=skills]>svg{background-image:url(art/story/ui-skills.webp)}html.ui3 body .tabs [data-tab=quests]>svg{background-image:url(art/story/ui-quests.webp)}html.ui3 body .tabs [data-tab=bag]>svg{background-image:url(art/story/ui-inventory.webp)}html.ui3 body .tabs [data-tab=home]>svg{background-image:url(art/story/ui-homestead.webp)}html.ui3 body .tabs [data-tab=shop]>svg{background-image:url(art/story/ui-shop.webp)}
@@ -84,21 +870,21 @@ html.ui3 body .tabs .nowtab :is(.ntic,.si){width:54px;height:40px;background:non
 }
 @media (orientation:portrait) and (min-width:660px){
   html.ui3 body .now.compact .nw{display:flex;align-items:center;gap:14px}html.ui3 body .now.compact .ntop{display:contents}
-  html.ui3 body .now.compact #nowTxt{order:1;flex:none;font-size:17px}html.ui3 body .now.compact .nbar{order:3;flex:1;height:22px;margin:0}
+  html.ui3 body .now.compact #nowTxt{order:1;flex:none;font-size:var(--t3);font-family:var(--serif);font-weight:600}html.ui3 body .now.compact .nbar{order:3;flex:1;height:22px;margin:0}
   html.ui3 body .now.compact .nw{position:relative}html.ui3 body .now.compact #nowXp{order:4;position:absolute;right:0;left:auto;top:50%;transform:translateY(-50%)}
 }
 @media (orientation:portrait) and (min-width:560px){
   html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div:not(.ic){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:1px 0}
-  html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>b{grid-area:1/1/3/2;font-size:19px}
-  html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>b+small{grid-area:1/2;border-left:1.5px solid #e0c79f;padding-left:18px;font-size:15px}
-  html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>.rate{grid-area:2/2;border-left:1.5px solid #e0c79f;padding-left:18px;margin:0!important;font-size:15px}
+  html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>b{grid-area:1/1/3/2;font-size:var(--t4);font-family:var(--serif);font-weight:600}
+  html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>b+small{grid-area:1/2;border-left:1.5px solid #e0c79f;padding-left:18px;font-size:var(--t2);font-family:var(--sans)}
+  html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>.rate{grid-area:2/2;border-left:1.5px solid #e0c79f;padding-left:18px;margin:0!important;font-size:var(--t2);font-family:var(--sans)}
   html.ui3 body #p-trees .card .btn.ibtn{width:66px;min-height:42px;height:42px}
   html.ui3 body #p-trees .card.actc .ic{width:66px;height:60px}html.ui3 body #p-trees .card.actc .ic>:is(svg,img){width:58px;height:58px}
 }
 @media (max-width:559px){
   html.ui3 body .brand img{height:50px}
-  html.ui3 body .stage>.skov{padding:9px 13px 11px;gap:6px 12px}html.ui3 body .stage>.skov b{font-size:22px}html.ui3 body .stage>.skov .skbar{height:19px}html.ui3 body .stage>.skov small{font-size:13px}
-  html.ui3 body .tabs .lbl{font-size:12px}html.ui3 body .tabs button>svg,html.ui3 body .tabs .nowtab :is(.ntic,.si){width:46px;height:34px}
+  html.ui3 body .stage>.skov{padding:9px 13px 11px;gap:6px 12px}html.ui3 body .stage>.skov b{font-size:var(--t4);font-family:var(--serif);font-weight:600}html.ui3 body .stage>.skov .skbar{height:19px}html.ui3 body .stage>.skov small{font-size:var(--t1);font-family:var(--sans)}
+  html.ui3 body .tabs .lbl{font-size:var(--t1);font-family:var(--sans)}html.ui3 body .tabs button>svg,html.ui3 body .tabs .nowtab :is(.ntic,.si){width:46px;height:34px}
 }
 /* round two */
 html.ui3 body .nowwrap .si,html.ui3 body .nowwrap #nowIcon,html.ui3 body .now.compact .si{background:none!important;box-shadow:none;border:0}
@@ -108,13 +894,13 @@ html.ui3 body .tabs .nowtab .ntic,html.ui3 body .tabs .nowtab[aria-selected=true
 html.ui3 body .tabs [data-tab=home].hnew{color:#6b3d1c}html.ui3 body .tabs .lbl{line-height:1.25}
 html.ui3 body .tabs [data-tab=home].hnew::after{display:none}
 @media (orientation:portrait){html.ui3 body .tabs button{min-height:60px;padding:3px 2px 4px}}
-html.ui3 body #p-trees>.eqseg button{min-height:42px;font-size:17px}html.ui3 body #p-trees>.eqseg button[aria-selected=true]{min-height:46px}
+html.ui3 body #p-trees>.eqseg button{min-height:42px;font-size:var(--t3);font-family:var(--serif);font-weight:600}html.ui3 body #p-trees>.eqseg button[aria-selected=true]{min-height:46px}
 @media (orientation:portrait) and (min-width:560px){
   html.ui3 body .top .titlebox{flex-direction:row;align-items:center;gap:10px}html.ui3 body .top .subrow{flex-wrap:wrap;gap:3px 8px;min-width:0}html.ui3 body .top .brand{flex:none}html.ui3 body .top .verlink .vwn{display:none}
   html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>b+small br{display:none}
   html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>b+small .xpp,html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>b+small .xpp>span{white-space:nowrap;display:inline-flex;flex-wrap:nowrap}
   html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div:not(.ic){grid-template-columns:minmax(0,1fr) auto;column-gap:0}
-  html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>:is(b+small,.rate){width:222px;box-sizing:border-box;font-size:14.5px;line-height:1.5}
+  html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>:is(b+small,.rate){width:222px;box-sizing:border-box;font-size:var(--t2);font-family:var(--sans);line-height:1.5}
   html.ui3 body #p-trees .card.actc[data-node]{padding:7px 12px}
 }
 @media (max-width:559px){
@@ -145,7 +931,7 @@ html.ui3 body .eqst{background:radial-gradient(circle at 50% 45%,#fffaf0,#efdcb8
 html.ui3 body .eqs{background:#fbf0dc;border-color:var(--rc,#cfae84);color:#76532f}html.ui3 body .eqs.e{background:rgba(251,240,220,.65);border-color:#cfae84}html.ui3 body .eqs small{color:#76532f}html.ui3 body .eqs.e .iw{filter:sepia(.6) brightness(.75);opacity:.4}
 html.ui3 body .ttl.tb{background:linear-gradient(var(--p1),var(--p2));border-radius:8px;padding:3px 10px 3px 4px;color:#fff}html.ui3 body .plate .ttl.tb{background:none;padding:0}
 @media (orientation:portrait) and (min-width:560px){
-  html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>b{font-size:17.5px}html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>:is(b+small,.rate){width:212px;padding-left:14px;font-size:14px}
+  html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>b{font-size:var(--t3);font-family:var(--serif);font-weight:600}html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>:is(b+small,.rate){width:212px;padding-left:14px;font-size:var(--t2);font-family:var(--sans)}
   html.ui3 body #p-trees .card.actc[data-node]{column-gap:12px;grid-template-columns:66px minmax(0,1fr) auto}
   html.ui3 body #p-trees .card .btn.ibtn{width:60px}html.ui3 body #p-trees .card.actc .icn{right:-4px}
   html.ui3 body #p-trees .card.actc[data-node]:not(.locked)>div>.nmi svg{width:15px}
@@ -165,7 +951,7 @@ html.ui3 body .evsum{padding:0 2px}
 html.ui3 body .set.dvmode.on{border-color:#6c8843;background:#dfe5c0}html.ui3 body .dvcard,html.ui3 body .devbox{background:#fcf1de;color:#5a3319}html.ui3 body .devbox{background:#f8e8d0}
 html.ui3 body .now #nowXp{color:#876447!important}html.ui3 body .now #nowXp b{color:#8a5a1c}
 @media (orientation:portrait) and (min-width:660px){
-  html.ui3 body .nowwrap .now.compact .nw #nowXp{z-index:1;right:0;width:auto;font:600 12.5px/1 var(--sans);color:#fffaf0!important;text-shadow:0 1px 2px rgba(60,40,15,.85);padding-right:10px}
+  html.ui3 body .nowwrap .now.compact .nw #nowXp{z-index:1;right:0;width:auto;font:600 var(--t1)/1 var(--sans);color:#fffaf0!important;text-shadow:0 1px 2px rgba(60,40,15,.85);padding-right:10px}
   html.ui3 body .now.compact .nbar{background:#bb9b70}
 }
 @media (max-width:659px){
@@ -175,11 +961,11 @@ html.ui3 body .now #nowXp{color:#876447!important}html.ui3 body .now #nowXp b{co
 @media (orientation:landscape){
   html.ui3 body .stage{position:relative}
   html.ui3 body .stage>.skov{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);margin:0;width:min(500px,86%);padding:8px 14px 10px;z-index:3}
-  html.ui3 body .stage>.skov b{font-size:21px}html.ui3 body .stage>.skov .skbar{height:18px}html.ui3 body .stage>.skov small{font-size:13px}
+  html.ui3 body .stage>.skov b{font-size:var(--t4);font-family:var(--serif);font-weight:600}html.ui3 body .stage>.skov .skbar{height:18px}html.ui3 body .stage>.skov small{font-size:var(--t1);font-family:var(--sans)}
   html.ui3 body .tabs button>svg,html.ui3 body .tabs .nowtab :is(.ntic,.si,.si img){width:40px;height:30px}html.ui3 body .tabs button{gap:6px;padding:0 9px}
   html.ui3 body .tabs [data-tab=more]>svg{height:24px;width:24px;padding:0}
 }
-@media (orientation:landscape) and (max-height:540px){html.ui3 body .tabs button{gap:0;padding:0 2px}html.ui3 body .tabs .lbl{font-size:11.5px}}
+@media (orientation:landscape) and (max-height:540px){html.ui3 body .tabs button{gap:0;padding:0 2px}html.ui3 body .tabs .lbl{font-size:var(--t1);font-family:var(--sans)}}
 @media (orientation:landscape) and (max-height:540px){html.ui3 body .stage>.skov{display:none}}
 @media (orientation:portrait) and (min-width:560px){html.ui3 body #p-trees .card.actc:not([data-node]):not(.locked){grid-template-columns:66px minmax(0,1fr) auto;column-gap:14px}html.ui3 body #p-trees .card.actc:not([data-node]) .icn{right:0}}
 html.ui3 body .top .chips{align-items:center}html.ui3 body .top .chip:not(.acchip){align-self:center;height:auto;min-height:36px}
@@ -243,14 +1029,18 @@ html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{background:#7d9751!
 .stlive .wdirt{position:absolute;top:0;width:13.021%;height:65.625%;margin-left:-6.51%;overflow:hidden}.stlive .wdirt.near{height:94.27%}
 .stlive .wdirt img{width:4400%;height:100%;max-width:none;will-change:transform;animation:stDirt 11s steps(44) infinite}
 @keyframes stDirt{0%{transform:translate3d(0,0,0)}8%,100%{transform:translate3d(-100%,0,0)}}
+.stlive .wwat{position:absolute;left:0;width:100%;height:auto;opacity:0;will-change:transform,opacity;--x:1.15%;--y:.25%;animation:stWater 9s linear infinite}.stlive .wwat.w1{animation-delay:-4.5s}
+.stlive .wwat.net{--x:-1.2%;--y:.5%}.stlive .wwat.harpoon{--x:-1.3%;--y:.8%;animation-duration:8s}.stlive .wwat.harpoon.w1{animation-delay:-4s}
+@keyframes stWater{0%{transform:translate(calc(var(--x)*-1),calc(var(--y)*-1));opacity:0}50%{opacity:1}100%{transform:translate(var(--x),var(--y));opacity:0}}
+body[data-low] .stlive .wwat{animation:none;opacity:.5}
 body[data-low] .stlive :is(.wsw img,.wtall,.wriv img,.wlf,.wfall img,.wdirt img,.wglow,.wfly,.wfly img){animation:none}
 /* an event's own frame around the scene (evFrame in js/events.js) */
 html.ui3 body .stage{position:relative}
 html.ui3 #evFrame{position:absolute;z-index:6;pointer-events:none;container-type:inline-size}
 html.ui3 #evFrame img{position:absolute;height:auto;filter:drop-shadow(0 2px 3px rgba(40,20,60,.35))}
 html.ui3 #evFrame .bl{left:-2.4cqw;bottom:-2.2cqw;width:21cqw}html.ui3 #evFrame .br{right:-2.4cqw;bottom:-2.2cqw;width:21cqw}
-html.ui3 #evFrame button{position:absolute;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:7px;height:clamp(32px,5.6cqw,42px);min-height:0;margin:0;padding:0 14px 1px 10px;border:0;line-height:1;font-family:var(--serif);color:#fff;white-space:nowrap;background:linear-gradient(#6a4fb4,#4a3391);box-shadow:inset 0 0 0 1.5px #e9c36a,inset 0 0 0 3px #3a2675,0 0 0 1px #3b2748,0 2px 5px rgba(40,20,60,.45);text-shadow:0 1px 2px rgba(30,12,60,.8)}
-html.ui3 #evFrame button b{font-size:clamp(14px,2.7cqw,19px);font-weight:700;color:#fff}html.ui3 #evFrame button small{font:600 clamp(11.5px,2.1cqw,14.5px)/1.2 var(--sans);color:#ddd0ff}
+html.ui3 #evFrame button{position:absolute;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:7px;height:clamp(32px,5.6cqw,42px);min-height:0;margin:0;padding:0 14px 1px 10px;border:0;line-height:1;color:#fff;white-space:nowrap;background:linear-gradient(#6a4fb4,#4a3391);box-shadow:inset 0 0 0 1.5px #e9c36a,inset 0 0 0 3px #3a2675,0 0 0 1px #3b2748,0 2px 5px rgba(40,20,60,.45);text-shadow:0 1px 2px rgba(30,12,60,.8)}
+html.ui3 #evFrame button b{font-size:var(--t2);font-family:var(--sans);font-weight:600;color:#fff}html.ui3 #evFrame button small{font:600 var(--t1)/1.2 var(--sans);color:#ddd0ff}
 html.ui3 #evFrame .evl{left:0;border-radius:13px 0 14px 0}html.ui3 #evFrame .evr{right:0;border-radius:0 13px 0 14px;padding:0 13px 1px 14px}html.ui3 #evFrame button::after{content:"";position:absolute;inset:-4px -4px -9px}
 html.ui3 #evFrame .evl::before{content:"";width:clamp(20px,3.7cqw,28px);aspect-ratio:1;background:url(art/story/ev-gems-gem.webp) center/contain no-repeat}
 html.ui3 #evFrame i{position:absolute;width:3cqw;aspect-ratio:1;margin:-1.5cqw;background:radial-gradient(closest-side,#fff,rgba(255,255,255,0)),linear-gradient(#fff,#fff) 50%/8% 100% no-repeat,linear-gradient(#fff,#fff) 50%/100% 8% no-repeat;background-size:38% 38%,7% 100%,100% 7%;background-position:50%;background-repeat:no-repeat;opacity:0;animation:evTwink 4s ease-in-out infinite}
@@ -260,5 +1050,28 @@ html.ui3 body .scene.evf .sceneinfo{top:clamp(46px,8.4vw,58px);right:12px}
 html.ui3 body .stage>.skov .sceneinfo{position:relative;inset:auto;flex:none;width:28px;height:28px;margin-left:-2px;background:#f6e4c7;color:#7a4c27;box-shadow:inset 0 0 0 1.5px #cfae84;pointer-events:auto}html.ui3 body .stage>.skov .sceneinfo svg{width:19px;height:19px}html.ui3 body .stage>.skov .sceneinfo::after{inset:-9px}
 html.ui3 body .now :is(#nowNext,#nowNext *){color:#876447!important}
 /* one edge for everything: the list and the pages line up with the panels above them */
-@media (orientation:portrait){html.ui3 body main,html.ui3 body[data-stage] main{padding-left:calc(10px/var(--tz,1));padding-right:calc(10px/var(--tz,1))}html.ui3 body[data-stage] main{max-width:none}}
-@media (max-width:480px){html.ui3 body .stage>.skov b{font-size:clamp(17px,5.1vw,22px);gap:8px}html.ui3 body .stage>.skov b::before{width:38px;height:32px}html.ui3 body .stage>.skov{column-gap:8px}html.ui3 body .stage>.skov>span:not(.skbar){padding:3px 12px;font-size:16px}}
+@media (orientation:portrait){html.ui3 body main,html.ui3 body[data-stage] main{padding-left:calc(8px/var(--tz,1));padding-right:calc(8px/var(--tz,1))}html.ui3 body[data-stage] main{max-width:none}}
+@media (max-width:480px){html.ui3 body .stage>.skov b{font-size:var(--t4);font-family:var(--serif);font-weight:600;gap:8px}html.ui3 body .stage>.skov b::before{width:38px;height:32px}html.ui3 body .stage>.skov{column-gap:8px}html.ui3 body .stage>.skov>span:not(.skbar){padding:3px 12px;font-size:var(--t3);font-family:var(--serif);font-weight:600}}
+/* the tan backing from the concept: one board behind the activity bar, the scene and the skill's panel; the light page starts under it with rounded corners */
+@media (orientation:portrait){
+  html.ui3{--board:linear-gradient(90deg,#b9a184,#cdb99e 9px,#d4c1a7 50%,#cdb99e calc(100% - 9px),#b9a184),url(art/story/ui-page.webp) 0 0/360px 110px;--edge:0 0 0 1px #8f6f48,0 0 0 2px rgba(250,229,196,.6)}
+  html.ui3 body .nowwrap{background:var(--board);background-blend-mode:multiply;padding:7px 8px 4px!important}
+  html.ui3 body .stage{background:var(--board);background-blend-mode:multiply;padding:4px 8px 24px}
+  html.ui3 body .nowwrap .now{border:0;border-image:none;box-shadow:inset 0 0 0 1.5px #fff8e9,var(--edge);margin-top:2px;margin-bottom:2px}
+  html.ui3 body .stage>#skov.skov{border:0;margin:8px 0 0;box-shadow:inset 0 0 0 1.5px #fff8e9,var(--edge)}
+  html.ui3 body .scene{box-shadow:0 0 0 1px #7a5c39,0 0 0 2px rgba(250,229,196,.7)}html.ui3 body .scene:not(.evf)::before{box-shadow:inset 0 0 0 1.5px #6b5232,inset 0 0 0 2.5px rgba(80,58,28,.28)}
+  html.ui3 body .stage::after,html.ui3 body:not([data-stage],[data-view=home]) .nowwrap::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:15px;background:var(--paper);border-radius:15px 15px 0 0;box-shadow:0 -1px 0 #a5835a,inset 0 1.5px 0 #fff8e9;pointer-events:none}
+  html.ui3 body:not([data-stage]) .nowwrap{padding-bottom:22px!important;border-radius:0}html.ui3 body[data-view=home]:not([data-stage]) .nowwrap{padding-bottom:7px!important}
+  html.ui3 body[data-stage] main{padding-top:4px}html.ui3 body:not([data-stage],[data-view=home]) main{padding-top:4px}
+}
+/* type scale fixes: places where the bigger text needed more room */
+html.ui3 body .hpl{font:600 var(--t1) var(--sans)}html.ui3 body .hup text{font:600 var(--t1) var(--sans)}
+html.ui3 body .sk.dot::after{top:-7px;left:auto;right:10px;box-shadow:0 0 0 2px #fcf1de}
+html.ui3 body :is(.now.foehp.dead,.now.failed) #nowTxt{color:#b5402f}
+html.ui3 body :is(.cats,#p-rankings .cats){margin-inline:calc(-8px/var(--tz,1));padding-inline:calc(8px/var(--tz,1))}
+html.ui3 body :is(.sbox,.box) :is(small,h2+span){text-wrap:pretty}
+@media (orientation:portrait) and (min-width:660px){
+  html.ui3 body .now.compact #nowTxt{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.ui3 body .now.compact .nbar{flex:1 0 calc(190px*var(--k,1))}
+  html.ui3 body .now.compact .fgt>span+span{display:none}
+}
+@media (orientation:portrait) and (min-width:660px) and (max-width:799px){html.ui3 body .now.compact .nlv{display:none}}

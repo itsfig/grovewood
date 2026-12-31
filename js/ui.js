@@ -130,10 +130,11 @@ function fitView() {
   fitBg();
 }
 /* A painted background covers whatever part of the scene is showing, anchored to the ground */
+const storyLow = h => { const g = story(vs)?.ground?.(shown()); return g ? (240 - h) * (1 - g) : 0; };   // Fishing on a wide screen: the painting grows from the ground the fisher stands on (minus: it hangs lower than the scene)
 function fitBg() {
   const im = $('bg').querySelector('.bgimg'); if (!im) return;
-  if (story(vs)) { const w = Math.max(480, VB.w); for (const id of ['stBack', 'stFront']) if ($(id)) $(id).style.cssText = `left:${(.5 - w / 2 / VB.w) * 100}%;width:${w / VB.w * 100}%`; }
-  if (story(vs) && im.getAttribute('href')?.startsWith('art/story/')) { const w = Math.max(480, VB.w), h = w / 2; im.setAttribute('x', VB.x + VB.w / 2 - w / 2); im.setAttribute('width', w); im.setAttribute('y', 240 - h); im.setAttribute('height', h); return; }   // the storybook paintings are 2 to 1
+  if (story(vs)) { const w = Math.max(480, VB.w); for (const id of ['stBack', 'stFront']) if ($(id)) $(id).style.cssText = `left:${(.5 - w / 2 / VB.w) * 100}%;width:${w / VB.w * 100}%;bottom:${storyLow(w / 2) / 2.4}%`; }
+  if (story(vs) && im.getAttribute('href')?.startsWith('art/story/')) { const w = Math.max(480, VB.w), h = w / 2; im.setAttribute('x', VB.x + VB.w / 2 - w / 2); im.setAttribute('width', w); im.setAttribute('y', 240 - h - storyLow(h)); im.setAttribute('height', h); return; }   // the storybook paintings are 2 to 1
   const w = Math.max(720, VB.w), h = w / 3;   // the painting keeps its size (the view never goes past its edges)
   im.setAttribute('x', 180 - w / 2); im.setAttribute('width', w);
   im.setAttribute('y', 240 - h); im.setAttribute('height', h);
@@ -1821,7 +1822,7 @@ function setUi2() {
   if (typeof fitView === 'function') requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
 /* Storybook (0.1.120): a very experimental full overhaul, switched on in the Dev Menu, so only for Developer accounts (ui3Mine). story.css is loaded only when it's on */
-const UI3_FONT = 'https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&family=Fira+Sans:wght@400;500;600&display=swap';
+const UI3_FONT = 'https://fonts.googleapis.com/css2?family=Bitter:wght@600&family=Fira+Sans:wght@400;600&display=swap';
 const ui3Mine = () => ui2May();   // any Developer account (marked admin in Firebase), whatever its name
 function setUi3() {
   const h = document.documentElement, on = !!S.set.ui3 && ui3Mine(); if (on === h.classList.contains('ui3')) return;
@@ -1840,6 +1841,52 @@ const STORY = { logging: { bg: 'art/story/wood-full.webp', quiet: true, back: ()
   hero: l => `art/story/miner-${S.look?.h === 'f' ? 'f' : 'm'}-${l.body === 'mine_overalls' ? 1 : 0}${l.head === 'mine_helmet' ? 1 : 0}.webp`,
   tool: l => l.mainHand ? `art/story/pick-${/^pick_(bronze|iron|steel|mith|moon|ember)$/.test(l.mainHand) ? l.mainHand.slice(5) : 'iron'}.webp` : '', spark: 'art/story/pick-sparks.webp',
   still: '130 -30 730 900', art: 'rock', any: 'iron', tall: 508, hit: 175.5, shade: '#20140c', at: 318, base: 225, k: .245, tree: { ...Object.fromEntries(Object.entries({ copper: 73, tin: 72, iron: 84, coal: 74, silver: 74, gold: 72, moon: 84, ember: 85, star: 78, mith: 72 }).map(([o, x]) => [o, [900, 450, x]])) } } };   // big trees that go off the top: width, middle of the trunk, its left side where the axe lands (all 400 tall)
+/* Fishing (the user's three backgrounds and their Consistent Fishing Character Set; story/fish.py, story/fisher.py). at: where each picture starts, and the ground, in the scene. to: where the net, the bobber or the harpoon meets the water */
+const FISH_AT = a => /harpoon/.test(a?.tool || '') ? 'harpoon' : /pole/.test(a?.tool || '') ? 'rod' : 'net';
+const FISH_S = .42, FISH_PL = { net: { x: 134.5, base: 195.6, to: [292, 184], shade: '#6b4a1c' }, rod: { x: 99.5, base: 167.3, to: [313, 190], shade: '#4a260c' }, harpoon: { x: 81.5, base: 193.2, to: [275, 189], shade: '#4b4030' } };
+const fishPt = (k, p) => [FISH_PL[k].x + p[0] * FISH_S, FISH_PL[k].base - 422 * FISH_S + p[1] * FISH_S];   // a point of a 512 picture, in the scene
+const fisherPic = k => `art/story/fisher-${S.look?.h === 'f' ? 'f' : 'm'}-${k}.webp`;
+STORY.fishing = { quiet: true, n: 12, w: 512, h: 512, at: 300, still: '28 66 310 382', hero: l => fisherPic(FISH_AT({ tool: l.mainHand })), tool: () => '', ground: a => FISH_PL[FISH_AT(a)].base / 240,
+  bg: a => `art/story/fish-${FISH_AT(a)}.webp`, back: () => fishBack(FISH_AT(shown())), front: () => fishFront(FISH_AT(shown())), spot: a => { const p = FISH_PL[FISH_AT(a)].to; return { x: p[0], y: p[1] }; },
+  scene: a => { const p = FISH_PL[FISH_AT(a)].to; return `<g transform="translate(${(p[0] - 243.6).toFixed(1)} ${(p[1] - 201).toFixed(1)})">${targetSVG(a.look, a.id)}</g>`; },   // the ripples and the fish under the water
+  girl: a => { const k = FISH_AT(a), P = FISH_PL[k], w = 512 * FISH_S; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="${P.shade}" stop-opacity=".5"/><stop offset="1" stop-color="${P.shade}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${P.x + 185 * FISH_S}" cy="${P.base - 1}" rx="42" ry="5" fill="url(#stShade)"/><svg x="${P.x}" y="${P.base - 422 * FISH_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden"><image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${fisherPic(k)}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; } };
+/* their own timing (js/acts.js plays it): the net lies in the water, the bobber floats and the harpoon is held ready until the try is up */
+const FISH_ACT = { net: 'stnet', pole: 'strod', harpoon: 'stharp' };
+const storyAct = K => { if (!FISH_ACT[K] || !story('fishing')) return K; if (!ACTS.stnet) fishActs(); return FISH_ACT[K]; };   // js/acts.js loads after this file, so its tables are filled the first time they're needed
+const FISH_XY = { f: { net: { 9: [329, 384], 10: [244, 358], 11: [209, 350], 0: [207, 350] }, tip: [[335, 191], [348, 190], [334, 146], 0, 0, [436, 150], [437, 184], [432, 257], [418, 267], [380, 202], [350, 169], [338, 176]], back: [58, 180], own: 5, bob: [26, 30],
+    harp: { 7: [458, 410, 36], 8: [436, 395, 31], 9: [386, 360, 26], 10: [342, 363, 26], 11: [332, 360, 26], 0: [338, 366, 26], 1: [339, 368, 26] } },
+  m: { net: { 9: [344, 368], 10: [263, 336], 11: [213, 328], 0: [208, 330] }, tip: [[324, 134], [330, 144], 0, 0, 0, [404, 155], [431, 205], [441, 250], [410, 273], [386, 218], [333, 160], [325, 135]], back: [70, 110], own: 5, bob: [36, 48],
+    harp: { 7: [467, 417, 34], 8: [436, 382, 28], 9: [411, 354, 24], 10: [386, 347, 24], 11: [367, 350, 24], 0: [358, 361, 25], 1: [355, 368, 25] } } };
+const FISH_BIG = { raw_tuna: 38, raw_swordfish: 50, raw_marlin: 54, raw_shark: 56 };
+function fishActs() {
+  const D = () => FISH_XY[S.look?.h === 'f' ? 'f' : 'm'], caught = (s, now, ms) => s && actWon.ok && now - actWon.at < ms ? actItemPic(actWon.id) : '';
+  Object.assign(ACTS, { stnet: { ms: [150, 110, 110, 140, 90, 90, 110, 900, 170, 170, 170, 260], hit: 1880, every: 'try', once: true, rest: 7 }, strod: { ms: [150, 110, 110, 130, 110, 90, 130, 1000, 140, 140, 180, 330], hit: 1975, every: 'try', once: true, rest: 7 }, stharp: { ms: [150, 110, 120, 130, 260, 90, 80, 220, 140, 140, 150, 200], hit: 945, every: 'try', once: true, rest: 4 } });
+  Object.assign(ACT_ITEM, {
+    stnet(g, top, s, f, a, now) {
+      const at = D().net[f], src = at ? caught(s, now, 1100) : ''; actPutIn(g, src, actPicAt(src, 25)); if (src) { const p = fishPt('net', at); actMove(g, p[0], p[1], 12 * Math.sin(now / 45)); }
+      if (s && f >= 7 && f <= 9) { const t = (s.t - s.q.st[7]) / 1000; actRing(top, [FISH_PL.net.to[0], FISH_PL.net.to[1] - 1], t < .7 ? t / .7 : (t / 1.9) % 1, t < .7 ? 2.2 : 1.7); } else actPutIn(top, '', '');
+    },
+    strod(g, top, s, f, a, now) {
+      const X = D(), W = FISH_PL.rod.to, tip = i => fishPt('rod', X.tip[i]), hang = (t, th, l) => [t[0] + l * Math.sin(th), t[1] + l * Math.cos(th)], fly = s && s.t - s.q.st[5], FL = 420 * (s?.q.k || 1); if (!X.tip[f]) { actPutIn(g, '', ''); actPutIn(top, '', ''); return; }   // winding up: the line is in the picture
+      const t = tip(f); let b, sag = 0, rot = 0, sink = 0, src = '', wet = false;
+      if (f >= 5 && s && s.t < s.q.st[9]) {
+        const u = fly / FL; if (u < 1) { b = actLerp(fishPt('rod', X.back), W, u); b[1] -= 400 * u * (1 - u); rot = -80 * (1 - u); sag = -7 * (1 - u); }
+        else { const w = (fly - FL) / 1000, nib = Math.max(0, 1 - Math.abs((s.q.st[9] - s.t) / 1000 - .4) / .14); b = [W[0], W[1] + Math.sin(w * 4.4) * .7 + nib * 3]; sag = 7; wet = true; sink = .25 + .35 * nib; actRing(top, W, w < .8 ? w / .8 : (w / 2.6) % 1, w < .8 ? 1 : .75); }
+      } else if (f >= 9 && s) { src = caught(s, now, 1500); const u = Math.min(1, (s.t - s.q.st[9]) / (s.q.st[11] - s.q.st[9])), z = u * u * (3 - 2 * u); b = actLerp(W, hang(t, .1 * Math.sin(now / 150), src ? 34 : 38), z); b[1] -= 46 * z * (1 - z); }
+      else { src = f === 0 ? caught(s, now, 1500) : ''; b = hang(t, [.0, -.12, -.2][f] || 0, src ? 34 : 38); rot = [0, 8, 12][f] || 0; }
+      if (!wet) actPutIn(top, '', '');
+      const [bw, bh] = X.bob.map(v => v * FISH_S * 1.08), mx = (t[0] + b[0]) / 2, my = (t[1] + b[1]) / 2 + sag * 2;
+      actPutIn(g, 'line' + X.bob[0], `<path fill="none" stroke="#3b2a1c" stroke-opacity=".5" stroke-width="1.2"/><path fill="none" stroke="#fbf3e2" stroke-width=".65"/><g><image href="art/story/fisher-bob-${X.bob[0] > 30 ? 'm' : 'f'}.webp" x="${-bw / 2}" y="${-bh * .5}" width="${bw}" height="${bh}"/></g><g></g>`);
+      g.removeAttribute('transform'); const [l1, l2, bb, fi] = g.children, d = `M${t[0].toFixed(1)} ${t[1].toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${b[0].toFixed(1)} ${(b[1] - (src ? 0 : bh * .42)).toFixed(1)}`; l1.setAttribute('d', d); l2.setAttribute('d', d);
+      bb.style.display = src ? 'none' : ''; actMove(bb, b[0], b[1] + sink * 4, rot);
+      actPutIn(fi, src, actPicAt(src, 30)); if (src) { const q = Math.hypot(b[0] - t[0], b[1] - t[1]) || 1; actMove(fi, b[0] + (b[0] - t[0]) / q * 10, b[1] + (b[1] - t[1]) / q * 10, -60 - 18 * Math.sin(now / 45)); }
+    },
+    stharp(g, top, s, f, a, now) {
+      const at = D().harp[f], src = at && f !== 7 ? caught(s, now, 1100) : ''; actPutIn(g, src, actPicAt(src, FISH_BIG[actWon.id] || 36)); if (src) { const p = fishPt('harpoon', at), q = at[2] * Math.PI / 180; actMove(g, p[0] - Math.cos(q) * 6, p[1] - Math.sin(q) * 6, at[2] + 75 + 10 * Math.sin(now / 40)); }
+      if (s && f >= 7 && f <= 9) actRing(top, FISH_PL.harpoon.to, Math.min(1, (s.t - s.q.st[7]) / 460), 1.3); else actPutIn(top, '', '');
+    },
+  });
+}
 const story = sk => typeof document !== 'undefined' && document.documentElement?.classList?.contains('ui3') && STORY[sk] || null;
 /* The living woodland (the user's layers, prepared by story/wood2.py). The background itself never moves. What moves: the leaves and the butterfly, the painted clouds, drifting behind the mountains;
    the trees and the plants in front, leaning from their roots; and the river, the painted water carried downstream (36 pictures that loop). Positions are parts of the 2 to 1 painting */
@@ -1852,6 +1899,15 @@ const woodBack = () => `<img class="wsky" src="${W_}blue.webp" alt="">` + [['c1'
   + woodAt('pine2', .642, .507, .062, 1.5, 7.1, -3.2) + woodAt('pine2', .89, .486, .048, 1.4, 7.7, -1.4) + woodAt('pine1', .548, .522, .107, 1.5, 6.4, 0) + woodAt('pine3', .785, .561, .112, 1.7, 6.8, -4.8);
 const woodFront = () => woodAt('daisy', .044, 1.02, .19, 3.6, 4.6, -1.6) + woodAt('fern', .164, 1.051, .175, 3, 5.3, -3.1) + woodAt('lav', .286, 1.074, .15, 3.8, 4.3, -1.9) + woodAt('daisy', .425, 1.085, .115, 3, 5.1, -4.2) + woodAt('fern', .703, 1.095, .135, 3.2, 5, -3) + woodAt('lav', .84, 1.055, .146, 3.6, 4.5, -2.5) + woodAt('daisy', .966, 1.015, .173, 3.6, 4.2, -.9)
   + [[1, .1, 15, -2], [2, .27, 19, -9], [3, .7, 17, -13], [1, .88, 21, -6]].map(([n, x, s, d]) => `<img class="wlf" src="${W_}leaf${n}.webp" alt="" style="left:${x * 100}%;animation-duration:${s}s;animation-delay:${d}s">`).join('') + `<span class="wfly"><img src="${W_}fly.webp" alt=""></span>`;
+/* The fishing places: clouds behind the hills, a few pines that lean, and the water's own brush strokes carried along: two copies take turns, one fading in while the other fades out */
+const F_ = 'art/story/fish-', FISH_SKY = { net: [['a', 15, .6, 190, .3], ['c', 11, 4, 190, .55], ['b', 12.5, 1.2, 190, .82], ['d', 8, 9, 230, .1]], rod: [['b', 13, 5, 190, .36], ['a', 16, 1, 190, .6], ['d', 9, 9, 190, .84], ['c', 11, 8, 230, .12]], harpoon: [['a', 21, 3, 190, .84], ['b', 16, 12, 190, .57], ['c', 15, 20, 190, .3], ['d', 11.5, 24, 230, .78], ['b', 10, 27, 230, .5], ['c', 12, 5, 230, .1]] };
+const FISH_PINE = { net: [[24.531, 13.333, 6.458, 99.1], [65.938, 15.417, 6.667, 99], [77.5, 10.729, 8.125, 99.3]], rod: [[67.135, 35.208, 4.792, 98.6], [91.875, 16.875, 5.833, 99], [53.177, 21.042, 6.458, 99], [37.135, 23.125, 5.625, 99]], harpoon: [[13.542, 10.833, 6.042, 99.3], [37.604, 14.896, 5.833, 99], [57.396, 22.083, 5, 98.5], [61.875, 29.375, 4.167, 98.2]] };   // left, top, width, and where the trunk stands
+const FISH_WATER = { net: 42.917, rod: 48.542, harpoon: 41.354 };   // where the water starts
+const fishBack = k => `<img class="wland" src="${F_}${k}-still.webp" alt="">` + FISH_SKY[k].map(([c, w, y, s, at]) => `<img class="wcl" src="${F_}cloud-${c}.webp" alt="" style="width:${w}%;top:${y}%;--e:${Math.round(10000 / w)}%;animation-duration:${s}s;animation-delay:${-Math.round(s * at)}s">`).join('')
+  + [0, 1].map(i => `<img class="wwat w${i} ${k}" src="${F_}${k}-water.webp" alt="" style="top:${FISH_WATER[k]}%">`).join('') + `<img class="wland" src="${F_}${k}-land.webp" alt="">`
+  + FISH_PINE[k].map(([x, y, w, foot], i) => `<img class="wtall" src="${F_}${k}-pine${i}.webp" alt="" style="left:${x}%;top:${y}%;width:${w}%;transform-origin:50% ${foot}%;--a:1.1deg;animation-duration:${7 + i * .7}s;animation-delay:${-i * 2.3}s">`).join('');
+const fishFront = k => (k === 'harpoon' ? woodAt('fern', .16, 1.05, .13, 3, 5.3, -3.1) + woodAt('daisy', .845, 1.05, .12, 3.4, 4.4, -.9) : woodAt('daisy', .155, 1.05, .14, 3.4, 4.6, -1.6) + woodAt('lav', .25, 1.085, .13, 3.8, 4.3, -1.9) + woodAt('fern', k === 'net' ? .9 : .7, 1.09, .13, 3.2, 5, -3))
+  + [[1, .1, 17, -2], [2, .45, 21, -9]].map(([n, x, s, d]) => `<img class="wlf" src="${W_}leaf${n}.webp" alt="" style="left:${x * 100}%;animation-duration:${s}s;animation-delay:${d}s">`).join('') + (k === 'harpoon' ? '' : `<span class="wfly"><img src="${W_}fly.webp" alt=""></span>`);
 /* The mines: which cave each ore is in; lanterns that flicker, water and lava that flow, and dirt that falls from the ceiling: one place at a time, about every 8 seconds (all four share one 34 second round) */
 const CAVE = { copper: 'common', tin: 'common', iron: 'common', coal: 'common', mith: 'silver', silver: 'silver', moon: 'silver', ember: 'ember' };
 const CAVE_GLOW = { common: [[9.1, 26.9, 15, 0], [15.2, 37.4, 6, 1], [23.6, 36.2, 7, 2], [91.4, 26.3, 15, 1]], silver: [[9.3, 35.2, 14, 0], [92.8, 33.9, 11, 1], [79.7, 38.4, 7, 2]], ember: [[36, 38, 20, 3], [22.5, 32, 14, 4], [7, 44, 13, 3], [95, 31, 10, 4], [95, 49, 11, 3]] };   // middle, height, width, and how it flickers
@@ -1867,11 +1923,11 @@ function storyLive(G) {   // the moving layers: behind the tree and in front of 
   }
 }
 const storyAt = (G, a) => { const t = G.tree[a?.id] || G.tree[G.any], x = G.at - t[1] * G.k; return { t, x, bite: x + t[2] * G.k + 10 }; };
-const storyTree = (G, a) => { const { t, x } = storyAt(G, a), id = G.tree[a?.id] ? a.id : G.any; return `<defs><radialGradient id="stShade"><stop offset=".35" stop-color="${G.shade}" stop-opacity=".5"/><stop offset="1" stop-color="${G.shade}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${G.at}" cy="${G.base - 6}" rx="118" ry="13" fill="url(#stShade)"/><image href="art/story/${G.art}-${id}.webp" x="${x}" y="${G.base - G.tall * G.k}" width="${t[0] * G.k}" height="${G.tall * G.k}"/>`; };
+const storyTree = (G, a) => { if (G.scene) return G.scene(a); const { t, x } = storyAt(G, a), id = G.tree[a?.id] ? a.id : G.any; return `<defs><radialGradient id="stShade"><stop offset=".35" stop-color="${G.shade}" stop-opacity=".5"/><stop offset="1" stop-color="${G.shade}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${G.at}" cy="${G.base - 6}" rx="118" ry="13" fill="url(#stShade)"/><image href="art/story/${G.art}-${id}.webp" x="${x}" y="${G.base - G.tall * G.k}" width="${t[0] * G.k}" height="${G.tall * G.k}"/>`; };
 const storyPics = (G, sk, cls) => [G.hero(loadout(sk)), G.tool(loadout(sk)), cls && G.spark].filter(Boolean).map(u => `<image ${cls ? `class="actf" data-w="${G.w}" ` : ''}x="0" width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${u}"/>`).join('');
-const storyGirl = (G, a) => { const x = storyAt(G, a).bite - G.edge * G.s, y = 220 - G.feet * G.s; return `<g data-act="story"><ellipse cx="${x + 415 * G.s}" cy="218" rx="52" ry="7" fill="url(#stShade)"/><svg x="${x}" y="${y}" width="${G.w * G.s}" height="${G.h * G.s}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden">${storyPics(G, vs, true)}</svg><g id="actItem"></g><g id="actTop"></g></g>`; };
+const storyGirl = (G, a) => { if (G.girl) return G.girl(a); const x = storyAt(G, a).bite - G.edge * G.s, y = 220 - G.feet * G.s; return `<g data-act="story"><ellipse cx="${x + 415 * G.s}" cy="218" rx="52" ry="7" fill="url(#stShade)"/><svg x="${x}" y="${y}" width="${G.w * G.s}" height="${G.h * G.s}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden">${storyPics(G, vs, true)}</svg><g id="actItem"></g><g id="actTop"></g></g>`; };
 const storyStill = sk => { const G = story(sk); return G ? `<svg class="eqhero" viewBox="${G.still}" aria-hidden="true"><svg width="${G.w}" height="${G.h}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden">${storyPics(G, sk)}</svg></svg>` : ''; };   // standing still, for the Equipment window
-const storySpot = (sk, a) => { const G = story(sk); return G ? { x: storyAt(G, a).bite + 2, y: G.hit } : null; };   // where the axe or the pickaxe lands
+const storySpot = (sk, a) => { const G = story(sk); return G ? G.spot ? G.spot(a) : { x: storyAt(G, a).bite + 2, y: G.hit } : null; };   // where the axe or the pickaxe lands
 function ui3Bits() {   // which skill is on screen
   const on = document.documentElement.classList.contains('ui3'); $('skov')?.classList.toggle('log', on && vs === 'logging'); if ($('now')) $('now').dataset.sk = S.act?.skill || '';
 }
