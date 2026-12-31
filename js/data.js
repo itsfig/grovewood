@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.119r';
+const GAME_VERSION = 'Alpha 0.1.119s';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -293,6 +293,7 @@ const ITEMS = {
   fish_hat: { name: "Fishing hat", type: 'armor', slot: 'head', skill: 'fishing', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { xp: .10 }, desc: 'The hooks in the brim are for show. Mostly.', look: { iconImg: 'art/icons/outfit-fish-hat.webp' } },
   wood_gloves: { name: 'Logging gloves', type: 'armor', slot: 'hands', skill: 'logging', req: 1, cost: 0, plat: 1000, noSell: true, later: 1, rarity: 'legendary', mods: { dbl: 1 }, desc: 'Thick leather. The splinters gave up.', look: { iconImg: 'art/icons/outfit-wood-gloves.webp' } },   // later: hidden from players until GEAR_LIVE
   mine_gloves: { name: 'Mining gloves', type: 'armor', slot: 'hands', skill: 'mining', req: 1, cost: 0, plat: 1000, noSell: true, later: 1, rarity: 'legendary', mods: { dbl: 1 }, desc: 'Padded knuckles. The rocks started it.', look: { iconImg: 'art/icons/outfit-mine-gloves.webp' } },
+  cook_gloves: { name: 'Cooking gloves', type: 'armor', slot: 'hands', skill: 'cooking', req: 1, cost: 0, plat: 1000, noSell: true, later: 1, rarity: 'legendary', mods: { dbl: 1 }, desc: 'Hot pans are now just pans.', look: { iconImg: 'art/icons/outfit-cook-gloves.webp' } },
   fish_vest: { name: 'Fishing vest', type: 'armor', slot: 'body', skill: 'fishing', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { acc: .10 }, desc: 'Lost at sea with its owner. The snacks in the pockets did not make it.', look: { iconImg: 'art/icons/outfit-fish-vest.webp' } },   // 0.1.119o: hidden from players until GEAR_LIVE
   fish_gloves: { name: "Fishing gloves", type: 'armor', slot: 'hands', skill: 'fishing', req: 1, cost: 0, plat: 1000, noSell: true, rarity: 'legendary', mods: { dbl: 1 }, desc: 'No fingertips, so you can feel every nibble.', look: { iconImg: 'art/icons/outfit-fish-gloves.webp' } },
   fletch_hat: { name: "Fletcher's hat", type: 'armor', slot: 'head', skill: 'fletching', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { xp: .10 }, desc: 'The feather is a sample of your work.', look: { iconImg: 'art/icons/outfit-fletch-hat.webp' } },
@@ -1018,7 +1019,7 @@ function dexLinks(on) {
 }
 /* everything Crafting changes in other skills: the Steel needle in Smithing, bolts in Fletching, more Torn cloth, and the Hide stall */
 /* New outfit pieces (0.1.119o): the Fishing vest (a place to wear it, and the Wraith that drops it) and gloves for every skilling skill, Logging first. Only developers until GEAR_LIVE */
-const GEAR_LIVE = false, NEW_GLOVES = { logging: 'wood_gloves', mining: 'mine_gloves' }, VEST_DROP = { id: 'fish_vest', p: .001 };
+const GEAR_LIVE = false, NEW_GLOVES = { logging: 'wood_gloves', mining: 'mine_gloves', cooking: 'cook_gloves' }, VEST_DROP = { id: 'fish_vest', p: .001 };
 function gearLinks(on) {
   for (const sk in NEW_GLOVES) { const l = SKILL[sk].slots ||= ['mainHand', 'body', 'head'], i = l.indexOf('hands'); if (on && i < 0) l.push('hands'); if (!on && i >= 0) l.splice(i, 1); if (on) delete ITEMS[NEW_GLOVES[sk]].later; else ITEMS[NEW_GLOVES[sk]].later = 1; }
   const F = SKILL.fishing.slots, X = MONSTERS.find(m => m.id === 'wraith').extra, i = F.indexOf('body'), j = X.indexOf(VEST_DROP);

@@ -166,14 +166,14 @@ function actFrame(now) {
   const g = $('actItem'), top = $('actTop'); if (g) K.startsWith('war') ? warFx(g, top, s, K, now) : ACT_ITEM[K]?.(g, top, s, f, a, now);
 }
 const actLive = (sk, a) => { const K = actKey(sk, a); return typeof storyAct === 'function' ? storyAct(K) : K; };   // the one that's playing: the storybook look has its own
-function actHit(K) { if (K === 'stfurnace') { chips('sparks'); sfx('forge'); return; } if (K === 'pick' || K === 'faith' || K === 'net' || K === 'pole' || K === 'harpoon' || K.startsWith('st')) return; const fx = SKILL[vs].fx; chips(fx); sfx(fx); }
+function actHit(K) { if (K === 'stfurnace') { chips('sparks'); sfx('forge'); return; } if (K === 'stcook') { bits('#fff3dc', 4, -16, 16, actSpot(vs, action()) || undefined); sfx('ember'); return; } if (K === 'pick' || K === 'faith' || K === 'net' || K === 'pole' || K === 'harpoon' || K.startsWith('st')) return; const fx = SKILL[vs].fx; chips(fx); sfx(fx); }
 /* caught: he snatches his hand back and straightens up */
 const PICK_BAD = [[6, 310], [5, 380], [4, 450], [3, 520], [2, 600], [1, 690]];
 const HARP_BIG = { raw_tuna: 38, raw_swordfish: 50, raw_marlin: 54, raw_shark: 56 };   // big fish look big on the spear (0.1.117)
 function pickCaught(now, f) { const t = now - caughtAt; if (t < 0) return f; for (const [q, end] of PICK_BAD) if (t < end) return q; return f >= 8 || f === 0 ? 0 : f; }
 
 /* ---------- what's in the hero's hands ---------- */
-const actPutIn = (g, key, html) => { if (g.dataset.k !== key) { g.dataset.k = key; g.innerHTML = html ? wholePic(html) : ''; } };
+const actPutIn = (g, key, html) => { if (g.dataset.k !== key) { g.dataset.k = key; g.innerHTML = key && html ? wholePic(html) : ''; } };   // no key: empty (0.1.119s: the food was drawn twice)
 const actItemPic = id => stImg(id, ITEMS[id]?.look?.iconImg || ITEMS[id]?.look?.img || '');
 const actPicAt = (src, s) => src ? `<image href="${src}" x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" preserveAspectRatio="xMidYMid meet"/>` : '';
 const actMove = (g, x, y, rot = 0, s = 1, o = 1) => { g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(1)}) scale(${s})`); g.setAttribute('opacity', o); };

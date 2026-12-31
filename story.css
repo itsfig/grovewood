@@ -1437,7 +1437,7 @@ html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{background:var(--c-
 .stlive .wtall{position:absolute;height:auto;will-change:transform;animation:stSway 9s ease-in-out infinite}
 .stlive .wriv{position:absolute;left:22.5%;top:53.3333%;width:20.625%;height:15.625%;overflow:hidden}.stlive .wriv img{width:100%;height:3600%;will-change:transform;animation:stFlow 3s steps(36) infinite}
 @keyframes stFlow{to{transform:translate3d(0,-100%,0)}}
-.stlive .wview{position:absolute;left:10.4167%;top:8.75%;width:24.7917%;height:17.5%;overflow:hidden}
+.stlive .wview{position:absolute;left:10.4167%;top:8.75%;width:24.7917%;height:17.5%;overflow:hidden}.stlive .wview.wkit{left:20.2083%;top:15.2083%;width:11.9792%;height:9.5833%}
 .stlive .wsmk{position:absolute;aspect-ratio:1;margin-left:-.5%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,252,246,.85),rgba(244,240,234,.5) 55%,rgba(240,236,230,0));opacity:0;will-change:transform,opacity;animation:stSmoke 6s linear infinite}
 @keyframes stSmoke{0%{transform:translate(0,0) scale(.45);opacity:0}12%{opacity:.85}60%{opacity:.5}100%{transform:translate(35%,var(--u)) scale(1.7);opacity:0}}
 .stlive .wlf{position:absolute;top:-4%;width:1.5%;opacity:0;animation:stLeaf 16s linear infinite}
@@ -1671,3 +1671,8 @@ html.ui3 body .shead .notesic{overflow:hidden}html.ui3 body .shead .notesic :is(
 .stlive .wcat{position:absolute;left:76%;top:47.03%;height:21%;aspect-ratio:1;overflow:hidden}.stlive .wcat::before{content:"";position:absolute;left:24%;bottom:7%;width:66%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(38,20,8,.42),rgba(38,20,8,0))}
 .stlive .wcat img{position:absolute;left:0;top:0;width:1200%;height:100%;max-width:none;will-change:transform;animation:wCat 9.35s step-end infinite}body[data-low] .stlive .wcat img{animation:none}
 @keyframes wCat{0.000%{transform:translateX(0.0000%)}34.225%{transform:translateX(-91.6667%)}35.722%{transform:translateX(0.0000%)}53.904%{transform:translateX(-8.3333%)}55.829%{transform:translateX(-16.6667%)}57.754%{transform:translateX(-25.0000%)}59.465%{transform:translateX(-33.3333%)}61.070%{transform:translateX(-41.6667%)}62.888%{transform:translateX(-50.0000%)}64.706%{transform:translateX(-25.0000%)}66.417%{transform:translateX(-33.3333%)}68.021%{transform:translateX(-41.6667%)}69.840%{transform:translateX(-50.0000%)}71.658%{transform:translateX(-25.0000%)}73.369%{transform:translateX(-33.3333%)}74.973%{transform:translateX(-41.6667%)}76.791%{transform:translateX(-50.0000%)}78.610%{transform:translateX(-58.3333%)}80.428%{transform:translateX(-66.6667%)}82.353%{transform:translateX(-75.0000%)}84.385%{transform:translateX(-83.3333%)}88.877%{transform:translateX(-91.6667%)}90.374%{transform:translateX(0.0000%)}}
+/* the short messages at the bottom: dark wood, so they stand out from the paper, just above the menu */
+html.ui3 body .toast{background:var(--c-ink);color:var(--c-on);border-radius:12px;padding:12px 16px;box-shadow:0 0 0 1.5px var(--c-line),0 0 0 3px var(--c-deep),0 8px 24px 3px rgba(60,35,15,.55)}
+/* words over the scene: a dark edge all round, readable on light and dark places */
+html.ui3 body .float.float.float{--e:#3d220e;font-weight:700;text-shadow:1.5px 0 var(--e),-1.5px 0 var(--e),0 1.5px var(--e),0 -1.5px var(--e),1px 1px var(--e),-1px 1px var(--e),1px -1px var(--e),-1px -1px var(--e),0 3px 4px rgba(40,20,5,.55)}
+html.ui3 body .float.side{translate:50% 0}

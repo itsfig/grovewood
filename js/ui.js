@@ -43,7 +43,7 @@ const short = n => Math.abs(n) >= 1000 && Math.abs(n) < 1e4 ? +(n / 1e3).toFixed
 const pct = v => `${Math.round(v * 100)}%`;
 /* Plural name: an item can set `pl` (or `pl: ''` for words like beef that don't take an s) */
 const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? (isMany(ITEMS[id].name) ? ITEMS[id].name : ITEMS[id].name.replace(/([^aeiou])y$/, '$1ie') + (/ss$/.test(ITEMS[id].name) ? 'es' : 's'));   // platebody -> platebodies
-const skImg = s => /^(logging|mining|fishing|smithing)$/.test(s.id) && typeof story === 'function' && story(s.id) ? `art/story/skill-${s.id}.webp` : s.iconImg;
+const skImg = s => /^(logging|mining|fishing|smithing|cooking)$/.test(s.id) && typeof story === 'function' && story(s.id) ? `art/story/skill-${s.id}.webp` : s.iconImg;
 const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img class="siimg" src="${skImg(s)}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
 const isCombat = id => SKILL[id]?.group === 'combat';   // 0.1.90e: rings and amulets belong to no one skill
 /* Things that unlock in a skill between two levels (from, to] */
@@ -122,7 +122,7 @@ function fitView() {
   const fit = stageView() && sc.clientHeight > 0, ar = fit ? sc.clientWidth / sc.clientHeight : 1.5;
   const w = Math.max(240, Math.min(720, 240 * ar));                 // the painting is 720 x 240
   /* Where the action is: from the character (x 107) to the far edge of the monster, tree, rock or anvil */
-  const k = stageView() ? shown()?.look : null, far = k?.mark ? 270 : k?.stall ? 326 : k?.monster ? monFar(k) : k?.anvil ? ANV.x + ANV.w : k?.pan ? 234 : k?.whittle ? 233 : k?.basin ? BASIN.x + BASIN.w : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
+  const k = stageView() ? shown()?.look : null, far = k?.mark ? 270 : k?.stall ? 326 : k?.monster ? monFar(k) : k?.anvil ? ANV.x + ANV.w : k?.pan ? (story('cooking') ? 246 : 234) : k?.whittle ? 233 : k?.basin ? BASIN.x + BASIN.w : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
     A = (107 + far) / 2;
   const c = A;   // every view centres on the character and their target together
   VB.x = Math.max(-180, Math.min(540 - w, c - w / 2)); VB.w = w; VB.y = 0; VB.h = 240;
@@ -257,6 +257,7 @@ function anvilItem(mode, id) {
   if (mode === 'made' || mode === 'fail') anvTimer = setTimeout(() => anvilItem('in'), 750);
 }
 /* Where a reward's numbers rise from: the thing it came off (scene x, height as % of the 240-tall scene) */
+const FORGE_TXT = () => story('cooking') && vs === 'cooking' ? { x: 234, y: '30%' } : story('smithing') && vs === 'smithing' && { x: SMITH_AT(shown()) === 'anvil' ? 220 : 204, y: '32%' };   // storybook: the words rise beside the smith's face, over the wall, not over her
 const ANV_TOP = () => { const p = anvSpot(); return { x: p.x, y: ((p.y - 24) / 240 * 100) + '%' }; };
 /* a float's x for something centred at scene x */
 const fxAt = x => px(x);
@@ -1886,7 +1887,7 @@ STORY.fishing = { quiet: true, n: 12, w: 512, h: 512, at: 300, still: '28 66 310
   girl: a => { const k = FISH_AT(a), P = FISH_PL[k], w = 512 * FISH_S; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="${P.shade}" stop-opacity=".5"/><stop offset="1" stop-color="${P.shade}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${P.x + 185 * FISH_S}" cy="${P.base - 1}" rx="42" ry="5" fill="url(#stShade)"/><svg x="${P.x}" y="${P.base - 422 * FISH_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden"><image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${fisherPic(fishSet(loadout('fishing'), a.tool))}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; } };
 /* their own timing (js/acts.js plays it): the net lies in the water, the bobber floats and the harpoon is held ready until the try is up */
 const FISH_ACT = { net: 'stnet', pole: 'strod', harpoon: 'stharp' };
-const storyAct = K => { if (K === 'smithing' && story('smithing')) { smithActs(); return SMITH_AT(shown()) === 'furnace' ? 'stfurnace' : 'stanvil'; } if (!FISH_ACT[K] || !story('fishing')) return K; if (!ACTS.stnet) fishActs(); return FISH_ACT[K]; };   // js/acts.js loads after this file, so its tables are filled the first time they're needed
+const storyAct = K => { if (K === 'cooking' && story('cooking')) { cookActs(); return 'stcook'; } if (K === 'smithing' && story('smithing')) { smithActs(); return SMITH_AT(shown()) === 'furnace' ? 'stfurnace' : 'stanvil'; } if (!FISH_ACT[K] || !story('fishing')) return K; if (!ACTS.stnet) fishActs(); return FISH_ACT[K]; };   // js/acts.js loads after this file, so its tables are filled the first time they're needed
 const FISH_XY = { f: { net: { 9: [329, 384], 10: [244, 358], 11: [209, 350], 0: [207, 350] }, tip: [[335, 191], [348, 190], [334, 146], 0, 0, [436, 150], [437, 184], [432, 257], [418, 267], [380, 202], [350, 169], [338, 176]], back: [58, 180], own: 5, bob: [26, 30],
     harp: { 7: [458, 410, 36], 8: [436, 395, 31], 9: [386, 360, 26], 10: [342, 363, 26], 11: [332, 360, 26], 0: [338, 366, 26], 1: [339, 368, 26] } },
   m: { net: { 9: [344, 368], 10: [263, 336], 11: [213, 328], 0: [208, 330] }, tip: [[324, 134], [330, 144], 0, 0, 0, [404, 155], [431, 205], [441, 250], [410, 273], [386, 218], [333, 160], [325, 135]], back: [70, 110], own: 5, bob: [36, 48],
@@ -1909,6 +1910,25 @@ const smithWear = (k, l) => [l.body === 'smith_apron' && 'apron', l.head === 'sm
 const smithActs = () => { ACTS.stanvil ||= { ms: [170, 120, 120, 130, 145, 100, 85, 115, 125, 115, 130, 160], hit: 875, every: 'swing', rest: 0 }; ACTS.stfurnace ||= { ms: [145, 125, 130, 140, 145, 125, 140, 150, 165, 125, 130, 150], hit: 955, every: 'try', rest: 0 }; };   // the furnace: whole tosses for each bar, the last ore landing with it
 STORY.smithing = { n: 12, w: 512, h: 512, at: 208, still: '96 74 312 352', hero: () => smithPic('anvil'), tool: () => '', more: l => smithWear('anvil', l), scene: () => '', quiet: true, ground: () => SMITH_Y / 240, bg: a => `art/story/smithy-${SMITH_AT(a)}.webp`, back: () => smithBack(SMITH_AT(shown())), front: () => smithFront(SMITH_AT(shown())), spot: a => smithPt(SMITH_TO[SMITH_AT(a)], SMITH_AT(a)),
   girl: a => { const w = 512 * SMITH_S, SMITH_P = { x: SMITH_X[SMITH_AT(a)], base: SMITH_Y }; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="#1c0f08" stop-opacity=".6"/><stop offset="1" stop-color="#1c0f08" stop-opacity="0"/></radialGradient></defs><ellipse cx="${SMITH_P.x + 180 * SMITH_S}" cy="${SMITH_P.base - 2}" rx="44" ry="6" fill="url(#stShade)"/><ellipse cx="${SMITH_P.x + 332 * SMITH_S}" cy="${SMITH_P.base - 1}" rx="46" ry="6.500" fill="url(#stShade)"/><svg x="${SMITH_P.x}" y="${SMITH_P.base - 422 * SMITH_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden">${[smithPic(SMITH_AT(a)), ...smithWear(SMITH_AT(a), loadout('smithing'))].map(u => `<image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${u}"/>`).join('')}</svg><g id="anvItem" class="anvitem"></g><g id="actItem"></g><g id="actTop"></g></g>`; } };
+/* Cooking (the user's Cooking Animations V2, story/cook.py): the pan is empty in the art, so what you cook is laid in it. pan: the middle of its rim in each pose, and its tilt */
+const COOK_S = .43, COOK_Y = 205, COOK_X = 82, COOK_PAN = { f: [[316, 283, 0], [312.7, 280, -1], [309.3, 274, 2], [308, 257.3, -5], [310.7, 235.7, -12], [312.7, 218.3, -19], [311.3, 234, -14], [315.3, 260.3, -6], [318, 278, -2], [318, 282.3, -1], [316.7, 284, 0], [316.7, 284, 0]],
+  m: [[315.7, 286.3, 0], [312.3, 282.7, 0], [308.7, 275, 1], [310, 259.3, -4], [307.3, 243.3, -12], [303.7, 230, -19], [299, 252, -14], [305.7, 274, -7], [315, 283.3, -1], [315, 287, 0], [314.7, 287.7, 0], [313.3, 287.7, 0]] };
+const cookPt = p => ({ x: COOK_X + p[0] * COOK_S, y: COOK_Y - 422 * COOK_S + p[1] * COOK_S }), cookPan = () => COOK_PAN[S.look?.h === 'f' ? 'f' : 'm'], cookPic = k => `art/story/cook-${S.look?.h === 'f' ? 'f' : 'm'}${k ? '-' + k : ''}.webp`;
+function cookActs() {
+  if (ACTS.stcook) return;
+  ACTS.stcook = { ms: [250, 150, 140, 120, 120, 100, 120, 130, 150, 160, 180, 180], hit: 1130, every: 'try', rest: 0 };   // sizzles as the food lands back in the pan
+  ACT_ITEM.stcook = (g, top, s, f, a, now) => {
+    const id = s ? actOut(now) || actRaw(a) : null, src = id ? actItemPic(id) : '', P = cookPan(), fly = src && f >= 5 && f <= 7, w = 58 * COOK_S, r = 37 * COOK_S, h = 8 * COOK_S;
+    /* in the pan: its front edge hides the food's lower part. In the air: whole, turning over once */
+    actPutIn(g, src && !fly ? src : '', `<clipPath id="panCut"><path d="M${-r} 0V${-60 * COOK_S}H${r}V0A${r} ${h} 0 0 1 ${-r} 0Z"/></clipPath><g clip-path="url(#panCut)"><g transform="translate(0 ${-5 * COOK_S}) scale(1 .72)">${actPicAt(src, w)}</g></g>`);
+    actPutIn(top, fly ? src : '', actPicAt(src, w)); if (!src) return;
+    if (!fly) { const p = cookPt(P[f]); actMove(g, p.x, p.y, P[f][2]); return; }
+    const st = s.q.st, u = Math.min(1, Math.max(0, (s.t - st[5]) / (st[8] - st[5]))), p = cookPt(actLerp(P[5], P[8], u)); actMove(top, p.x, p.y - 6 * COOK_S - 4 * u * (1 - u) * 24, 360 * u + P[5][2] * (1 - u), 1);
+  };
+}
+const cookHero = l => cookPic(l.head === 'chef_hat' ? 'hat' : ''), cookWear = l => l.body === 'chef_apron' ? [cookPic('apron')] : [];   // their Cooking Equipment pack: with the hat on, the hair under it is gone, so that's a picture of its own; the apron is drawn over
+STORY.cooking = { n: 12, w: 512, h: 512, at: 218, still: '86 46 336 380', hero: cookHero, tool: () => '', more: cookWear, scene: () => '', quiet: true, ground: () => COOK_Y / 240, bg: 'art/story/kitchen.webp', back: () => cookBack(), front: () => cookFront(), spot: () => cookPt([315, 270]),
+  girl: () => { const w = 512 * COOK_S; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="#1c0f08" stop-opacity=".6"/><stop offset="1" stop-color="#1c0f08" stop-opacity="0"/></radialGradient></defs><ellipse cx="${COOK_X + 208 * COOK_S}" cy="${COOK_Y - 2}" rx="32" ry="5" fill="url(#stShade)"/><ellipse cx="${COOK_X + 318 * COOK_S}" cy="${COOK_Y - 1}" rx="36" ry="6" fill="url(#stShade)"/><svg x="${COOK_X}" y="${COOK_Y - 422 * COOK_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden">${[cookHero(loadout('cooking')), ...cookWear(loadout('cooking'))].map(u => `<image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${u}"/>`).join('')}</svg><g id="actItem"></g><g id="actTop"></g></g>`; } };
 const FISH_BIG = { raw_tuna: 38, raw_swordfish: 50, raw_marlin: 54, raw_shark: 56 };
 const fishPicAt = (src, n) => src && `<g transform="scale(-1 1)">${actPicAt(src, n)}</g>`;   // the icons face right; on the line and the harpoon they face the fisher
 function fishActs() {
@@ -1966,6 +1986,11 @@ const Y_ = 'art/story/smithy-', smoke = (x, y, w, n, s, up) => Array.from({ leng
 const smithBack = k => k === 'furnace' ? lamp(6, 31.3, 15, 0) + lamp(94, 31.3, 15, 1) + smoke(51.1, 57, 3.4, 4, 5.2, -560) + lamp(51.1, 77, 13, 3)
   : `<div class="wview"><img class="wsky" src="${Y_}sky.webp" alt="" style="height:100%">` + [['a', 46, 6, 150, .3], ['c', 34, 34, 150, .62], ['b', 40, 14, 150, .9], ['d', 24, 48, 190, .1]].map(([c, w, y, s, at]) => `<img class="wcl" src="${F_}cloud-${c}.webp" alt="" style="width:${w}%;top:${y}%;--e:${Math.round(10000 / w)}%;animation-duration:${s}s;animation-delay:${-Math.round(s * at)}s">`).join('') + `<img class="wland" src="${Y_}view.webp" alt=""></div>`
     + smoke(14.4, 28.6, 1, 4, 6, -420) + smoke(21.6, 31.6, .9, 4, 6.8, -400) + smoke(32.4, 26, 1, 4, 6.4, -420) + lamp(10.8, 24.6, 13, 0) + `<div class="wcat"><img src="${Y_}cat.webp" alt=""></div>`;
+/* the cottage kitchen (story/cookbg.py): clouds behind the mountain in the window, three chimneys, the lantern; in front, the glow of the stove's fire */
+const K_ = 'art/story/kitchen', cookBack = () => `<div class="wview wkit"><img class="wsky" src="${K_}-sky.webp" alt="" style="height:100%">` + [['a', 46, 4, 170, .34], ['c', 32, 40, 170, .66], ['b', 40, 20, 170, .95], ['d', 24, 52, 210, .12]].map(([c, w, y, s, at]) => `<img class="wcl" src="${F_}cloud-${c}.webp" alt="" style="width:${w}%;top:${y}%;--e:${Math.round(10000 / w)}%;animation-duration:${s}s;animation-delay:${-Math.round(s * at)}s">`).join('') + `<img class="wland" src="${K_}-view.webp" alt=""></div>`
+  + smoke(21.85, 25.6, .6, 4, 6.2, -430) + smoke(24.5, 27.3, .6, 4, 6.8, -400) + smoke(29.65, 26.6, .7, 4, 6.5, -430) + lamp(10.4, 24.4, 13, 0);
+const wleaf = L => L.map(([n, x, s, d]) => `<img class="wlf" src="${W_}leaf${n}.webp" alt="" style="left:${x * 100}%;animation-duration:${s}s;animation-delay:${d}s">`).join('');
+const cookFront = () => lamp(49.8, 76.5, 10, 3) + wleaf([[1, .17, 22, -2], [3, .72, 27, -13]]);   // from the ivy at the sides, not past the cook's face
 const smithFront = k => k === 'furnace' ? '' : [[1, .3, 19, -2], [3, .52, 24, -11]].map(([n, x, s, d]) => `<img class="wlf" src="${W_}leaf${n}.webp" alt="" style="left:${x * 100}%;animation-duration:${s}s;animation-delay:${d}s">`).join('');
 const fishFront = k => (k === 'harpoon' ? woodAt('fern', .16, 1.05, .13, 3, 5.3, -3.1) + woodAt('daisy', .845, 1.05, .12, 3.4, 4.4, -.9) : woodAt('daisy', .155, 1.05, .14, 3.4, 4.6, -1.6) + woodAt('lav', .25, 1.085, .13, 3.8, 4.3, -1.9) + woodAt('fern', k === 'net' ? .9 : .7, 1.09, .13, 3.2, 5, -3))
   + [[1, .1, 17, -2], [2, .45, 21, -9]].map(([n, x, s, d]) => `<img class="wlf" src="${W_}leaf${n}.webp" alt="" style="left:${x * 100}%;animation-duration:${s}s;animation-delay:${d}s">`).join('') + (k === 'harpoon' ? '' : `<span class="wfly"><img src="${W_}fly.webp" alt=""></span>`);
@@ -2163,8 +2188,10 @@ function dropItem(id, from, cls = '') {
   /* from: where it comes off (scene x, height as % of the scene) and how far it falls; a log or ore drops from the tree or rock by default */
   const o = from || (story(vs) ? { x: story(vs).at, y: '58%', fall: 26 } : { x: 212, y: '50%', fall: 28 });
   const d = document.createElement('div'); d.className = 'drop' + (cls ? ' ' + cls : ''); d.innerHTML = itemIcon(id); d.style.left = px(o.x); d.style.top = py(o.y); d.style.setProperty('--fall', ($('scene').clientHeight * o.fall / 100 * 240 / VB.h) + 'px'); if (o.dx) d.style.setProperty('--dx', $('scene').clientWidth * o.dx / VB.w + 'px'); fx().append(d); setTimeout(() => d.remove(), 950); }
-function float(txt, cls, y, delay, x = px(144)) { if (!S.set.float) return; setTimeout(() => { const f = document.createElement('div'); f.className = 'float ' + cls; f.textContent = txt; f.style.setProperty('--x', x); f.style.setProperty('--y', py(y)); fx().append(f); setTimeout(() => f.remove(), 1300); }, delay); }
-function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('toasts').append(t); setTimeout(() => t.remove(), 2600); }
+function float(txt, cls, y, delay, x = px(144)) { if (!S.set.float) return; setTimeout(() => { const f = document.createElement('div'); f.className = 'float ' + cls; f.textContent = txt; f.style.setProperty('--x', x); f.style.setProperty('--y', py(y)); fx().append(f); if (isUi3()) floatIn(f); setTimeout(() => f.remove(), 1300); }, delay); }
+/* storybook: long words stay inside the scene */
+function floatIn(f) { const s = $('scene').getBoundingClientRect(), r = f.getBoundingClientRect(), d = Math.min(0, s.right - 10 - r.right) || Math.max(0, s.left + 10 - r.left); if (d) f.style.marginLeft = d + 'px'; }
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('toasts').style.bottom = isUi3() && upright.matches ? innerHeight - document.querySelector('.tabs').getBoundingClientRect().top + 12 + 'px' : ''; $('toasts').append(t); setTimeout(() => t.remove(), 2600); }
 
 /* ---------- taps ---------- */
 /* 0.1.87: the button a press started on. If the screen updates while the mouse button is held (a catch, a timer),
@@ -2938,14 +2965,14 @@ function shopBuy(id, packs) {
 let shopQuery = '';
 /* Gathering gloves: 2x drops in one gathering skill, for Platinum only. One pair each, yours for good */
 const GLOVES = Object.keys(ITEMS).filter(id => ITEMS[id].plat);
-const gloveDoes = id => ITEMS[id].mods.hides ? '2 leather from every hide' : ITEMS[id].mods.ammo2 ? ammoWord() : `2x ${SKILL[ITEMS[id].skill].name} drops`, gloveHead = l => l.every(id => GATHER_SKILLS.includes(ITEMS[id].skill)) ? 'Gathering gloves' : 'Skill gloves';
+const gloveDoes = id => ITEMS[id].mods.hides ? '2 leather from every hide' : ITEMS[id].mods.ammo2 ? ammoWord() : ITEMS[id].skill === 'cooking' ? 'Cook 2 from every 1' : `2x ${SKILL[ITEMS[id].skill].name} drops`, gloveHead = l => l.every(id => GATHER_SKILLS.includes(ITEMS[id].skill)) ? 'Gathering gloves' : 'Skill gloves';
 const gloveTiles = q => { const l = GLOVES.filter(id => SKILL[ITEMS[id].skill].actions && !ITEMS[id].later && (ITEMS[id].skill !== 'crafting' || hidOn())).filter(id => !q || ITEMS[id].name.toLowerCase().includes(q)); return l.length ? `<h3 class="shoph">${gloveHead(l)}</h3><div class="stiles">${l.map(id => { const it = ITEMS[id], own = S.inv[id] > 0;
   return `<button class="stile ptile" data-glove="${id}"><span class="sic">${itemIcon(id)}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${it.name}</b>${own ? `<small>${gloveDoes(id)}</small>` : `<small>${PLAT}${fmt(it.plat)}</small><em class="orc">Platinum only</em>`}<span class="btn ${own ? 'ghost' : skillOpen(it.skill) && afford(it.plat, true) ? 'gold' : 'broke'} sbtn">${own ? 'Owned' : 'Buy'}</span></button>`; }).join('')}</div>` : ''; };
 function openGlove(id, done) {
   const it = ITEMS[id], sk = SKILL[it.skill], own = S.inv[id] > 0, open = skillOpen(it.skill), on = loadout(it.skill)[it.slot] === id;
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
   $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b>${it.name}</b><small>For ${sk.name}</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <p class="sdesc">${it.mods.hides ? 'Wear them while tanning: every hide gives 2 leather instead of 1. That goes for wolf, bear and shadow leather too.' : it.mods.ammo2 ? `Wear them while fletching: arrow shafts, headless arrows and arrows${hidOn() ? ', and bolt shafts and bolts,' : ''} come out double, 30 instead of 15, from the same materials. Bows are still made one at a time.` : `Wear them for 2x drops in ${sk.name}: ${it.skill === 'fishing' ? 'every catch gives two fish' : 'everything you gather comes out double'}.`} XP stays the same. They never wear out.</p>
+    <p class="sdesc">${it.mods.hides ? 'Wear them while tanning: every hide gives 2 leather instead of 1. That goes for wolf, bear and shadow leather too.' : it.mods.ammo2 ? `Wear them while fletching: arrow shafts, headless arrows and arrows${hidOn() ? ', and bolt shafts and bolts,' : ''} come out double, 30 instead of 15, from the same materials. Bows are still made one at a time.` : it.skill === 'cooking' ? 'Wear them while cooking: every raw piece gives 2 cooked instead of 1. Burnt food stays single.' : `Wear them for 2x drops in ${sk.name}: ${it.skill === 'fishing' ? 'every catch gives two fish' : 'everything you gather comes out double'}.`} XP stays the same. They never wear out.</p>
     ${done ? `<p class="slotdone">✓ ${on ? 'Bought, and already on your hands' : 'Bought'}</p>` : own ? `<p class="slotdone">✓ You own these${on ? ' and you\'re wearing them' : ''}</p>` : ''}
     ${own ? (on ? '' : `<button class="btn gold sellq" data-equip="${id}">Equip</button>`) : open ? payBtns('data-glovebuy="' + id + '" data-how', it.plat, 'Buy', false) : `<button class="btn ghost sellq" disabled>Unlock ${sk.name} first</button>`}`;
   $('sheet').hidden = false;

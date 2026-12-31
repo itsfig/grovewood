@@ -145,9 +145,9 @@ function impact() {
       if (a.steal) { S.stats.caught = (S.stats.caught || 0) + 1; caughtAt = performance.now(); }
       if (a.inputs) { spend(a, 1); liveActions(); }
       if (w) {
-        if (a.look?.anvil) { anvilItem('fail'); const t = ANV_TOP(); float('Failed', 'miss mmiss', t.y, 0, px(t.x)); }   // the metal crumbles off the anvil
+        if (a.look?.anvil) { anvilItem('fail'); const t = FORGE_TXT() || ANV_TOP(); float('Failed', 'miss mmiss' + (FORGE_TXT() ? ' side' : ''), t.y, 0, px(t.x)); }   // the metal crumbles off the anvil
         else if (a.steal) { float(a.look.mark ? 'Caught!' : 'Spotted!', 'miss mmiss', a.look.mark ? '17%' : '11%', 0, px(a.look.mark ? 236 : 252)); sfx('miss'); }
-        else float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss', a.look?.pan ? '50%' : '16%', 0, a.look?.pan ? px(192) : undefined);
+        else { const t = a.look?.pan && FORGE_TXT(); float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss' + (t ? ' side' : ''), t ? t.y : a.look?.pan ? '50%' : '16%', 0, t ? px(t.x) : a.look?.pan ? px(192) : undefined); }
         rSegs();
       }
       if (a.fail) { panOut = a.fail; panUntil = performance.now() + 700; }   // the burnt food shows in the pan
@@ -183,10 +183,11 @@ function impact() {
       if (a.steal) {}
       else if (sk === 'fishing' && actHas(sk)) { const p = actSpot(sk, a), y = parseFloat(p.y) - 30; if (a.tool !== 'fish_net' && !(typeof story === 'function' && story('fishing'))) p.x += 42; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 200, px(p.x + 14)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 380, px(p.x + 14)); }   // over the net or the float
       else if (fishy) { float(`+${r.n} ${plural(a.drop, r.n)}`, '', FISH_END.y, 560, px(FISH_END.x)); float(`+${r.x} XP`, 'xp', (parseFloat(FISH_END.y) + 9) + '%', 760, px(FISH_END.x)); }
-      else if (anv) { const t = ANV_TOP(); float(`+${r.n} ${plural(a.drop, r.n)}`, '', t.y, 120, px(t.x)); float(`+${r.x} XP`, 'xp', (parseFloat(t.y) + 9) + '%', 300, px(t.x)); }   // rising from the new bar
+      else if (anv) { const t = FORGE_TXT() || ANV_TOP(), sd = FORGE_TXT() ? ' side' : ''; float(`+${r.n} ${plural(a.drop, r.n)}`, sd, t.y, 120, px(t.x)); float(`+${r.x} XP`, 'xp' + sd, (parseFloat(t.y) + 9) + '%', 300, px(t.x)); }   // rising from the new bar
       else if (pan) {
-      float(`+${r.n} ${plural(a.drop, r.n)}`, '', '50%', 0, px(192));
-      float(`+${r.x} XP`, 'xp', '58%', 250, px(192));
+      const t = FORGE_TXT(), sd = t ? ' side' : '', x = px(t ? t.x : 192), y = t ? parseFloat(t.y) : 50;
+      float(`+${r.n} ${plural(a.drop, r.n)}`, sd, y + '%', 0, x);
+      float(`+${r.x} XP`, 'xp' + sd, y + (t ? 9 : 8) + '%', 250, x);
       }
       else if (spot) { const y = (spot.y - 14) / 2.4; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 300, px(spot.x)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 460, px(spot.x)); }   // over the basin, or over the gem
       else if (hold) { const y = 204 / 2.4 - 8; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 480, px(hold.x)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 640, px(hold.x)); }   // rising from where it landed
