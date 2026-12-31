@@ -487,8 +487,9 @@ function nowFit(name) {
   el.classList.remove('tight'); if (!el.offsetParent) return; fitKey = k;
   const i = el.querySelector('.fgt>span') || el; const r = document.createRange(); r.selectNodeContents(i); if (n.classList.contains('compact') && r.getBoundingClientRect().width > i.getBoundingClientRect().width + .5) el.classList.add('tight');
 }
-addEventListener('resize', () => setTimeout(() => { if (isUi3() && S?.act) rNow(); }, 250));
-document.fonts?.addEventListener?.('loadingdone', () => { fitKey = ''; if (isUi3() && S?.act) rNow(); });   // measured again once the fonts are in
+const nowAgain = () => { fitKey = ''; if (booted && isUi3() && S?.act) rNow(); };   // booted: the fonts can be in before the rest of the game is (0.1.119r)
+addEventListener('resize', () => setTimeout(nowAgain, 250));
+document.fonts?.addEventListener?.('loadingdone', nowAgain);   // measured again once the fonts are in
 function rNow() {
   const l = lvl(), sk = skill();
   morph($('nowIcon'), skillIcon(sk));
@@ -656,10 +657,11 @@ function rSkill() {
 const named = n => { const i = n.lastIndexOf(' ') + 1; return `${n.slice(0, i)}<span class="nmi">${n.slice(i)}${INFO}</span>`; };
 /* A recipe's ingredients: icon, amount needed, and how many you have */
 /* The storybook look: what you need is plain text under the name, a small picture and words. Fishing says its tool too */
+const haveN = n => n >= 1000 && n < 1e4 ? Math.floor(n / 100) / 10 + 'k' : fmt(n);   // 3.1k from 1,000, never rounded up: what you have, beside what you need
 const needHTML = (a, sk) => { const have = a.tool && S.inv[a.tool] > 0, fish = sk === 'fishing';
   return (fish && a.tool ? `<span class="nd${have ? '' : ' short'}" data-item="${a.tool}">${itemIcon(a.tool)}<small>${ITEMS[a.tool].name}</small>${have ? '' : `<button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}</span>` : '')
     + Object.entries(a.inputs || {}).map(([id, q]) => { const short = (S.inv[id] || 0) < q, n = q > 1 ? plural(id, q).replace(/^./, x => x.toUpperCase()) : ITEMS[id].name;
-      return `<span class="nd ing${short ? ' short' : ''}" data-item="${id}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>${fish ? '' : `/ ${q} `}${fish ? n.toLowerCase() : n}</small>${short ? `<button class="getpill" data-getmore="${id}" aria-label="Get more ${n}">Get more ›</button>` : ''}</span>`; }).join(''); };
+      return `<span class="nd ing${short ? ' short' : ''}" data-item="${id}">${itemIcon(id)}<span class="ndt"><b data-inv="${id}" data-q="${q}" data-k="1">${haveN(S.inv[id] || 0)}</b> <small>${fish ? '' : `/ ${q} `}${fish ? n.toLowerCase() : n}</small></span>${short ? `<button class="getpill" data-getmore="${id}" aria-label="Get more ${n}">Get more ›</button>` : ''}</span>`; }).join(''); };
 const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => { const short = (S.inv[id] || 0) < q;
   return `${short ? '<span class="ingp">' : ''}<span class="ing${short ? ' short' : ''}" data-item="${id}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>${short ? `<button class="getpill" data-getmore="${id}" aria-label="Get more ${ITEMS[id].name}">Get more ›</button></span>` : ''}`; }).join('');   // have / need, and a Get more right beside anything you're short of
 /* Which of a card's materials (and its tool) you're short of: when this changes, the card redraws so the Get more pills match */
@@ -716,7 +718,7 @@ function liveActions() {
   if (!stageView() || skillTab !== 'actions') return;
   const p = $('p-trees');
   p.querySelectorAll('[data-have]').forEach(e => { const n = S.inv[e.dataset.have] || 0; e.textContent = fmt(n); e.classList.toggle('zero', !n); });
-  p.querySelectorAll('[data-inv]').forEach(e => { const id = e.dataset.inv, n = S.inv[id] || 0; e.textContent = fmt(n); e.parentElement.classList.toggle('short', n < +e.dataset.q); });
+  p.querySelectorAll('[data-inv]').forEach(e => { const id = e.dataset.inv, n = S.inv[id] || 0; e.textContent = e.dataset.k ? haveN(n) : fmt(n); (e.closest('.nd') || e.parentElement).classList.toggle('short', n < +e.dataset.q); });
   p.querySelectorAll('[data-lasts]').forEach(e => { const t = lastsTxt(SKILL[vs].actions.find(x => x.id === e.dataset.lasts)); if (e.textContent !== t) e.textContent = t; });
   let flip = false;
   p.querySelectorAll('[data-can]').forEach(e => {
@@ -1858,6 +1860,7 @@ function setUi3() {
   h.classList.toggle('ui3', on); document.body.classList.toggle('calm', !on); if (on) h.dataset.theme = 'light'; else delete h.dataset.theme;
   const o = $('skov'); if (o) (on ? document.querySelector('.stage .scene') : $('scene')).insertAdjacentElement(on ? 'afterend' : 'beforeend', o);
   if (on && !$('ui3css')) for (const [id, u] of [['ui3css', 'story.css?v=' + GAME_VERSION.split(' ').pop()], ['ui3font', UI3_FONT]]) { const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = u; l.onload = () => { if (typeof fitView === 'function') fitView(); }; document.head.append(l); }
+  try { fitTabs(); } catch (e) {}   // not there yet on the first call: it runs by itself then
   bgNow = ''; ui3Bits(); if (typeof booted !== 'undefined' && booted) setSong(); if (stageView()) try { rScene(); } catch (e) {} requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
 /* The storybook scenes (one skill at a time, Logging first): the painting, the girl's frames and the trees. It plays on the game's own timing (actFrame in js/acts.js) */
@@ -1901,7 +1904,7 @@ const fishXY = () => { const h = S.look?.h === 'f' ? 'f' : 'm', set = fishSet(lo
 /* Smithing (the user's Smithing Animations V4, story/smith.py): bars are smelted at the furnace, everything else is hammered on the anvil. to: where the hammer lands, or the furnace's mouth */
 const SMITH_AT = a => a?.group === 'Bars' ? 'furnace' : 'anvil', SMITH_S = .43, SMITH_Y = 205, SMITH_X = { anvil: 71, furnace: 47 }, SMITH_TO = { anvil: [312, 300], furnace: [328, 282] };
 const smithPt = (p, k = SMITH_AT(shown())) => ({ x: SMITH_X[k] + p[0] * SMITH_S, y: SMITH_Y - 422 * SMITH_S + p[1] * SMITH_S });   // the furnace stands under the hall's big hood
-const smithPic = k => `art/story/smith-${S.look?.h === 'f' ? 'f' : 'm'}-${k}.webp`;
+const smithPic = k => `art/story/smith-${S.look?.h === 'f' ? 'f' : 'm'}-${k.replace('anvil', 'anvil2')}.webp`;   // anvil2: boots stay where they stand (story/feet.py)
 const smithWear = (k, l) => [l.body === 'smith_apron' && 'apron', l.head === 'smith_goggles' && 'goggles', k === 'anvil' && l.mainHand === 'hammer_ornate' && 'ornate'].filter(Boolean).map(n => smithPic(k + '-' + n));   // their Smithing Equipment pack (story/smithgear.py): each piece is its own picture, drawn over the smith
 const smithActs = () => { ACTS.stanvil ||= { ms: [170, 120, 120, 130, 145, 100, 85, 115, 125, 115, 130, 160], hit: 875, every: 'swing', rest: 0 }; ACTS.stfurnace ||= { ms: [145, 125, 130, 140, 145, 125, 140, 150, 165, 125, 130, 150], hit: 955, every: 'try', rest: 0 }; };   // the furnace: whole tosses for each bar, the last ore landing with it
 STORY.smithing = { n: 12, w: 512, h: 512, at: 208, still: '96 74 312 352', hero: () => smithPic('anvil'), tool: () => '', more: l => smithWear('anvil', l), scene: () => '', quiet: true, ground: () => SMITH_Y / 240, bg: a => `art/story/smithy-${SMITH_AT(a)}.webp`, back: () => smithBack(SMITH_AT(shown())), front: () => smithFront(SMITH_AT(shown())), spot: a => smithPt(SMITH_TO[SMITH_AT(a)], SMITH_AT(a)),
@@ -1962,7 +1965,7 @@ const fishBack = k => `<img class="wland" src="${F_}${k}-still.webp" alt="">` + 
 const Y_ = 'art/story/smithy-', smoke = (x, y, w, n, s, up) => Array.from({ length: n }, (_, i) => `<i class="wsmk" style="left:${x}%;top:${y}%;width:${w}%;--u:${up}%;animation-duration:${s}s;animation-delay:${(-i * s / n).toFixed(2)}s"></i>`).join(''), lamp = (x, y, w, f) => `<i class="wglow f${f}" style="left:${x - w / 2}%;top:${y - w}%;width:${w}%"></i>`;   // smoke: where it starts, how wide, how many puffs, seconds, how far up
 const smithBack = k => k === 'furnace' ? lamp(6, 31.3, 15, 0) + lamp(94, 31.3, 15, 1) + smoke(51.1, 57, 3.4, 4, 5.2, -560) + lamp(51.1, 77, 13, 3)
   : `<div class="wview"><img class="wsky" src="${Y_}sky.webp" alt="" style="height:100%">` + [['a', 46, 6, 150, .3], ['c', 34, 34, 150, .62], ['b', 40, 14, 150, .9], ['d', 24, 48, 190, .1]].map(([c, w, y, s, at]) => `<img class="wcl" src="${F_}cloud-${c}.webp" alt="" style="width:${w}%;top:${y}%;--e:${Math.round(10000 / w)}%;animation-duration:${s}s;animation-delay:${-Math.round(s * at)}s">`).join('') + `<img class="wland" src="${Y_}view.webp" alt=""></div>`
-    + smoke(14.4, 28.6, 1, 4, 6, -420) + smoke(21.6, 31.6, .9, 4, 6.8, -400) + smoke(32.4, 26, 1, 4, 6.4, -420) + lamp(10.8, 24.6, 13, 0);
+    + smoke(14.4, 28.6, 1, 4, 6, -420) + smoke(21.6, 31.6, .9, 4, 6.8, -400) + smoke(32.4, 26, 1, 4, 6.4, -420) + lamp(10.8, 24.6, 13, 0) + `<div class="wcat"><img src="${Y_}cat.webp" alt=""></div>`;
 const smithFront = k => k === 'furnace' ? '' : [[1, .3, 19, -2], [3, .52, 24, -11]].map(([n, x, s, d]) => `<img class="wlf" src="${W_}leaf${n}.webp" alt="" style="left:${x * 100}%;animation-duration:${s}s;animation-delay:${d}s">`).join('');
 const fishFront = k => (k === 'harpoon' ? woodAt('fern', .16, 1.05, .13, 3, 5.3, -3.1) + woodAt('daisy', .845, 1.05, .12, 3.4, 4.4, -.9) : woodAt('daisy', .155, 1.05, .14, 3.4, 4.6, -1.6) + woodAt('lav', .25, 1.085, .13, 3.8, 4.3, -1.9) + woodAt('fern', k === 'net' ? .9 : .7, 1.09, .13, 3.2, 5, -3))
   + [[1, .1, 17, -2], [2, .45, 21, -9]].map(([n, x, s, d]) => `<img class="wlf" src="${W_}leaf${n}.webp" alt="" style="left:${x * 100}%;animation-duration:${s}s;animation-delay:${d}s">`).join('') + (k === 'harpoon' ? '' : `<span class="wfly"><img src="${W_}fly.webp" alt=""></span>`);
@@ -2095,8 +2098,8 @@ function bits(color, n, dxMin, dxMax, at = { x: 228, y: '51%' }) { if (S.set.low
 /* ---------- sound effects ----------
    Short clips played through Web Audio so they land right on the hit.
    Keyed by the skill's fx; add 'stone' and 'sparks' when Mining and Smithing get sounds. */
-const SFX = { quest: 'sfx/quest.mp3', coins: 'sfx/coins.mp3', swipe: 'sfx/swipe.mp3', offer: 'sfx/offer.mp3', jewelry: 'sfx/jewel.mp3', achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', stitch: 'sfx/stitch.mp3', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', slash: 'sfx/slash.mp3', bow: 'sfx/bow.mp3', xbow: 'sfx/xbow.mp3', arrow: 'sfx/arrow.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
-const SFX_GAIN = { quest: .42, coins: .4, swipe: .5, offer: .5, jewelry: .55, levelup: .33, shave: .6, stitch: .45, splash: .7, stone: .5, sparks: .5, ember: 1, slash: .5, bow: .4, xbow: .5, arrow: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
+const SFX = { quest: 'sfx/quest.mp3', coins: 'sfx/coins.mp3', swipe: 'sfx/swipe.mp3', offer: 'sfx/offer.mp3', jewelry: 'sfx/jewel.mp3', achievement: 'sfx/achievement.mp3', levelup: 'sfx/levelup.mp3', rare: 'sfx/rare.mp3', shave: 'sfx/shave.mp3?v=5', stitch: 'sfx/stitch.mp3', splash: 'sfx/splash.mp3', wood: 'sfx/chop.mp3', stone: 'sfx/pick.mp3', sparks: 'sfx/anvil.mp3', ember: 'sfx/sizzle.mp3', forge: 'sfx/forge-fire.mp3', slash: 'sfx/slash.mp3', bow: 'sfx/bow.mp3', xbow: 'sfx/xbow.mp3', arrow: 'sfx/arrow.mp3', miss: 'sfx/miss.mp3', hammer: 'sfx/hammer.mp3' };   // hammer: building on the Homestead. miss: a whoosh when your attack misses
+const SFX_GAIN = { quest: .42, coins: .4, swipe: .5, offer: .5, jewelry: .55, levelup: .33, shave: .6, stitch: .45, splash: .7, stone: .5, sparks: .5, ember: 1, forge: .55, slash: .5, bow: .4, xbow: .5, arrow: .5, miss: .8, hammer: .8 };   // per-sound loudness, so each one sits well next to the others
 const sbuf = {}; let sfxLoading = false;
 /* Load the effect clips once (decoded clips work in any audio context, so a rebuilt one keeps them) */
 function sfxUnlock() {
@@ -3186,11 +3189,11 @@ new MutationObserver(() => document.querySelectorAll('.cats').forEach(catsFade))
    the More (☰) menu holds them only on the bottom bar and on short side menus */
 const roomyTabs = matchMedia('(orientation:landscape) and (min-width:700px) and (max-width:1023px) and (min-height:640px), (min-width:1024px) and (min-height:600px)');
 /* Narrow phones held upright: Homestead and the Shop move into More too, leaving room for the main four */
-const slimTabs = matchMedia('(orientation:portrait) and (max-width:419px)');
+const slimTabs = matchMedia('(orientation:portrait) and (max-width:419px)'), upright = matchMedia('(orientation:portrait)');
 function fitTabs() {
   const roomy = roomyTabs.matches;
   ['events', 'journal', 'wiki', 'inbox', 'rankings', 'settings'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).hidden = !roomy);
-  ['home', 'shop'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).classList.toggle('inmore', slimTabs.matches && !roomy));
+  ['home', 'shop'].forEach(id => document.querySelector(`.tabs [data-tab=${id}]`).classList.toggle('inmore', !roomy && (slimTabs.matches || id === 'home' && isUi3() && upright.matches)));   // storybook: the Homestead is in More on every upright screen, so the menu has room
   moreDot();
   const more = document.querySelector('.tabs [data-tab=more]'); more.hidden = roomy;
   if (roomy) { closeMore(); tuckTabs(more); }
@@ -3218,7 +3221,7 @@ function moreDot() {
   if (m.classList.contains('build') !== build) m.classList.toggle('build', build);
 }
 new MutationObserver(moreDot).observe(document.querySelector('.tabs'), { subtree: true, attributeFilter: ['class', 'hidden', 'data-count'] });
-roomyTabs.addEventListener('change', fitTabs); slimTabs.addEventListener('change', fitTabs); fitTabs();
+roomyTabs.addEventListener('change', fitTabs); slimTabs.addEventListener('change', fitTabs); upright.addEventListener('change', fitTabs); fitTabs();
 if (navigator.userAgent !== 'server') { let w = ''; new ResizeObserver(([e]) => { const n = Math.round(e.contentRect.width) + 'x' + Math.round(e.contentRect.height); if (n !== w && roomyTabs.matches) { w = n; requestAnimationFrame(fitTabs); } }).observe(document.querySelector('.tabs')); document.fonts?.ready.then(fitTabs); }
 addEventListener('resize', () => document.querySelectorAll('.cats').forEach(catsFade));
 

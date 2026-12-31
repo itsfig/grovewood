@@ -424,10 +424,6 @@ html.ui3{--c-ink:#553018;--c-head:#6b3d1c;--c-mute:#73533a;--c-gold:#87500f;--c-
 :where(html.ui3) .yutop b{color:var(--c-ink)}
 :where(html.ui3) .yutitle small{color:var(--c-ink)}
 :where(html.ui3) .yutitle .mini i{background:var(--c-tint)}
-:where(html.ui3) .ttc{color:var(--c-ink);border:2px solid color-mix(in srgb,var(--pe) 38%,var(--c-line));background:var(--c-inset)}
-:where(html.ui3) .ttc small{color:var(--c-ink)}
-:where(html.ui3) .ttc em{color:var(--c-ink)}
-:where(html.ui3) .ttc .ttw{background:var(--c-inset)}
 :where(html.ui3) .gsk div{border:1px solid var(--c-line)}
 :where(html.ui3) .gsc{background:var(--c-card)}
 :where(html.ui3) .monsay{background:var(--c-inset)}
@@ -1531,7 +1527,7 @@ html.ui3 body #p-trees>.eqseg{padding:0 12px;gap:12px}
 html.ui3 body main :is(.seg:not(.eqseg),.dlycard,.evcard,.card.fpanel){margin-bottom:12px}html.ui3 body :is(.gss,.src){margin-bottom:12px}html.ui3 body .monsay{margin-top:12px}
 html.ui3 body :is(.gsk,.monstats,.row2,.ibgift){gap:8px}html.ui3 body .eqtop{gap:8px}
 html.ui3 body .money{padding-inline:0;margin-inline:0}html.ui3 body .evcard .btn.wide{margin-top:0}html.ui3 body .phead{gap:8px}html.ui3 body .qside{gap:8px}
-@media (max-width:420px){html.ui3 body .rec .nds{flex-direction:column}html.ui3 body .rec .nd small{flex:1 1 0}html.ui3 body .rec .nd .getpill{margin-left:0}}
+@media (max-width:420px){html.ui3 body .rec .nds{flex-direction:column}html.ui3 body .rec .nd .getpill{margin-left:0}}
 /* the closed activity bar: what you're doing, XP and time left, the bar and your level, all at a glance. A long name drops its first word ("Emberforged warhammer") so it never slides */
 html.ui3 body #nowTxt.tight :is(.fl,.vb),html.ui3 body #nowTxt:not(.tight) .sh{display:none}html.ui3 body .now.compact #nowTxt :is(.fl,.sh){white-space:nowrap}
 @media (min-width:560px){
@@ -1654,5 +1650,24 @@ html.ui3 body .boostpill.ev{background:var(--c-violet);border-image:none;border-
 html.ui3 body .evcard.rot .evtag :is(span,b){color:var(--c-on)!important}
 html.ui3 body .btile small{word-break:normal;overflow-wrap:break-word;letter-spacing:-.01em}
 /* small phones: what a recipe needs stays on one line, and "Get more" drops under it when there's no room; the menu's words never touch */
-@media (max-width:420px){html.ui3 body .rec .nd{flex-wrap:wrap;row-gap:4px}html.ui3 body .rec .nd small{flex:1 1 calc(100% - 52px);min-width:0}}
+/* what a recipe needs: the picture at the left, the words flow beside it and use all the room there is */
+html.ui3 body .rec .nd{display:block;position:relative;padding-left:26px;min-height:21px;line-height:21px;max-width:100%}
+html.ui3 body .rec .nd>:is(svg,.iimg,.si){position:absolute;left:0;top:0;margin:0}
+html.ui3 body .rec .nd :is(b,small){display:inline!important;white-space:normal;margin:0;line-height:inherit}
+html.ui3 body .rec .nd .getpill{display:inline-flex;vertical-align:middle;margin:2px 0;line-height:1.2}html.ui3 body .rec .nd>:is(.ndt,small){margin-right:6px}
 @media (orientation:portrait) and (max-width:559px){html.ui3 body .tabs .lbl{font-size:13px;letter-spacing:-.01em}}
+/* the error message, and a few pop-ups the first check didn't open */
+html.ui3 body .crashbar{background:var(--paper);border:0;border-radius:12px;box-shadow:var(--pop2);padding:12px;gap:8px;color:var(--ink)}html.ui3 body .crashbar b{font:600 var(--t3)/1.2 var(--serif);color:var(--c-bad)}html.ui3 body .crashbar span{font-size:var(--t2);line-height:1.4}
+html.ui3 body .crashbar .cbb{gap:8px}html.ui3 body .crashbar .cbb .btn{flex:1 1 auto;white-space:nowrap;padding:0 12px;min-height:44px}
+html.ui3 body :is(.evstate.on span,.dccard small i,.evlk){color:var(--ink)}html.ui3 body .sown{background:var(--c-card);color:var(--ink);border-color:var(--c-edge)}
+html.ui3 body .tsbox .medal.big{margin:0 auto}
+/* pulling the scene down shows the same brown board, not the page (the scroller's own background only shows past its ends) */
+html.ui3 body[data-stage] .scroller{background:linear-gradient(transparent 60%,var(--c-page) 60%),var(--board);background-blend-mode:normal,multiply}
+html.ui3 body[data-stage] .scroller>main{background:var(--paper)}
+/* the upright menu: the first button is as wide as its skill's name, the others share the rest */
+@media (orientation:portrait){html.ui3 body .tabs{display:flex}html.ui3 body .tabs button{flex:1 1 0;min-width:0}html.ui3 body .tabs .nowtab{flex:0 0 auto;min-width:16.6%;width:auto;padding-inline:8px}}
+html.ui3 body .shead .notesic{overflow:hidden}html.ui3 body .shead .notesic :is(.siimg,.si img){width:88%;height:88%;object-fit:contain}
+/* the workshop cat (story/cat.py) */
+.stlive .wcat{position:absolute;left:76%;top:47.03%;height:21%;aspect-ratio:1;overflow:hidden}.stlive .wcat::before{content:"";position:absolute;left:24%;bottom:7%;width:66%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(38,20,8,.42),rgba(38,20,8,0))}
+.stlive .wcat img{position:absolute;left:0;top:0;width:1200%;height:100%;max-width:none;will-change:transform;animation:wCat 9.35s step-end infinite}body[data-low] .stlive .wcat img{animation:none}
+@keyframes wCat{0.000%{transform:translateX(0.0000%)}34.225%{transform:translateX(-91.6667%)}35.722%{transform:translateX(0.0000%)}53.904%{transform:translateX(-8.3333%)}55.829%{transform:translateX(-16.6667%)}57.754%{transform:translateX(-25.0000%)}59.465%{transform:translateX(-33.3333%)}61.070%{transform:translateX(-41.6667%)}62.888%{transform:translateX(-50.0000%)}64.706%{transform:translateX(-25.0000%)}66.417%{transform:translateX(-33.3333%)}68.021%{transform:translateX(-41.6667%)}69.840%{transform:translateX(-50.0000%)}71.658%{transform:translateX(-25.0000%)}73.369%{transform:translateX(-33.3333%)}74.973%{transform:translateX(-41.6667%)}76.791%{transform:translateX(-50.0000%)}78.610%{transform:translateX(-58.3333%)}80.428%{transform:translateX(-66.6667%)}82.353%{transform:translateX(-75.0000%)}84.385%{transform:translateX(-83.3333%)}88.877%{transform:translateX(-91.6667%)}90.374%{transform:translateX(0.0000%)}}
