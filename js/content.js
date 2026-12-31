@@ -115,7 +115,7 @@ const colItems = () => {
   const s = new Set(), add = id => id && s.add(id);
   for (const k of SKILLS) if (k.actions && !k.soon) for (const a of k.actions) if (!a.soon && !a.dev && !a.disabled && !(a.stage && STAGES.find(x => x.id === a.stage)?.soon)) { add(a.drop); add(a.fail); (a.pool || []).forEach(([id]) => add(id)); (a.extra || []).forEach(e => add(e.id)); }
   DUN_FOES.forEach(f => { add(f.drop); (f.extra || []).forEach(e => add(e.id)); }); EBONY_GEAR.forEach(add); GEM_LIST.forEach(g => add(g.id)); SHOP.forEach(e => add(e.id));
-  for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot && (it.cost > 0 && !it.noBuy || it.plat && SKILL[it.skill]?.actions) && !SKILL[it.skill]?.soon) add(id); }
+  for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot && (it.cost > 0 && !it.noBuy || it.plat && !it.later && SKILL[it.skill]?.actions) && !SKILL[it.skill]?.soon) add(id); }
   return Object.keys(ITEMS).filter(id => s.has(id) && !ITEMS[id].offBag && !ITEMS[id].soon && !ITEMS[id].insc);
 };
 const COLLECT = colItems();
@@ -477,6 +477,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.119o', at: '2026-12-31', notes: ['When a fish gets away, the message now says so instead of “Failed to make”', 'Small changes behind the scenes'] },
   { v: '0.1.119n', at: '2026-12-31', notes: ['Small changes behind the scenes'] },
   { v: '0.1.119m', at: '2026-12-31', notes: ['Small changes behind the scenes'] },
   { v: '0.1.119l', at: '2026-12-30', notes: ['Small changes behind the scenes'] },

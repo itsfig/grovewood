@@ -137,6 +137,8 @@ function treeBody(t) {
 const treeImg = t => `<image href="${t.img}" x="${132 + (t.dx || 0)}" y="${t.tall ? 6 : 30}" width="216" height="${t.tall ? 206 : 182}" preserveAspectRatio="xMidYMax meet"/>`;
 const treeSVG = t => t.img ? treeImg(t) : treeBody(t) + `<path d="M231 116q-7 6 0 12z" fill="#f3d9a8"/>`;
 const stTree = t => { const m = typeof story === 'function' && story('logging') && t.img?.match(/(logging\/tree|mining\/rock)2-(\w+)/); return m && (m[1][0] === 'l' ? 'tree-' : 'ore-') + m[2]; };   // the storybook look's own trees
+const ST_ITEM = /^((raw|cooked|burnt)_(crawfish|shrimp|herring|trout|pike|salmon|bass|ray|tuna|swordfish|marlin|shark)|(worm|fish)_bait|fish_(net|pole2?|harpoon2?|hat|vest|gloves)|hat_trapper|body_flannel|belt_utility|axe_(bronze|iron|steel|mith|moon|ember)|log_(normal|oak|willow|maple|spruce|yew|cedar|redwood)|pick_(bronze|iron|steel|mith|moon|ember)|mine_(helmet|overalls)|coal|ore_(copper|tin|iron|mith|silver|gold|moon|ember|star))$/;
+const stImg = (id, src) => ST_ITEM.test(id) && typeof story === 'function' && story('logging') ? `art/story/item-${id}.webp?v=2` : src;   // items with a storybook picture of their own
 const miniTree = t => stTree(t) ? `<svg viewBox="0 0 100 100"><image href="art/story/${stTree(t)}.webp" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></svg>` : t.img ? `<svg viewBox="0 0 100 100"><image href="${t.img}" x="2" y="2" width="96" height="96" preserveAspectRatio="xMidYMid meet"/></svg>`
   : `<svg viewBox="176 0 124 208">${treeBody(t)}</svg>`;
 /* Hand-painted backgrounds are 3:1. They fill the scene and are re-fitted in full screen (see fitBg). */
@@ -244,7 +246,7 @@ const stallSVG = k => `<ellipse cx="252" cy="204" rx="74" ry="5" fill="#000" opa
 const targetSVG = (k, id) => k.mark ? markSVG(k) : k.stall ? stallSVG(k) : k.whittle ? '' : k.basin ? basinSVG(k) : k.spot ? spotSVG(k) : k.bench ? benchSVG(k) : k.sheet || k.attack ? monImg(k, id) : k.fire ? fireSVG(k) : k.monster ? MONSTER_ART[k.monster] : k.rock ? rockSVG(k) : k.anvil ? anvilSVG(k) : treeSVG(k);
 const miniBox = k => { if (!k.fit) return '60 200 400 290'; const [l, t, r] = k.fit, w = Math.max(r - l, (468 - t) * 1.15) * 1.12, h = Math.max(468 - t, w * .72) * 1.06; return `${(l + r - w) / 2} ${468 + h * .03 - h} ${w} ${h}`; };   // just the monster, not its whole frame
 const miniTarget = k => k.mark ? `<svg viewBox="130 8 250 250"><svg width="512" height="512" viewBox="0 0 512 512" overflow="hidden"><image href="${k.mark}" width="2560" height="512" preserveAspectRatio="none"/></svg></svg>` : k.stall ? `<svg viewBox="0 0 100 100"><image href="${k.stall}" x="0" y="-1" width="100" height="100"/></svg>` : k.sheet || k.attack ? `<svg viewBox="${miniBox(k)}"${k.tint ? ` style="filter:${k.tint}"` : ''}><svg width="512" height="512" viewBox="0 0 512 512" overflow="hidden"><image href="${k.sheet || k.attack}" width="2560" height="${k.sheet ? 1024 : 512}" preserveAspectRatio="none"/></svg></svg>` : k.img && !k.monster && !k.anvil ? miniTree(k) : k.anvil && k.img ? `<svg viewBox="0 0 100 100"><image href="${k.img}" x="2" y="29" width="96" height="42" preserveAspectRatio="xMidYMid meet"/><rect x="10" y="26" width="26" height="5" rx="2" fill="${k.glow}" style="filter:drop-shadow(0 0 3px ${k.glow})"/></svg>` : k.monster ? `<svg viewBox="214 96 100 112">${MONSTER_ART[k.monster]}</svg>`
-  : k.spot ? `<svg viewBox="0 0 100 100"><image href="${k.icon}" x="4" y="4" width="92" height="92"/></svg>`   // the fish on its own, like the ones that need bait (0.1.117)
+  : k.spot ? `<svg viewBox="0 0 100 100"><image href="${stImg((k.icon.match(/raw-([a-z]+)/) || []).slice(1).map(x => 'raw_' + x)[0] || '', k.icon)}" x="4" y="4" width="92" height="92"/></svg>`   // the fish on its own, like the ones that need bait (0.1.117)
   : k.rock || k.anvil ? `<svg viewBox="${k.anvil ? '176 96 140 112' : '196 96 120 112'}">${targetSVG(k)}</svg>` : miniTree(k);
 
 /* ---------- item icons ---------- */
@@ -313,7 +315,7 @@ const gemIcon = k => { const id = 'gm' + (++icN); return `<svg viewBox="0 0 40 4
   <path d="M31 4l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff" opacity=".9"/></svg>`; };
 function itemIcon(id) {
   const it = ITEMS[id], k = it.look || {};
-  if (k.iconImg) return `<img class="iimg" src="${/^(hat_trapper|axe_(moon|ember)|pick_(bronze|iron|steel|mith|moon|ember)|mine_(helmet|overalls)|coal|ore_(copper|tin|iron|mith|silver|gold|moon|ember|star))$/.test(id) && typeof story === 'function' && story('logging') ? `art/story/item-${id}.webp` : k.iconImg}" alt="" draggable="false" loading="lazy" decoding="async">`;   // hand-painted icon
+  if (k.iconImg || stImg(id, '')) return `<img class="iimg" src="${stImg(id, k.iconImg)}" alt="" draggable="false" loading="lazy" decoding="async">`;   // hand-painted icon
   if (k.gicon) return gearIcon(k);   // forged gear without its painted icon yet
   if (k.gem) return gemIcon(k);
   if (k.jewel) return jewelIcon(k.jewel, it.insc);   // 0.1.86: drawn ring or amulet until painted ones

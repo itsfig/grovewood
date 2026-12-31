@@ -125,7 +125,7 @@ function bulkFight(sec) {
 let failText = '', failUntil = 0, failTimer = 0;
 function failNote(a) {
   const nm = a.name.replace(/^Cooked /i, '').toLowerCase();
-  failText = a.steal ? (a.look.mark ? `Caught by ${a.steal}!` : `Spotted at ${a.steal}!`) : a.fail ? `Burnt the ${nm}!` : a.inputs ? `Failed to make ${nm}` : `No luck with the ${nm}`;
+  failText = a.steal ? (a.look.mark ? `Caught by ${a.steal}!` : `Spotted at ${a.steal}!`) : a.fail ? `Burnt the ${nm}!` : S.act.skill === 'fishing' ? `${a.name} got away` : a.inputs ? `Failed to make ${nm}` : `No luck with the ${nm}`;
   failUntil = performance.now() + 1800; rNow();
   clearTimeout(failTimer); failTimer = setTimeout(() => { failUntil = 0; rNow(); }, 1800);
 }
@@ -291,7 +291,7 @@ function panFood(i, now) {
   const a = shown(), raw = a?.inputs && Object.keys(a.inputs)[0];
   const cooking = S.on && S.act.skill === vs && !!raw;   // an empty pan unless you're cooking right now
   const id = !cooking ? null : panOut && now < panUntil ? panOut : raw;
-  const src = id && ITEMS[id]?.look?.iconImg || '';
+  const src = id && ITEMS[id]?.look?.iconImg && stImg(id, ITEMS[id].look.iconImg) || '';
   if (el.getAttribute('href') !== src) el.setAttribute('href', src);
   /* The drumstick's meat sits up and right in its picture, so the picture is nudged left and down to put the meat in the middle of the pan */
   const [x, y, tilt] = PAN_AT[i], up = [0, 4, 26, 8, 0][i], spin = [0, 0, 150, 320, 0][i];   // flies up and flips on the toss, lands on the way down
@@ -304,7 +304,7 @@ function panFood(i, now) {
 const HOLD_AT = [[349, 276], [347, 275], [345, 276], [342, 278], [351, 276]];   // the empty fist's middle in each 512 x 512 frame
 const HOLD_OFF = [10, -36];   // the log stands up out of the fist, which grips its lower end
 function holdPt() { if (actHas('fletching')) return actPt('fletching', [449, 432]); const r = SKILL.fletching.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + (349 + HOLD_OFF[0]) * k, y: r[1] + (276 + HOLD_OFF[1]) * k }; }   // in scene units
-const holdSrc = id => ITEMS[id]?.look?.iconImg || ITEMS[id]?.look?.img || '';
+const holdSrc = id => ITEMS[id]?.look?.iconImg && stImg(id, ITEMS[id].look.iconImg) || ITEMS[id]?.look?.img || '';
 /* 0.1.86a: Jewelcrafting: the gem being worked on sits on the bench's pad, under the chisel (it doesn't move with the hand) */
 const JEWEL_GEM_AT = [274, 318];   /* 0.1.90d: on the pad, right under the chisel tip (the bench moved right) */
 const jewelSpot = () => { if (actHas('jewel')) return actPt('jewel', [521, 484]); const r = SKILL.jewel.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + JEWEL_GEM_AT[0] * k, y: r[1] + (JEWEL_GEM_AT[1] - 20) * k }; };   // 0.1.90d: the gem on the bench, in scene units

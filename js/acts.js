@@ -173,7 +173,7 @@ function pickCaught(now, f) { const t = now - caughtAt; if (t < 0) return f; for
 
 /* ---------- what's in the hero's hands ---------- */
 const actPutIn = (g, key, html) => { if (g.dataset.k !== key) { g.dataset.k = key; g.innerHTML = html ? wholePic(html) : ''; } };
-const actItemPic = id => ITEMS[id]?.look?.iconImg || ITEMS[id]?.look?.img || '';
+const actItemPic = id => stImg(id, ITEMS[id]?.look?.iconImg || ITEMS[id]?.look?.img || '');
 const actPicAt = (src, s) => src ? `<image href="${src}" x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" preserveAspectRatio="xMidYMid meet"/>` : '';
 const actMove = (g, x, y, rot = 0, s = 1, o = 1) => { g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(1)}) scale(${s})`); g.setAttribute('opacity', o); };
 const actRaw = a => a?.inputs ? Object.keys(a.inputs)[0] : null;

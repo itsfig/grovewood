@@ -33,7 +33,7 @@ const platOf = a => Math.max(1, Math.round(a.pts / 5));   // for an achievement:
    A few spots can't read it and need the same change by hand: index.html (<title>, og:title, apple-mobile-web-app-title,
    the loading screen's title, the brand at the top) and manifest.webmanifest (name, short_name for the Home Screen app). */
 const GAME_NAME = 'IdleGlade';   // 0.1.93: was Grovewood. Save keys and the Firebase project keep the old name
-const GAME_VERSION = 'Alpha 0.1.119n';
+const GAME_VERSION = 'Alpha 0.1.119o';
 const FEEDBACK_URL = 'https://discord.gg/Kz6uPJhjs3';   // the Feedback button at the top opens this
 
 /* TITLES the player can show beside their name (one at a time, chosen in Settings).
@@ -229,7 +229,7 @@ const ITEMS = {
   cooked_shark: { name: 'Cooked shark', pl: 'Cooked shark', short: 'Shark', type: 'resource', value: 350, heal: 200, desc: 'Heals 200 health. Eaten automatically in fights (tap Food on the battlefield to choose).', look: { iconImg: 'art/icons/cooked-shark2.webp' } },
   burnt_shark: { name: 'Burnt shark', pl: 'Burnt shark', type: 'resource', value: 1, desc: 'Charred beyond saving. Worth a coin.', look: { iconImg: 'art/icons/burnt-shark2.webp' } },
   worm_bait:   { name: 'Worm bait', pl: 'Worm bait', type: 'resource', value: 1,  shop: 2, desc: 'A handful of fresh, wriggly worms. A Fishing pole needs one per cast to catch herring and trout.', look: { iconImg: 'art/icons/worm-bait.webp', icon: 'worm' } },
-  fish_bait:   { name: 'Fish bait', pl: 'Fish bait', type: 'resource', value: 2,  shop: 4, desc: 'A sack of smelly fish-meal balls that big fish can\'t resist. The Reinforced fishing pole needs one per cast for pike, salmon, bass and rays.', look: { iconImg: 'art/icons/fish-bait.webp', icon: 'fishbait' } },
+  fish_bait:   { name: 'Fish bait', pl: 'Fish bait', type: 'resource', value: 2,  shop: 4, desc: 'Smelly bait that big fish can\'t resist. The Reinforced fishing pole needs one per cast for pike, salmon, bass and rays.', look: { iconImg: 'art/icons/fish-bait.webp', icon: 'fishbait' } },
   /* 0.1.62: whetstones keep a weapon sharp (see WHETSTONES in ui.js). Each one brings a weapon back to 100% */
   whet_coarse:  { name: 'Coarse whetstone', pl: 'Coarse whetstones', rarity: 'common', type: 'resource', value: 50, whet: { metals: ['bronze', 'iron'], req: 1 }, desc: 'A rough sharpening stone for Bronze and Iron weapons. Each one brings a weapon back to full sharpness.', look: { iconImg: 'art/icons/whet-coarse.webp', icon: 'ore' } },
   whet_slate:   { name: 'Slate whetstone', pl: 'Slate whetstones', rarity: 'uncommon', type: 'resource', value: 125, whet: { metals: ['iron', 'steel', 'mith'], req: 10 }, desc: 'A fine slate stone for Iron, Steel and Mithril weapons. Needs Strength level 10.', look: { iconImg: 'art/icons/whet-slate.webp', icon: 'ore' } },
@@ -291,6 +291,9 @@ const ITEMS = {
      gathering skill are bought in the Shop for Platinum only (plat) and double the drops, never the XP. Crafting skills' gloves are drops with
      a normal bonus (Crafting's own pair too, when it opens) */
   fish_hat: { name: "Fishing hat", type: 'armor', slot: 'head', skill: 'fishing', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { xp: .10 }, desc: 'The hooks in the brim are for show. Mostly.', look: { iconImg: 'art/icons/outfit-fish-hat.webp' } },
+  wood_gloves: { name: 'Logging gloves', type: 'armor', slot: 'hands', skill: 'logging', req: 1, cost: 0, plat: 1000, noSell: true, later: 1, rarity: 'legendary', mods: { dbl: 1 }, desc: 'Thick leather. The splinters gave up.', look: { iconImg: 'art/icons/outfit-wood-gloves.webp' } },   // later: hidden from players until GEAR_LIVE
+  mine_gloves: { name: 'Mining gloves', type: 'armor', slot: 'hands', skill: 'mining', req: 1, cost: 0, plat: 1000, noSell: true, later: 1, rarity: 'legendary', mods: { dbl: 1 }, desc: 'Padded knuckles. The rocks started it.', look: { iconImg: 'art/icons/outfit-mine-gloves.webp' } },
+  fish_vest: { name: 'Fishing vest', type: 'armor', slot: 'body', skill: 'fishing', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { acc: .10 }, desc: 'Lost at sea with its owner. The snacks in the pockets did not make it.', look: { iconImg: 'art/icons/outfit-fish-vest.webp' } },   // 0.1.119o: hidden from players until GEAR_LIVE
   fish_gloves: { name: "Fishing gloves", type: 'armor', slot: 'hands', skill: 'fishing', req: 1, cost: 0, plat: 1000, noSell: true, rarity: 'legendary', mods: { dbl: 1 }, desc: 'No fingertips, so you can feel every nibble.', look: { iconImg: 'art/icons/outfit-fish-gloves.webp' } },
   fletch_hat: { name: "Fletcher's hat", type: 'armor', slot: 'head', skill: 'fletching', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { xp: .10 }, desc: 'The feather is a sample of your work.', look: { iconImg: 'art/icons/outfit-fletch-hat.webp' } },
   fletch_gloves: { name: "Fletching gloves", type: 'armor', slot: 'hands', skill: 'fletching', req: 1, cost: 0, plat: 1000, noSell: true, rarity: 'legendary', mods: { ammo2: 1 }, desc: 'Padded palms. Your thumbs say thank you.', look: { iconImg: 'art/icons/outfit-fletch-gloves.webp' } },
@@ -1014,7 +1017,17 @@ function dexLinks(on) {
   for (const [m, e] of [...AMMO_DROPS, ...DUN_FOES.map(f => [f.id, f.limbs])]) { const X = foeById(m).extra, i = X.indexOf(e); if (on && i < 0) X.push(e); if (!on && i >= 0) X.splice(i, 1); }
 }
 /* everything Crafting changes in other skills: the Steel needle in Smithing, bolts in Fletching, more Torn cloth, and the Hide stall */
+/* New outfit pieces (0.1.119o): the Fishing vest (a place to wear it, and the Wraith that drops it) and gloves for every skilling skill, Logging first. Only developers until GEAR_LIVE */
+const GEAR_LIVE = false, NEW_GLOVES = { logging: 'wood_gloves', mining: 'mine_gloves' }, VEST_DROP = { id: 'fish_vest', p: .001 };
+function gearLinks(on) {
+  for (const sk in NEW_GLOVES) { const l = SKILL[sk].slots ||= ['mainHand', 'body', 'head'], i = l.indexOf('hands'); if (on && i < 0) l.push('hands'); if (!on && i >= 0) l.splice(i, 1); if (on) delete ITEMS[NEW_GLOVES[sk]].later; else ITEMS[NEW_GLOVES[sk]].later = 1; }
+  const F = SKILL.fishing.slots, X = MONSTERS.find(m => m.id === 'wraith').extra, i = F.indexOf('body'), j = X.indexOf(VEST_DROP);
+  ITEMS.fish_vest.from = 'Dropped by Wraiths (0.1%)'; SKILL.fishing.bareBody = true;   // it can be taken off again
+  if (on && i < 0) F.splice(F.indexOf('head') + 1, 0, 'body'); if (!on && i >= 0) F.splice(i, 1);
+  if (on && j < 0) X.splice(X.length - 1, 0, VEST_DROP); if (!on && j >= 0) X.splice(j, 1);
+}
 function craftLinks(on) {
+  gearLinks(on || GEAR_LIVE);
   if (on) SKILL.crafting.actions = CRAFT_ACTIONS; else delete SKILL.crafting.actions;
   const R = SKILL.smithing.actions, at = R.indexOf(NEEDLE_RECIPE); if (on && at < 0) R.splice(R.findIndex(a => a.id === 'f_axe_steel'), 0, NEEDLE_RECIPE); if (!on && at >= 0) R.splice(at, 1);
   const F = SKILL.fletching.actions, fb = F.indexOf(BOLT_ACTIONS[0]); if (on && fb < 0) F.push(...BOLT_ACTIONS); if (!on && fb >= 0) F.splice(fb, BOLT_ACTIONS.length);

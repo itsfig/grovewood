@@ -43,7 +43,8 @@ const short = n => Math.abs(n) >= 1000 && Math.abs(n) < 1e4 ? +(n / 1e3).toFixed
 const pct = v => `${Math.round(v * 100)}%`;
 /* Plural name: an item can set `pl` (or `pl: ''` for words like beef that don't take an s) */
 const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? (isMany(ITEMS[id].name) ? ITEMS[id].name : ITEMS[id].name.replace(/([^aeiou])y$/, '$1ie') + (/ss$/.test(ITEMS[id].name) ? 'es' : 's'));   // platebody -> platebodies
-const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img class="siimg" src="${s.iconImg}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
+const skImg = s => /^(logging|mining|fishing)$/.test(s.id) && typeof story === 'function' && story(s.id) ? `art/story/skill-${s.id}.webp` : s.iconImg;
+const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img class="siimg" src="${skImg(s)}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
 const isCombat = id => SKILL[id]?.group === 'combat';   // 0.1.90e: rings and amulets belong to no one skill
 /* Things that unlock in a skill between two levels (from, to] */
 function unlocks(sk, from, to) {
@@ -289,7 +290,7 @@ function rScene() {
   $('tree').innerHTML = wholePic(G ? storyTree(G, shown()) : targetSVG(shown().look, shown().id));
   $('hero').innerHTML = wholePic(G ? storyGirl(G, shown()) : heroSVG(vs));
   sceneWait();
-  $('skovName').textContent = SKILL[vs].name; $('skov').style.setProperty('--ski', `url("${document.baseURI.replace(/[^/]*$/, '')}${SKILL[vs].iconImg || ''}")`); skovLive();
+  $('skovName').textContent = SKILL[vs].name; $('skov').style.setProperty('--ski', `url("${document.baseURI.replace(/[^/]*$/, '')}${skImg(SKILL[vs]) || ''}")`); skovLive();
   anvilItem('in');
   $('scene').style.setProperty('--T', swingT() + 's');
   $('scene').classList.toggle('paused', !(S.on && watching()));
@@ -632,6 +633,11 @@ function rSkill() {
 /* A name with its (i): the icon stays with the last word */
 const named = n => { const i = n.lastIndexOf(' ') + 1; return `${n.slice(0, i)}<span class="nmi">${n.slice(i)}${INFO}</span>`; };
 /* A recipe's ingredients: icon, amount needed, and how many you have */
+/* The storybook look: what you need is plain text under the name, a small picture and words. Fishing says its tool too */
+const needHTML = (a, sk) => { const have = a.tool && S.inv[a.tool] > 0, fish = sk === 'fishing';
+  return (fish && a.tool ? `<span class="nd${have ? '' : ' short'}" data-item="${a.tool}">${itemIcon(a.tool)}<small>${ITEMS[a.tool].name}</small>${have ? '' : `<button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}</span>` : '')
+    + Object.entries(a.inputs || {}).map(([id, q]) => { const short = (S.inv[id] || 0) < q, n = q > 1 ? plural(id, q).replace(/^./, x => x.toUpperCase()) : ITEMS[id].name;
+      return `<span class="nd ing${short ? ' short' : ''}" data-item="${id}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>${fish ? '' : `/ ${q} `}${fish ? n.toLowerCase() : n}</small>${short ? `<button class="getpill" data-getmore="${id}" aria-label="Get more ${n}">Get more ›</button>` : ''}</span>`; }).join(''); };
 const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => { const short = (S.inv[id] || 0) < q;
   return `${short ? '<span class="ingp">' : ''}<span class="ing${short ? ' short' : ''}" data-item="${id}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>${short ? `<button class="getpill" data-getmore="${id}" aria-label="Get more ${ITEMS[id].name}">Get more ›</button></span>` : ''}`; }).join('');   // have / need, and a Get more right beside anything you're short of
 /* Which of a card's materials (and its tool) you're short of: when this changes, the card redraws so the Get more pills match */
@@ -642,6 +648,7 @@ function actionRow(a, sk, L, active) {
   const m = mods(vs), p = successFor(a, vs), per = 3600 * p / (swingsFor(a, vs) * swingFor(vs)), recipe = !!a.inputs, can = recipe ? canMake(a) : Infinity;
   const gold = a.base != null && (a.base + Math.max(0, L - a.lvl) * .01 >= a.max || (a.maxAt && L >= a.maxAt) || pct(p) === '100%');   // the success chance is gold once your level can't raise it, or it's at 100% with your gear (0.1.105b)
   const dr = a.hp && drainOf(a, vs);
+  const u3 = typeof document !== 'undefined' && document.documentElement.classList.contains('ui3'), nd = u3 && !lock && (recipe || vs === 'fishing');   // nd: the storybook look's own card for things that need something
   const parts = dots, qk = 1 + quickAt(vs, L);   // qk: the quick start is part of what a card shows (0.1.110)
   const xpT = [`${fmt(Math.round(a.xp * qk))} XP`, `${+(swingsFor(a, vs) * swingFor(vs)).toFixed(1)}s`];   // what one go gives and how long it takes, with your speed bonuses
   // each part stays whole, with dots only between parts on the same line
@@ -650,7 +657,7 @@ function actionRow(a, sk, L, active) {
     : a.steal ? parts(a.range ? `${coinRange(a, vs).map(fmt).join('–')} coins${a.gives ? `, ${a.gives}` : ''}` : a.gives || 'Cooked food', ...xpT, `<span class="succ${gold ? ' max' : ''}">${pct(p)} success</span>`)   // 0.1.100
     : a.drop === 'favor' ? parts(`+${a.qty} Favor`, ...xpT)
     : a.qty || madeTwice(a, m) ? parts(`Makes ${(a.qty || 1) * (madeTwice(a, m) ? 2 : 1)}`, ...xpT)
-    : a.tool ? `${parts(...xpT, `<span class="succ${gold ? ' max' : ''}">${pct(p)} success</span>`)}<span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`
+    : a.tool ? `${parts(...xpT, `<span class="succ${gold ? ' max' : ''}">${pct(p)} success</span>`)}${nd && vs === 'fishing' ? '' : `<span class="needs${S.inv[a.tool] > 0 ? '' : ' miss'}">Needs: ${ITEMS[a.tool].name}${a.inputs ? Object.keys(a.inputs).map(id => ` + ${ITEMS[id].name}`).join('') : ''}</span>${S.inv[a.tool] > 0 || L < a.lvl ? '' : ` <button class="getpill" data-gothere="${sourcesOf(a.tool).find(x => x.go)?.go || 'shop'}" aria-label="Get a ${ITEMS[a.tool].name}">Get tool ›</button>`}`}`
     : a.base != null && a.base >= 1 ? parts(...xpT, 'never fails')
     : a.base != null ? parts(...xpT, `<span class="succ${gold ? ' max' : ''}">${a.fail ? p >= 1 ? 'never burns' : `${pct(p)} won't burn` : `${pct(p)} success`}</span>`)
     : parts(...xpT);
@@ -660,7 +667,7 @@ function actionRow(a, sk, L, active) {
   const loot = a.hp ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
     return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
   const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span>` : '';
-  const rate = dots(a.range && `${fmt(per * dropWorth(a, vs) * (typeof evShare === 'function' ? 1 + evShare('loot', vs) : 1))} coins/hr`, safe, a.hp && `${fmt(per)} kills/hr`, `${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult(vs) : 1))} XP/hr`, recipe && can > 0 && `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span>`) + (recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : '');
+  const rate = dots(a.range && `${fmt(per * dropWorth(a, vs) * (typeof evShare === 'function' ? 1 + evShare('loot', vs) : 1))} coins/hr`, safe, a.hp && `${fmt(per)} kills/hr`, `${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult(vs) : 1))} XP/hr`, recipe && can > 0 && (!nd || cur) && `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span>`) + (recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : '');
   /* Play to start, pause while it's the one you're doing (tap to pause) */
   const btn = cur && S.on ? `<button class="btn ibtn pz" data-pause="1" aria-label="Pause ${sk.verb.toLowerCase()} ${a.name}">${PAUSE_IC}</button>`
     : a.disabled ? `<button class="btn ghost lkbtn soonbtn" disabled aria-label="Disabled for now">${LOCK}Disabled</button>`
@@ -672,10 +679,10 @@ function actionRow(a, sk, L, active) {
     : `<button class="btn ibtn" data-act="${a.id}" aria-label="${a.hp ? 'Fight' : a.steal ? 'Steal from' : vs === 'fishing' ? 'Catch' : recipe ? 'Make' : 'Start'} ${a.name}">${PLAY_IC}</button>`;
   const lvb = lock ? '' : `<span class="icl" title="Level ${a.lvl}">Lv ${a.lvl}</span>`;   // the level it needs (locked cards say it on their button)
   const icon = soon ? (a.look?.stall || a.look?.mark ? `<div class="ic soonart">${miniTarget(a.look)}</div>` : '<div class="ic qic soonic">?</div>') : recipe ? rIcon(a.drop).replace(/<\/div>$/, lvb + badge(a.drop) + '</div>') : a.hp ? `<div class="ic">${miniTarget(a.look)}${lvb}</div>` : `<div class="ic">${miniTarget(a.look)}${lvb}${a.steal ? '' : badge(a.drop)}</div>`;
-  return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card actc${cur ? ' cur' : ''}${lock ? ' locked' : ''}${why1 === 'have' || (why1 === 'recipe' && sideShown(sideOf(a.recipe))) ? ' lit' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
-    <div><b>${soon ? a.name : named(a.name)}</b><small>${soon ? dots(a.name !== 'Coming soon' && '<b class="soontag">Coming soon</b>', `Level ${a.lvl}`) + (a.note || '') : a.disabled ? 'Disabled for now: only swords can be used in fights' : why1 === 'have' ? `You have it. ${pct(quiverBack())} of your ammo comes back` : why1 === 'recipe' ? `Crafting level ${a.lvl}. The recipe comes from the side quest ${sideOf(a.recipe).name}` : lock ? `${away} level${away > 1 ? 's' : ''} away` : info}</small>
-    ${recipe && !lock ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : ''}
-    ${soon || a.disabled || why1 ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${a.once ? 'You only make this once' : rate}</small>`}${a.once && recipe && !lock ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}${!lock && a.drop && ITEMS[a.drop]?.disabled ? '<small class="noeq">Can\'t be equipped yet</small>' : ''}${loot}</div>${lock ? btn : `<span class="abtns">${qaddBtn(vs, a, a.name)}${btn}</span>`}</div>`;
+  return `<div data-card="${a.id}" data-ss="${shortSig(a)}" class="card actc${!soon && !a.disabled && !why1 ? ' two' : ''}${nd ? ' rec' : ''}${cur ? ' cur' : ''}${lock ? ' locked' : ''}${why1 === 'have' || (why1 === 'recipe' && sideShown(sideOf(a.recipe))) ? ' lit' : ''}${a.hp ? ' tapcard' : ''}"${soon ? '' : recipe ? ` data-item="${a.drop}"` : ''}${a.hp ? ` data-mon="${a.id}"` : ''}${!a.hp && !recipe && !soon ? ` data-node="${a.id}"` : ''}>${icon}
+    <div>${nd ? `<div class="lc"><b>${named(a.name)}</b><span class="nds">${needHTML(a, vs)}</span></div><div class="rc">` : `<b>${soon ? a.name : named(a.name)}</b>`}<small>${soon ? dots(a.name !== 'Coming soon' && '<b class="soontag">Coming soon</b>', `Level ${a.lvl}`) + (a.note || '') : a.disabled ? 'Disabled for now: only swords can be used in fights' : why1 === 'have' ? `You have it. ${pct(quiverBack())} of your ammo comes back` : why1 === 'recipe' ? `Crafting level ${a.lvl}. The recipe comes from the side quest ${sideOf(a.recipe).name}` : lock ? `${away} level${away > 1 ? 's' : ''} away` : info}</small>
+    ${recipe && !lock && !nd ? `<span class="ings">${ingHTML(a)}${ITEMS[a.drop]?.heal ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}</span>` : nd && ITEMS[a.drop]?.heal && vs === 'cooking' ? `<span class="heal" title="Heals ${ITEMS[a.drop].heal} health">${HEART}+${ITEMS[a.drop].heal} HP</span>` : ''}
+    ${soon || a.disabled || why1 ? '' : lock ? `<span class="mini lockbar"><i style="width:${Math.min(100, S.skills[vs].xp / xpTo(a.lvl) * 100)}%"></i></span>` : `<small class="rate">${a.once ? 'You only make this once' : rate}</small>`}${a.once && recipe && !lock ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : ''}${!lock && a.drop && ITEMS[a.drop]?.disabled ? '<small class="noeq">Can\'t be equipped yet</small>' : ''}${loot}${nd ? '</div>' : ''}</div>${lock ? btn : `<span class="abtns">${qaddBtn(vs, a, a.name)}${btn}</span>`}</div>`;
 }
 /* After each drop: refresh the counts in the open list without redrawing it (so taps aren't lost).
    Only redraw when a recipe becomes possible or impossible to make. */
@@ -1845,11 +1852,13 @@ const STORY = { logging: { bg: 'art/story/wood-full.webp', quiet: true, back: ()
 const FISH_AT = a => /harpoon/.test(a?.tool || '') ? 'harpoon' : /pole/.test(a?.tool || '') ? 'rod' : 'net';
 const FISH_S = .42, FISH_PL = { net: { x: 134.5, base: 195.6, to: [292, 184], shade: '#6b4a1c' }, rod: { x: 99.5, base: 167.3, to: [313, 190], shade: '#4a260c' }, harpoon: { x: 81.5, base: 193.2, to: [275, 189], shade: '#4b4030' } };
 const fishPt = (k, p) => [FISH_PL[k].x + p[0] * FISH_S, FISH_PL[k].base - 422 * FISH_S + p[1] * FISH_S];   // a point of a 512 picture, in the scene
-const fisherPic = k => `art/story/fisher-${S.look?.h === 'f' ? 'f' : 'm'}-${k}.webp`;
-STORY.fishing = { quiet: true, n: 12, w: 512, h: 512, at: 300, still: '28 66 310 382', hero: l => fisherPic(FISH_AT({ tool: l.mainHand })), tool: () => '', ground: a => FISH_PL[FISH_AT(a)].base / 240,
+/* which drawings: with the Fishing hat or the Fishing vest, the whole outfit (they're painted together) and each tool's own version (their Fishing Equipment pack, story/fisher2.py); without it, the first set, which only has the plain pole and harpoon */
+const fishSet = (l, tool) => { const k = FISH_AT({ tool }), hat = l.head === 'fish_hat' || l.body === 'fish_vest'; return k + (hat && /2$/.test(tool || '') ? '2' : '') + (hat ? 'h' : ''); };
+const fisherPic = set => `art/story/fisher-${S.look?.h === 'f' ? 'f' : 'm'}-${set}.webp`;
+STORY.fishing = { quiet: true, n: 12, w: 512, h: 512, at: 300, still: '28 66 310 382', hero: l => fisherPic(fishSet(l, l.mainHand)), tool: () => '', ground: a => FISH_PL[FISH_AT(a)].base / 240,
   bg: a => `art/story/fish-${FISH_AT(a)}.webp`, back: () => fishBack(FISH_AT(shown())), front: () => fishFront(FISH_AT(shown())), spot: a => { const p = FISH_PL[FISH_AT(a)].to; return { x: p[0], y: p[1] }; },
   scene: a => { const p = FISH_PL[FISH_AT(a)].to; return `<g transform="translate(${(p[0] - 243.6).toFixed(1)} ${(p[1] - 201).toFixed(1)})">${targetSVG(a.look, a.id)}</g>`; },   // the ripples and the fish under the water
-  girl: a => { const k = FISH_AT(a), P = FISH_PL[k], w = 512 * FISH_S; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="${P.shade}" stop-opacity=".5"/><stop offset="1" stop-color="${P.shade}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${P.x + 185 * FISH_S}" cy="${P.base - 1}" rx="42" ry="5" fill="url(#stShade)"/><svg x="${P.x}" y="${P.base - 422 * FISH_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden"><image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${fisherPic(k)}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; } };
+  girl: a => { const k = FISH_AT(a), P = FISH_PL[k], w = 512 * FISH_S; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="${P.shade}" stop-opacity=".5"/><stop offset="1" stop-color="${P.shade}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${P.x + 185 * FISH_S}" cy="${P.base - 1}" rx="42" ry="5" fill="url(#stShade)"/><svg x="${P.x}" y="${P.base - 422 * FISH_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden"><image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${fisherPic(fishSet(loadout('fishing'), a.tool))}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; } };
 /* their own timing (js/acts.js plays it): the net lies in the water, the bobber floats and the harpoon is held ready until the try is up */
 const FISH_ACT = { net: 'stnet', pole: 'strod', harpoon: 'stharp' };
 const storyAct = K => { if (!FISH_ACT[K] || !story('fishing')) return K; if (!ACTS.stnet) fishActs(); return FISH_ACT[K]; };   // js/acts.js loads after this file, so its tables are filled the first time they're needed
@@ -1857,19 +1866,31 @@ const FISH_XY = { f: { net: { 9: [329, 384], 10: [244, 358], 11: [209, 350], 0: 
     harp: { 7: [458, 410, 36], 8: [436, 395, 31], 9: [386, 360, 26], 10: [342, 363, 26], 11: [332, 360, 26], 0: [338, 366, 26], 1: [339, 368, 26] } },
   m: { net: { 9: [344, 368], 10: [263, 336], 11: [213, 328], 0: [208, 330] }, tip: [[324, 134], [330, 144], 0, 0, 0, [404, 155], [431, 205], [441, 250], [410, 273], [386, 218], [333, 160], [325, 135]], back: [70, 110], own: 5, bob: [36, 48],
     harp: { 7: [467, 417, 34], 8: [436, 382, 28], 9: [411, 354, 24], 10: [386, 347, 24], 11: [367, 350, 24], 0: [358, 361, 25], 1: [355, 368, 25] } } };
+/* the same points in the outfit's drawings. at: the boy's reinforced pole has no line painted while he winds up, so it's drawn to these places */
+const FISH_XY2 = { f: { bob: [26, 30], net: { 9: [327, 386], 10: [241, 360], 11: [211, 355], 0: [207, 353] },
+    rodh: { tip: [[322, 197], [329, 198], [327, 156], 0, 0, [416, 167], [418, 197], [418, 260], [408, 273], [365, 204], [341, 173], [326, 187]], back: [53, 194] },
+    rod2h: { tip: [[345, 190], [359, 193], [350, 148], 0, 0, [413, 147], [428, 189], [419, 265], [398, 269], [374, 200], [344, 176], [335, 180]], back: [73, 186] },
+    harpoonh: { 7: [478, 408, 34], 8: [437, 400, 30], 9: [375, 361, 26], 10: [332, 360, 26], 11: [329, 360, 26], 0: [328, 361, 26], 1: [326, 364, 26] }, harpoon2h: { 7: [464, 405, 34], 8: [455, 411, 32], 9: [383, 359, 27], 10: [338, 360, 27], 11: [330, 359, 27], 0: [335, 362, 27], 1: [332, 363, 27] } },
+  m: { bob: [36, 48], net: { 9: [350, 384], 10: [267, 345], 11: [216, 320], 0: [207, 332] },
+    rodh: { tip: [[318, 143], [316, 153], 0, 0, 0, [396, 166], [414, 217], [426, 256], [393, 275], [370, 221], [318, 162], [318, 139]], back: [78, 121] },
+    rod2h: { tip: [[314, 141], [320, 149], [205, 86], [170, 85], [174, 84], [410, 158], [456, 199], [443, 253], [421, 266], [395, 220], [321, 160], [308, 141]], back: [62, 116], at: { 2: [306, 161], 3: [54, 167], 4: [62, 116] } },
+    harpoonh: { 7: [464, 416, 36], 8: [429, 382, 28], 9: [398, 351, 26], 10: [376, 348, 26], 11: [358, 350, 26], 0: [352, 358, 26], 1: [346, 365, 26] }, harpoon2h: { 7: [466, 423, 38], 8: [424, 388, 30], 9: [396, 359, 26], 10: [377, 350, 26], 11: [359, 348, 26], 0: [362, 361, 26], 1: [356, 361, 26] } } };
+const fishXY = () => { const h = S.look?.h === 'f' ? 'f' : 'm', set = fishSet(loadout('fishing'), shown()?.tool), A = FISH_XY[h]; if (!set.endsWith('h')) return A; const B = FISH_XY2[h]; return { bob: B.bob, net: B.net, ...(B[set]?.tip ? B[set] : { harp: B[set] }) }; };
 const FISH_BIG = { raw_tuna: 38, raw_swordfish: 50, raw_marlin: 54, raw_shark: 56 };
+const fishPicAt = (src, n) => src && `<g transform="scale(-1 1)">${actPicAt(src, n)}</g>`;   // the icons face right; on the line and the harpoon they face the fisher
 function fishActs() {
-  const D = () => FISH_XY[S.look?.h === 'f' ? 'f' : 'm'], caught = (s, now, ms) => s && actWon.ok && now - actWon.at < ms ? actItemPic(actWon.id) : '';
+  const D = fishXY, caught = (s, now, ms) => s && actWon.ok && now - actWon.at < ms ? actItemPic(actWon.id) : '';
   Object.assign(ACTS, { stnet: { ms: [150, 110, 110, 140, 90, 90, 110, 900, 170, 170, 170, 260], hit: 1880, every: 'try', once: true, rest: 7 }, strod: { ms: [150, 110, 110, 130, 110, 90, 130, 1000, 140, 140, 180, 330], hit: 1975, every: 'try', once: true, rest: 7 }, stharp: { ms: [150, 110, 120, 130, 260, 90, 80, 220, 140, 140, 150, 200], hit: 945, every: 'try', once: true, rest: 4 } });
   Object.assign(ACT_ITEM, {
     stnet(g, top, s, f, a, now) {
-      const at = D().net[f], src = at ? caught(s, now, 1100) : ''; actPutIn(g, src, actPicAt(src, 25)); if (src) { const p = fishPt('net', at); actMove(g, p[0], p[1], 12 * Math.sin(now / 45)); }
+      const at = D().net[f], src = at ? caught(s, now, 1100) : ''; actPutIn(g, src, fishPicAt(src, 25)); if (src) { const p = fishPt('net', at); actMove(g, p[0], p[1], 12 * Math.sin(now / 45)); }
       if (s && f >= 7 && f <= 9) { const t = (s.t - s.q.st[7]) / 1000; actRing(top, [FISH_PL.net.to[0], FISH_PL.net.to[1] - 1], t < .7 ? t / .7 : (t / 1.9) % 1, t < .7 ? 2.2 : 1.7); } else actPutIn(top, '', '');
     },
     strod(g, top, s, f, a, now) {
       const X = D(), W = FISH_PL.rod.to, tip = i => fishPt('rod', X.tip[i]), hang = (t, th, l) => [t[0] + l * Math.sin(th), t[1] + l * Math.cos(th)], fly = s && s.t - s.q.st[5], FL = 420 * (s?.q.k || 1); if (!X.tip[f]) { actPutIn(g, '', ''); actPutIn(top, '', ''); return; }   // winding up: the line is in the picture
       const t = tip(f); let b, sag = 0, rot = 0, sink = 0, src = '', wet = false;
-      if (f >= 5 && s && s.t < s.q.st[9]) {
+      if (s && X.at?.[f]) { b = fishPt('rod', X.at[f]); sag = f === 2 ? -3 : -13; rot = f === 2 ? -20 : 40; }
+      else if (f >= 5 && s && s.t < s.q.st[9]) {
         const u = fly / FL; if (u < 1) { b = actLerp(fishPt('rod', X.back), W, u); b[1] -= 400 * u * (1 - u); rot = -80 * (1 - u); sag = -7 * (1 - u); }
         else { const w = (fly - FL) / 1000, nib = Math.max(0, 1 - Math.abs((s.q.st[9] - s.t) / 1000 - .4) / .14); b = [W[0], W[1] + Math.sin(w * 4.4) * .7 + nib * 3]; sag = 7; wet = true; sink = .25 + .35 * nib; actRing(top, W, w < .8 ? w / .8 : (w / 2.6) % 1, w < .8 ? 1 : .75); }
       } else if (f >= 9 && s) { src = caught(s, now, 1500); const u = Math.min(1, (s.t - s.q.st[9]) / (s.q.st[11] - s.q.st[9])), z = u * u * (3 - 2 * u); b = actLerp(W, hang(t, .1 * Math.sin(now / 150), src ? 34 : 38), z); b[1] -= 46 * z * (1 - z); }
@@ -1879,10 +1900,10 @@ function fishActs() {
       actPutIn(g, 'line' + X.bob[0], `<path fill="none" stroke="#3b2a1c" stroke-opacity=".5" stroke-width="1.2"/><path fill="none" stroke="#fbf3e2" stroke-width=".65"/><g><image href="art/story/fisher-bob-${X.bob[0] > 30 ? 'm' : 'f'}.webp" x="${-bw / 2}" y="${-bh * .5}" width="${bw}" height="${bh}"/></g><g></g>`);
       g.removeAttribute('transform'); const [l1, l2, bb, fi] = g.children, d = `M${t[0].toFixed(1)} ${t[1].toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${b[0].toFixed(1)} ${(b[1] - (src ? 0 : bh * .42)).toFixed(1)}`; l1.setAttribute('d', d); l2.setAttribute('d', d);
       bb.style.display = src ? 'none' : ''; actMove(bb, b[0], b[1] + sink * 4, rot);
-      actPutIn(fi, src, actPicAt(src, 30)); if (src) { const q = Math.hypot(b[0] - t[0], b[1] - t[1]) || 1; actMove(fi, b[0] + (b[0] - t[0]) / q * 10, b[1] + (b[1] - t[1]) / q * 10, -60 - 18 * Math.sin(now / 45)); }
+      actPutIn(fi, src, fishPicAt(src, 30)); if (src) { const q = Math.hypot(b[0] - t[0], b[1] - t[1]) || 1; actMove(fi, b[0] + (b[0] - t[0]) / q * 10, b[1] + (b[1] - t[1]) / q * 10, 45 - 18 * Math.sin(now / 45)); }   // the new fish hang by the mouth
     },
     stharp(g, top, s, f, a, now) {
-      const at = D().harp[f], src = at && f !== 7 ? caught(s, now, 1100) : ''; actPutIn(g, src, actPicAt(src, FISH_BIG[actWon.id] || 36)); if (src) { const p = fishPt('harpoon', at), q = at[2] * Math.PI / 180; actMove(g, p[0] - Math.cos(q) * 6, p[1] - Math.sin(q) * 6, at[2] + 75 + 10 * Math.sin(now / 40)); }
+      const at = D().harp[f], src = at && f !== 7 ? caught(s, now, 1100) : ''; actPutIn(g, src, fishPicAt(src, FISH_BIG[actWon.id] || 36)); if (src) { const p = fishPt('harpoon', at), q = at[2] * Math.PI / 180; actMove(g, p[0] - Math.cos(q) * 6, p[1] - Math.sin(q) * 6, at[2] - 14 + 10 * Math.sin(now / 40)); }
       if (s && f >= 7 && f <= 9) actRing(top, FISH_PL.harpoon.to, Math.min(1, (s.t - s.q.st[7]) / 460), 1.3); else actPutIn(top, '', '');
     },
   });
@@ -2878,7 +2899,7 @@ let shopQuery = '';
 /* Gathering gloves: 2x drops in one gathering skill, for Platinum only. One pair each, yours for good */
 const GLOVES = Object.keys(ITEMS).filter(id => ITEMS[id].plat);
 const gloveDoes = id => ITEMS[id].mods.hides ? '2 leather from every hide' : ITEMS[id].mods.ammo2 ? ammoWord() : `2x ${SKILL[ITEMS[id].skill].name} drops`, gloveHead = l => l.every(id => GATHER_SKILLS.includes(ITEMS[id].skill)) ? 'Gathering gloves' : 'Skill gloves';
-const gloveTiles = q => { const l = GLOVES.filter(id => SKILL[ITEMS[id].skill].actions && (ITEMS[id].skill !== 'crafting' || hidOn())).filter(id => !q || ITEMS[id].name.toLowerCase().includes(q)); return l.length ? `<h3 class="shoph">${gloveHead(l)}</h3><div class="stiles">${l.map(id => { const it = ITEMS[id], own = S.inv[id] > 0;
+const gloveTiles = q => { const l = GLOVES.filter(id => SKILL[ITEMS[id].skill].actions && !ITEMS[id].later && (ITEMS[id].skill !== 'crafting' || hidOn())).filter(id => !q || ITEMS[id].name.toLowerCase().includes(q)); return l.length ? `<h3 class="shoph">${gloveHead(l)}</h3><div class="stiles">${l.map(id => { const it = ITEMS[id], own = S.inv[id] > 0;
   return `<button class="stile ptile" data-glove="${id}"><span class="sic">${itemIcon(id)}${own ? '<span class="bdg tl">Owned</span>' : ''}</span><b>${it.name}</b>${own ? `<small>${gloveDoes(id)}</small>` : `<small>${PLAT}${fmt(it.plat)}</small><em class="orc">Platinum only</em>`}<span class="btn ${own ? 'ghost' : skillOpen(it.skill) && afford(it.plat, true) ? 'gold' : 'broke'} sbtn">${own ? 'Owned' : 'Buy'}</span></button>`; }).join('')}</div>` : ''; };
 function openGlove(id, done) {
   const it = ITEMS[id], sk = SKILL[it.skill], own = S.inv[id] > 0, open = skillOpen(it.skill), on = loadout(it.skill)[it.slot] === id;
