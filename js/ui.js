@@ -81,7 +81,7 @@ function modsText(m) {
    tapping Start or a tree/monster does. */
 let view = 'skills', vs = 'logging', skillTab = 'actions', confirmReset = false;
 const stageView = () => view === 'skill' || view === 'combat';
-const watching = () => stageView() && vs === S.act.skill;
+const watching = () => stageView() && vs === S.act.skill && !tabScene();   // looking at another tab's place isn't watching the work
 /* What you last did in a skill, if you can still do it */
 const lastFor = sk => { const a = SKILL[sk].actions?.find(x => x.id === S.last?.[sk]); return a && lvl(sk).L >= a.lvl && (!a.dun || castleOpen()) ? a : null; };
 /* 0.1.99u: in a fighting skill, while you aren't fighting, the scene follows the area picked under Change area:
@@ -89,7 +89,20 @@ const lastFor = sk => { const a = SKILL[sk].actions?.find(x => x.id === S.last?.
 const areaOf = () => STAGES.some(s => s.id === S.mstage && !s.soon) ? S.mstage : null;
 const firstIn = st => MONSTERS.find(m => m.stage === st && !m.dev);
 let areaPeek = null;   // an area you can't fight in yet, looked at while a fight is paused
+/* The storybook look: the scene follows the tab you tap (Smithing's Bars: the furnace, Weapons: the anvil). Work goes on meanwhile, and its own place stays when the tab shares it.
+   tabLook: the tab you're looking at in the skill you're training. Leaving the page or starting something ends it, and then the tab follows the work again */
+let tabLook = null;
+const tabKey = (sk, a) => sk === 'jewel' && a?.group ? (a.group === 'Gems' ? 'Gems' : 'Jewelry') : a?.group;
+const tabNow = sk => S.act.skill !== sk ? S.rtab?.[sk] : tabLook?.sk === sk ? tabLook.tab : tabKey(sk, action());
+const tabPlace = (sk, a) => ({ smithing: SMITH_AT, crafting: CRAFT_AT, fletching: FLETCH_AT })[sk]?.(a) || '';
+function tabScene() {   // what the scene shows instead of the usual, or null
+  if (isCombat(vs) || !story(vs)) return null;
+  const on = S.act.skill === vs, mine = on ? action() : lastFor(vs), tab = tabNow(vs); if (!tab || tabKey(vs, mine) === tab) return null;
+  const a = SKILL[vs].actions.find(x => tabKey(vs, x) === tab && !x.soon);
+  return !a || on && tabPlace(vs, a) === tabPlace(vs, mine) ? null : a;
+}
 const shown = () => {   // target in the scene
+  const t = tabScene(); if (t) return t;
   if (S.act.skill === vs) { if (S.on || !isCombat(vs)) areaPeek = null; return areaPeek ? firstIn(areaPeek) : action(); }   // a paused fight stays in view: Play carries on with it
   const a = lastFor(vs), st = isCombat(vs) ? areaOf() : null;
   return st && a?.stage !== st ? firstIn(st) : a || SKILL[vs].actions[0];
@@ -281,7 +294,10 @@ function sceneWait() {
   const late = setTimeout(() => { if (n === waitN) sc.classList.remove('artwait'); }, 5000);
   let todo = left.length; left.forEach(i => { i.onload = i.onerror = () => { i.onload = i.onerror = null; if (!--todo) show(); }; });
 }
+let sceneOf = '';   // whose place the scene last drew
+const sceneKey = () => `${vs}:${shown()?.id}:${watching()}`;
 function rScene() {
+  sceneOf = sceneKey();
   const tool = ITEMS[loadout(vs).mainHand]?.look?.tool, scene = SKILL[vs].scene || 'meadow';
   const G = story(vs), art = (typeof G?.bg === 'function' ? G.bg(shown()) : G?.bg) || shown().look.bg, bgKey = art || scene;
   if (bgKey !== bgNow) {
@@ -321,7 +337,7 @@ function xpDrop(r) {
 function hitPop(d, crit) { barPops([d ? { html: `${crit ? 'Crit ' : ''}-${fmt(d)}`, cls: 'hit' + (crit ? ' crit' : '') } : { html: 'Miss', cls: 'miss' }], .25); }
 /* Each pop rises on its own: spread across the bar, a moment apart, each drifting a little differently */
 function barPops(list, at = .5) {   // at: where along the bar they start (hits sit left of the loot)
-  if (!S.set.float || (stageView() && vs === S.act.skill) || npPage() !== 0 || !list.length) return;
+  if (!S.set.float || watching() || npPage() !== 0 || !list.length) return;
   const w = document.querySelector('.nowwrap'), bar = $('nowFill')?.parentElement; if (!w || !bar) return;
   const W = w.getBoundingClientRect(), B = bar.getBoundingClientRect(); if (!B.width) return;
   /* Packed side by side by their real widths with a small gap, centred on the start point, so they never overlap */
@@ -653,7 +669,7 @@ function rSkill() {
   const sk = SKILL[vs], up = eqUps(vs).length, cls = !up && canUpgrade(vs) ? ' dot' : '';
   const eq = `<button class="eqbtn${cls}" data-eqopen="${vs}" aria-haspopup="dialog">${EQ_IC}<span>Equipment</span>${up ? EQ_UP : ''}</button>`;
   /* The storybook look: the same two tabs in every skill (what you can do, and Equipment) on top of one panel; groups like Bars and Weapons are a row inside it. News strips go above the tabs */
-  if (isUi3()) { morph($('p-trees'), (typeof evStrip === 'function' ? evStrip(vs) : '') + quickStrip(vs) + `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div><div class="tpanel">` + (sk.id === 'faith' ? faithPanelHTML() : '') + actionsHTML() + '</div>'); return; }
+  if (isUi3()) { morph($('p-trees'), (typeof evStrip === 'function' ? evStrip(vs) : '') + quickStrip(vs) + `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div><div class="tpanel">` + (sk.id === 'faith' ? faithPanelHTML() : '') + actionsHTML() + '</div>'); if (stageView() && sceneOf !== sceneKey()) { rScene(); fitView(); } return; }
   morph($('p-trees'), (sk.gear === 'none' ? `<div class="eqsolo">${eq}</div>` : `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div>`) + (typeof evStrip === 'function' ? evStrip(vs) : '') + quickStrip(vs) + (sk.id === 'faith' ? faithPanelHTML() : '') + actionsHTML());
 }
 /* A name with its (i): the icon stays with the last word */
@@ -742,7 +758,7 @@ function actionsHTML() {
   const groups = (sk.groupOrder || [...new Set(sk.actions.map(a => a.group || ''))]).filter(g => sk.actions.some(a => (a.group || '') === g && onceWhy(a) !== 'have'));   // a tab goes away once everything in it was made and can only be made once
   if (groups.length < 2) return `<div class="list">${sk.actions.map(a => actionRow(a, sk, L, active)).join('')}</div>`;
   /* each skill remembers its own tab (saved); otherwise open on the tab of what you're making */
-  let tab = S.rtab?.[sk.id];
+  let tab = isUi3() ? tabNow(sk.id) : S.rtab?.[sk.id];
   if (!groups.includes(tab)) tab = (active && groups.includes(action().group) && action().group) || groups[0];
   const tabs = `<div class="seg segn" role="tablist" style="--n:${groups.length}">${groups.map(g => `<button data-rtab="${g}" aria-selected="${g === tab}">${g}</button>`).join('')}</div>`;
   let list = sk.actions.filter(a => (a.group || '') === tab), pick = '';
@@ -766,7 +782,7 @@ function actionsHTML() {
 const JEWEL_TABS = ['Gems', 'Jewelry'], JEWEL_SOON = ['Starmetal'];
 function jewelHTML(sk, L, active) {
   const metals = JEWEL_METALS.map(m => m.name).filter(n => sk.actions.some(a => a.group === n));
-  let tab = S.rtab?.jewel, metal = S.rtab?.jewelMetal;
+  let tab = isUi3() ? tabNow('jewel') : S.rtab?.jewel, metal = S.rtab?.jewelMetal;
   if (!JEWEL_TABS.includes(tab)) tab = active && action().group !== 'Gems' && S.act.skill === 'jewel' ? 'Jewelry' : 'Gems';
   if (!metals.includes(metal)) metal = (active && S.act.skill === 'jewel' && metals.includes(action().group) && action().group) || metals[0];
   const top = `<div class="seg segn" role="tablist" style="--n:2">${JEWEL_TABS.map(g => `<button data-rtab="${g}" aria-selected="${g === tab}">${g}</button>`).join('')}</div>`;
@@ -1155,6 +1171,7 @@ function sourcesOf(id) {
 /* Opens a skill's list on the tab (and the material or set) this one is under. Used by everything that takes you to something to make, get or fight */
 function showTab(sk, a) {
   if (a.hp) { if (a.stage) { if (sk === (S.style || 'strength')) S.mstage = a.stage; else S.mst = { ...S.mst, [sk]: a.stage }; } return; }
+  if (a.group) tabLook = { sk, tab: tabKey(sk, a), at: Date.now() };
   if (a.group) S.rtab = sk === 'jewel' ? { ...S.rtab, jewel: a.group === 'Gems' ? 'Gems' : 'Jewelry', ...(a.group === 'Gems' ? {} : { jewelMetal: a.group }) } : { ...S.rtab, [sk]: a.group };   // 0.1.92: Jewelry has a metal row too
   if (a.set) S.rset = a.set; else if (METAL_TABS.includes(a.group)) S.rmetal = { all: metalOf(a) };
 }
@@ -2086,6 +2103,7 @@ function go(v) {
   if (v === 'bag') { S.stats.bagOpens = (S.stats.bagOpens || 0) + 1; checkQuest(); }
   bagSell = null;
   if (view === 'bag' && v !== 'bag') { for (const id in S.newItems) if (bagSaw[id]) delete S.newItems[id]; else S.newItems[id] = 2; bagSaw = {}; save(); rDots(); }   // leaving the Inventory: what you saw is no longer new. The rest keeps its badge, but the tab's dot goes out
+  if (tabLook && Date.now() - tabLook.at > 500) tabLook = null;   // (a link that opens a tab sets it just before or after coming here)
   view = v;
   document.body.dataset.view = v;
   document.body.toggleAttribute('data-stage', stageView());
@@ -2155,7 +2173,7 @@ function startAction(sk, actId) {
   if (miss) { toast(`You need a ${ITEMS[miss].name.toLowerCase()} for ${SKILL[sk].name}. ${ITEMS[miss].noBuy ? 'Forge one in Smithing' : 'Buy one in the Shop'}`); return; }
   if (a && a.tool) S.load[sk].mainHand = a.tool;   // fishing: pick up the right tool
   if (tooHurt(sk)) return;
-  setAct({ skill: sk, action: actId }); S.last = { ...S.last, [sk]: actId }; S.on = true; hits = 0;
+  setAct({ skill: sk, action: actId }); S.last = { ...S.last, [sk]: actId }; S.on = true; hits = 0; if (tabLook?.sk === sk && tabLook.tab === tabKey(sk, a)) tabLook = null;
   if (a?.dun) dunSettle();
   restart(); rScene(); rAll(); setSong();
 }
@@ -2303,7 +2321,7 @@ function onTap(e) {
   if (d.qgo && d.qid) { const q = QUESTS.find(x => x.id === d.qid); if (q) { questGoHl(q); return; } }
   if (d.qgo) { if (d.closeAfter) closeSheet(); questGo(d.qgo); return; }
   if (d.qclaim) { const q = curQuest(); if (q && q.progress() >= q.goal) { S.coins += q.reward; S.qstep = (S.qstep || 0) + 1; questWasReady = false; salePopText({ icon: 'trophy', name: q.name }, q.reward); rTop(); checkQuest(true); if (view === 'quests') rQuests(); else rSkills(); save(); } return; }
-  if (d.rtab) { S.rtab = { ...S.rtab, [vs]: d.rtab }; save(); rSkill(); return; }
+  if (d.rtab) { tabLook = tabKey(vs, action()) === d.rtab ? null : { sk: vs, tab: d.rtab, at: 0 }; S.rtab = { ...S.rtab, [vs]: d.rtab }; save(); rSkill(); return; }
   if (d.jmetal) { S.rtab = { ...S.rtab, jewelMetal: d.jmetal }; save(); rSkill(); return; }
   if (d.rank) { rankBy = d.rank; rRankings(); return; }
   if (d.tip) { S.tipDone = true; rSkills(); save(); return; }
