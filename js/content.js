@@ -477,6 +477,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.119p', at: '2026-12-31', notes: ['Clearer wording while you train Faith: “Offering small bones” instead of “Praying Offer small bones”', 'Small changes behind the scenes'] },
   { v: '0.1.119o', at: '2026-12-31', notes: ['When a fish gets away, the message now says so instead of “Failed to make”', 'Small changes behind the scenes'] },
   { v: '0.1.119n', at: '2026-12-31', notes: ['Small changes behind the scenes'] },
   { v: '0.1.119m', at: '2026-12-31', notes: ['Small changes behind the scenes'] },

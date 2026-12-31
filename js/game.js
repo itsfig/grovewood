@@ -359,8 +359,9 @@ function foeBar() {
   const key = a.id + ':' + hp + ':' + !!downAt; if (key === foeKey) return; foeKey = key;
   setFill(hp / a.hp);
   $('now').classList.add('foehp'); $('now').classList.toggle('dead', !!downAt);
-  if (downAt) $('nowTxt').textContent = `The ${a.name} died!`;
-  else $('nowTxt').innerHTML = `<span class="fgt"><span>${SKILL[S.act.skill].verb} ${a.name}</span><span style="min-width:${String(a.hp).length * 2 + 3}ch">&nbsp;· ${hp} / ${a.hp} HP</span></span>`;   // the closed bar hides the health number when it doesn't fit (the bar shows it)
+  if (downAt) nowName(`The ${a.name} died!`, 'Defeated!');
+  else $('nowTxt').innerHTML = `<span class="fgt"><span>${isUi3() ? '<span class="vb">' + SKILL[S.act.skill].verb + ' </span>' : SKILL[S.act.skill].verb + ' '}${a.name}</span><span style="min-width:${String(a.hp).length * 2 + 3}ch">&nbsp;· ${hp} / ${a.hp} HP</span></span>`;   // the closed bar hides the health number when it doesn't fit (the bar shows it)
+  if (isUi3()) nowFit(a.id + !!downAt);
 }
 function frame(now) {
   if (bgLoad) { bgOpen(); if (bgLoad) { requestAnimationFrame(frame); return; } }   // loaded in the background: nothing moves until it's on screen
@@ -545,7 +546,7 @@ const AW_LOOT = 9, AW_SHORT = 120; let awQuiet = 0;
    underneath. Only the middle scrolls, so Collect is always on screen */
 function rAway() {
   const R = rep, a = R.a, sk = R.sk, fight = !!a.hp, recipe = !!a.inputs, many = !!R.chain;
-  const what = a.dun ? 'fighting through the Ebony Castle' : a.steal ? a.doing[0].toLowerCase() + a.doing.slice(1) : fight ? `fighting the ${a.name}` : recipe && !a.tool ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
+  const what = a.dun ? 'fighting through the Ebony Castle' : a.doing ? a.doing[0].toLowerCase() + a.doing.slice(1) : fight ? `fighting the ${a.name}` : recipe && !a.tool ? `making ${a.name.toLowerCase()}s` : `${sk.verb.toLowerCase()} ${a.name.toLowerCase()}s`;
   /* Each skill once, however many tasks it had */
   const all = [...(R.chain || []), { a, sk, done: R.done, xp: R.xp, up: R.up, from: R.from }], by = {};
   for (const c of all) { const x = by[c.sk.id] ||= { sk: c.sk, xp: 0, from: 0, up: 0 }; x.xp += c.xp || 0; if (c.up) { x.from = x.up ? Math.min(x.from, c.from) : c.from; x.up = Math.max(x.up, c.up); } }

@@ -868,11 +868,6 @@ html.ui3 body .tabs .nowtab :is(.ntic,.si){width:54px;height:40px;background:non
 @media (orientation:portrait) and (min-width:560px){
   html.ui3 body[data-stage] .scene{aspect-ratio:2.05}
 }
-@media (orientation:portrait) and (min-width:660px){
-  html.ui3 body .now.compact .nw{display:flex;align-items:center;gap:14px}html.ui3 body .now.compact .ntop{display:contents}
-  html.ui3 body .now.compact #nowTxt{order:1;flex:none;font-size:var(--t3);font-family:var(--serif);font-weight:600}html.ui3 body .now.compact .nbar{order:3;flex:1;height:22px;margin:0}
-  html.ui3 body .now.compact .nw{position:relative}html.ui3 body .now.compact #nowXp{order:4;position:absolute;right:0;left:auto;top:50%;transform:translateY(-50%)}
-}
 @media (orientation:portrait) and (min-width:560px){
   html.ui3 body #p-trees .card.actc.two:not(.locked)>div:not(.ic){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:1px 0}
   html.ui3 body #p-trees .card.actc.two:not(.locked)>div>b{grid-area:1/1/3/2;font-size:var(--t4);font-family:var(--serif);font-weight:600}
@@ -950,10 +945,6 @@ html.ui3 body .evtop{padding:12px 14px!important}
 html.ui3 body .evsum{padding:0 2px}
 html.ui3 body .set.dvmode.on{border-color:#6c8843;background:#dfe5c0}html.ui3 body .dvcard,html.ui3 body .devbox{background:#fcf1de;color:#5a3319}html.ui3 body .devbox{background:#f8e8d0}
 html.ui3 body .now #nowXp{color:#876447!important}html.ui3 body .now #nowXp b{color:#8a5a1c}
-@media (orientation:portrait) and (min-width:660px){
-  html.ui3 body .nowwrap .now.compact .nw #nowXp{z-index:1;right:0;width:auto;font:600 var(--t1)/1 var(--sans);color:#fffaf0!important;text-shadow:0 1px 2px rgba(60,40,15,.85);padding-right:10px}
-  html.ui3 body .now.compact .nbar{background:#bb9b70}
-}
 @media (max-width:659px){
   html.ui3 body .stage>.skov b{order:1}html.ui3 body .stage>.skov>span:not(.skbar){order:2}html.ui3 body .stage>.skov .skbar{order:3;grid-column:1/-1}html.ui3 body .stage>.skov small{order:4;grid-column:1/-1;justify-self:end;margin-top:-1px}
 }
@@ -1070,11 +1061,6 @@ html.ui3 body .sk.dot::after{top:-7px;left:auto;right:10px;box-shadow:0 0 0 2px 
 html.ui3 body :is(.now.foehp.dead,.now.failed) #nowTxt{color:#b5402f}
 html.ui3 body :is(.cats,#p-rankings .cats){margin-inline:-12px;padding-inline:12px}
 html.ui3 body :is(.sbox,.box) :is(small,h2+span){text-wrap:pretty}
-@media (orientation:portrait) and (min-width:660px){
-  html.ui3 body .now.compact #nowTxt{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.ui3 body .now.compact .nbar{flex:1 0 calc(172px*var(--k,1))}
-  html.ui3 body .now.compact .fgt>span+span{display:none}
-}
-@media (orientation:portrait) and (min-width:660px) and (max-width:799px){html.ui3 body .now.compact .nlv{display:none}}
 html.ui3 body .card .needs:not(.miss){color:#876447}html.ui3 body .now.failed #nowTxt{text-overflow:ellipsis!important}
 /* things that need something: the name and what it needs on the left, what it gives on the right, both centred on the line between them */
 html.ui3 body .rec .nds{display:flex;flex-direction:column;gap:3px;margin-top:4px;font:400 var(--t1)/1.3 var(--sans);color:#76532f}
@@ -1098,7 +1084,7 @@ html.ui3 body .rec :is(.lc>b,.rc>small){display:block}html.ui3 body .rec .rc .he
   html.ui3 body #p-trees .card.actc.rec:not(.locked)>.abtns{grid-area:1/3/2/4;align-self:center}html.ui3 body #p-trees .rec .rc>.rate{margin:1px 0 0!important}
 }
 /* SPACING: one space everywhere, like the type scale. 12 from the edge of the screen and between boxes (--g outside the pages, which the text size setting doesn't zoom), 8 between small things (item pictures, chips, two buttons side by side) */
-html.ui3 body{--g:calc(12px*var(--tz,1))}html.ui3 body main{--g:12px}
+html.ui3 body{--g:calc(12px*var(--tz,1));--s:calc(8px*var(--tz,1))}html.ui3 body main{--g:12px;--s:8px}
 @media (orientation:portrait){html.ui3 body .top{padding-left:var(--g);padding-right:var(--g)}}
 html.ui3 body :is(.grid,.list:not(:has(.actc)),.achgrid,.stiles,#p-skills .grid){gap:12px}html.ui3 body :is(.bgrid,.ddays,.dqslots,.cats,.chips2){gap:8px}
 html.ui3 body #p-trees>.eqseg{padding:0 12px;gap:12px}
@@ -1106,3 +1092,36 @@ html.ui3 body main :is(.seg:not(.eqseg),.dlycard,.evcard,.card.fpanel){margin-bo
 html.ui3 body :is(.gsk,.monstats,.row2,.ibgift){gap:8px}html.ui3 body .eqtop{gap:8px}
 html.ui3 body .money{padding-inline:0;margin-inline:0}html.ui3 body .evcard .btn.wide{margin-top:0}html.ui3 body .phead{gap:8px}html.ui3 body .qside{gap:8px}
 @media (max-width:420px){html.ui3 body .rec .nds{flex-direction:column}html.ui3 body .rec .nd small{flex:1 1 0}html.ui3 body .rec .nd .getpill{margin-left:0}}
+/* the closed activity bar: what you're doing, XP and time left, the bar and your level, all at a glance. A long name drops its first word ("Emberforged warhammer") so it never slides */
+html.ui3 body #nowTxt.tight :is(.fl,.vb),html.ui3 body #nowTxt:not(.tight) .sh{display:none}html.ui3 body .now.compact #nowTxt :is(.fl,.sh){white-space:nowrap}
+@media (min-width:560px){
+  html.ui3 body .now.compact .ntop{align-items:baseline;gap:var(--g)}
+  html.ui3 body .now.compact #nowTxt{font:600 var(--t3)/1.25 var(--serif)}
+  html.ui3 body .nowwrap .now.compact .nw #nowXp{font:500 var(--t1)/1.25 var(--sans);color:#76532f!important;white-space:nowrap}
+  html.ui3 body .now.compact .nbar{height:11px;margin-top:var(--s)}
+  html.ui3 body .now.compact .nlv{display:block;border-left:1.5px solid #dcc09a;padding:0 0 0 var(--s);margin:0}
+  html.ui3 body .now.compact .nlv b{background:none;border:0;border-image:none;box-shadow:none;padding:0;font:600 var(--t5)/1 var(--serif);color:#6b3d1c}html.ui3 body .now.compact .nlv b::before{content:"Lv ";font:500 var(--t1)/1 var(--sans);color:#876447}
+}
+/* the skill's own bar: one slim row (picture, name, ( i ), progress, level) */
+@media (orientation:portrait){
+  html.ui3 body .stage>#skov.skov{display:flex;align-items:center;gap:var(--s);padding:var(--s) var(--g);border-radius:13px}
+  html.ui3 body .stage>#skov.skov b{order:1;flex:none;font:600 var(--t4)/1.1 var(--serif);text-transform:none;letter-spacing:0;gap:var(--s);white-space:nowrap;width:auto}
+  html.ui3 body .stage>#skov.skov b::before{width:34px;height:30px}
+  html.ui3 body .stage>#skov.skov .skbar{order:2;flex:1;min-width:0;height:22px;width:auto}
+  html.ui3 body .stage>#skov.skov .skbar::after{content:attr(data-x);white-space:nowrap}
+  html.ui3 body .stage>#skov.skov>span:not(.skbar){order:3;flex:none;padding:3px 12px;font:600 var(--t3)/1.35 var(--serif)}
+  html.ui3 body .stage>#skov.skov small{display:none}
+}
+html.ui3 body .now.compact #nowTxt.tight .lg{display:block;font-size:var(--t2);line-height:1.15;white-space:normal;text-wrap:balance}
+@media (orientation:portrait) and (max-width:430px){
+  html.ui3 body .stage>#skov.skov b{font-size:var(--t3)}html.ui3 body .stage>#skov.skov b::before{width:28px;height:26px}
+  html.ui3 body .stage>#skov.skov .skbar::after{content:attr(data-s)}html.ui3 body .stage>#skov.skov>span:not(.skbar){padding:2px 9px}
+}
+@media (orientation:portrait) and (max-width:380px){html.ui3 body .stage>#skov.skov b::before{display:none}}
+@media (orientation:portrait) and (max-width:559px){html.ui3 body .stage>#skov.skov .skbar::after{content:attr(data-s)}}
+@media (orientation:portrait) and (max-width:430px){html.ui3 body .now.compact #nowTxt{white-space:normal;overflow:visible;text-overflow:clip}html.ui3 body .now.compact #nowTxt.tight .lg{display:block;white-space:normal;font-size:var(--t1);line-height:1.15;text-wrap:balance}}
+@media (orientation:portrait) and (min-width:660px){html.ui3 body .stage>#skov.skov .skbar::after{content:attr(data-w)}}
+/* both bars follow the spacing rule: 12 at the edges (--g), 8 between everything inside (--s) */
+html.ui3 body #now.now.compact{gap:var(--s);padding:var(--s) var(--g) var(--s) calc(var(--g) + 10px + var(--s))}html.ui3 body #now.now.compact .nchev{left:var(--g);width:10px}html.ui3 body #now.now.compact .nbtns{gap:var(--s)}html.ui3 body #now.now.compact :is(.nw,.nlv,.nbtns,.nbtns>*){margin-left:0;margin-right:0}
+html.ui3 body .stage>#skov.skov .sceneinfo{margin:0}
+html.ui3 body .nowwrap .nxpdrop{color:#5a3319;text-shadow:0 0 3px #fff3da,0 0 3px #fff3da,0 0 6px #fff3da}html.ui3 body .nowwrap .nxpdrop.xp{color:#4b6622}html.ui3 body .nowwrap .nxpdrop:is(.hit,.miss){color:#b5402f}

@@ -198,6 +198,9 @@ function skovLive() {
   const l = lvl(vs);
   $('skovLv').textContent = `Lv. ${l.L}`;
   $('skovFill').style.width = (l.max ? 100 : l.into / l.next * 100) + '%'; if (document.documentElement.classList.contains('ui3')) { ui3Bits(); $('skovFill').parentNode.dataset.t = l.max ? 'Max level' : `${Math.floor(l.into).toLocaleString('en-US')} / ${Math.round(l.next).toLocaleString('en-US')} XP`; }
+  $('skov').querySelector('.skbar').dataset.s = l.max ? 'Max' : `${fmt(Math.ceil(l.next - l.into))} to ${l.L + 1}`;   // small phones
+  $('skov').querySelector('.skbar').dataset.w = l.max ? 'Max level' : `${Math.floor(l.into).toLocaleString('en-US')} / ${Math.round(l.next).toLocaleString('en-US')} XP · ${Math.ceil(l.next - l.into).toLocaleString('en-US')} to ${l.L + 1}`;
+  $('skov').querySelector('.skbar').dataset.x = l.max ? 'Max level' : `${l.next - l.into >= 1e5 ? fmt(Math.ceil(l.next - l.into)) : Math.ceil(l.next - l.into).toLocaleString('en-US')} XP to ${l.L + 1}`;
   $('skovNext').textContent = l.max ? 'Max level' : `${Math.ceil(l.next - l.into).toLocaleString('en-US')} XP to ${l.L + 1}`;
 }
 /* In a fight, your health bar sits just under the title corner: the XP bar there ends before it, so both show */
@@ -322,13 +325,14 @@ function barPops(list, at = .5) {   // at: where along the bar they start (hits 
   const W = w.getBoundingClientRect(), B = bar.getBoundingClientRect(); if (!B.width) return;
   /* Packed side by side by their real widths with a small gap, centred on the start point, so they never overlap */
   const els = list.map(p => { const f = document.createElement('div'); f.className = 'nxpdrop' + (p.cls ? ' ' + p.cls : ''); f.innerHTML = p.html; f.style.visibility = 'hidden'; w.append(f); return f; });
+  const low = isUi3() && $('now').classList.contains('compact') ? $('now').getBoundingClientRect().bottom - B.top + 7 : 0;   // storybook: they rise from under the bar, so the name and XP above it stay readable
   const GAP = 12, ws = els.map(f => f.offsetWidth), total = ws.reduce((t, x) => t + x, 0) + GAP * (els.length - 1);
   let x = Math.max(4, Math.min(W.width - total - 4, B.left + B.width * at - W.left - total / 2));
   els.forEach((f, i) => {
     f.style.left = (x + ws[i] / 2) + 'px'; x += ws[i] + GAP;
-    f.style.top = (B.top - W.top - 12 + (Math.random() * 4 - 2)) + 'px';
+    f.style.top = (B.top - W.top - 12 + low + (low ? 0 : Math.random() * 4 - 2)) + 'px';
     f.style.setProperty('--dx', (Math.random() * 4 - 2).toFixed(1) + 'px');   // a little drift, never enough to touch a neighbour
-    f.style.setProperty('--rise', (14 + Math.random() * 10).toFixed(1) + 'px');
+    f.style.setProperty('--rise', (low ? 3 + Math.random() * 3 : 14 + Math.random() * 10).toFixed(1) + 'px');
     f.style.animationDelay = (i * 120) + 'ms'; f.style.visibility = '';
     setTimeout(() => f.remove(), 1300 + i * 120);
   });
@@ -470,11 +474,28 @@ function nextLvlSecs() {
   if (!(base > 0) || !isFinite(base)) return 0;
   const t = (l.next - l.into) / base; return typeof boostSecs === 'function' ? boostSecs(t, sk) : t;
 }
+/* Storybook look: the closed bar says what you're doing in full when it fits ("Chopping Oak tree"), and just what you're working on when it doesn't. It never slides */
+const isUi3 = () => document.documentElement.classList.contains('ui3');
+const nowShort = a => { const n = (a.drop === 'favor' ? a.name.replace(/^Offer /, '') : /^Cooking /.test(a.doing || '') ? a.doing.slice(8) : a.title || a.name).trim(); return n[0].toUpperCase() + n.slice(1); };
+function nowName(full, short) {
+  const el = $('nowTxt'); if (!isUi3() || full === short) { el.textContent = full; el.classList.remove('tight'); return; }
+  el.innerHTML = `<span class="fl">${full}</span><span class="sh${short.length > 14 ? ' lg' : ''}">${short}</span>`;   // nowFit picks one once the XP next to it is written
+}
+let fitKey = '';
+function nowFit(name) {
+  const el = $('nowTxt'), n = $('now'), k = [name, innerWidth, n.className.includes('compact'), $('nowXp').textContent.length, el.parentElement.clientWidth, $('nowXp').offsetWidth, document.fonts?.status].join('|'); if (k === fitKey) return;
+  el.classList.remove('tight'); if (!el.offsetParent) return; fitKey = k;
+  const i = el.querySelector('.fgt>span') || el; if (n.classList.contains('compact') && i.scrollWidth > i.clientWidth) el.classList.add('tight');
+}
+addEventListener('resize', () => setTimeout(() => { if (isUi3() && S?.act) rNow(); }, 250));
+document.fonts?.addEventListener?.('loadingdone', () => { fitKey = ''; if (isUi3() && S?.act) rNow(); });   // measured again once the fonts are in
 function rNow() {
   const l = lvl(), sk = skill();
   morph($('nowIcon'), skillIcon(sk));
   const a = action(), broke = !S.on && a.inputs && canMake(a) < 1;   // a recipe you can't afford: can't resume, just say why
-  $('nowTxt').textContent = broke ? onceWhy(a) === 'have' ? `${a.name} finished` : `Out of materials for ${a.name}` : S.on ? `${a.doing || `${sk.verb} ${a.name}`}` : !(S.stats.acts?.logging > 0) && !(S.qstep > 0) ? 'Ready to begin' : `${sk.name} is paused`;
+  const have = broke && onceWhy(a) === 'have', fresh = !(S.stats.acts?.logging > 0) && !(S.qstep > 0);
+  nowName(broke ? have ? `${a.name} finished` : `Out of materials for ${a.name}` : S.on ? `${a.doing || `${sk.verb} ${a.name}`}` : fresh ? 'Ready to begin' : `${sk.name} is paused`,
+    broke ? have ? 'Finished' : 'Out of materials' : S.on ? nowShort(a) : fresh ? 'Ready to begin' : 'Paused');
   const eta = broke ? 0 : nextLvlSecs(), left = eta ? ` · ${eta < 60 ? '<1m' : `~${dur(eta)}`}` : '';
   const xpTxt = l.max ? 'Max level' : eta && slimNow.matches ? `${eta < 60 ? '<1m' : `~${dur(eta)}`} to ${l.L + 1}` : `${fmt(l.into)} / ${fmt(l.next)}${slimNow.matches ? '' : ' XP'}${left}`;
   if ($('nowXp').textContent !== xpTxt) $('nowXp').textContent = xpTxt;   // the closed bar
@@ -489,11 +510,12 @@ function rNow() {
   pb.disabled = broke; pb.classList.toggle('play', !S.on);
   $('now').dataset.skill = sk.id;
   const failing = S.on && !broke && typeof failUntil !== 'undefined' && performance.now() < failUntil;
-  if (failing) $('nowTxt').textContent = failText;
+  if (failing) nowName(failText, / got away$/.test(failText) ? failText : (/^(Caught|Spotted|Burnt|No luck|Failed)/.exec(failText) || ['Failed'])[0]);
   $('now').classList.toggle('failed', failing);
   if (!S.on) setFill(0);
   foeKey = ''; $('now').classList.remove('foehp', 'dead');
   if (S.on && isCombat(sk.id) && !broke) foeBar();   // fighting: the bar is the enemy's health
+  else if (isUi3()) nowFit($('nowTxt').textContent);
   rNowTab();
 }
 /* The menu tab for what you're training: its icon and name. Tap it to go there.
@@ -2046,7 +2068,7 @@ const isBig = () => deskBanner.matches ? S.set.bigBannerDesk !== false : !!S.set
 deskBanner.addEventListener('change', () => { setCompact(); $('nowPager').scrollLeft = 0; npDots(); requestAnimationFrame(fitView); });
 function setCompact() {
   const big = isBig();
-  $('now').classList.toggle('compact', !big); $('qTrack').classList.toggle('compact', !big); achTrack.classList.toggle('compact', !big); dqTrack.classList.toggle('compact', !big); $('now').setAttribute('aria-expanded', big);
+  $('now').classList.toggle('compact', !big); $('qTrack').classList.toggle('compact', !big); achTrack.classList.toggle('compact', !big); dqTrack.classList.toggle('compact', !big); $('now').setAttribute('aria-expanded', big); if (isUi3()) nowFit(big);
   try { if (view === 'home') { homeFit(); homeVB(...(homeCam || AREAS[homeArea].at)); homeLater(); } } catch (e) {}   // 0.1.106b: the Homestead map takes the new space right away (it stayed short, with a gap above the menu)
 }
 const headRO = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.querySelector('.top').offsetHeight + 'px'));
@@ -3223,7 +3245,7 @@ const mqStill = matchMedia('(prefers-reduced-motion: reduce)');   // players who
 function marquee() {
   if (mqStill.matches) return;
   document.querySelectorAll(MQ_SEL).forEach(el => {
-    if (!el.offsetParent || el.classList.contains('mqi')) return;   // hidden, or the sliding box itself (wrapping that again would never end)
+    if (!el.offsetParent || el.classList.contains('mqi') || el.id === 'nowTxt' && isUi3() && el.closest('.compact')) return;   // hidden, or the sliding box itself (wrapping that again would never end)
     mqRange.selectNodeContents(el);
     const cs = getComputedStyle(el), room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const over = Math.ceil(mqRange.getBoundingClientRect().width - room);
