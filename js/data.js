@@ -310,6 +310,7 @@ const ITEMS = {
   fish_harpoon:  { name: 'Harpoon',                 type: 'tool', slot: 'mainHand', skill: 'fishing', req: 50, cost: 3000,  mods: {}, stats: { atk: 6 }, desc: 'For big fish: tuna and swordfish.', look: { iconImg: 'art/icons/fish-harpoon.webp?v=3', tool: 'harpoon', col: '#8c959e' } },
   fish_harpoon2: { name: 'Reinforced harpoon',      type: 'tool', slot: 'mainHand', skill: 'fishing', req: 70, cost: 12000, mods: {}, stats: { atk: 9 }, desc: 'The only thing that will hold a marlin or a shark.', look: { iconImg: 'art/icons/fish-harpoon2.webp?v=3', tool: 'harpoon', col: '#c9d3dc', band: true } },
   /* Fletching gear */
+  fletch_apron: { name: "Fletcher's apron", type: 'armor', slot: 'body', skill: 'fletching', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { speed: .10 }, desc: 'The pockets are full of feathers. They always are.', look: { iconImg: 'art/icons/outfit-fletch-apron.webp' } },   // 0.1.119v: hidden from players until GEAR_LIVE
   knife_bronze: { name: 'Fletching knife', type: 'tool', slot: 'mainHand', skill: 'fletching', req: 1, cost: 25, mods: {}, stats: { atk: 1 }, look: { iconImg: 'art/icons/knife-bronze.webp?v=2', tool: 'knife', col: '#d08a44' } },
   /* Fletched goods (Fletching). Arrows and bows are for Dexterity (ranged combat) when it arrives; for now they sell */
   sinew:           { name: 'Sinew',      type: 'resource', value: 6,  desc: 'Tough, stringy cord taken from raw beef, wolf or bear meat. Fletching twists it into bow strings.', look: { iconImg: 'art/icons/sinew.webp' } },
@@ -1021,13 +1022,17 @@ function dexLinks(on) {
 }
 /* everything Crafting changes in other skills: the Steel needle in Smithing, bolts in Fletching, more Torn cloth, and the Hide stall */
 /* New outfit pieces (0.1.119o): the Fishing vest (a place to wear it, and the Wraith that drops it) and gloves for every skilling skill, Logging first. Only developers until GEAR_LIVE */
-const GEAR_LIVE = false, NEW_GLOVES = { logging: 'wood_gloves', mining: 'mine_gloves', cooking: 'cook_gloves' }, VEST_DROP = { id: 'fish_vest', p: .001 };
+const GEAR_LIVE = false, NEW_GLOVES = { logging: 'wood_gloves', mining: 'mine_gloves', cooking: 'cook_gloves' }, VEST_DROP = { id: 'fish_vest', p: .001 }, APRON_DROP = { id: 'fletch_apron', p: .001 };
 function gearLinks(on) {
   for (const sk in NEW_GLOVES) { const l = SKILL[sk].slots ||= ['mainHand', 'body', 'head'], i = l.indexOf('hands'); if (on && i < 0) l.push('hands'); if (!on && i >= 0) l.splice(i, 1); if (on) delete ITEMS[NEW_GLOVES[sk]].later; else ITEMS[NEW_GLOVES[sk]].later = 1; }
   const F = SKILL.fishing.slots, X = MONSTERS.find(m => m.id === 'wraith').extra, i = F.indexOf('body'), j = X.indexOf(VEST_DROP);
   ITEMS.fish_vest.from = 'Dropped by Wraiths (0.1%)'; SKILL.fishing.bareBody = true;   // it can be taken off again
   if (on && i < 0) F.splice(F.indexOf('head') + 1, 0, 'body'); if (!on && i >= 0) F.splice(i, 1);
   if (on && j < 0) X.splice(X.length - 1, 0, VEST_DROP); if (!on && j >= 0) X.splice(j, 1);
+  const A = SKILL.fletching.slots, Y = MONSTERS.find(m => m.id === 'skeleton').extra, a = A.indexOf('body'), b = Y.indexOf(APRON_DROP);   // the Fletcher's apron
+  ITEMS.fletch_apron.from = 'Dropped by Skeletons (0.1%)'; SKILL.fletching.bareBody = true;
+  if (on && a < 0) A.splice(1, 0, 'body'); if (!on && a >= 0) A.splice(a, 1);
+  if (on && b < 0) Y.push(APRON_DROP); if (!on && b >= 0) Y.splice(b, 1);
 }
 const CRAFT_DROPS = [['chicken', { id: 'craft_hat', p: .001 }], ['ogre', { id: 'craft_apron', p: .001 }]];   // the Crafting outfit
 function craftLinks(on) {
