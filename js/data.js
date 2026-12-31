@@ -300,6 +300,7 @@ const ITEMS = {
   fletch_gloves: { name: "Fletching gloves", type: 'armor', slot: 'hands', skill: 'fletching', req: 1, cost: 0, plat: 1000, noSell: true, rarity: 'legendary', mods: { ammo2: 1 }, desc: 'Padded palms. Your thumbs say thank you.', look: { iconImg: 'art/icons/outfit-fletch-gloves.webp' } },
   faith_robes: { name: "Faith robes", type: 'armor', slot: 'body', skill: 'faith', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { xp: .10 }, desc: 'They smell of candle smoke and old stone.', look: { iconImg: 'art/icons/outfit-faith-robes.webp' } },
   jewel_glass: { name: "Eyeglass", type: 'armor', slot: 'head', skill: 'jewel', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { xp: .10 }, desc: 'Every flaw looks enormous. So does your nose.', look: { iconImg: 'art/icons/outfit-jewel-glass.webp' } },
+  jewel_apron: { name: "Jeweler's apron", type: 'armor', slot: 'body', skill: 'jewel', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { save: .10 }, from: 'Dropped by Giants (0.1%)', desc: 'Wide enough to catch every chip that tries to escape.', look: { iconImg: 'art/icons/outfit-jewel-apron.webp' } },   // 0.1.119w: hidden from players until GEAR_LIVE; its picture is the Crafting apron's until the Jewelcrafting icons come
   jewel_gloves: { name: "Jeweler's gloves", type: 'armor', slot: 'hands', skill: 'jewel', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { speed: .15 }, desc: 'Thin enough to feel the edge of a gem.', look: { iconImg: 'art/icons/outfit-jewel-gloves.webp' } },
   /* Coins taken while Pickpocketing. They go straight to your coins, never into the Inventory (see addItem) */
   coin: { name: 'Coin', type: 'resource', value: 1, rarity: 'common', coin: true, noSell: true, offBag: true, desc: 'Goes straight into your purse.', look: { iconImg: 'art/icons/gold.webp' } },
@@ -1031,7 +1032,7 @@ function dexLinks(on) {
 }
 /* everything Crafting changes in other skills: the Steel needle in Smithing, bolts in Fletching, more Torn cloth, and the Hide stall */
 /* New outfit pieces (0.1.119o): the Fishing vest (a place to wear it, and the Wraith that drops it) and gloves for every skilling skill, Logging first. Only developers until GEAR_LIVE */
-const GEAR_LIVE = false, NEW_GLOVES = { logging: 'wood_gloves', mining: 'mine_gloves', cooking: 'cook_gloves' }, VEST_DROP = { id: 'fish_vest', p: .001 }, APRON_DROP = { id: 'fletch_apron', p: .001 };
+const GEAR_LIVE = false, NEW_GLOVES = { logging: 'wood_gloves', mining: 'mine_gloves', cooking: 'cook_gloves' }, VEST_DROP = { id: 'fish_vest', p: .001 }, APRON_DROP = { id: 'fletch_apron', p: .001 }, JEWEL_DROP = { id: 'jewel_apron', p: .001 };
 function gearLinks(on) {
   for (const sk in NEW_GLOVES) { const l = SKILL[sk].slots ||= ['mainHand', 'body', 'head'], i = l.indexOf('hands'); if (on && i < 0) l.push('hands'); if (!on && i >= 0) l.splice(i, 1); if (on) delete ITEMS[NEW_GLOVES[sk]].later; else ITEMS[NEW_GLOVES[sk]].later = 1; }
   const F = SKILL.fishing.slots, X = MONSTERS.find(m => m.id === 'wraith').extra, i = F.indexOf('body'), j = X.indexOf(VEST_DROP);
@@ -1043,6 +1044,9 @@ function gearLinks(on) {
   ITEMS.fletch_apron.from = 'Dropped by Skeletons (0.1%)'; SKILL.fletching.bareBody = true;
   if (on && a < 0) A.splice(1, 0, 'body'); if (!on && a >= 0) A.splice(a, 1);
   if (on && b < 0) Y.push(APRON_DROP); if (!on && b >= 0) Y.splice(b, 1);
+  const J = SKILL.jewel.slots, G = MONSTERS.find(m => m.id === 'giant').extra, c = J.indexOf('body'), d = G.indexOf(JEWEL_DROP);   // the Jeweler's apron
+  SKILL.jewel.bareBody = true; if (on && c < 0) J.push('body'); if (!on && c >= 0) J.splice(c, 1);
+  if (on && d < 0) G.push(JEWEL_DROP); if (!on && d >= 0) G.splice(d, 1);
 }
 const CRAFT_DROPS = [['chicken', { id: 'craft_hat', p: .001 }], ['ogre', { id: 'craft_apron', p: .001 }]];   // the Crafting outfit
 function craftLinks(on) {
