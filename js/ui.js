@@ -43,7 +43,7 @@ const short = n => Math.abs(n) >= 1000 && Math.abs(n) < 1e4 ? +(n / 1e3).toFixed
 const pct = v => `${Math.round(v * 100)}%`;
 /* Plural name: an item can set `pl` (or `pl: ''` for words like beef that don't take an s) */
 const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? (isMany(ITEMS[id].name) ? ITEMS[id].name : ITEMS[id].name.replace(/([^aeiou])y$/, '$1ie') + (/ss$/.test(ITEMS[id].name) ? 'es' : 's'));   // platebody -> platebodies
-const skImg = s => /^(logging|mining|fishing|smithing|cooking|crafting|fletching)$/.test(s.id) && typeof story === 'function' && story(s.id) ? `art/story/skill-${s.id}.webp` : s.iconImg;
+const skImg = s => /^(logging|mining|fishing|smithing|cooking|crafting|fletching|faith)$/.test(s.id) && typeof story === 'function' && story(s.id) ? `art/story/skill-${s.id}.webp` : s.iconImg;
 const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img class="siimg" src="${skImg(s)}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
 const isCombat = id => SKILL[id]?.group === 'combat';   // 0.1.90e: rings and amulets belong to no one skill
 /* Things that unlock in a skill between two levels (from, to] */
@@ -1968,7 +1968,7 @@ function faithActs() {
     if (p) { const q = faithPt(p); bowl ? actMove(top, q.x, q.y, 0, 1, f === 6 ? .55 : 1) : actMove(g, q.x, q.y - 2); }
   };
 }
-STORY.faith = { n: 12, w: 512, h: 512, at: 218, still: '136 110 276 344', hero: l => faithPic(0, l), more: l => [faithPic(1, l)], tool: () => '', scene: () => '', quiet: true, ground: () => FAITH_Y / 240, bg: a => a?.look?.bg, back: () => '', front: () => '', spot: () => faithPt([345, 262]),
+STORY.faith = { n: 12, w: 512, h: 512, at: 218, still: '136 110 276 344', hero: l => faithPic(0, l), more: l => [faithPic(1, l)], tool: () => '', scene: () => '', quiet: true, ground: () => FAITH_Y / 240, bg: 'art/story/faith-chapel.webp', back: () => faithBack(), front: () => wleaf([[1, .1, 23, -3], [3, .87, 28, -15]]), spot: () => faithPt([345, 262]),
   girl: a => { const w = 512 * FAITH_S, X = FAITH_X, y = FAITH_Y - 422 * FAITH_S, id = actRaw(a), src = faithBone(id) ? '' : actItemPic(id), [cx, cy] = [X + 239 * FAITH_S, y + 407 * FAITH_S], im = u => `<image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${u}"/>`;
     return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="#1c0f08" stop-opacity=".6"/><stop offset="1" stop-color="#1c0f08" stop-opacity="0"/></radialGradient></defs><ellipse cx="${X + 208 * FAITH_S}" cy="${FAITH_Y - 7}" rx="30" ry="5" fill="url(#stShade)"/><ellipse cx="${X + 336 * FAITH_S}" cy="${FAITH_Y - 1}" rx="33" ry="5" fill="url(#stShade)"/><svg x="${X}" y="${y}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden">${im(faithPic(0, loadout('faith')))}${src ? '' : im(faithPic(1, loadout('faith')))}</svg>${src ? `<g transform="translate(${cx - 5} ${cy - 1})">${actPicAt(src, 16)}</g><g transform="translate(${cx + 5} ${cy + 1})">${actPicAt(src, 16)}</g>` : ''}<g id="actItem"></g><g id="actTop"></g></g>`; } };
 const FISH_BIG = { raw_tuna: 38, raw_swordfish: 50, raw_marlin: 54, raw_shark: 56 };
@@ -2041,6 +2041,8 @@ const craftFront = k => k === 'tan' ? wleaf([[1, .08, 17, -2], [2, .24, 21, -9],
 /* Fletching: an outdoor lumber clearing (story/craftbg.py) */
 const fletchBack = () => `<div class="wview wlumber">` + craftSky('fletch-yard', [['b', 25, 8, 190, .62], ['a', 27, 30, 190, .86], ['c', 19, 46, 190, .3], ['d', 15, 60, 230, .5]]) + lamp(86.9, 25.5, 12, 0);
 const fletchFront = () => wleaf([[1, .07, 17, -2], [2, .22, 21, -9], [3, .56, 25, -16]]) + `<span class="wfly"><img src="${W_}fly.webp" alt=""></span>`;
+/* Faith: a sunlit chapel (story/faithbg.py): clouds in the side windows, candles that flicker, and the odd leaf from the ivy */
+const faithBack = () => `<div class="wview wchl">` + craftSky('faith-chapel-l', [['a', 70, 40, 150, .3], ['c', 52, 66, 150, .62], ['b', 60, 54, 150, .9]]) + `<div class="wview wchr">` + craftSky('faith-chapel-r', [['b', 66, 46, 160, .2], ['a', 72, 62, 160, .55], ['d', 44, 38, 160, .85]]) + lamp(27.25, 28.5, 9, 0) + lamp(72.8, 28.5, 9, 1);
 const smithFront = k => k === 'furnace' ? '' : [[1, .3, 19, -2], [3, .52, 24, -11]].map(([n, x, s, d]) => `<img class="wlf" src="${W_}leaf${n}.webp" alt="" style="left:${x * 100}%;animation-duration:${s}s;animation-delay:${d}s">`).join('');
 const fishFront = k => (k === 'harpoon' ? woodAt('fern', .16, 1.05, .13, 3, 5.3, -3.1) + woodAt('daisy', .845, 1.05, .12, 3.4, 4.4, -.9) : woodAt('daisy', .155, 1.05, .14, 3.4, 4.6, -1.6) + woodAt('lav', .25, 1.085, .13, 3.8, 4.3, -1.9) + woodAt('fern', k === 'net' ? .9 : .7, 1.09, .13, 3.2, 5, -3))
   + [[1, .1, 17, -2], [2, .45, 21, -9]].map(([n, x, s, d]) => `<img class="wlf" src="${W_}leaf${n}.webp" alt="" style="left:${x * 100}%;animation-duration:${s}s;animation-delay:${d}s">`).join('') + (k === 'harpoon' ? '' : `<span class="wfly"><img src="${W_}fly.webp" alt=""></span>`);
@@ -4257,7 +4259,7 @@ const blessTxt = (b, v) => `+${+(v * 100).toFixed(1)}%`;
 const blessLeft = () => { const c = blessCost(); return c ? (S.inv.favor || 0) / c : Infinity; };
 /* a picture for each blessing: what it helps with */
 const BLESS_IC = { scholar: 'journal', woodsman: 'skill-logging', miner: 'skill-mining', angler: 'skill-fishing', ironskin: 'wep-steel-shield', steady: 'skill-smithing', fury: 'skill-strength', wind: 'cooked-chicken', hearth: 'skill-cooking', keen: 'skill-dexterity', harvest: 'ore2-gold', fortune: 'platinum' };
-const blessIc = id => `<img src="art/icons/${BLESS_IC[id] || 'skill-faith'}.webp" alt="" draggable="false">`;
+const blessIc = id => `<img src="${BLESS_IC[id] ? `art/icons/${BLESS_IC[id]}` : isUi3() ? 'art/story/ui-blessing' : 'art/icons/skill-faith'}.webp" alt="" draggable="false">`;
 const favLine = () => { const c = blessCost() * 60; return c ? `Blessings use ${fmt(c)} a minute · lasts about ${dur(blessLeft())}` : 'Offer bones or pray to earn more'; };
 /* The three places for blessings: in use, free, or opening at a Faith level */
 function blessSlotsHTML() {
@@ -4285,7 +4287,7 @@ function openBlessings() {
   const rows = BLESSINGS.map(b => { const lock = L < b.lvl, act = on.includes(b.id), v = blessVal(b, L);
     return `<div class="card fbrow${act ? ' cur' : ''}${lock ? ' locked' : ''}"><span class="fbic">${blessIc(b.id)}</span><div><b>${b.name}</b><small>${dots(b.d, !lock && `<b class="fbv">${blessTxt(b, v)}</b> now`, `${b.cost} Favor/min`)}</small></div>
       ${lock ? `<span class="pill">Lv ${b.lvl}</span>` : `<button class="btn ${act ? 'ghost' : 'gold'}" data-bless="${b.id}"${!act && on.length >= slots ? ' disabled' : ''}>${act ? 'Stop' : 'Bless'}</button>`}</div>`; }).join('');
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${skillIcon(SKILL.faith)}</span><div><b>Blessings</b><small>${fmt(fav)} Favor Points</small></div><button class="btn ghost" data-close="1">Close</button></div><div class="bpips" aria-label="${on.length} of ${slots} slots in use">${[0, 1, 2].map(i => `<i class="${i < on.length ? 'on' : i < slots ? '' : 'lock'}"></i>`).join('')}<small>${on.length >= slots ? 'All your slots are in use. Stop one to change it' : `${slots - on.length} free slot${slots - on.length > 1 ? 's' : ''}`}</small></div><div class="list">${rows}</div>`;
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic">${isUi3() ? '<img class="bagic bagimg" src="art/story/ui-blessing.webp" alt="">' : skillIcon(SKILL.faith)}</span><div><b>Blessings</b><small>${fmt(fav)} Favor Points</small></div><button class="btn ghost" data-close="1">Close</button></div><div class="bpips" aria-label="${on.length} of ${slots} slots in use">${[0, 1, 2].map(i => `<i class="${i < on.length ? 'on' : i < slots ? '' : 'lock'}"></i>`).join('')}<small>${on.length >= slots ? 'All your slots are in use. Stop one to change it' : `${slots - on.length} free slot${slots - on.length > 1 ? 's' : ''}`}</small></div><div class="list">${rows}</div>`;
   $('sheet').hidden = false;
 }
 let inscPick = null;
