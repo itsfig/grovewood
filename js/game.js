@@ -147,7 +147,7 @@ function impact() {
       if (w) {
         if (a.look?.anvil) { anvilItem('fail'); const t = FORGE_TXT() || ANV_TOP(); float('Failed', 'miss mmiss' + (FORGE_TXT() ? ' side' : ''), t.y, 0, px(t.x)); }   // the metal crumbles off the anvil
         else if (a.steal) { float(a.look.mark ? 'Caught!' : 'Spotted!', 'miss mmiss', a.look.mark ? '17%' : '11%', 0, px(a.look.mark ? 236 : 252)); sfx('miss'); }
-        else { const t = a.look?.pan && FORGE_TXT(); float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss' + (t ? ' side' : ''), t ? t.y : a.look?.pan ? '50%' : '16%', 0, t ? px(t.x) : a.look?.pan ? px(192) : undefined); }
+        else { const t = FORGE_TXT(); float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss' + (t ? ' side' : ''), t ? t.y : a.look?.pan ? '50%' : '16%', 0, t ? px(t.x) : a.look?.pan ? px(192) : undefined); }
         rSegs();
       }
       if (a.fail) { panOut = a.fail; panUntil = performance.now() + 700; }   // the burnt food shows in the pan
@@ -165,7 +165,7 @@ function impact() {
     if (w) {
       const pan = a.look?.pan;   // pan cooking: no item dropping out (the pan shows it), and the numbers rise from the pan
       const anv = a.look?.anvil;   // smithing: what you made appears on the anvil instead of dropping
-      const hold = S.act.skill === 'crafting' ? actPt('crafting', [414, 480]) : SKILL[S.act.skill]?.hold && holdPt();   // fletching: what you made falls out of the log in your hand
+      const hold = S.act.skill === 'crafting' ? (story('crafting') ? STORY.crafting.spot(a) : null) || actPt('crafting', [414, 480]) : SKILL[S.act.skill]?.hold && holdPt();   // fletching: what you made falls out of the log in your hand
       /* 0.1.90d: Faith drops nothing (Favor isn't a thing you pick up), and the numbers rise from the basin; Jewelcrafting: what you
          made pops out of the gem on the bench, smaller, and falls to the floor */
       const sk = S.act.skill, spot = sk === 'faith' ? { x: BASIN.x + BASIN.w / 2, y: 128 } : sk === 'jewel' ? jewelSpot() : null;
@@ -184,7 +184,7 @@ function impact() {
       else if (sk === 'fishing' && actHas(sk)) { const p = actSpot(sk, a), y = parseFloat(p.y) - 30; if (a.tool !== 'fish_net' && !(typeof story === 'function' && story('fishing'))) p.x += 42; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 200, px(p.x + 14)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 380, px(p.x + 14)); }   // over the net or the float
       else if (fishy) { float(`+${r.n} ${plural(a.drop, r.n)}`, '', FISH_END.y, 560, px(FISH_END.x)); float(`+${r.x} XP`, 'xp', (parseFloat(FISH_END.y) + 9) + '%', 760, px(FISH_END.x)); }
       else if (anv) { const t = FORGE_TXT() || ANV_TOP(), sd = FORGE_TXT() ? ' side' : ''; float(`+${r.n} ${plural(a.drop, r.n)}`, sd, t.y, 120, px(t.x)); float(`+${r.x} XP`, 'xp' + sd, (parseFloat(t.y) + 9) + '%', 300, px(t.x)); }   // rising from the new bar
-      else if (pan) {
+      else if (pan || S.act.skill === 'crafting' && FORGE_TXT()) {
       const t = FORGE_TXT(), sd = t ? ' side' : '', x = px(t ? t.x : 192), y = t ? parseFloat(t.y) : 50;
       float(`+${r.n} ${plural(a.drop, r.n)}`, sd, y + '%', 0, x);
       float(`+${r.x} XP`, 'xp' + sd, y + (t ? 9 : 8) + '%', 250, x);
