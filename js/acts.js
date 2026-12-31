@@ -36,7 +36,7 @@ const ACTS = {
   fletching: { ms: [230, 120, 100, 100, 140, 90, 80, 80, 130, 90, 110, 130], hit: 940, every: 'try', front: 2, skip: 3, x: () => 49.7, wear: l => [l.head === 'fletch_hat', l.hands === 'fletch_gloves'], tool: l => l.mainHand && 'knife', hold: 2 },
   faith:     { ms: [310, 140, 150, 260, 140, 140, 140, 160, 230, 280, 140, 150], hit: 1860, every: 'try', once: true, front: 1, x: () => 11.4, wear: l => [l.body === 'faith_robes'] },
   jewel:     { ms: [110, 100, 100, 80, 70, 70, 60, 50, 100, 90, 110, 110], hit: 640, every: 'swing', back: 1, x: () => 1.7, wear: l => [l.head === 'jewel_glass', l.hands === 'jewel_gloves'] },
-  crafting:  { ms: [180, 130, 130, 140, 160, 200, 220, 160, 140, 130, 140, 180], hit: 1760, every: 'try', x: () => 30, wear: () => [], tool: l => (l.mainHand === 'needle_steel' ? 'steel_' : 'bone_') + ((vs === 'crafting' && shown()?.look?.hide) || 'leather') },   // the hide in the hands is the one you're working on
+  crafting:  { ms: [180, 130, 130, 140, 160, 200, 220, 160, 140, 130, 140, 180], hit: 1760, every: 'try', x: () => 30, wear: () => [], tool: l => (l.mainHand === 'needle_bone' ? 'bone_' : 'steel_') + ((vs === 'crafting' && shown()?.look?.hide) || 'leather') },   // the hide in the hands is the one you're working on
   pick:      { ms: [560, 140, 120, 110, 100, 100, 110, 90, 90, 90, 130, 150], hit: 1330, every: 'try', once: true, front: 1, x: () => 29, wear: l => [l.head === 'pick_mask', l.body === 'pick_robe'] },
 };
 const ACT_S = .335, ACT_Y = 203 - 620 * ACT_S;   // the size of the art in the scene, and where its top is: feet on the ground line

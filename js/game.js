@@ -168,7 +168,7 @@ function impact() {
       const hold = S.act.skill === 'crafting' ? (story('crafting') ? STORY.crafting.spot(a) : null) || actPt('crafting', [414, 480]) : S.act.skill === 'fletching' && story('fletching') ? STORY.fletching.spot(a) : SKILL[S.act.skill]?.hold && holdPt();   // fletching: what you made falls out of the log in your hand
       /* 0.1.90d: Faith drops nothing (Favor isn't a thing you pick up), and the numbers rise from the basin; Jewelcrafting: what you
          made pops out of the gem on the bench, smaller, and falls to the floor */
-      const sk = S.act.skill, spot = sk === 'faith' ? { x: BASIN.x + BASIN.w / 2, y: 128 } : sk === 'jewel' ? jewelSpot() : null;
+      const sk = S.act.skill, spot = sk === 'faith' ? story('faith') ? { x: 236, y: 112 } : { x: BASIN.x + BASIN.w / 2, y: 128 } : sk === 'jewel' ? jewelSpot() : null;
       if (sk === 'faith') {}
       else if (a.steal) {   // it goes from the hand into his pocket, and the numbers rise over whoever (or whatever) he took it from
         const tx = px(a.look.mark ? 236 : 252);

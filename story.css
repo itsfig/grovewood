@@ -1436,7 +1436,7 @@ html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{background:var(--c-
 .stlive .wtall{position:absolute;height:auto;will-change:transform;animation:stSway 9s ease-in-out infinite}
 .stlive .wriv{position:absolute;left:22.5%;top:53.3333%;width:20.625%;height:15.625%;overflow:hidden}.stlive .wriv img{width:100%;height:3600%;will-change:transform;animation:stFlow 3s steps(36) infinite}
 @keyframes stFlow{to{transform:translate3d(0,-100%,0)}}
-.stlive .wview{position:absolute;left:10.4167%;top:8.75%;width:24.7917%;height:17.5%;overflow:hidden}.stlive .wview.wyard{left:0;top:0;width:52.3958%;height:23.5417%}.stlive .wview.wsew{left:17.3958%;top:14.5833%;width:13.2292%;height:10%}.stlive .wview.wkit{left:20.2083%;top:15.2083%;width:11.9792%;height:9.5833%}
+.stlive .wview{position:absolute;left:10.4167%;top:8.75%;width:24.7917%;height:17.5%;overflow:hidden}.stlive .wview.wlumber{left:0;top:0;width:47.9167%;height:21.4583%}.stlive .wview.wyard{left:0;top:0;width:52.3958%;height:23.5417%}.stlive .wview.wsew{left:17.3958%;top:14.5833%;width:13.2292%;height:10%}.stlive .wview.wkit{left:20.2083%;top:15.2083%;width:11.9792%;height:9.5833%}
 .stlive .wsmk{position:absolute;aspect-ratio:1;margin-left:-.5%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,252,246,.85),rgba(244,240,234,.5) 55%,rgba(240,236,230,0));opacity:0;will-change:transform,opacity;animation:stSmoke 6s linear infinite}
 @keyframes stSmoke{0%{transform:translate(0,0) scale(.45);opacity:0}12%{opacity:.85}60%{opacity:.5}100%{transform:translate(35%,var(--u)) scale(1.7);opacity:0}}
 .stlive .wlf{position:absolute;top:-4%;width:1.5%;opacity:0;animation:stLeaf 16s linear infinite}
