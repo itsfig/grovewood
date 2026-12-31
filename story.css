@@ -187,32 +187,33 @@ html.ui3 body .qkstrip{background:#e6ebca;border-color:#a9ba7c;color:#4d5f28}htm
 
 /* ===== THE PARCHMENT UI KIT: the user's own pieces (art/story/ui-*.webp, cleaned by story/kit.py). Each is stretched from its corners, so any size keeps the same edge.
    A 1px see-through border carries the picture; the color under it is the same as the middle of the picture ===== */
-html.ui3{--kpanel:url(art/story/ui-panel.webp) 30 fill/13px stretch;--kbar:url(art/story/ui-activity-panel.webp) 28 fill/12px stretch;--kgreen:url(art/story/ui-button-primary.webp) 24 fill/10px stretch;--ktan:url(art/story/ui-button-secondary.webp) 22 fill/10px stretch;--kgold:url(art/story/ui-button-gold.webp) 24 fill/10px stretch;--kred:url(art/story/ui-button-red.webp) 24 fill/10px stretch;
+html.ui3{--frame:inset 0 0 0 1px #977046,inset 0 0 0 1.5px #b49062,inset 0 0 0 2px #dcbd8f,inset 0 0 0 2.5px #caa676,inset 0 0 0 3px #aa8355,inset 0 0 0 3.5px #e6c693,inset 0 0 0 4.5px #9a754e,inset 0 0 0 5px rgba(119,95,65,.5);--kbar:url(art/story/ui-activity-panel.webp) 28 fill/12px stretch;--kgreen:url(art/story/ui-button-primary.webp) 24 fill/10px stretch;--ktan:url(art/story/ui-button-secondary.webp) 22 fill/10px stretch;--kgold:url(art/story/ui-button-gold.webp) 24 fill/10px stretch;--kred:url(art/story/ui-button-red.webp) 24 fill/10px stretch;
   --kpg:url(art/story/ui-pill-green.webp) 24 26 fill/14px stretch;--kpt:url(art/story/ui-pill-tan.webp) 27 28 fill/16px stretch;--ktrack:url(art/story/ui-progress-track.webp) 16 17 fill/10px stretch;--kfill:url(art/story/ui-progress-fill.webp) 16 17 fill/10px stretch;--line3:url(art/story/ui-divider.webp) 0 0/8px 3px repeat-x}
-html.ui3 body .nowwrap .nowpager{border-radius:12px}html.ui3 body .nowwrap .now{background:none;border:1px solid transparent;border-image:var(--kbar);border-radius:12px}
-html.ui3 body :is(.stage>.skov,#p-trees .list:has(.actc)){background:none;border:1px solid transparent;border-image:var(--kpanel);border-radius:13px}
+html.ui3 body .nowwrap .nowpager{border-radius:12px}html.ui3 body .nowwrap .now{background:#fcf1de;background-clip:padding-box;border:1px solid transparent;border-image:var(--kbar);border-radius:12px}
+html.ui3 body :is(.stage>.skov,#p-trees .list:has(.actc)){background:#fcf1de;border:1px solid #c9a57b;border-radius:13px;box-shadow:none}
 html.ui3 body .btn{background:#6e8745;border:1px solid transparent;border-image:var(--kgreen);border-radius:10px;background-clip:padding-box;box-shadow:none}
 html.ui3 body .btn:is(.gold,.pz),html.ui3 body .card .btn.ibtn.pz{background:#ac6c25;background-clip:padding-box;border-image:var(--kgold);box-shadow:none}
 html.ui3 body .btn:is(.ghost,.getmore,.redtxt,.broke){background:#f2e2c1;background-clip:padding-box;border-image:var(--ktan);box-shadow:none}
 html.ui3 body .btn:is(.red,.danger,.warn,.pfb){background:#b4533c;background-clip:padding-box;border-image:var(--kred);box-shadow:none}
-html.ui3 body .npause{background:none;border:1px solid transparent;border-image:var(--kgreen);border-radius:10px;box-shadow:none}
-html.ui3 body :is(.nbtns .nqueue,.nbtns #nowCalc,.qadd){background:none;border:1px solid transparent;border-image:var(--ktan);border-radius:10px;box-shadow:none}
-html.ui3 body .top .chip:not(.acchip),html.ui3 body .acchip:not(.in){background:none;border:1px solid transparent;border-image:var(--kpt);box-shadow:none}
-html.ui3 body .now.compact .nlv b{background:none;border:1px solid transparent;border-image:var(--kpt);box-shadow:none;padding:2px 11px}
-html.ui3 body :is(.boostpill,.stage>.skov>span:not(.skbar)){background:none;border:1px solid transparent;border-image:var(--kpg);box-shadow:none}html.ui3 body .boostpill{border-image-width:10px}
+html.ui3 body .npause{background:#6e8745;background-clip:padding-box;border:1px solid transparent;border-image:var(--kgreen);border-radius:10px;box-shadow:none}
+html.ui3 body :is(.nbtns .nqueue,.nbtns #nowCalc,.qadd){background:#f2e2c1;background-clip:padding-box;border:1px solid transparent;border-image:var(--ktan);border-radius:10px;box-shadow:none}
+html.ui3 body .top .chip:not(.acchip),html.ui3 body .acchip:not(.in){background:#f5e1c1;background-clip:padding-box;border-radius:16px;border:1px solid transparent;border-image:var(--kpt);box-shadow:none}
+html.ui3 body .now.compact .nlv b{background:#f5e1c1;background-clip:padding-box;border:1px solid transparent;border-image:var(--kpt);box-shadow:none;padding:2px 11px}
+html.ui3 body :is(.boostpill,.stage>.skov>span:not(.skbar)){background:#6e8745;background-clip:padding-box;border:1px solid transparent;border-image:var(--kpg);box-shadow:none}html.ui3 body .boostpill{border-image-width:10px}
 html.ui3 body :is(.nbar,.skov .skbar,.mini){background:#bb9b6f!important;box-shadow:inset 0 0 0 1px #c7a57a}html.ui3 body :is(.nbar i,.skbar i,.mini i){background:var(--gn);box-shadow:inset 0 0 0 1px #77914c}
-html.ui3 body .stage>.skov .skbar{background:none!important;box-shadow:none;border:1px solid transparent;border-image:var(--ktrack);border-radius:99px;box-sizing:border-box}html.ui3 body .stage>.skov .skbar i{background:none;border:1px solid transparent;border-image:var(--kfill);box-shadow:none;position:absolute;left:-1px;top:-1px;bottom:-1px;height:auto;box-sizing:border-box}
-html.ui3 body .seg{background:#efdab6;border:1px solid #cdb189;border-radius:12px}html.ui3 body .seg button[aria-selected=true]{background:none;border:1px solid transparent;border-image:var(--kgreen);box-shadow:none}
-html.ui3 body #p-trees>.eqseg{background:none;border:0}html.ui3 body #p-trees>.eqseg button{background:none;border:1px solid transparent;border-image:url(art/story/ui-tab-inactive.webp) 28 28 8 fill/12px 12px 3px stretch;box-shadow:none;border-radius:12px 12px 0 0}
-html.ui3 body #p-trees>.eqseg button[aria-selected=true]{background:none;border:1px solid transparent;border-image:url(art/story/ui-tab-active.webp) 28 28 8 fill/12px 12px 3px stretch;box-shadow:none}
-html.ui3 body .tabs button[aria-selected=true]{background:none;border:1px solid transparent;border-image:url(art/story/ui-nav-selected.webp) 27 fill/12px stretch}
+html.ui3 body .stage>.skov .skbar{background:#bb9b6f!important;background-clip:padding-box!important;box-shadow:none;border:1px solid transparent;border-image:var(--ktrack);border-radius:99px;box-sizing:border-box}html.ui3 body .stage>.skov .skbar i{background:#6e8745;background-clip:padding-box;border:1px solid transparent;border-image:var(--kfill);box-shadow:none;position:absolute;left:-1px;top:-1px;bottom:-1px;height:auto;box-sizing:border-box}
+html.ui3 body .seg{background:#efdab6;border:1px solid #cdb189;border-radius:12px}html.ui3 body .seg button[aria-selected=true]{background:#6e8745;background-clip:padding-box;border:1px solid transparent;border-image:var(--kgreen);box-shadow:none}
+html.ui3 body #p-trees>.eqseg{background:none;border:0}html.ui3 body #p-trees>.eqseg button{background:#efdab6;background-clip:padding-box;border:1px solid transparent;border-image:url(art/story/ui-tab-inactive.webp) 28 28 8 fill/12px 12px 3px stretch;box-shadow:none;border-radius:12px 12px 0 0}
+html.ui3 body #p-trees>.eqseg button[aria-selected=true]{background:#6e8745;background-clip:padding-box;border:1px solid transparent;border-image:url(art/story/ui-tab-active.webp) 28 28 8 fill/12px 12px 3px stretch;box-shadow:none}
+html.ui3 body .tabs button[aria-selected=true]{background:#7d9751;background-clip:padding-box;border:1px solid transparent;border-image:url(art/story/ui-nav-selected.webp) 27 fill/12px stretch}
 html.ui3 body .top{background:var(--line3),var(--paper);background-position:0 100%,0 0;box-shadow:none}html.ui3 body .tabs{background:var(--line3),var(--paper);box-shadow:0 -1px 0 #b98f63,0 -3px 10px rgba(110,70,30,.14)}
 /* the picture frame: thin bands of wood over the edge of the scene */
 html.ui3 body .scene{border:0;border-radius:13px;box-shadow:none}
-html.ui3 body .scene::before{display:block;content:"";position:absolute;inset:0;z-index:4;pointer-events:none;border:1px solid transparent;border-image:url(art/story/ui-frame.webp) 136/17px stretch;background:none;box-shadow:none}
+html.ui3 body .scene::before{display:block;content:"";position:absolute;inset:0;z-index:4;pointer-events:none;border:0;border-radius:13px;background:none;box-shadow:var(--frame)}
 html.ui3 body .sceneinfo{z-index:5;box-shadow:0 0 0 1px #b98f63,0 1px 3px rgba(70,40,10,.3)}
 html.ui3 body :is(.card:not(.actc),.sk,.gss,.sgrp,.box,.tip,.soonbox,.set.profrow,.dailybox,.aphead>div,.gsk div,.dlycard,.stile,.achtile,.evcard,.evcard.rot,.evcard.yule,.brow:not(.plate)){border:1px solid #cdac80;border-radius:13px}html.ui3 body .sk.on{border-color:#a9ba7c}
-html.ui3 body .sbox:not(.devbox){border:5px solid transparent;border-image:url(art/story/ui-frame.webp) 136/17px stretch;background-clip:border-box;background-origin:border-box;border-radius:13px;box-shadow:0 14px 40px rgba(60,35,15,.5)}
+html.ui3 body .sbox:not(.devbox){border:0;border-radius:9px;box-shadow:0 0 0 .5px #775f41,0 0 0 1.5px #9a754e,0 0 0 2px #e6c693,0 0 0 2.5px #aa8355,0 0 0 3px #caa676,0 0 0 3.5px #dcbd8f,0 0 0 4px #b49062,0 0 0 5px #977046,0 14px 40px 5px rgba(60,35,15,.5)}
 html.ui3 body img.coin{content:url(art/story/ui-coin-gold.webp);filter:none}html.ui3 body img.plat{content:url(art/story/ui-coin-silver.webp);filter:none}
 html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{color:#fffdf4}
 html.ui3 body .who .ttl.tb{flex:none;width:max-content;max-width:none;align-self:flex-start}
+html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{background:#7d9751!important;background-clip:padding-box!important}
