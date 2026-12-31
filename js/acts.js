@@ -166,7 +166,7 @@ function actFrame(now) {
   const g = $('actItem'), top = $('actTop'); if (g) K.startsWith('war') ? warFx(g, top, s, K, now) : ACT_ITEM[K]?.(g, top, s, f, a, now);
 }
 const actLive = (sk, a) => { const K = actKey(sk, a); return typeof storyAct === 'function' ? storyAct(K) : K; };   // the one that's playing: the storybook look has its own
-function actHit(K) { if (K === 'sttan' || K === 'stsew') { chips('stitch'); sfx(K === 'sttan' ? 'shave' : 'stitch'); return; } if (K === 'stfurnace') { chips('sparks'); sfx('forge'); return; } if (K === 'stcook') { bits('#fff3dc', 4, -16, 16, actSpot(vs, action()) || undefined); sfx('ember'); return; } if (K === 'pick' || K === 'faith' || K === 'net' || K === 'pole' || K === 'harpoon' || K.startsWith('st')) return; const fx = SKILL[vs].fx; chips(fx); sfx(fx); }
+function actHit(K) { if (K === 'stcarve' || K === 'stfiber') { chips('shave'); sfx(K === 'stcarve' ? 'shave' : 'stitch'); return; } if (K === 'sttan' || K === 'stsew') { chips('stitch'); sfx(K === 'sttan' ? 'shave' : 'stitch'); return; } if (K === 'stfurnace') { chips('sparks'); sfx('forge'); return; } if (K === 'stcook') { bits('#fff3dc', 4, -16, 16, actSpot(vs, action()) || undefined); sfx('ember'); return; } if (K === 'pick' || K === 'faith' || K === 'net' || K === 'pole' || K === 'harpoon' || K.startsWith('st')) return; const fx = SKILL[vs].fx; chips(fx); sfx(fx); }
 /* caught: he snatches his hand back and straightens up */
 const PICK_BAD = [[6, 310], [5, 380], [4, 450], [3, 520], [2, 600], [1, 690]];
 const HARP_BIG = { raw_tuna: 38, raw_swordfish: 50, raw_marlin: 54, raw_shark: 56 };   // big fish look big on the spear (0.1.117)

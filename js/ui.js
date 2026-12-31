@@ -122,7 +122,7 @@ function fitView() {
   const fit = stageView() && sc.clientHeight > 0, ar = fit ? sc.clientWidth / sc.clientHeight : 1.5;
   const w = Math.max(240, Math.min(720, 240 * ar));                 // the painting is 720 x 240
   /* Where the action is: from the character (x 107) to the far edge of the monster, tree, rock or anvil */
-  const k = stageView() ? shown()?.look : null, far = k?.mark ? 270 : k?.stall ? 326 : k?.monster ? monFar(k) : k?.anvil ? ANV.x + ANV.w : k?.pan ? (story('cooking') ? 278 : 234) : k?.whittle ? (vs === 'crafting' && story('crafting') ? 277 : 233) : k?.basin ? BASIN.x + BASIN.w : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
+  const k = stageView() ? shown()?.look : null, far = k?.mark ? 270 : k?.stall ? 326 : k?.monster ? monFar(k) : k?.anvil ? ANV.x + ANV.w : k?.pan ? (story('cooking') ? 278 : 234) : k?.whittle ? (vs === 'crafting' && story('crafting') || vs === 'fletching' && story('fletching') ? 277 : 233) : k?.basin ? BASIN.x + BASIN.w : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
     A = (107 + far) / 2;
   const c = A;   // every view centres on the character and their target together
   VB.x = Math.max(-180, Math.min(540 - w, c - w / 2)); VB.w = w; VB.y = 0; VB.h = 240;
@@ -257,7 +257,7 @@ function anvilItem(mode, id) {
   if (mode === 'made' || mode === 'fail') anvTimer = setTimeout(() => anvilItem('in'), 750);
 }
 /* Where a reward's numbers rise from: the thing it came off (scene x, height as % of the 240-tall scene) */
-const FORGE_TXT = () => story('crafting') && vs === 'crafting' ? { x: CRAFT_AT(shown()) === 'tan' ? 228 : 220, y: CRAFT_AT(shown()) === 'tan' ? '24%' : '36%' } : story('cooking') && vs === 'cooking' ? { x: 234, y: '30%' } : story('smithing') && vs === 'smithing' && { x: SMITH_AT(shown()) === 'anvil' ? 220 : 204, y: '32%' };   // storybook: the words rise beside the smith's face, over the wall, not over her
+const FORGE_TXT = () => story('fletching') && vs === 'fletching' ? { x: 222, y: '34%' } : story('crafting') && vs === 'crafting' ? { x: CRAFT_AT(shown()) === 'tan' ? 228 : 220, y: CRAFT_AT(shown()) === 'tan' ? '24%' : '36%' } : story('cooking') && vs === 'cooking' ? { x: 234, y: '30%' } : story('smithing') && vs === 'smithing' && { x: SMITH_AT(shown()) === 'anvil' ? 220 : 204, y: '32%' };   // storybook: the words rise beside the smith's face, over the wall, not over her
 const ANV_TOP = () => { const p = anvSpot(); return { x: p.x, y: ((p.y - 24) / 240 * 100) + '%' }; };
 /* a float's x for something centred at scene x */
 const fxAt = x => px(x);
@@ -1890,7 +1890,7 @@ STORY.fishing = { quiet: true, n: 12, w: 512, h: 512, at: 300, still: '28 66 310
   girl: a => { const k = FISH_AT(a), P = FISH_PL[k], w = 512 * FISH_S; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="${P.shade}" stop-opacity=".5"/><stop offset="1" stop-color="${P.shade}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${P.x + 185 * FISH_S}" cy="${P.base - 1}" rx="42" ry="5" fill="url(#stShade)"/><svg x="${P.x}" y="${P.base - 422 * FISH_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden"><image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${fisherPic(fishSet(loadout('fishing'), a.tool))}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; } };
 /* their own timing (js/acts.js plays it): the net lies in the water, the bobber floats and the harpoon is held ready until the try is up */
 const FISH_ACT = { net: 'stnet', pole: 'strod', harpoon: 'stharp' };
-const storyAct = K => { if (K === 'cooking' && story('cooking')) { cookActs(); return 'stcook'; } if (K === 'crafting' && story('crafting')) { craftActs(); return CRAFT_AT(shown()) === 'tan' ? 'sttan' : 'stsew'; } if (K === 'smithing' && story('smithing')) { smithActs(); return SMITH_AT(shown()) === 'furnace' ? 'stfurnace' : 'stanvil'; } if (!FISH_ACT[K] || !story('fishing')) return K; if (!ACTS.stnet) fishActs(); return FISH_ACT[K]; };   // js/acts.js loads after this file, so its tables are filled the first time they're needed
+const storyAct = K => { if (K === 'cooking' && story('cooking')) { cookActs(); return 'stcook'; } if (K === 'fletching' && story('fletching')) { fletchActs(); return FLETCH_AT(shown()) === 'carve' ? 'stcarve' : 'stfiber'; } if (K === 'crafting' && story('crafting')) { craftActs(); return CRAFT_AT(shown()) === 'tan' ? 'sttan' : 'stsew'; } if (K === 'smithing' && story('smithing')) { smithActs(); return SMITH_AT(shown()) === 'furnace' ? 'stfurnace' : 'stanvil'; } if (!FISH_ACT[K] || !story('fishing')) return K; if (!ACTS.stnet) fishActs(); return FISH_ACT[K]; };   // js/acts.js loads after this file, so its tables are filled the first time they're needed
 const FISH_XY = { f: { net: { 9: [329, 384], 10: [244, 358], 11: [209, 350], 0: [207, 350] }, tip: [[335, 191], [348, 190], [334, 146], 0, 0, [436, 150], [437, 184], [432, 257], [418, 267], [380, 202], [350, 169], [338, 176]], back: [58, 180], own: 5, bob: [26, 30],
     harp: { 7: [458, 410, 36], 8: [436, 395, 31], 9: [386, 360, 26], 10: [342, 363, 26], 11: [332, 360, 26], 0: [338, 366, 26], 1: [339, 368, 26] } },
   m: { net: { 9: [344, 368], 10: [263, 336], 11: [213, 328], 0: [208, 330] }, tip: [[324, 134], [330, 144], 0, 0, 0, [404, 155], [431, 205], [441, 250], [410, 273], [386, 218], [333, 160], [325, 135]], back: [70, 110], own: 5, bob: [36, 48],
@@ -1943,6 +1943,16 @@ function craftActs() {
 }
 STORY.crafting = { n: 12, w: 512, h: 512, at: 218, still: '140 110 206 320', hero: l => craftPics('sew', l)[0], more: l => craftPics('sew', l).slice(1), tool: () => '', scene: () => '', quiet: true, ground: () => CRAFT_Y / 240, bg: a => `art/story/craft-${CRAFT_AT(a) === 'tan' ? 'yard' : 'sewing'}.webp`, back: () => craftBack(CRAFT_AT(shown())), front: () => craftFront(CRAFT_AT(shown())), spot: a => craftPt(CRAFT_AT(a), CRAFT_AT(a) === 'tan' ? [300, 330] : [268, 322]),
   girl: a => { const w = 512 * CRAFT_S, at = CRAFT_AT(a), X = CRAFT_X[at], [c, r] = at === 'tan' ? [172, 26] : [212, 26], [c2, r2] = at === 'tan' ? [308, 42] : [286, 24]; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="#1c0f08" stop-opacity=".6"/><stop offset="1" stop-color="#1c0f08" stop-opacity="0"/></radialGradient></defs><ellipse cx="${X + c * CRAFT_S}" cy="${CRAFT_Y - 1}" rx="${r}" ry="5" fill="url(#stShade)"/><ellipse cx="${X + c2 * CRAFT_S}" cy="${CRAFT_Y - 1}" rx="${r2}" ry="5" fill="url(#stShade)"/><svg x="${X}" y="${CRAFT_Y - 422 * CRAFT_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden">${craftPics(at, loadout('crafting'), a?.look?.hide).map(u => `<image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${u}"/>`).join('')}</svg><g id="actItem"></g><g id="actTop"></g></g>`; } };
+/* Fletching (the user's Fletching Animations V3, story/fletch.py): strings are pulled from fibers, everything else is carved. The stick is the wood you use */
+const FLETCH_S = .43, FLETCH_Y = 205, FLETCH_X = 87, FLETCH_AT = a => a?.group === 'Strings' ? 'fiber' : 'carve', fletchPt = p => ({ x: FLETCH_X + p[0] * FLETCH_S, y: FLETCH_Y - 422 * FLETCH_S + p[1] * FLETCH_S });
+const fletchPics = (a, at = FLETCH_AT(a)) => { const u = `art/story/fletch-${S.look?.h === 'f' ? 'f' : 'm'}-${at}`, w = at === 'carve' && Object.keys(a?.inputs || {}).map(i => i.match(/^(?:log|fl_stock)_(oak|willow|maple|spruce|yew|cedar|redwood)$/)?.[1]).find(Boolean); return [u + '.webp', w && `${u}-${w}.webp`].filter(Boolean); };
+function fletchActs() {
+  if (ACTS.stcarve) return;
+  ACTS.stcarve = { ms: [180, 120, 110, 120, 130, 130, 180, 150, 120, 120, 130, 170], hit: 330, every: 'try', rest: 0 };   // the knife bites and slides along
+  ACTS.stfiber = { ms: [210, 150, 150, 150, 160, 170, 190, 230, 170, 150, 150, 190], hit: 620, every: 'try', rest: 0 };   // the strands come loose
+}
+STORY.fletching = { n: 12, w: 512, h: 512, at: 218, still: '136 110 206 320', hero: () => fletchPics(null)[0], tool: () => '', scene: () => '', quiet: true, ground: () => FLETCH_Y / 240, bg: a => a?.look?.bg, back: () => '', front: () => '', spot: a => fletchPt(FLETCH_AT(a) === 'carve' ? [230, 300] : [282, 318]),
+  girl: a => { const w = 512 * FLETCH_S, X = FLETCH_X; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="#1c0f08" stop-opacity=".6"/><stop offset="1" stop-color="#1c0f08" stop-opacity="0"/></radialGradient></defs><ellipse cx="${X + 212 * FLETCH_S}" cy="${FLETCH_Y - 1}" rx="26" ry="5" fill="url(#stShade)"/><ellipse cx="${X + 284 * FLETCH_S}" cy="${FLETCH_Y - 1}" rx="24" ry="5" fill="url(#stShade)"/><svg x="${X}" y="${FLETCH_Y - 422 * FLETCH_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden">${fletchPics(a).map(u => `<image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${u}"/>`).join('')}</svg><g id="actItem"></g><g id="actTop"></g></g>`; } };
 const FISH_BIG = { raw_tuna: 38, raw_swordfish: 50, raw_marlin: 54, raw_shark: 56 };
 const fishPicAt = (src, n) => src && `<g transform="scale(-1 1)">${actPicAt(src, n)}</g>`;   // the icons face right; on the line and the harpoon they face the fisher
 function fishActs() {
@@ -2176,7 +2186,7 @@ function chips(kind) {
   else if (kind === 'splash') { bits('#d6f0fb', 6, -34, 8, at); bits('#7cc0e0', 3, -24, 18, at); }
   else if (kind === 'stitch') bits('#d9a066', 3, -12, 16, actSpot(vs, action()) || undefined);   // little bits of leather
   else if (kind === 'sparks') { const p = vs === 'smithing' && story('smithing') ? actSpot(vs, action()) : undefined; bits('#ffd27a', 5, -30, 30, p); bits('#ff8a3d', 4, -20, 40, p); }
-  else if (kind === 'shave' && SKILL[vs]?.hold) bits('#e8c98e', 4, -10, 24, { x: 192, y: '60%' });   // wood shavings off the knife, at the fist
+  else if (kind === 'shave' && SKILL[vs]?.hold) bits('#e8c98e', 4, -10, 24, vs === 'fletching' && story('fletching') ? actSpot(vs, action()) || undefined : { x: 192, y: '60%' });   // wood shavings off the knife, at the fist
   else bits('#f3d9a8', 5, -38, 12, at);
 }
 function shake() { if (!S.set.fx || S.set.low) return; const g = $('tree'); g.classList.remove('hit'); g.getBoundingClientRect(); g.classList.add('hit'); }
