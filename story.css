@@ -217,21 +217,18 @@ html.ui3 body img.coin{content:url(art/story/ui-coin-gold.webp);filter:none}html
 html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{color:#fffdf4}
 html.ui3 body .who .ttl.tb{flex:none;width:max-content;max-width:none;align-self:flex-start}
 html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{background:#7d9751!important;background-clip:padding-box!important}
-/* the living woodland behind and in front of you (woodBack and woodFront in js/ui.js). Only sliding, turning and fading, which phones do without redrawing the pictures */
+/* the living woodland (woodBack and woodFront in js/ui.js): a still background, with clouds, trees, plants and the river moving on their own */
 .stlive{position:absolute;bottom:0;aspect-ratio:2/1;pointer-events:none;overflow:hidden}.stlive img{display:block;pointer-events:none;-webkit-user-select:none;user-select:none}
-.stlive .wnear{position:absolute;inset:0;width:100%;height:100%}.stlive .wfar{position:absolute;left:-2.9167%;top:0;width:105.8333%;height:auto}
-.stlive .wpan{position:absolute;inset:0;will-change:transform;animation:stPan 22s ease-in-out infinite alternate}
-@keyframes stPan{from{transform:translate3d(calc(var(--d)*-1),0,0)}to{transform:translate3d(var(--d),0,0)}}
-.stlive .wsw{position:absolute;transform:translateX(-50%)}.stlive .wsw img{width:100%;transform-origin:50% 96%;animation:stSway 8s ease-in-out infinite;will-change:transform}
-@keyframes stSway{0%,100%{transform:rotate(calc(var(--a)*-1))}50%{transform:rotate(var(--a))}}
-.stlive .wcl{position:absolute;left:0;top:-1%;width:15%;animation:stCloud 120s linear -48s infinite}.stlive .wcl img{width:100%;opacity:.75}
-@keyframes stCloud{from{transform:translate3d(-110%,0,0)}to{transform:translate3d(680%,0,0)}}
-.stlive .wriv{position:absolute;left:22.656%;top:53.75%;width:20.365%;height:14.583%;overflow:hidden;-webkit-mask:url(art/story/wood-mask.webp) 0 0/100% 100% no-repeat;mask:url(art/story/wood-mask.webp) 0 0/100% 100% no-repeat}
-.stlive .wriv img{position:absolute;margin:-12% 0 0 -20%;opacity:0;animation:stFlow 5s linear infinite}
-@keyframes stFlow{0%{transform:translate(-9%,-9%);opacity:0}24%,76%{opacity:var(--o,.45)}100%{transform:translate(10%,12%);opacity:0}}
+.stlive .wsky{position:absolute;left:0;top:0;width:100%;height:auto}.stlive .wland{position:absolute;inset:0;width:100%;height:100%}
+.stlive .wcl{position:absolute;left:0;height:auto;will-change:transform;animation:stCloud 170s linear infinite}
+@keyframes stCloud{from{transform:translate3d(-105%,0,0)}to{transform:translate3d(var(--e),0,0)}}
+.stlive .wsw{position:absolute;transform:translateX(-50%)}.stlive .wsw img{width:100%;transform-origin:50% 97%;will-change:transform;animation:stSway 6s ease-in-out infinite}
+@keyframes stSway{0%,100%{transform:skewX(calc(var(--a)*-1))}30%{transform:skewX(calc(var(--a)*.7))}48%{transform:skewX(calc(var(--a)*.15))}68%{transform:skewX(var(--a))}}
+.stlive .wriv{position:absolute;left:22.5%;top:53.3333%;width:20.625%;height:15.625%;overflow:hidden}.stlive .wriv img{width:100%;height:3600%;will-change:transform;animation:stFlow 3s steps(36) infinite}
+@keyframes stFlow{to{transform:translate3d(0,-100%,0)}}
 .stlive .wlf{position:absolute;top:-4%;width:1.5%;opacity:0;animation:stLeaf 16s linear infinite}
 @keyframes stLeaf{0%{transform:translate(0,0) rotate(0)}6%{opacity:.9}35%{transform:translate(180%,900%) rotate(95deg)}65%{transform:translate(60%,1900%) rotate(-40deg)}88%{opacity:.9}100%{transform:translate(320%,3000%) rotate(150deg);opacity:0}}
 .stlive .wfly{position:absolute;left:9%;top:74%;width:2.6%;animation:stFly 26s ease-in-out infinite}.stlive .wfly img{width:100%;animation:stFlap .34s ease-in-out infinite alternate}
 @keyframes stFlap{from{transform:scaleX(1)}to{transform:scaleX(.35)}}
 @keyframes stFly{0%,100%{transform:translate(0,0) rotate(-6deg)}15%{transform:translate(260%,-160%) rotate(10deg)}30%{transform:translate(620%,-60%) rotate(4deg)}42%,50%{transform:translate(900%,60%) rotate(-10deg)}65%{transform:translate(560%,-240%) rotate(-14deg)}82%{transform:translate(180%,-90%) rotate(8deg)}}
-body[data-low] .stlive :is(.wsw img,.wlf,.wfly,.wfly img){animation:none}
+body[data-low] .stlive :is(.wsw img,.wriv img,.wlf,.wfly,.wfly img){animation:none}

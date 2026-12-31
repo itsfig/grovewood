@@ -477,6 +477,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.119k', at: '2026-12-30', notes: ['Small changes behind the scenes'] },
   { v: '0.1.119j', at: '2026-12-30', notes: ['Small changes behind the scenes'] },
   { v: '0.1.119i', at: '2026-12-30', notes: ['Small changes behind the scenes'] },
   { v: '0.1.119h', at: '2026-12-30', notes: ['Small changes behind the scenes'] },
