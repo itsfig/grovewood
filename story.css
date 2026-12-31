@@ -1436,7 +1436,7 @@ html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{background:var(--c-
 .stlive .wtall{position:absolute;height:auto;will-change:transform;animation:stSway 9s ease-in-out infinite}
 .stlive .wriv{position:absolute;left:22.5%;top:53.3333%;width:20.625%;height:15.625%;overflow:hidden}.stlive .wriv img{width:100%;height:3600%;will-change:transform;animation:stFlow 3s steps(36) infinite}
 @keyframes stFlow{to{transform:translate3d(0,-100%,0)}}
-.stlive .wview{position:absolute;left:10.4167%;top:8.75%;width:24.7917%;height:17.5%;overflow:hidden}.stlive .wview.wlumber{left:0;top:0;width:47.9167%;height:21.4583%}.stlive .wview.wchl{left:3.4375%;top:12.0833%;width:5.9375%;height:13.3333%}.stlive .wview.wchr{left:90.625%;top:11.6667%;width:6.0417%;height:13.75%}.stlive .wview.wyard{left:0;top:0;width:52.3958%;height:23.5417%}.stlive .wview.wsew{left:17.3958%;top:14.5833%;width:13.2292%;height:10%}.stlive .wview.wkit{left:20.2083%;top:15.2083%;width:11.9792%;height:9.5833%}
+.stlive .wview{position:absolute;left:10.4167%;top:8.75%;width:24.7917%;height:17.5%;overflow:hidden}.stlive .wview.wlumber{left:0;top:0;width:47.9167%;height:21.4583%}.stlive .wview.wchl{left:3.4375%;top:12.0833%;width:5.9375%;height:13.3333%}.stlive .wview.wchr{left:90.625%;top:11.6667%;width:6.0417%;height:13.75%}.stlive .wtwk{position:absolute;aspect-ratio:1;opacity:0;background:#fffdf0;clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);animation:stTwk 10s linear infinite}@keyframes stTwk{0%,100%{opacity:0;transform:scale(.3) rotate(0)}3%{opacity:.95;transform:scale(1) rotate(12deg)}7%{opacity:0;transform:scale(.4) rotate(24deg)}}@media (prefers-reduced-motion:reduce){.stlive .wtwk{display:none}}.stlive .wview.wyard{left:0;top:0;width:52.3958%;height:23.5417%}.stlive .wview.wsew{left:17.3958%;top:14.5833%;width:13.2292%;height:10%}.stlive .wview.wkit{left:20.2083%;top:15.2083%;width:11.9792%;height:9.5833%}
 .stlive .wsmk{position:absolute;aspect-ratio:1;margin-left:-.5%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,252,246,.85),rgba(244,240,234,.5) 55%,rgba(240,236,230,0));opacity:0;will-change:transform,opacity;animation:stSmoke 6s linear infinite}
 @keyframes stSmoke{0%{transform:translate(0,0) scale(.45);opacity:0}12%{opacity:.85}60%{opacity:.5}100%{transform:translate(35%,var(--u)) scale(1.7);opacity:0}}
 .stlive .wlf{position:absolute;top:-4%;width:1.5%;opacity:0;animation:stLeaf 16s linear infinite}
@@ -1459,7 +1459,7 @@ html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{background:var(--c-
 .stlive .wwat.net{--x:-1.2%;--y:.5%}.stlive .wwat.harpoon{--x:-1.3%;--y:.8%;animation-duration:8s}.stlive .wwat.harpoon.w1{animation-delay:-4s}
 @keyframes stWater{0%{transform:translate(calc(var(--x)*-1),calc(var(--y)*-1));opacity:0}50%{opacity:1}100%{transform:translate(var(--x),var(--y));opacity:0}}
 body[data-low] .stlive .wwat{animation:none;opacity:.5}
-body[data-low] .stlive .wsmk{display:none}body[data-low] .stlive :is(.wsw img,.wtall,.wriv img,.wlf,.wfall img,.wdirt img,.wglow,.wfly,.wfly img){animation:none}
+body[data-low] .stlive :is(.wsmk,.wtwk){display:none}body[data-low] .stlive :is(.wsw img,.wtall,.wriv img,.wlf,.wfall img,.wdirt img,.wglow,.wfly,.wfly img){animation:none}
 /* an event's own frame around the scene (evFrame in js/events.js) */
 html.ui3 body .stage{position:relative}
 html.ui3 #evFrame{position:absolute;z-index:6;pointer-events:none;container-type:inline-size}
