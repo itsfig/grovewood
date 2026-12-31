@@ -132,7 +132,8 @@ function fitView() {
 /* A painted background covers whatever part of the scene is showing, anchored to the ground */
 function fitBg() {
   const im = $('bg').querySelector('.bgimg'); if (!im) return;
-  if (story(vs)) { const w = Math.max(480, VB.w), h = w / 2; for (const id of ['stBack', 'stFront']) if ($(id)) $(id).style.cssText = `left:${(.5 - w / 2 / VB.w) * 100}%;width:${w / VB.w * 100}%`; im.setAttribute('x', VB.x + VB.w / 2 - w / 2); im.setAttribute('width', w); im.setAttribute('y', 240 - h); im.setAttribute('height', h); return; }   // the storybook paintings are 2 to 1
+  if (story(vs)) { const w = Math.max(480, VB.w); for (const id of ['stBack', 'stFront']) if ($(id)) $(id).style.cssText = `left:${(.5 - w / 2 / VB.w) * 100}%;width:${w / VB.w * 100}%`; }
+  if (story(vs) && im.getAttribute('href')?.startsWith('art/story/')) { const w = Math.max(480, VB.w), h = w / 2; im.setAttribute('x', VB.x + VB.w / 2 - w / 2); im.setAttribute('width', w); im.setAttribute('y', 240 - h); im.setAttribute('height', h); return; }   // the storybook paintings are 2 to 1
   const w = Math.max(720, VB.w), h = w / 3;   // the painting keeps its size (the view never goes past its edges)
   im.setAttribute('x', 180 - w / 2); im.setAttribute('width', w);
   im.setAttribute('y', 240 - h); im.setAttribute('height', h);
@@ -271,9 +272,9 @@ function sceneWait() {
 }
 function rScene() {
   const tool = ITEMS[loadout(vs).mainHand]?.look?.tool, scene = SKILL[vs].scene || 'meadow';
-  const G = story(vs), art = G ? G.bg : shown().look.bg, bgKey = art || scene;
+  const G = story(vs), art = (typeof G?.bg === 'function' ? G.bg(shown()) : G?.bg) || shown().look.bg, bgKey = art || scene;
   if (bgKey !== bgNow) {
-    const fxs = (art ? ART_FX[art] || '' : '') + (art && scene === 'arena' ? '' : G?.back ? '' : AMBIENT[scene]), fl = $('bgfx');
+    const fxs = (art ? ART_FX[art] || '' : '') + (art && scene === 'arena' ? '' : G?.quiet ? '' : AMBIENT[scene]), fl = $('bgfx');
     if (fl) { $('bg').innerHTML = art ? wholePic(sceneImg(art)) : SCENES[scene]; fl.innerHTML = fxs; $('sceneFx').classList.toggle('screen', !!ART_FX[art]); storyLive(G); }
     else $('bg').innerHTML = (art ? sceneImg(art) : SCENES[scene]) + fxs; /* painted battlefields bring their own effects */ bgNow = bgKey; fitBg(); }
   rTime();
@@ -1824,10 +1825,15 @@ function setUi3() {
   bgNow = ''; ui3Bits(); if (typeof booted !== 'undefined' && booted) setSong(); if (stageView()) try { rScene(); } catch (e) {} requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
 /* The storybook scenes (one skill at a time, Logging first): the painting, the girl's frames and the trees. It plays on the game's own timing (actFrame in js/acts.js) */
-const STORY = { logging: { bg: 'art/story/wood-full.webp', back: () => woodBack(), front: () => woodFront(), n: 12, w: 830, h: 810, s: .1788, feet: 795, edge: 774,   // s: size in the scene. feet, edge: where the soles and the axe's edge are in a frame
+const STORY = { logging: { bg: 'art/story/wood-full.webp', quiet: true, back: () => woodBack(), front: () => woodFront(), n: 12, w: 830, h: 810, s: .1788, feet: 795, edge: 774,   // s: size in the scene. feet, edge: where the soles and the axe's edge are in a frame
   hero: l => `art/story/logger-${S.look?.h === 'f' ? 'f' : 'm'}-${l.body === 'body_flannel' ? 1 : 0}${l.waist === 'belt_utility' ? 1 : 0}${l.head === 'hat_trapper' ? 1 : 0}.webp`,   // the one you play, and what they're wearing: the flannel, the belt with its pouches and apron, and the hat
   tool: l => l.mainHand ? `art/story/axe-${/^axe_(bronze|iron|steel|mith|moon|ember)$/.test(l.mainHand) ? l.mainHand.slice(4) : 'steel'}.webp` : '',   // the axe is its own picture, on top
-  at: 318, base: 224, k: .655, tree: { spruce: [444, 220, 172], cedar: [461, 237, 204], oak: [559, 292, 252], normal: [560, 276, 242], maple: [559, 292, 252], willow: [559, 292, 252], yew: [461, 237, 204], redwood: [444, 220, 172] } } };   // big trees that go off the top: width, middle of the trunk, its left side where the axe lands (all 400 tall)
+  still: '122 -45 730 900', art: 'huge', any: 'oak', tall: 400, hit: 168, shade: '#34501a', at: 318, base: 224, k: .655, tree: { spruce: [444, 220, 172], cedar: [461, 237, 204], oak: [559, 292, 252], normal: [560, 276, 242], maple: [559, 292, 252], willow: [559, 292, 252], yew: [461, 237, 204], redwood: [444, 220, 172] } },
+  mining: { n: 12, w: 830, h: 830, s: .1788, feet: 824, edge: 744,   // the user's Mining Equipment, Ore Collection and Mining Backgrounds packs (story/mine.py, ores.py, cave.py)
+  bg: a => CAVE[a?.id] && `art/story/mine-${CAVE[a.id]}.webp`, back: () => caveBack(shown()?.id), front: () => caveFront(shown()?.id),   // Starmetal has no storybook cave yet: the game's own stays
+  hero: l => `art/story/miner-${S.look?.h === 'f' ? 'f' : 'm'}-${l.body === 'mine_overalls' ? 1 : 0}${l.head === 'mine_helmet' ? 1 : 0}.webp`,
+  tool: l => l.mainHand ? `art/story/pick-${/^pick_(bronze|iron|steel|mith|moon|ember)$/.test(l.mainHand) ? l.mainHand.slice(5) : 'iron'}.webp` : '', spark: 'art/story/pick-sparks.webp',
+  still: '130 -30 730 900', art: 'rock', any: 'iron', tall: 508, hit: 175.5, shade: '#20140c', at: 318, base: 225, k: .245, tree: { ...Object.fromEntries(Object.entries({ copper: 73, tin: 72, iron: 84, coal: 74, silver: 74, gold: 72, moon: 84, ember: 85, star: 78, mith: 72 }).map(([o, x]) => [o, [900, 450, x]])) } } };   // big trees that go off the top: width, middle of the trunk, its left side where the axe lands (all 400 tall)
 const story = sk => typeof document !== 'undefined' && document.documentElement?.classList?.contains('ui3') && STORY[sk] || null;
 /* The living woodland (the user's layers, prepared by story/wood2.py). The background itself never moves. What moves: the leaves and the butterfly, the painted clouds, drifting behind the mountains;
    the trees and the plants in front, leaning from their roots; and the river, the painted water carried downstream (36 pictures that loop). Positions are parts of the 2 to 1 painting */
@@ -1835,10 +1841,18 @@ const W_ = 'art/story/wood-';
 const woodAt = (n, x, y, w, lean, s, d) => `<span class="wsw" style="left:${x * 100}%;bottom:${((1 - y) * 100).toFixed(2)}%;width:${w * 100}%"><img src="${W_}${n}.webp" alt="" draggable="false" style="--a:${lean}deg;animation-duration:${s}s;animation-delay:${d}s"></span>`;   // middle, foot, width
 const woodCloud = (n, w, y, s, at) => `<img class="wcl" src="${W_}${n}.webp" alt="" style="width:${w}%;top:${y}%;--e:${Math.round(10000 / w)}%;animation-duration:${s}s;animation-delay:${-Math.round(s * at)}s">`;   // width, height in the sky, seconds to cross, where it starts
 const woodBack = () => `<img class="wsky" src="${W_}blue.webp" alt="">` + [['c1', 17, .4, 170, .62], ['c3', 14.6, 2.4, 170, .9], ['c4', 11.2, 3.2, 170, .3], ['c2', 14.4, 6.4, 170, .76], ['c3', 9.5, 9.5, 210, .47], ['c4', 8, 11, 210, .08]].map(c => woodCloud(...c)).join('')
-  + `<img class="wland" src="${W_}land.webp" alt=""><div class="wriv"><img src="${W_}river.webp" alt=""></div>`
+  + `<img class="wland" src="${W_}ground.webp" alt=""><div class="wriv"><img src="${W_}river.webp" alt=""></div>`
+  + [['tallD', 91.4583, 0, 8.5417, 98.3, .9, 9.1, -6], ['tallA', 0, 0, 18.8542, 98.5, .9, 9.7, -2.4], ['tallC', 11.25, 5.8333, 11.6667, 96.8, 1.1, 8.3, -5]].map(([n, x, y, w, foot, lean, s, d]) => `<img class="wtall" src="${W_}${n}.webp" alt="" style="left:${x}%;top:${y}%;width:${w}%;transform-origin:50% ${foot}%;--a:${lean}deg;animation-duration:${s}s;animation-delay:${d}s">`).join('')   // the tall trees at both sides: a slow, small lean (story/tall.py)
   + woodAt('pine2', .642, .507, .062, 1.5, 7.1, -3.2) + woodAt('pine2', .89, .486, .048, 1.4, 7.7, -1.4) + woodAt('pine1', .548, .522, .107, 1.5, 6.4, 0) + woodAt('pine3', .785, .561, .112, 1.7, 6.8, -4.8);
 const woodFront = () => woodAt('daisy', .044, 1.02, .19, 3.6, 4.6, -1.6) + woodAt('fern', .164, 1.051, .175, 3, 5.3, -3.1) + woodAt('lav', .286, 1.074, .15, 3.8, 4.3, -1.9) + woodAt('daisy', .425, 1.085, .115, 3, 5.1, -4.2) + woodAt('fern', .703, 1.095, .135, 3.2, 5, -3) + woodAt('lav', .84, 1.055, .146, 3.6, 4.5, -2.5) + woodAt('daisy', .966, 1.015, .173, 3.6, 4.2, -.9)
   + [[1, .1, 15, -2], [2, .27, 19, -9], [3, .7, 17, -13], [1, .88, 21, -6]].map(([n, x, s, d]) => `<img class="wlf" src="${W_}leaf${n}.webp" alt="" style="left:${x * 100}%;animation-duration:${s}s;animation-delay:${d}s">`).join('') + `<span class="wfly"><img src="${W_}fly.webp" alt=""></span>`;
+/* The mines: which cave each ore is in; lanterns that flicker, water and lava that flow, and dirt that falls from the ceiling: one place at a time, about every 8 seconds (all four share one 34 second round) */
+const CAVE = { copper: 'common', tin: 'common', iron: 'common', coal: 'common', mith: 'silver', silver: 'silver', moon: 'silver', ember: 'ember' };
+const CAVE_GLOW = { common: [[9.1, 26.9, 15, 0], [15.2, 37.4, 6, 1], [23.6, 36.2, 7, 2], [91.4, 26.3, 15, 1]], silver: [[9.3, 35.2, 14, 0], [92.8, 33.9, 11, 1], [79.7, 38.4, 7, 2]], ember: [[36, 38, 20, 3], [22.5, 32, 14, 4], [7, 44, 13, 3], [95, 31, 10, 4], [95, 49, 11, 3]] };   // middle, height, width, and how it flickers
+const caveGlow = c => (CAVE_GLOW[c] || []).map(([x, y, w, f]) => `<i class="wglow f${f}" style="left:${x - w / 2}%;top:${y - w}%;width:${w}%"></i>`).join('');
+const caveDirt = (c, near, list) => list.map(([x, every, at, flip]) => `<span class="wdirt${near ? ' near' : ''}" style="left:${x}%${flip ? ';transform:scaleX(-1)' : ''}"><img src="art/story/mine-${near ? 'near' : 'dirt'}-${c}.webp" alt="" style="animation-duration:${every}s;animation-delay:-${at}s"></span>`).join('');
+const caveBack = id => { const c = CAVE[id] || 'star'; return caveGlow(c) + (c === 'silver' ? '<div class="wfall"><img src="art/story/mine-fall.webp" alt=""></div>' : c === 'ember' ? '<div class="wfall lava"><img src="art/story/mine-lava.webp" alt=""></div>' : '') + caveDirt(c, 0, [[16.5, 34, 31], [77, 34, 15]]); };
+const caveFront = id => caveDirt(CAVE[id] || 'star', 1, [[24, 34, 6, 1], [86, 34, 22]]);
 function storyLive(G) {   // the moving layers: behind the tree and in front of you
   for (const [id, h] of [['stBack', G?.back], ['stFront', G?.front]]) {
     let e = $(id); if (!h) { e?.remove(); continue; }
@@ -1846,12 +1860,12 @@ function storyLive(G) {   // the moving layers: behind the tree and in front of 
     e.innerHTML = h();
   }
 }
-const storyAt = (G, a) => { const t = G.tree[a?.id] || G.tree.oak, x = G.at - t[1] * G.k; return { t, x, bite: x + t[2] * G.k + 10 }; };
-const storyTree = (G, a) => { const { t, x } = storyAt(G, a), id = G.tree[a?.id] ? a.id : 'oak'; return `<defs><radialGradient id="stShade"><stop offset=".35" stop-color="#34501a" stop-opacity=".5"/><stop offset="1" stop-color="#34501a" stop-opacity="0"/></radialGradient></defs><ellipse cx="${G.at}" cy="${G.base - 6}" rx="118" ry="13" fill="url(#stShade)"/><image href="art/story/huge-${id}.webp" x="${x}" y="${G.base - 400 * G.k}" width="${t[0] * G.k}" height="${400 * G.k}"/>`; };
-const storyPics = (G, sk, cls) => [G.hero(loadout(sk)), G.tool(loadout(sk))].filter(Boolean).map(u => `<image ${cls ? `class="actf" data-w="${G.w}" ` : ''}x="0" width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${u}"/>`).join('');
+const storyAt = (G, a) => { const t = G.tree[a?.id] || G.tree[G.any], x = G.at - t[1] * G.k; return { t, x, bite: x + t[2] * G.k + 10 }; };
+const storyTree = (G, a) => { const { t, x } = storyAt(G, a), id = G.tree[a?.id] ? a.id : G.any; return `<defs><radialGradient id="stShade"><stop offset=".35" stop-color="${G.shade}" stop-opacity=".5"/><stop offset="1" stop-color="${G.shade}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${G.at}" cy="${G.base - 6}" rx="118" ry="13" fill="url(#stShade)"/><image href="art/story/${G.art}-${id}.webp" x="${x}" y="${G.base - G.tall * G.k}" width="${t[0] * G.k}" height="${G.tall * G.k}"/>`; };
+const storyPics = (G, sk, cls) => [G.hero(loadout(sk)), G.tool(loadout(sk)), cls && G.spark].filter(Boolean).map(u => `<image ${cls ? `class="actf" data-w="${G.w}" ` : ''}x="0" width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${u}"/>`).join('');
 const storyGirl = (G, a) => { const x = storyAt(G, a).bite - G.edge * G.s, y = 220 - G.feet * G.s; return `<g data-act="story"><ellipse cx="${x + 415 * G.s}" cy="218" rx="52" ry="7" fill="url(#stShade)"/><svg x="${x}" y="${y}" width="${G.w * G.s}" height="${G.h * G.s}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden">${storyPics(G, vs, true)}</svg><g id="actItem"></g><g id="actTop"></g></g>`; };
-const storyStill = sk => { const G = story(sk); return G ? `<svg class="eqhero" viewBox="122 -45 730 900" aria-hidden="true"><svg width="${G.w}" height="${G.h}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden">${storyPics(G, sk)}</svg></svg>` : ''; };   // standing still, for the Equipment window
-const storySpot = (sk, a) => { const G = story(sk); return G ? { x: storyAt(G, a).bite + 2, y: 168 } : null; };   // where the axe lands
+const storyStill = sk => { const G = story(sk); return G ? `<svg class="eqhero" viewBox="${G.still}" aria-hidden="true"><svg width="${G.w}" height="${G.h}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden">${storyPics(G, sk)}</svg></svg>` : ''; };   // standing still, for the Equipment window
+const storySpot = (sk, a) => { const G = story(sk); return G ? { x: storyAt(G, a).bite + 2, y: G.hit } : null; };   // where the axe or the pickaxe lands
 function ui3Bits() {   // which skill is on screen
   const on = document.documentElement.classList.contains('ui3'); $('skov')?.classList.toggle('log', on && vs === 'logging'); if ($('now')) $('now').dataset.sk = S.act?.skill || '';
 }

@@ -224,6 +224,7 @@ html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{background:#7d9751!
 @keyframes stCloud{from{transform:translate3d(-105%,0,0)}to{transform:translate3d(var(--e),0,0)}}
 .stlive .wsw{position:absolute;transform:translateX(-50%)}.stlive .wsw img{width:100%;transform-origin:50% 97%;will-change:transform;animation:stSway 6s ease-in-out infinite}
 @keyframes stSway{0%,100%{transform:skewX(calc(var(--a)*-1))}30%{transform:skewX(calc(var(--a)*.7))}48%{transform:skewX(calc(var(--a)*.15))}68%{transform:skewX(var(--a))}}
+.stlive .wtall{position:absolute;height:auto;will-change:transform;animation:stSway 9s ease-in-out infinite}
 .stlive .wriv{position:absolute;left:22.5%;top:53.3333%;width:20.625%;height:15.625%;overflow:hidden}.stlive .wriv img{width:100%;height:3600%;will-change:transform;animation:stFlow 3s steps(36) infinite}
 @keyframes stFlow{to{transform:translate3d(0,-100%,0)}}
 .stlive .wlf{position:absolute;top:-4%;width:1.5%;opacity:0;animation:stLeaf 16s linear infinite}
@@ -231,4 +232,15 @@ html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{background:#7d9751!
 .stlive .wfly{position:absolute;left:9%;top:74%;width:2.6%;animation:stFly 26s ease-in-out infinite}.stlive .wfly img{width:100%;animation:stFlap .34s ease-in-out infinite alternate}
 @keyframes stFlap{from{transform:scaleX(1)}to{transform:scaleX(.35)}}
 @keyframes stFly{0%,100%{transform:translate(0,0) rotate(-6deg)}15%{transform:translate(260%,-160%) rotate(10deg)}30%{transform:translate(620%,-60%) rotate(4deg)}42%,50%{transform:translate(900%,60%) rotate(-10deg)}65%{transform:translate(560%,-240%) rotate(-14deg)}82%{transform:translate(180%,-90%) rotate(8deg)}}
-body[data-low] .stlive :is(.wsw img,.wriv img,.wlf,.wfly,.wfly img){animation:none}
+/* the mines (caveBack and caveFront in js/ui.js) */
+.stlive .wglow{position:absolute;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,206,112,.6),rgba(255,176,72,.24) 34%,rgba(255,160,60,0) 68%);will-change:opacity;animation:stLamp 3.7s ease-in-out infinite}
+.stlive .wglow.f1{animation-duration:4.6s;animation-delay:-1.3s}.stlive .wglow.f2{animation-duration:3.1s;animation-delay:-2.2s}
+.stlive .wglow:is(.f3,.f4){background:radial-gradient(circle,rgba(255,150,70,.42),rgba(255,120,50,.16) 40%,rgba(255,110,40,0) 68%);animation:stHeat 5.5s ease-in-out infinite}.stlive .wglow.f4{animation-duration:7s;animation-delay:-3s}
+@keyframes stLamp{0%,100%{opacity:.72}12%{opacity:.95}21%{opacity:.66}34%{opacity:1}52%{opacity:.78}60%{opacity:.9}78%{opacity:.62}}
+@keyframes stHeat{0%,100%{opacity:.35}50%{opacity:1}}
+.stlive .wfall{position:absolute;left:21.0417%;top:34.5833%;width:15.2083%;height:18.9583%;overflow:hidden}.stlive .wfall.lava{left:28.9583%;top:43.75%;width:33.3333%;height:9.7917%}
+.stlive .wfall img{width:100%;height:3600%;will-change:transform;animation:stFlow 2.6s steps(36) infinite}.stlive .wfall.lava img{animation-duration:5s}
+.stlive .wdirt{position:absolute;top:0;width:13.021%;height:65.625%;margin-left:-6.51%;overflow:hidden}.stlive .wdirt.near{height:94.27%}
+.stlive .wdirt img{width:4400%;height:100%;max-width:none;will-change:transform;animation:stDirt 11s steps(44) infinite}
+@keyframes stDirt{0%{transform:translate3d(0,0,0)}8%,100%{transform:translate3d(-100%,0,0)}}
+body[data-low] .stlive :is(.wsw img,.wtall,.wriv img,.wlf,.wfall img,.wdirt img,.wglow,.wfly,.wfly img){animation:none}
