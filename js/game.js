@@ -134,7 +134,7 @@ function impact() {
   const w = watching(), fight = !!a.hp;
   if (fight) { attack(a, w); return; }
   hits++;
-  if (w && !a.steal && !(actHas(S.act.skill) && ACTS[actKey(S.act.skill, a)].every === 'try' && !castMode()) && (!castMode() || hits >= swingsFor(a))) { if (fight) { hitFx(dmg(S.act.skill, a)); sfx(skill().hitSfx); } else { chips(skill().fx); sfx(skill().fx); } shake(); }   // casting a rod: just one splash, at the catch
+  if (w && !a.steal && !(actHas(S.act.skill) && ACTS[actLive(S.act.skill, a)].every === 'try' && !castMode()) && (!castMode() || hits >= swingsFor(a))) { if (fight) { hitFx(dmg(S.act.skill, a)); sfx(skill().hitSfx); } else { chips(skill().fx); sfx(skill().fx); } shake(); }   // casting a rod: just one splash, at the catch
   if (hits >= swingsFor(a)) {
     hits = 0;
     /* the full set of swings is done: one roll decides whether the log comes off */

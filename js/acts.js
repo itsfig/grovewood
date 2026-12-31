@@ -165,7 +165,8 @@ function actFrame(now) {
   if (s && ACTS[K].every === 'try') { const h = Math.round(s.land - s.L); if (actHitN && h - actHitN > s.L * .5 && s.dt < 200) actHit(K); actHitN = h; }
   const g = $('actItem'), top = $('actTop'); if (g) K.startsWith('war') ? warFx(g, top, s, K, now) : ACT_ITEM[K]?.(g, top, s, f, a, now);
 }
-function actHit(K) { if (K === 'pick' || K === 'faith' || K === 'net' || K === 'pole' || K === 'harpoon' || K.startsWith('st')) return; const fx = SKILL[vs].fx; chips(fx); sfx(fx); }
+const actLive = (sk, a) => { const K = actKey(sk, a); return typeof storyAct === 'function' ? storyAct(K) : K; };   // the one that's playing: the storybook look has its own
+function actHit(K) { if (K === 'stfurnace') { chips('sparks'); sfx('ember'); return; } if (K === 'pick' || K === 'faith' || K === 'net' || K === 'pole' || K === 'harpoon' || K.startsWith('st')) return; const fx = SKILL[vs].fx; chips(fx); sfx(fx); }
 /* caught: he snatches his hand back and straightens up */
 const PICK_BAD = [[6, 310], [5, 380], [4, 450], [3, 520], [2, 600], [1, 690]];
 const HARP_BIG = { raw_tuna: 38, raw_swordfish: 50, raw_marlin: 54, raw_shark: 56 };   // big fish look big on the spear (0.1.117)
