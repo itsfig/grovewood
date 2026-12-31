@@ -120,6 +120,7 @@ function heroAct(sk, a) {
 /* the hero standing still, for the gear pop-up. They stand in the middle of the box */
 const ACT_MID = { logging: 160, mining: 142, smithing: 118, cooking: 134, net: 146, pole: 137, harpoon: 144, fletching: 178, faith: 146, jewel: 134, crafting: 148, pick: 162 };
 function heroActStill(sk, who = null) {   // who: another player's { gear, look }, or yours when it's left out
+  if (!who && typeof storyStill === 'function' && storyStill(sk)) return storyStill(sk);   // the storybook look (js/ui.js)
   let ld = who?.gear || loadout(sk); const a = !who && sk === vs ? shown() : null, K = actKey(sk, a || (sk === 'fishing' ? { tool: ld.mainHand } : null), ld), one = K.startsWith('war') && !!WAR[K.slice(3)]?.shot && WAR[K.slice(3)].p !== 'x' ? 1 : 0; if (one) ld = { ...ld, noArrow: 1 };   // 0.1.118b: bows without an arrow here (it reached into the gear beside it)
   const look = who?.look || cleanLook(S.look), P = actPlan(K, look, ld), p = actPics.get(P.key + (one ? '|1' : '')), mid = ACTS[K].x(a) - ACTS[K].x(null) + ACT_MID[K];
   if (!p?.url) actMake(K, look, ld, one || undefined).then(q => q.ready).then(() => { const el = document.querySelector(`.eqhero[data-wait="${CSS.escape(P.key)}"]`); if (el) el.outerHTML = heroActStill(sk, who); }).catch(() => {});

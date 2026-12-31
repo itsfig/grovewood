@@ -249,7 +249,7 @@ function anvilItem(mode, id) {
 const ANV_TOP = () => ({ x: ANV_SPOT.x, y: ((ANV_SPOT.y - 24) / 240 * 100) + '%' });
 /* a float's x for something centred at scene x */
 const fxAt = x => px(x);
-const LAND = () => ({ x: 218, y: '73%' });   // a log or ore landing by the tree or rock
+const LAND = () => story(vs) ? { x: story(vs).at, y: '60%' } : { x: 218, y: '73%' };   // a log or ore landing by the tree or rock
 function monTop(a) { const k = a.look; return { x: monMid(k), y: (((k.top || MONSTER_TOP[k.monster] || 150) - 24) / 240 * 100) + '%' }; }
 /* 0.1.70o: scene pictures are drawn whole. decoding="sync": the phone finishes unpacking a picture before drawing the scene,
    instead of drawing without it (iPhones didn't always come back to add it) */
@@ -1824,13 +1824,15 @@ function setUi3() {
   bgNow = ''; ui3Bits(); if (stageView()) try { rScene(); } catch (e) {} requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
 /* The storybook scenes (one skill at a time, Logging first): the painting, the girl's frames and the trees. It plays on the game's own timing (actFrame in js/acts.js) */
-const STORY = { logging: { bg: 'art/story/log-bg.webp', girl: 'art/story/log-girl.webp', n: 12, w: 830, h: 810, s: .1788, feet: 795, edge: 757,   // s: size in the scene. feet, edge: where the soles and the axe's edge are in a frame
-  k: .385, tree: { spruce: [444, 597, 218, 172], cedar: [461, 590, 238, 205], yew: [461, 590, 238, 205], redwood: [444, 597, 218, 172], oak: [559, 565, 292, 256], maple: [559, 565, 292, 256], willow: [559, 565, 292, 256], normal: [560, 573, 278, 248] } } };   // width, height, middle of the trunk, its left side
+const STORY = { logging: { bg: 'art/story/log-bg.webp', n: 12, w: 830, h: 810, s: .1788, feet: 795, edge: 757,   // s: size in the scene. feet, edge: where the soles and the axe's edge are in a frame
+  girl: l => `art/story/log-girl-${l.body === 'body_flannel' ? 1 : 0}${l.waist === 'belt_utility' ? 1 : 0}${l.head === 'hat_trapper' ? 1 : 0}.webp`,   // what she's wearing: the flannel, the belt with its pouches and apron, and the hat
+  at: 318, base: 224, k: .75, tree: { spruce: [444, 220, 172], cedar: [461, 237, 204], oak: [559, 292, 252], normal: [560, 276, 242], maple: [559, 292, 252], willow: [559, 292, 252], yew: [461, 237, 204], redwood: [444, 220, 172] } } };   // big trees that go off the top: width, middle of the trunk, its left side where the axe lands (all 330 tall)
 const story = sk => typeof document !== 'undefined' && document.documentElement?.classList?.contains('ui3') && STORY[sk] || null;
-const storyAt = (G, a) => { const t = G.tree[a?.id] || G.tree.oak, x = 274 - t[2] * G.k; return { t, x, bite: x + t[3] * G.k + 5 }; };
-const storyTree = (G, a) => { const { t, x } = storyAt(G, a), id = G.tree[a?.id] ? a.id : 'oak'; return `<ellipse cx="274" cy="211" rx="${t[1] === 565 ? 56 : 50}" ry="6.500" fill="#3f5a1e" opacity=".32"/><image href="art/story/tree-${id}.webp" x="${x}" y="${214 - t[1] * G.k}" width="${t[0] * G.k}" height="${t[1] * G.k}"/>`; };
-const storyGirl = (G, a) => { const x = storyAt(G, a).bite - G.edge * G.s, y = 220 - G.feet * G.s; return `<g data-act="story"><ellipse cx="${x + 398 * G.s}" cy="218" rx="42" ry="5" fill="#3f5a1e" opacity=".34"/><svg x="${x}" y="${y}" width="${G.w * G.s}" height="${G.h * G.s}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden"><image class="actf" data-w="${G.w}" x="0" width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${G.girl}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; };
-const storySpot = (sk, a) => { const G = story(sk); return G ? { x: storyAt(G, a).bite + 1, y: 168 } : null; };   // where the axe lands
+const storyAt = (G, a) => { const t = G.tree[a?.id] || G.tree.oak, x = G.at - t[1] * G.k; return { t, x, bite: x + t[2] * G.k + 10 }; };
+const storyTree = (G, a) => { const { t, x } = storyAt(G, a), id = G.tree[a?.id] ? a.id : 'oak'; return `<defs><radialGradient id="stShade"><stop offset=".35" stop-color="#34501a" stop-opacity=".5"/><stop offset="1" stop-color="#34501a" stop-opacity="0"/></radialGradient></defs><ellipse cx="${G.at}" cy="${G.base - 6}" rx="118" ry="13" fill="url(#stShade)"/><image href="art/story/big-${id}.webp" x="${x}" y="${G.base - 330 * G.k}" width="${t[0] * G.k}" height="${330 * G.k}"/>`; };
+const storyGirl = (G, a) => { const x = storyAt(G, a).bite - G.edge * G.s, y = 220 - G.feet * G.s; return `<g data-act="story"><ellipse cx="${x + 398 * G.s}" cy="218" rx="52" ry="7" fill="url(#stShade)"/><svg x="${x}" y="${y}" width="${G.w * G.s}" height="${G.h * G.s}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden"><image class="actf" data-w="${G.w}" x="0" width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${G.girl(loadout('logging'))}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; };
+const storyStill = sk => { const G = story(sk); return G ? `<svg class="eqhero" viewBox="105 -45 730 900" aria-hidden="true"><svg width="${G.w}" height="${G.h}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden"><image width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${G.girl(loadout(sk))}"/></svg></svg>` : ''; };   // standing still, for the Equipment window
+const storySpot = (sk, a) => { const G = story(sk); return G ? { x: storyAt(G, a).bite + 2, y: 168 } : null; };   // where the axe lands
 function ui3Bits() {   // which skill is on screen
   const on = document.documentElement.classList.contains('ui3'); $('skov')?.classList.toggle('log', on && vs === 'logging'); if ($('now')) $('now').dataset.sk = S.act?.skill || '';
 }
@@ -2003,7 +2005,7 @@ function dropItem(id, from, cls = '') {
     fx().append(d); setTimeout(() => d.remove(), 1300); return;
   }
   /* from: where it comes off (scene x, height as % of the scene) and how far it falls; a log or ore drops from the tree or rock by default */
-  const o = from || { x: 212, y: '50%', fall: 28 };
+  const o = from || (story(vs) ? { x: story(vs).at, y: '58%', fall: 26 } : { x: 212, y: '50%', fall: 28 });
   const d = document.createElement('div'); d.className = 'drop' + (cls ? ' ' + cls : ''); d.innerHTML = itemIcon(id); d.style.left = px(o.x); d.style.top = py(o.y); d.style.setProperty('--fall', ($('scene').clientHeight * o.fall / 100 * 240 / VB.h) + 'px'); if (o.dx) d.style.setProperty('--dx', $('scene').clientWidth * o.dx / VB.w + 'px'); fx().append(d); setTimeout(() => d.remove(), 950); }
 function float(txt, cls, y, delay, x = px(144)) { if (!S.set.float) return; setTimeout(() => { const f = document.createElement('div'); f.className = 'float ' + cls; f.textContent = txt; f.style.setProperty('--x', x); f.style.setProperty('--y', py(y)); fx().append(f); setTimeout(() => f.remove(), 1300); }, delay); }
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('toasts').append(t); setTimeout(() => t.remove(), 2600); }
