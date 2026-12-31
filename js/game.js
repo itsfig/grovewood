@@ -184,7 +184,7 @@ function impact() {
       else if (sk === 'fishing' && actHas(sk)) { const p = actSpot(sk, a), y = parseFloat(p.y) - 30; if (a.tool !== 'fish_net' && !(typeof story === 'function' && story('fishing'))) p.x += 42; float(`+${r.n} ${plural(a.drop, r.n)}`, '', y + '%', 200, px(p.x + 14)); float(`+${r.x} XP`, 'xp', (y + 9) + '%', 380, px(p.x + 14)); }   // over the net or the float
       else if (fishy) { float(`+${r.n} ${plural(a.drop, r.n)}`, '', FISH_END.y, 560, px(FISH_END.x)); float(`+${r.x} XP`, 'xp', (parseFloat(FISH_END.y) + 9) + '%', 760, px(FISH_END.x)); }
       else if (anv) { const t = FORGE_TXT() || ANV_TOP(), sd = FORGE_TXT() ? ' side' : ''; float(`+${r.n} ${plural(a.drop, r.n)}`, sd, t.y, 120, px(t.x)); float(`+${r.x} XP`, 'xp' + sd, (parseFloat(t.y) + 9) + '%', 300, px(t.x)); }   // rising from the new bar
-      else if (pan || (S.act.skill === 'crafting' || S.act.skill === 'fletching') && FORGE_TXT()) {
+      else if (pan || ['crafting', 'fletching', 'jewel'].includes(S.act.skill) && FORGE_TXT()) {
       const t = FORGE_TXT(), sd = t ? ' side' : '', x = px(t ? t.x : 192), y = t ? parseFloat(t.y) : 50;
       float(`+${r.n} ${plural(a.drop, r.n)}`, sd, y + '%', 0, x);
       float(`+${r.x} XP`, 'xp' + sd, y + (t ? 9 : 8) + '%', 250, x);
@@ -308,7 +308,7 @@ function holdPt() { if (actHas('fletching')) return actPt('fletching', [449, 432
 const holdSrc = id => ITEMS[id]?.look?.iconImg && stImg(id, ITEMS[id].look.iconImg) || ITEMS[id]?.look?.img || '';
 /* 0.1.86a: Jewelcrafting: the gem being worked on sits on the bench's pad, under the chisel (it doesn't move with the hand) */
 const JEWEL_GEM_AT = [274, 318];   /* 0.1.90d: on the pad, right under the chisel tip (the bench moved right) */
-const jewelSpot = () => { if (actHas('jewel')) return actPt('jewel', [521, 484]); const r = SKILL.jewel.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + JEWEL_GEM_AT[0] * k, y: r[1] + (JEWEL_GEM_AT[1] - 20) * k }; };   // 0.1.90d: the gem on the bench, in scene units
+const jewelSpot = () => { if (story('jewel')) return STORY.jewel.spot(); if (actHas('jewel')) return actPt('jewel', [521, 484]); const r = SKILL.jewel.heroRect || [98, 67, 144.5], k = r[2] / 512; return { x: r[0] + JEWEL_GEM_AT[0] * k, y: r[1] + (JEWEL_GEM_AT[1] - 20) * k }; };   // 0.1.90d: the gem on the bench, in scene units
 /* 0.1.90b: Faith: where the cupped palms are in each 512 x 512 frame (from the art's offering_anchors.json, moved with the frame); the bone's bottom middle sits there. Gone on the release (frames 4 and 5) */
 const FAITH_HOLD_AT = [[273, 232], [276, 177], [334, 191], null, null];
 function holdItem(i) {
