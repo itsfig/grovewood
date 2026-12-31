@@ -1731,7 +1731,7 @@ function rSettings() {
   const sw = (k, t, d) => `<button class="set" role="switch" aria-checked="${!!S.set[k]}" data-set="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`;
   const slider = (id, t, v) => `<label class="set"><span><b>${t}</b><small>${Math.round(v * 100)}%</small></span><input type="range" id="${id}" min="0" max="100" value="${Math.round(v * 100)}" aria-label="${t}"></label>`;
   const grp = (t, body) => `<section class="sgw"><h3 class="sgh">${t}</h3><div class="sgrp">${body}</div></section>`;
-  const song = S.set.song || SONGS[0].id, txt = textPick();
+  const song = songPick() || SONGS[0].id, txt = textPick();
   const signed = typeof CLOUD !== 'undefined' && CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Signed in') : 'Guest adventurer';
   $('p-settings').innerHTML = `<h2>Settings</h2>
   <button class="set profrow" data-prof="profile"><span class="pav">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span><span><b>${esc(nm)}</b><small>${signed ? 'Title, account and game stats' : 'Sign in to save your progress'}</small></span><span class="chev">›</span></button>
@@ -1740,7 +1740,7 @@ function rSettings() {
     <button class="set" role="switch" aria-checked="${!!S.set.music}" data-set="music"><span><b>Music</b></span><span class="sw"></span></button>${slider('vol', 'Music volume', S.set.vol ?? .5)}
     ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Sound effects volume', S.set.sfxVol ?? .7)}
     <div class="set col"><span><b>Songs</b><small>By Fig. More songs are on the way</small></span>
-      <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${SONGS.map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
+      <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${songList().map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
       <span class="sglbl">Combat B/G</span><small class="sgstage">Each place to fight has its own song</small>${STAGES.filter(s => s.song).map(s => `<span class="sgrow"><span>${s.name}</span><em>${s.song.name}</em></span>`).join('')}</div>`)}
   ${grp('Display', `${ui2May() ? sw('ui2', 'New look (experimental)', 'Dark wood and brass. Still being worked on: only testers see this switch') : ''}<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${['Smaller', 'Default', 'Larger'].map((t, k) => `<button data-text="${textSteps()[k]}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
     ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}`)}
@@ -1821,17 +1821,17 @@ function setUi3() {
   h.classList.toggle('ui3', on); document.body.classList.toggle('calm', !on); if (on) h.dataset.theme = 'light'; else delete h.dataset.theme;
   const o = $('skov'); if (o) (on ? document.querySelector('.stage .scene') : $('scene')).insertAdjacentElement(on ? 'afterend' : 'beforeend', o);
   if (on && !$('ui3css')) for (const [id, u] of [['ui3css', 'story.css?v=' + GAME_VERSION.split(' ').pop()], ['ui3font', UI3_FONT]]) { const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = u; l.onload = () => { if (typeof fitView === 'function') fitView(); }; document.head.append(l); }
-  bgNow = ''; ui3Bits(); if (stageView()) try { rScene(); } catch (e) {} requestAnimationFrame(() => dispatchEvent(new Event('resize')));
+  bgNow = ''; ui3Bits(); if (typeof booted !== 'undefined' && booted) setSong(); if (stageView()) try { rScene(); } catch (e) {} requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
 /* The storybook scenes (one skill at a time, Logging first): the painting, the girl's frames and the trees. It plays on the game's own timing (actFrame in js/acts.js) */
 const STORY = { logging: { bg: 'art/story/log-bg.webp', n: 12, w: 830, h: 810, s: .1788, feet: 795, edge: 757,   // s: size in the scene. feet, edge: where the soles and the axe's edge are in a frame
-  girl: l => `art/story/log-girl-${l.body === 'body_flannel' ? 1 : 0}${l.waist === 'belt_utility' ? 1 : 0}${l.head === 'hat_trapper' ? 1 : 0}.webp`,   // what she's wearing: the flannel, the belt with its pouches and apron, and the hat
+  hero: l => `art/story/log-${S.look?.h === 'f' ? 'girl' : 'boy'}-${l.body === 'body_flannel' ? 1 : 0}${l.waist === 'belt_utility' ? 1 : 0}${l.head === 'hat_trapper' ? 1 : 0}.webp`,   // the one you play, and what they're wearing: the flannel, the belt with its pouches and apron, and the hat
   at: 318, base: 224, k: .75, tree: { spruce: [444, 220, 172], cedar: [461, 237, 204], oak: [559, 292, 252], normal: [560, 276, 242], maple: [559, 292, 252], willow: [559, 292, 252], yew: [461, 237, 204], redwood: [444, 220, 172] } } };   // big trees that go off the top: width, middle of the trunk, its left side where the axe lands (all 330 tall)
 const story = sk => typeof document !== 'undefined' && document.documentElement?.classList?.contains('ui3') && STORY[sk] || null;
 const storyAt = (G, a) => { const t = G.tree[a?.id] || G.tree.oak, x = G.at - t[1] * G.k; return { t, x, bite: x + t[2] * G.k + 10 }; };
 const storyTree = (G, a) => { const { t, x } = storyAt(G, a), id = G.tree[a?.id] ? a.id : 'oak'; return `<defs><radialGradient id="stShade"><stop offset=".35" stop-color="#34501a" stop-opacity=".5"/><stop offset="1" stop-color="#34501a" stop-opacity="0"/></radialGradient></defs><ellipse cx="${G.at}" cy="${G.base - 6}" rx="118" ry="13" fill="url(#stShade)"/><image href="art/story/big-${id}.webp" x="${x}" y="${G.base - 330 * G.k}" width="${t[0] * G.k}" height="${330 * G.k}"/>`; };
-const storyGirl = (G, a) => { const x = storyAt(G, a).bite - G.edge * G.s, y = 220 - G.feet * G.s; return `<g data-act="story"><ellipse cx="${x + 398 * G.s}" cy="218" rx="52" ry="7" fill="url(#stShade)"/><svg x="${x}" y="${y}" width="${G.w * G.s}" height="${G.h * G.s}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden"><image class="actf" data-w="${G.w}" x="0" width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${G.girl(loadout('logging'))}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; };
-const storyStill = sk => { const G = story(sk); return G ? `<svg class="eqhero" viewBox="105 -45 730 900" aria-hidden="true"><svg width="${G.w}" height="${G.h}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden"><image width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${G.girl(loadout(sk))}"/></svg></svg>` : ''; };   // standing still, for the Equipment window
+const storyGirl = (G, a) => { const x = storyAt(G, a).bite - G.edge * G.s, y = 220 - G.feet * G.s; return `<g data-act="story"><ellipse cx="${x + 398 * G.s}" cy="218" rx="52" ry="7" fill="url(#stShade)"/><svg x="${x}" y="${y}" width="${G.w * G.s}" height="${G.h * G.s}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden"><image class="actf" data-w="${G.w}" x="0" width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${G.hero(loadout('logging'))}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; };
+const storyStill = sk => { const G = story(sk); return G ? `<svg class="eqhero" viewBox="105 -45 730 900" aria-hidden="true"><svg width="${G.w}" height="${G.h}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden"><image width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${G.hero(loadout(sk))}"/></svg></svg>` : ''; };   // standing still, for the Equipment window
 const storySpot = (sk, a) => { const G = story(sk); return G ? { x: storyAt(G, a).bite + 2, y: 168 } : null; };   // where the axe lands
 function ui3Bits() {   // which skill is on screen
   const on = document.documentElement.classList.contains('ui3'); $('skov')?.classList.toggle('log', on && vs === 'logging'); if ($('now')) $('now').dataset.sk = S.act?.skill || '';
@@ -2075,7 +2075,7 @@ function onTap(e) {
   if (d.sklock) { toast(lockMsg(d.sklock)); return; }
   if (d.toskills) { go('skills'); return; }
   if (d.sub) { scrollToList(); return; }
-  if (d.song) { S.set.song = d.song; setSong(); rSettings(); save(); return; }
+  if (d.song) { S.set[songList() === SONGS ? 'song' : 'stSong'] = d.song; setSong(); rSettings(); save(); return; }
   if (d.prof) { openProfile(d.prof); return; }
   if (d.cseq) { openEquip(d.cseq); return; }
   if (d.ptab) { openProfile(d.ptab); return; }
@@ -2567,8 +2567,11 @@ async function useSong(src) {
   for (const k of songLoads.keys()) if (k !== src) songLoads.delete(k);   // keep only the song that's playing
   return true;
 }
+/* The storybook look has its own main song, Cozy Glade, and remembers its own pick, so the normal game's song is never changed */
+const STORY_SONG = { id: 'cozyglade', name: 'Cozy Glade', src: 'music/cozy-glade.mp3' };
+const songList = () => document.documentElement?.classList?.contains('ui3') ? [STORY_SONG, ...SONGS] : SONGS, songPick = () => songList() === SONGS ? S.set.song : S.set.stSong || STORY_SONG.id;
 /* Combat plays the song of the place you're fighting (0.1.79); everything else plays the song picked in Settings */
-const wantedSong = () => isCombat(S.act.skill) ? STAGES.find(s => s.id === action()?.stage)?.song || COMBAT_SONG : SONGS.find(x => x.id === S.set.song) || SONGS[0];
+const wantedSong = () => isCombat(S.act.skill) ? STAGES.find(s => s.id === action()?.stage)?.song || COMBAT_SONG : songList().find(x => x.id === songPick()) || songList()[0];
 let songNow = null, mvol = 1, fadeTok = 0;   // mvol: 0..1 fade level on top of the music volume
 function fadeMusic(to, ms) {
   const tok = ++fadeTok, from = mvol, t0 = Date.now();
