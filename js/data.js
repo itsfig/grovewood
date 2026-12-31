@@ -916,6 +916,8 @@ Object.assign(ITEMS, {
   needle_bone:    { name: 'Bone needle', type: 'tool', slot: 'mainHand', skill: 'crafting', req: 1, cost: 0, noSell: true, mods: {}, desc: 'Carved from a rib, by someone patient.', look: { iconImg: 'art/icons/cr-needle-bone.webp', tool: 'needle' } },
   needle_steel:   { name: 'Steel needle', type: 'tool', slot: 'mainHand', skill: 'crafting', req: 20, cost: 100, noBuy: true, rarity: 'uncommon', mods: { speed: .10 }, desc: 'Goes through bear hide like butter. Mind your thumb.', look: { iconImg: 'art/icons/cr-needle-steel.webp', tool: 'needle' } },
   stitch_gloves:  { name: "Stitcher's gloves", pl: "Stitcher's gloves", type: 'armor', slot: 'hands', skill: 'crafting', req: 1, cost: 0, plat: 1000, noSell: true, rarity: 'legendary', mods: { hides: 1 }, desc: 'A hundred tiny needle marks, and not one in your fingers.', look: { iconImg: 'art/icons/cr-gloves.webp' } },
+  craft_hat:      { name: 'Raccoon tail hat', type: 'armor', slot: 'head', skill: 'crafting', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { xp: .10 }, from: 'Dropped by Chickens (0.1%)', desc: 'The raccoon was after the chickens. The chickens had other plans.', look: { iconImg: 'art/icons/outfit-craft-hat.webp' } },   // 0.1.119v: the user's Crafting Equipment pack; dropped once Crafting is out (CRAFT_DROPS)
+  craft_apron:    { name: 'Crafting apron', type: 'armor', slot: 'body', skill: 'crafting', req: 1, cost: 0, sell: 2500, rarity: 'legendary', mods: { speed: .10 }, from: 'Dropped by Ogres (0.1%)', desc: 'One big pocket for the thread, and one more for the needle you lost.', look: { iconImg: 'art/icons/outfit-craft-apron.webp' } },
   hunter_quiver:  { name: "Hunter's Quiver", pl: "Hunter's Quivers", type: 'resource', value: 0, noSell: true, rarity: 'legendary', desc: 'Reach over your shoulder and there is always one more. Nobody has found the bottom.', look: { iconImg: 'art/icons/cr-quiver-v1.webp' } },
 });
 /* k, name, level, the leather it's made from, XP a leather, sell price of one leather's worth. def, acc: for each piece in CRAFT_PIECES' order */
@@ -949,7 +951,7 @@ CRAFT_ACTIONS.push({ id: 'cr_quiver', group: 'Other', name: "Hunter's Quiver", l
 const FEATHER_PLAT = 500;   // 0.1.113b: the Double Feathers upgrade in the Shop (S.featherOwn)
 const QUIVER_BACK = [.25, .35, .45, .55, .65, .75], QUIVER_PRICES = [250, 500, 1000, 1500, 2000];
 CRAFT_ACTIONS.forEach(a => { a.xpWas = a.xp; });   // the server's limits go by this, like every other skill's
-Object.assign(SKILL.crafting, { gear: 'none', gearName: 'Crafting', verb: 'Crafting', heroBase: 'art/hero/fletch-base.webp', scene: 'forge', indoor: true, fx: 'stitch', actionsLabel: 'Recipes', toolLabel: 'Needles', slots: ['mainHand', 'hands'], groupOrder: ['Leather', 'Armor', 'Other'], d: 'Tan hides into leather and sew it into armor' });
+Object.assign(SKILL.crafting, { gear: 'none', gearName: 'Crafting', verb: 'Crafting', heroBase: 'art/hero/fletch-base.webp', scene: 'forge', indoor: true, fx: 'stitch', actionsLabel: 'Recipes', toolLabel: 'Needles', bareBody: true, slots: ['mainHand', 'body', 'head', 'hands'], groupOrder: ['Leather', 'Armor', 'Other'], d: 'Tan hides into leather and sew it into armor' });
 const NEEDLE_RECIPE = { id: 'f_needle_steel', group: 'Tools', name: 'Steel needle', lvl: 20, base: 1, max: 1, swings: 4, xp: 1, drop: 'needle_steel', inputs: { bar_steel: 1 }, look: anvil('#ffb04a') };
 /* Crossbow bolts, in Fletching: a log makes 15 shafts, and 15 shafts and a bar make 15 bolts. No feathers. XP and time are the same as arrows of that metal
    (copied at the end of the XP pacing below). They come out with Crafting and Dexterity */
@@ -1027,7 +1029,9 @@ function gearLinks(on) {
   if (on && i < 0) F.splice(F.indexOf('head') + 1, 0, 'body'); if (!on && i >= 0) F.splice(i, 1);
   if (on && j < 0) X.splice(X.length - 1, 0, VEST_DROP); if (!on && j >= 0) X.splice(j, 1);
 }
+const CRAFT_DROPS = [['chicken', { id: 'craft_hat', p: .001 }], ['ogre', { id: 'craft_apron', p: .001 }]];   // the Crafting outfit
 function craftLinks(on) {
+  for (const [m, e] of CRAFT_DROPS) { const X = MONSTERS.find(x => x.id === m).extra, i = X.indexOf(e); if (on && i < 0) X.push(e); if (!on && i >= 0) X.splice(i, 1); }
   gearLinks(on || GEAR_LIVE);
   if (on) SKILL.crafting.actions = CRAFT_ACTIONS; else delete SKILL.crafting.actions;
   const R = SKILL.smithing.actions, at = R.indexOf(NEEDLE_RECIPE); if (on && at < 0) R.splice(R.findIndex(a => a.id === 'f_axe_steel'), 0, NEEDLE_RECIPE); if (!on && at >= 0) R.splice(at, 1);
