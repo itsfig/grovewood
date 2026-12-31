@@ -652,6 +652,8 @@ function quickStrip(sk) { const L = lvl(sk).L, q = Math.round(quickAt(sk, L) * 1
 function rSkill() {
   const sk = SKILL[vs], up = eqUps(vs).length, cls = !up && canUpgrade(vs) ? ' dot' : '';
   const eq = `<button class="eqbtn${cls}" data-eqopen="${vs}" aria-haspopup="dialog">${EQ_IC}<span>Equipment</span>${up ? EQ_UP : ''}</button>`;
+  /* The storybook look: the same two tabs in every skill (what you can do, and Equipment) on top of one panel; groups like Bars and Weapons are a row inside it. News strips go above the tabs */
+  if (isUi3()) { morph($('p-trees'), (typeof evStrip === 'function' ? evStrip(vs) : '') + quickStrip(vs) + `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div><div class="tpanel">` + (sk.id === 'faith' ? faithPanelHTML() : '') + actionsHTML() + '</div>'); return; }
   morph($('p-trees'), (sk.gear === 'none' ? `<div class="eqsolo">${eq}</div>` : `<div class="seg eqseg"><button data-sub="actions" aria-selected="true">${sk.actionsLabel}</button>${eq}</div>`) + (typeof evStrip === 'function' ? evStrip(vs) : '') + quickStrip(vs) + (sk.id === 'faith' ? faithPanelHTML() : '') + actionsHTML());
 }
 /* A name with its (i): the icon stays with the last word */

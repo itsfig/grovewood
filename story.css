@@ -1699,3 +1699,14 @@ html.ui3 body main .btn.wide.clday{margin-bottom:12px}html.ui3 body .iball{margi
 html.ui3 body main .btn.wide.clday,html.ui3 body main .btn.dqall{margin-bottom:12px!important}html.ui3 body .bagacts{margin:0 0 12px}html.ui3 body .smhead{margin:12px 0 8px}html.ui3 body .fpanel .fpbtns{gap:8px;margin-top:8px}
 @media (max-width:559px) and (orientation:portrait){html.ui3 body .tabs [data-tab=more]>svg{height:34px;padding:5px 0}}
 html.ui3 body .foodbtn{background:var(--c-card);color:var(--ink);border:1px solid var(--c-line)}html.ui3 body .foodbtn span{opacity:1;color:var(--mute)}html.ui3 body .foodbtn.dull{background:var(--c-warn)}html.ui3 body .foodbtn .wnone{color:var(--c-bad)}html.ui3 body .sbox>.btn.sellq{width:100%}
+
+/* One set of tabs for every skill (0.1.119w): folder tabs on one panel; the row of groups, the pickers and the cards sit inside it with the same 12 around them */
+html.ui3 body main{display:flow-root}
+html.ui3 body #p-trees>.eqseg{margin-top:0}
+html.ui3 body #p-trees>.tpanel{background:var(--c-card);border:1px solid var(--c-line);border-radius:13px;display:flow-root}
+html.ui3 body #p-trees>.tpanel>*{margin:12px 12px 0}
+html.ui3 body #p-trees>.tpanel>:last-child{margin-bottom:12px}
+html.ui3 body #p-trees>.tpanel>.list:has(.actc){margin:0;background:none;border:0;border-radius:0}
+html.ui3 body #p-trees>.tpanel>.placecur{width:calc(100% - 24px);box-sizing:border-box}
+html.ui3 body .lvover{background:rgba(52,32,14,.34)}   /* a rare drop on top of Welcome back: the window stays in sight, dimmed (it was a full page of cream) */
+html.ui3 body #p-trees>.tpanel>.segn{display:flex}html.ui3 body #p-trees>.tpanel>.segn button{flex:1 1 auto;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}

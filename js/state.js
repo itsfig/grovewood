@@ -358,7 +358,7 @@ function sellGear(id) {
   if (!(spareOf(id) > 0) || !sellValue(id) || S.locked[id]) return false;
   const v = sellValue(id); S.inv[id] -= 1; soldOut(id); S.coins += v; S.stats.coins += v; S.stats.sold += 1; if (ITEMS[id].sell) S.stats.rareSold = (S.stats.rareSold || 0) + 1; return true;
 }
-/* 0.1.115d: things that come as more than one: Leather chaps ARE on, a Bronze helmet IS on (bass and Eyeglass are one thing) */
+/* 0.1.115d: things that come as more than one: Leather chaps ARE on, a Bronze helmet IS on (bass and Jeweler's loupe are one thing) */
 const isMany = name => /s$/i.test(name) && !/(ss|bass)$/i.test(name);
 const isAre = name => isMany(name) ? 'are' : 'is', itThem = name => isMany(name) ? 'them' : 'it';
 /* 0.1.115c: NEW in the Inventory: the first time you get an item, and again when you had sold them all. Not for more of what you have, and not when you only used them up (ore, food, arrows) */
