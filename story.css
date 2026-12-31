@@ -1335,7 +1335,6 @@ html.ui3 body #p-trees>.eqseg button{min-height:42px;font-size:var(--t3);font-fa
 }
 @media (max-width:559px){
   html.ui3 body .stage>.skov b{order:1}html.ui3 body .stage>.skov>span:not(.skbar){order:2}html.ui3 body .stage>.skov .skbar{order:3;grid-column:1/-1}html.ui3 body .stage>.skov small{order:4;grid-column:1/-1;justify-self:end;margin-top:-1px}
-  html.ui3 body .card.actc.two:not(.rec,.tapcard):not(.locked)>div>.rate{grid-area:3/2/4/4!important;margin:1px 0 0!important}
 }
 html.ui3 body #p-trees .card.actc>div>b{white-space:nowrap}
 /* leftovers that were made for a dark screen */
@@ -1513,11 +1512,14 @@ html.ui3 body .rec :is(.lc>b,.rc>small){display:block}html.ui3 body .rec .rc .he
   html.ui3 body #p-trees .card.actc.two:not(.locked)>div>.loot{grid-column:1/-1;margin-top:6px}
   html.ui3 body #p-trees .card.actc.two:not(.locked)>div>b+small .xpp>span>span{white-space:normal}
 }
-@media (max-width:559px){   /* folded or a normal phone: name, then what it needs, then what it gives */
-  html.ui3 body .rec .nds{flex-flow:row wrap;gap:3px 12px}html.ui3 body .rec .nd{flex:0 1 auto;max-width:100%;min-width:0}html.ui3 body .rec .lc{min-width:0}
-  html.ui3 body #p-trees .card.actc.rec:not(.locked)>.ic{grid-area:1/1/3/2;align-self:start;margin-top:4px}
-  html.ui3 body #p-trees .card.actc.rec:not(.locked) .lc{grid-area:1/2/2/3}html.ui3 body #p-trees .card.actc.rec:not(.locked) .rc{grid-area:2/2/3/4;margin-top:4px}
-  html.ui3 body #p-trees .card.actc.rec:not(.locked)>.abtns{grid-area:1/3/2/4;align-self:center}html.ui3 body #p-trees .rec .rc>.rate{margin:1px 0 0!important}
+@media (max-width:559px){   /* folded or a normal phone: the same line in the middle. Left: picture, name, what it needs and the buttons. Right: what it gives. Both sides centred */
+  html.ui3 body #p-trees .card.actc.rec:not(.locked){grid-template-columns:64px minmax(0,1fr) 122px;grid-template-rows:1fr auto auto 1fr;gap:0;padding:12px 4px;align-items:stretch}  html.ui3 body #p-trees .card.actc.rec:not(.locked)>div:not(.ic){display:contents}
+  html.ui3 body #p-trees .card.actc.rec:not(.locked)>.ic{grid-area:1/1/5/2;align-self:center;justify-self:center;margin:0}
+  html.ui3 body #p-trees .card.actc.rec:not(.locked) .lc{grid-area:2/2/3/3;align-self:end;padding:0 8px 0 10px;min-width:0}  html.ui3 body #p-trees .card.actc.rec:not(.locked) .lc>b{white-space:normal;text-wrap:balance}  html.ui3 body #p-trees .card.actc.rec:not(.locked) .nds{flex-flow:column;gap:4px}
+  html.ui3 body #p-trees .card.actc.rec:not(.locked)>.abtns{grid-area:3/2/4/3;justify-content:flex-start;align-items:center;gap:8px;padding:8px 0 0 10px;margin:0}
+  html.ui3 body #p-trees .card.actc.rec:not(.locked) .rc{grid-area:1/3/5/4;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;border-left:1.5px solid var(--c-line);padding:0 0 0 12px;margin:0;min-width:0}
+  html.ui3 body #p-trees .card.actc.rec:not(.locked) .rc>small{display:block;margin:0!important;font:400 var(--t2)/1.45 var(--sans)}  html.ui3 body #p-trees .card.actc.rec:not(.locked) .rc>small.rate{font-weight:600}
+  html.ui3 body #p-trees .card.actc.rec:not(.locked)>div>.loot{grid-area:5/1/6/4;margin:12px 0 0}
 }
 /* SPACING: one space everywhere, like the type scale. 12 from the edge of the screen and between boxes (--g outside the pages, which the text size setting doesn't zoom), 8 between small things (item pictures, chips, two buttons side by side) */
 html.ui3 body{--g:calc(12px*var(--tz,1));--s:calc(8px*var(--tz,1))}html.ui3 body main{--g:12px;--s:8px}

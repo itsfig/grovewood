@@ -3207,3 +3207,12 @@ html.ui2.soft body #p-trees .list{gap:9px}html.ui2.soft body main{--sp:10px}
 @media (max-width:559px){html.ui2.soft body .card.actc:not(.locked){padding:11px 13px}html.ui2.soft body .card.actc .btn.ibtn{min-height:42px;height:42px}}
 html.ui2.soft body .awlv{border:1px solid transparent;border-radius:13px;background:var(--pn) padding-box,var(--gb) border-box;box-shadow:none}html.ui2.soft body .awlv.up{background:linear-gradient(#3b2a14,#2d1f10) padding-box,var(--gb2) border-box}
 .set.dvmode.on .sw{background:#4f8a3c}
+/* The storybook look's own loading and "turn your phone" screens: the meadow behind, the parchment pop-up in front. Here and not in story.css, because they can show before the game has started (html.ui3pre: index.html) */
+html.ui3pre{background:#f8e8d0}
+:is(html.ui3,html.ui3pre) :is(.splash,#turnPhone){--sf:Bitter,Georgia,serif;--ss:"Fira Sans",system-ui,sans-serif;background:linear-gradient(rgba(92,60,30,.12),rgba(92,60,30,.28)),#a9b98a url(art/story/wood-full.webp) 50% 100%/cover;color:#4f2e17}
+:is(html.ui3,html.ui3pre) :is(.spin,.tpbox){box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-width:none;gap:12px;padding:20px 16px;border-radius:12px;background:#f8e8d0 url(art/story/ui-page.webp) 0 0/360px 110px;box-shadow:0 0 0 .5px #775f41,0 0 0 1.5px #9a754e,0 0 0 2px #e6c693,0 0 0 2.5px #aa8355,0 0 0 3px #caa676,0 0 0 3.5px #dcbd8f,0 0 0 4px #b49062,0 0 0 5px #977046,0 14px 40px 5px rgba(60,35,15,.5)}
+:is(html.ui3,html.ui3pre) .splogo{content:url(art/story/logo.webp);width:min(72vw,270px);height:auto;filter:none}
+:is(html.ui3,html.ui3pre) .splash .spbar{width:100%;max-width:300px;height:14px;background:#b89a6c;border:0;box-shadow:inset 0 0 0 1px #a5834f}
+:is(html.ui3,html.ui3pre) .splash .spbar i{background:linear-gradient(#6f8748,#5a7038);box-shadow:none}:is(html.ui3,html.ui3pre) .splash .spbar i::after{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%)}
+:is(html.ui3,html.ui3pre) .splash small{color:#6b4a30;font:400 15px/1.45 var(--ss);min-height:0}:is(html.ui3,html.ui3pre) .splash.stuck .btn{margin-top:0}
+:is(html.ui3,html.ui3pre) #turnPhone{color:#5f7a3c}:is(html.ui3,html.ui3pre) #turnPhone svg{width:140px;height:80px;margin:0}:is(html.ui3,html.ui3pre) #turnPhone b{color:#6b3a1a;font:600 20px/1.25 var(--sf)}:is(html.ui3,html.ui3pre) #turnPhone small{color:#6b4a30;font:400 15px/1.45 var(--ss)}
