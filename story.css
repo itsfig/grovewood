@@ -244,3 +244,21 @@ html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{background:#7d9751!
 .stlive .wdirt img{width:4400%;height:100%;max-width:none;will-change:transform;animation:stDirt 11s steps(44) infinite}
 @keyframes stDirt{0%{transform:translate3d(0,0,0)}8%,100%{transform:translate3d(-100%,0,0)}}
 body[data-low] .stlive :is(.wsw img,.wtall,.wriv img,.wlf,.wfall img,.wdirt img,.wglow,.wfly,.wfly img){animation:none}
+/* an event's own frame around the scene (evFrame in js/events.js) */
+html.ui3 body .stage{position:relative}
+html.ui3 #evFrame{position:absolute;z-index:6;pointer-events:none;container-type:inline-size}
+html.ui3 #evFrame img{position:absolute;height:auto;filter:drop-shadow(0 2px 3px rgba(40,20,60,.35))}
+html.ui3 #evFrame .bl{left:-2.4cqw;bottom:-2.2cqw;width:21cqw}html.ui3 #evFrame .br{right:-2.4cqw;bottom:-2.2cqw;width:21cqw}
+html.ui3 #evFrame button{position:absolute;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:7px;height:clamp(32px,5.6cqw,42px);min-height:0;margin:0;padding:0 14px 1px 10px;border:0;line-height:1;font-family:var(--serif);color:#fff;white-space:nowrap;background:linear-gradient(#6a4fb4,#4a3391);box-shadow:inset 0 0 0 1.5px #e9c36a,inset 0 0 0 3px #3a2675,0 0 0 1px #3b2748,0 2px 5px rgba(40,20,60,.45);text-shadow:0 1px 2px rgba(30,12,60,.8)}
+html.ui3 #evFrame button b{font-size:clamp(14px,2.7cqw,19px);font-weight:700;color:#fff}html.ui3 #evFrame button small{font:600 clamp(11.5px,2.1cqw,14.5px)/1.2 var(--sans);color:#ddd0ff}
+html.ui3 #evFrame .evl{left:0;border-radius:13px 0 14px 0}html.ui3 #evFrame .evr{right:0;border-radius:0 13px 0 14px;padding:0 13px 1px 14px}html.ui3 #evFrame button::after{content:"";position:absolute;inset:-4px -4px -9px}
+html.ui3 #evFrame .evl::before{content:"";width:clamp(20px,3.7cqw,28px);aspect-ratio:1;background:url(art/story/ev-gems-gem.webp) center/contain no-repeat}
+html.ui3 #evFrame i{position:absolute;width:3cqw;aspect-ratio:1;margin:-1.5cqw;background:radial-gradient(closest-side,#fff,rgba(255,255,255,0)),linear-gradient(#fff,#fff) 50%/8% 100% no-repeat,linear-gradient(#fff,#fff) 50%/100% 8% no-repeat;background-size:38% 38%,7% 100%,100% 7%;background-position:50%;background-repeat:no-repeat;opacity:0;animation:evTwink 4s ease-in-out infinite}
+@keyframes evTwink{0%,62%,100%{opacity:0;transform:scale(.3) rotate(0)}80%{opacity:.95;transform:scale(1) rotate(35deg)}}
+html.ui3 body .scene.evf::before{box-shadow:inset 0 0 0 1px #3b2748,inset 0 0 0 2px #e9c36a,inset 0 0 0 3px #b98a35,inset 0 0 0 4.5px #7a5fc8,inset 0 0 0 6px #5a41a6,inset 0 0 0 7px #e9c36a,inset 0 0 0 7.5px #3b2748,inset 0 0 26px 6px rgba(120,86,210,.38)}
+html.ui3 body .scene.evf .sceneinfo{top:clamp(46px,8.4vw,58px);right:12px}
+html.ui3 body .stage>.skov .sceneinfo{position:relative;inset:auto;flex:none;width:28px;height:28px;margin-left:-2px;background:#f6e4c7;color:#7a4c27;box-shadow:inset 0 0 0 1.5px #cfae84;pointer-events:auto}html.ui3 body .stage>.skov .sceneinfo svg{width:19px;height:19px}html.ui3 body .stage>.skov .sceneinfo::after{inset:-9px}
+html.ui3 body .now :is(#nowNext,#nowNext *){color:#876447!important}
+/* one edge for everything: the list and the pages line up with the panels above them */
+@media (orientation:portrait){html.ui3 body main,html.ui3 body[data-stage] main{padding-left:calc(10px/var(--tz,1));padding-right:calc(10px/var(--tz,1))}html.ui3 body[data-stage] main{max-width:none}}
+@media (max-width:480px){html.ui3 body .stage>.skov b{font-size:clamp(17px,5.1vw,22px);gap:8px}html.ui3 body .stage>.skov b::before{width:38px;height:32px}html.ui3 body .stage>.skov{column-gap:8px}html.ui3 body .stage>.skov>span:not(.skbar){padding:3px 12px;font-size:16px}}

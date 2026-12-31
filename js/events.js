@@ -134,7 +134,20 @@ function eventsHTML() {
   return (x ? evCard(x) : '') + yule + coming;
 }
 /* A strip at the top of a skill's screen while the event helps it */
-function evStrip(sk) { const x = evNow(), p = x && evPerk(x.e, sk); return p ? `<button class="evstrip" data-evopen="1" style="--evc:${x.e.c};--evd:${x.e.d};--evbg:url('${x.e.bg}')"><span><b>${p}</b><small>${x.e.name}</small></span><em><span data-evtimer="event">${evLeft(x.to - Date.now())}</span> left</em></button>` : ''; }
+/* In the storybook look, an event with its own art is a frame around the scene instead of a strip under it: what it gives at the top left, the time left at the top right (tap either for the Events page).
+   Art for one: art/story/ev-<event>-{bl,br,gem}.webp, its colors in story.css (#evFrame.<event>), and its name in this list */
+const EV_FRAMES = ['gems'];
+const evFramed = sk => { const x = evNow(); return x && EV_FRAMES.includes(x.id) && document.documentElement.classList.contains('ui3') && evPerk(x.e, sk) ? x : null; };
+function evFrame() {
+  const st = document.querySelector('.stage'), sc = $('scene'); if (!st || !sc) return;
+  const x = stageView() ? evFramed(vs) : null; let f = $('evFrame'); sc.classList.toggle('evf', !!x); if (!x) { f?.remove(); return; }
+  if (!f) { f = document.createElement('div'); f.id = 'evFrame'; st.append(f); }
+  const key = x.id + '|' + vs; if (f.dataset.k !== key) { f.dataset.k = key; f.className = x.id;
+    f.innerHTML = ['bl', 'br'].map(c => `<img class="${c}" src="art/story/ev-${x.id}-${c}.webp" alt="" draggable="false">`).join('') + [[5, 74, 0], [15, 88, 1.6], [95, 72, .8], [86, 90, 2.5], [70, 3, 2]].map(([l, t, d]) => `<i style="left:${l}%;top:${t}%;animation-delay:-${d}s"></i>`).join('')
+      + `<button class="evl" data-evopen="1" aria-label="${x.e.name}: ${evPerk(x.e, vs)}. Open Events"><b>${evPerk(x.e, vs)}</b><small>${x.e.name}</small></button><button class="evr" data-evopen="1" aria-label="Time left. Open Events"><b data-evtimer="event">${evLeft(x.to - Date.now())}</b><small>left</small></button>`; }
+  const a = st.getBoundingClientRect(), b = sc.getBoundingClientRect(); f.style.cssText = `left:${(b.left - a.left).toFixed(1)}px;top:${(b.top - a.top).toFixed(1)}px;width:${b.width.toFixed(1)}px;height:${b.height.toFixed(1)}px`;
+}
+function evStrip(sk) { const x = evNow(), p = x && !evFramed(sk) && evPerk(x.e, sk); return p ? `<button class="evstrip" data-evopen="1" style="--evc:${x.e.c};--evd:${x.e.d};--evbg:url('${x.e.bg}')"><span><b>${p}</b><small>${x.e.name}</small></span><em><span data-evtimer="event">${evLeft(x.to - Date.now())}</span> left</em></button>` : ''; }
 const evTag = sk => { const x = evNow(), p = x && !x.e.fx.luck && evPerk(x.e, sk); return p ? `<span class="pill evp" style="--evc:${x.e.c}">${p}</span>` : ''; };
 const evFresh = () => { const x = evNow(); return !!x && x.k >= 0 && S.evSeen !== x.k; };   // one you haven't looked at yet
 
@@ -150,6 +163,7 @@ function boostTick() {
   if (was !== sig && typeof rDots === 'function') rDots();
   p.innerHTML = on ? `2× XP · ${hms(yuleEnd() - Date.now())}` : ready ? '🎄 2× XP ready' : ev ? `${x.e.name} · ${evLeft(x.to - Date.now())}` : '';
   p.setAttribute('aria-label', ev ? `${x.e.name}: open Events` : 'Double XP: open Events');
+  if (typeof evFrame === 'function') evFrame();
   const put = (k, t) => document.querySelectorAll(`[data-evtimer=${k}]`).forEach(e => { if (e.textContent !== t) e.textContent = t; });
   put('boost', hms(yuleEnd() - Date.now())); put('midnight', hms(untilMidnight())); if (x) put('event', evLeft(x.to - Date.now())); put('next', evLeft(evNext(1)[0].from - Date.now()));
   const day = dayKey(); if (boostTick.day && boostTick.day !== day && view === 'quests' && questSub === 'daily') { dqView = null; rQuests(); } boostTick.day = day;   // midnight: today's new daily quests

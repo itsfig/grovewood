@@ -140,7 +140,12 @@ function fitBg() {
   const fx = ($('bgfx') || $('bg')).querySelector('.bgfx');   // effects painted onto the backdrop move with it
   if (fx) { fx.setAttribute('x', 180 - w / 2); fx.setAttribute('width', w); fx.setAttribute('y', 240 - h); fx.setAttribute('height', h); }
 }
-const sceneRO = new ResizeObserver(() => { fitView(); placeMhp(); });
+/* The (i) for this skill's Guide: next to the skill's name in the storybook look, on the scene in the normal one (and on a sideways phone, where that panel isn't shown) */
+function infoSpot() {
+  const i = $('sceneInfo'), k = $('skov'), n = $('skovName')?.parentElement; if (!i || !k || !n) return;
+  const to = document.documentElement.classList.contains('ui3') && getComputedStyle(k).display !== 'none' ? n : $('scene'); if (i.parentElement !== to) to.append(i);
+}
+const sceneRO = new ResizeObserver(() => { infoSpot(); fitView(); placeMhp(); if (typeof evFrame === 'function') evFrame(); });
 /* The monster's health bar sits just above its head and is about as wide as the monster,
    worked out from where the monster is drawn on screen (so full screen doesn't stretch it). */
 function placeMhp() {
@@ -292,7 +297,8 @@ function rScene() {
   $('scene').classList.toggle('combat', isCombat(vs)); $('scene').classList.toggle('archer', vs === 'dexterity');
   const m = shown().look.monster;
   if (m) { $('mhp').style.setProperty('--mt', py((((shown().look.top || MONSTER_TOP[m]) - 14) / 240 * 100) + '%')); $('mname').innerHTML = `${shown().name} <span class="mlv">Lv ${shown().mlvl || shown().lvl}</span>`; }
-  fitView(); requestAnimationFrame(placeMhp);   // re-centre on the new target
+  infoSpot(); fitView(); requestAnimationFrame(placeMhp);   // re-centre on the new target
+  if (typeof evFrame === 'function') evFrame();
   document.body.toggleAttribute('data-other', stageView() && vs !== S.act.skill);
   /* Redrawing does not reset the swing: start the new animation at the current point in it */
   const T = swingT() * 1000;
