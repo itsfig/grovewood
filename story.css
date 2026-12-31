@@ -1,7 +1,7 @@
 /* ===== STORYBOOK (0.1.120, very experimental, Developer accounts only): light parchment, soft brown edges, green tabs and buttons, storybook icons.
    Loaded only when it's switched on (setUi3 in js/ui.js), and everything hangs on html.ui3 ===== */
-html.ui3{color-scheme:light;--serif:Bitter,Georgia,serif;--sans:"Fira Sans",system-ui,sans-serif;--paper:#f8e8d0 url(art/story/paper.webp) 0 0/320px;--gn:linear-gradient(#7a9550,#62793b);--ln2:#d9bd95;--ed:#b48c60;background:#f8e8d0}
-html.ui3 body{--bg:#f8e8d0;--card:#fcf3e2;--ink:#5a3319;--mute:#876447;--line:rgba(160,116,70,.32);--gold:#a8691c;--gold-ink:#fff6e2;--ol:rgba(150,108,66,.6);--forest:#f3dfc0;--leaf:#6c8843;--gl:rgba(160,116,70,.45);--gsel:#6c8843;--glow:none;--wood:var(--paper);
+html.ui3{color-scheme:light;--serif:Bitter,Georgia,serif;--sans:"Fira Sans",system-ui,sans-serif;--paper:#f8e8d0 url(art/story/ui-page.webp) 0 0/360px 110px;--gn:linear-gradient(#789551,#627c3b);--ln2:#d9bd95;--ed:#b48c60;background:#f8e8d0}
+html.ui3 body{--bg:#f8e8d0;--card:#fcf1de;--ink:#5a3319;--mute:#876447;--line:rgba(160,116,70,.32);--gold:#a8691c;--gold-ink:#fff6e2;--ol:rgba(150,108,66,.6);--forest:#f3dfc0;--leaf:#6c8843;--gl:rgba(160,116,70,.45);--gsel:#6c8843;--glow:none;--wood:var(--paper);
   font-family:var(--sans);background:var(--paper);color:var(--ink)}
 html.ui3 body :is(button,input,select,textarea){font-family:var(--sans)}
 html.ui3 body :is(h1,h2,h3,.sth,.shead b,.card.actc>div>b,.sk b,.seg button,.tabs .lbl,#nowTxt,.skov b,.gscroll,.updbox b,.htutc b){font-family:var(--serif);font-weight:600}
@@ -16,8 +16,8 @@ html.ui3 body .boostpill{background:var(--gn);color:#fff9e8;box-shadow:inset 0 0
 html.ui3 body .acchip:not(.in){background:#f4e0c1;color:var(--ink);box-shadow:inset 0 0 0 1.5px #d3b285}
 /* what you're doing now */
 html.ui3 body .nowwrap{background:none;padding:8px 10px 6px!important}html.ui3 body .nowpager{max-width:none;border-radius:16px}
-html.ui3 body .nowwrap .now{background:#fcf1de;color:var(--ink);border:1.5px solid #c9a277;border-radius:16px;box-shadow:0 2px 0 #dfc196}
-html.ui3 body .now .si{background:none;box-shadow:none;border:0}html.ui3 body .now[data-sk=logging] .si img{content:url(art/story/logs.webp);object-fit:contain}
+html.ui3 body .nowwrap .now{background:#fcf1de;color:var(--ink);border:1.5px solid #c9a277;border-radius:16px}
+html.ui3 body .now .si{background:none;box-shadow:none;border:0}html.ui3 body .now[data-sk=logging] .si img{content:url(art/story/ui-logs.webp);object-fit:contain}
 html.ui3 body .now .nchev{background:none;box-shadow:none;color:#a07a54}
 html.ui3 body .now :is(small,.nlv small),html.ui3 body .now.compact .nlv b::before{color:#876447}html.ui3 body .now .nlv b{color:#5a3319;font-family:var(--serif)}
 html.ui3 body .now.compact .nlv{border:0;padding:0}html.ui3 body .now.compact .nlv b{display:inline-block;background:#f4e0c1;box-shadow:inset 0 0 0 1.5px #d3b285;border-radius:99px;padding:3px 12px;font-size:16px;line-height:1.35}html.ui3 body .now.compact .nlv b::before{content:"Lv. ";font-size:16px;color:inherit;font-weight:600}
@@ -31,9 +31,9 @@ html.ui3 body .stage{background:none;border-radius:0;padding:0 10px 6px}
 html.ui3 body .scene{border-radius:16px;border:3px solid #b98f63;box-shadow:0 0 0 1.5px #8a6440,0 3px 0 2px #dcbd92;box-sizing:border-box}
 html.ui3 body .scene::before{display:none}
 html.ui3 body .sceneinfo{background:rgba(252,241,222,.92);color:#6b3d1c;box-shadow:0 0 0 1.5px #b98f63}
-html.ui3 body .stage>.skov{position:relative;inset:auto;width:auto;max-width:none;margin:10px 0 2px;padding:11px 16px 13px;background:#fcf1de;border:1.5px solid #c9a277;border-radius:16px;box-shadow:0 2px 0 #dfc196;color:var(--ink);text-shadow:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 18px}
+html.ui3 body .stage>.skov{position:relative;inset:auto;width:auto;max-width:none;margin:10px 0 2px;padding:11px 16px 13px;background:#fcf1de;border:1.5px solid #c9a277;border-radius:16px;color:var(--ink);text-shadow:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 18px}
 html.ui3 body .stage>.skov b{display:flex;align-items:center;gap:10px;font:700 27px/1.1 var(--serif);text-transform:uppercase;letter-spacing:.02em;color:#6b3d1c}
-html.ui3 body .stage>.skov b::before{content:"";width:46px;height:38px;flex:none;background:var(--ski) center/contain no-repeat}html.ui3 body .stage>.skov.log b::before{background-image:url(art/story/logs.webp)}
+html.ui3 body .stage>.skov b::before{content:"";width:46px;height:38px;flex:none;background:var(--ski) center/contain no-repeat}html.ui3 body .stage>.skov.log b::before{background-image:url(art/story/ui-logs.webp)}
 html.ui3 body .stage>.skov>span:not(.skbar){margin:0;background:var(--gn);color:#fffaf0;border-radius:99px;padding:4px 16px;font:600 17px/1.4 var(--sans);box-shadow:inset 0 0 0 1px #5d7739;justify-self:end}
 html.ui3 body .stage>.skov .skbar{background:#bb9b70;position:relative;display:block;height:22px;width:auto;margin:0}
 html.ui3 body .stage>.skov .skbar::after{content:attr(data-t);position:absolute;inset:0;display:grid;place-items:center;font:600 13px/1 var(--sans);color:#fffaf0;text-shadow:0 1px 2px rgba(60,40,15,.75)}
@@ -46,7 +46,7 @@ html.ui3 body #p-trees>.eqseg{background:none;border:0;padding:0 10px;gap:10px;m
 html.ui3 body #p-trees>.eqseg button{border-radius:14px 14px 0 0;background:#f0d9b5;box-shadow:inset 0 0 0 1.5px #cfae84;font-size:18px;min-height:46px}
 html.ui3 body #p-trees>.eqseg button[aria-selected=true]{background:var(--gn);box-shadow:inset 0 0 0 1.5px #5d7739;min-height:50px}
 /* trees, rocks, recipes: one sheet of paper with a line between each */
-html.ui3 body #p-trees .list:has(.actc){background:#fcf3e2;border:1.5px solid #d3b285;border-radius:18px;padding:8px;gap:0;box-shadow:0 2px 0 #e4c9a0}
+html.ui3 body #p-trees .list:has(.actc){background:#fcf1de;border:1.5px solid #d3b285;border-radius:18px;padding:8px;gap:0}
 html.ui3 body #p-trees .card.actc{background:none;border:1.5px solid transparent;border-radius:14px;box-shadow:none;position:relative;padding:10px 12px;margin:0}
 html.ui3 body #p-trees .card.actc+.card.actc::before{content:"";position:absolute;left:4px;right:4px;top:-2px;height:1px;background:#e3cba5}
 html.ui3 body #p-trees .card.actc.cur{background:#dfe5c0;border-color:#a9ba7c}
@@ -62,7 +62,7 @@ html.ui3 body .btn:is(.ghost,.getmore,.redtxt,.broke){background:#f6e4c7;color:#
 html.ui3 body .btn:is(.red,.danger,.warn,.pfb){background:linear-gradient(#c9614a,#ae4a35);color:#fffaf0;box-shadow:inset 0 0 0 1.5px #853524,0 2px 0 #7a3021}
 html.ui3 body .btn:disabled{opacity:.6}
 /* boxes and windows */
-html.ui3 body :is(.card:not(.actc),.sk,.gss,.sgrp,.box,.tip,.soonbox,.set.profrow,.dailybox,.aphead>div,.gsk div,.dlycard,.stile,.achtile,.evcard,.evcard.rot,.evcard.yule,.brow:not(.plate)){background:#fcf3e2;border:1.5px solid #d3b285;border-radius:14px;box-shadow:0 2px 0 #e4c9a0;color:var(--ink)}
+html.ui3 body :is(.card:not(.actc),.sk,.gss,.sgrp,.box,.tip,.soonbox,.set.profrow,.dailybox,.aphead>div,.gsk div,.dlycard,.stile,.achtile,.evcard,.evcard.rot,.evcard.yule,.brow:not(.plate)){background:#fcf1de;border:1.5px solid #d3b285;border-radius:14px;color:var(--ink)}
 html.ui3 body .sk.on{background:#dfe5c0;border-color:#a9ba7c}html.ui3 body .sk .si,html.ui3 body .ic,html.ui3 body .shead>.ic,html.ui3 body .si{background:#f1dcb9;box-shadow:none}
 html.ui3 body .sbox:not(.devbox){background:var(--paper);border:3px solid #b98f63;border-radius:20px;box-shadow:0 0 0 1.5px #8a6440,0 14px 40px rgba(60,35,15,.5);color:var(--ink)}
 html.ui3 body .monsay.ok{background:#dfe5c0;border-color:#a9ba7c}html.ui3 body .monsay.ok b,html.ui3 body .monsay.ok svg{color:#587331}
@@ -73,9 +73,9 @@ html.ui3 body .tabs{background:var(--paper);box-shadow:inset 0 2px 0 #b98f63,ins
 html.ui3 body .tabs button{color:#6b3d1c;gap:1px;border-radius:14px;background:none}html.ui3 body .tabs .lbl{font-size:13.5px}
 html.ui3 body .tabs button[aria-selected=true]{background:linear-gradient(#8ba25e,#728b45);color:#fffdf4;box-shadow:none;text-shadow:0 1px 2px rgba(60,75,25,.6)}
 html.ui3 body .tabs button>svg{width:54px;height:40px;background:center/contain no-repeat}html.ui3 body .tabs button:is([data-tab=skills],[data-tab=quests],[data-tab=bag],[data-tab=home],[data-tab=shop])>svg>*{display:none}
-html.ui3 body .tabs [data-tab=skills]>svg{background-image:url(art/story/skills.webp)}html.ui3 body .tabs [data-tab=quests]>svg{background-image:url(art/story/quests.webp)}html.ui3 body .tabs [data-tab=bag]>svg{background-image:url(art/story/inv.webp)}html.ui3 body .tabs [data-tab=home]>svg{background-image:url(art/story/home.webp)}html.ui3 body .tabs [data-tab=shop]>svg{background-image:url(art/story/shop.webp)}
+html.ui3 body .tabs [data-tab=skills]>svg{background-image:url(art/story/ui-skills.webp)}html.ui3 body .tabs [data-tab=quests]>svg{background-image:url(art/story/ui-quests.webp)}html.ui3 body .tabs [data-tab=bag]>svg{background-image:url(art/story/ui-inventory.webp)}html.ui3 body .tabs [data-tab=home]>svg{background-image:url(art/story/ui-homestead.webp)}html.ui3 body .tabs [data-tab=shop]>svg{background-image:url(art/story/ui-shop.webp)}
 html.ui3 body .tabs [data-tab=more]>svg{height:40px;padding:8px 0;box-sizing:border-box}
-html.ui3 body .tabs .nowtab :is(.ntic,.si){width:54px;height:40px;background:none;border:0;box-shadow:none}html.ui3 body .tabs .nowtab .si img{width:100%;height:100%;object-fit:contain}html.ui3 body .tabs .nowtab[title=Logging] img{content:url(art/story/stump.webp)}
+html.ui3 body .tabs .nowtab :is(.ntic,.si){width:54px;height:40px;background:none;border:0;box-shadow:none}html.ui3 body .tabs .nowtab .si img{width:100%;height:100%;object-fit:contain}html.ui3 body .tabs .nowtab[title=Logging] img{content:url(art/story/ui-logging.webp)}
 @media (orientation:portrait){
   html.ui3 body[data-stage] .scene{width:100%;margin:0;aspect-ratio:3/2;max-height:44dvh}html.ui3 body[data-stage] main{padding-top:10px}
 }
@@ -126,7 +126,7 @@ html.ui3 body #p-trees .card.actc>div>b{white-space:nowrap}
 html.ui3 body :is(.placecur,.plchg,.lt,.lt.rare,.bti.rf,.dday,.dday.next,.dday.pt,.dday.got,.sic,.crg>div,.eqsk,.tqempty,.chips2>span,.src,.evsk>li,.yutitle,.dqtimes>span,.dqbon,.money section,.wkkinds button,.bslot,.stg div,.tgl){background:#f3e0c0;color:#5a3319;border-color:#d9bd95}
 html.ui3 body .sk .si,html.ui3 body .shead .si,html.ui3 body .si{background:#f3e0c0}
 html.ui3 body .dday.next{border-color:#6c8843;box-shadow:0 0 0 1px #6c8843}html.ui3 body .dday.next small{color:#587331}html.ui3 body .dday.got>i{color:#587331}
-html.ui3 body .placecur{background:#fcf3e2;border:1.5px solid #cfae84}html.ui3 body .placecur :is(b,small,span){color:#5a3319}
+html.ui3 body .placecur{background:#fcf1de;border:1.5px solid #cfae84}html.ui3 body .placecur :is(b,small,span){color:#5a3319}
 html.ui3 body .stile :is(small,em){color:#76532f}html.ui3 body .stile .btn.broke{color:#8d6b48}
 html.ui3 body .xpcut{color:#b04a34}html.ui3 body .rtag{color:#8a4fc0}html.ui3 body .rtag.ra{color:#2f6fb0}
 html.ui3 body .missing{background:#f6dccb;color:#a3432e;border-color:#cf8d77}html.ui3 body .needs.miss{color:#b04a34}
@@ -162,7 +162,7 @@ html.ui3 body .now.compact .nw :is(small,small *):not(#nowXp){color:#876447!impo
 html.ui3 body .achtile small.atpts{color:#a0621f!important}
 html.ui3 body .evtop{padding:12px 14px!important}
 html.ui3 body .evsum{padding:0 2px}
-html.ui3 body .set.dvmode.on{border-color:#6c8843;background:#dfe5c0}html.ui3 body .dvcard,html.ui3 body .devbox{background:#fcf3e2;color:#5a3319}html.ui3 body .devbox{background:#f8e8d0}
+html.ui3 body .set.dvmode.on{border-color:#6c8843;background:#dfe5c0}html.ui3 body .dvcard,html.ui3 body .devbox{background:#fcf1de;color:#5a3319}html.ui3 body .devbox{background:#f8e8d0}
 html.ui3 body .now #nowXp{color:#876447!important}html.ui3 body .now #nowXp b{color:#8a5a1c}
 @media (orientation:portrait) and (min-width:660px){
   html.ui3 body .nowwrap .now.compact .nw #nowXp{z-index:1;right:0;width:auto;font:600 12.5px/1 var(--sans);color:#fffaf0!important;text-shadow:0 1px 2px rgba(60,40,15,.85);padding-right:10px}
@@ -184,3 +184,35 @@ html.ui3 body .now #nowXp{color:#876447!important}html.ui3 body .now #nowXp b{co
 @media (orientation:portrait) and (min-width:560px){html.ui3 body #p-trees .card.actc:not([data-node]):not(.locked){grid-template-columns:66px minmax(0,1fr) auto;column-gap:14px}html.ui3 body #p-trees .card.actc:not([data-node]) .icn{right:0}}
 html.ui3 body .top .chips{align-items:center}html.ui3 body .top .chip:not(.acchip){align-self:center;height:auto;min-height:36px}
 html.ui3 body .qkstrip{background:#e6ebca;border-color:#a9ba7c;color:#4d5f28}html.ui3 body .qkstrip :is(b,small,span){color:#4d5f28}
+
+/* ===== THE PARCHMENT UI KIT: the user's own pieces (art/story/ui-*.webp, cleaned by story/kit.py). Each is stretched from its corners, so any size keeps the same edge.
+   A 1px see-through border carries the picture; the color under it is the same as the middle of the picture ===== */
+html.ui3{--kpanel:url(art/story/ui-panel.webp) 30 fill/13px stretch;--kbar:url(art/story/ui-activity-panel.webp) 28 fill/12px stretch;--kgreen:url(art/story/ui-button-primary.webp) 24 fill/10px stretch;--ktan:url(art/story/ui-button-secondary.webp) 22 fill/10px stretch;--kgold:url(art/story/ui-button-gold.webp) 24 fill/10px stretch;--kred:url(art/story/ui-button-red.webp) 24 fill/10px stretch;
+  --kpg:url(art/story/ui-pill-green.webp) 24 26 fill/14px stretch;--kpt:url(art/story/ui-pill-tan.webp) 27 28 fill/16px stretch;--ktrack:url(art/story/ui-progress-track.webp) 16 17 fill/10px stretch;--kfill:url(art/story/ui-progress-fill.webp) 16 17 fill/10px stretch;--line3:url(art/story/ui-divider.webp) 0 0/8px 3px repeat-x}
+html.ui3 body .nowwrap .nowpager{border-radius:12px}html.ui3 body .nowwrap .now{background:none;border:1px solid transparent;border-image:var(--kbar);border-radius:12px}
+html.ui3 body :is(.stage>.skov,#p-trees .list:has(.actc)){background:none;border:1px solid transparent;border-image:var(--kpanel);border-radius:13px}
+html.ui3 body .btn{background:#6e8745;border:1px solid transparent;border-image:var(--kgreen);border-radius:10px;background-clip:padding-box;box-shadow:none}
+html.ui3 body .btn:is(.gold,.pz),html.ui3 body .card .btn.ibtn.pz{background:#ac6c25;background-clip:padding-box;border-image:var(--kgold);box-shadow:none}
+html.ui3 body .btn:is(.ghost,.getmore,.redtxt,.broke){background:#f2e2c1;background-clip:padding-box;border-image:var(--ktan);box-shadow:none}
+html.ui3 body .btn:is(.red,.danger,.warn,.pfb){background:#b4533c;background-clip:padding-box;border-image:var(--kred);box-shadow:none}
+html.ui3 body .npause{background:none;border:1px solid transparent;border-image:var(--kgreen);border-radius:10px;box-shadow:none}
+html.ui3 body :is(.nbtns .nqueue,.nbtns #nowCalc,.qadd){background:none;border:1px solid transparent;border-image:var(--ktan);border-radius:10px;box-shadow:none}
+html.ui3 body .top .chip:not(.acchip),html.ui3 body .acchip:not(.in){background:none;border:1px solid transparent;border-image:var(--kpt);box-shadow:none}
+html.ui3 body .now.compact .nlv b{background:none;border:1px solid transparent;border-image:var(--kpt);box-shadow:none;padding:2px 11px}
+html.ui3 body :is(.boostpill,.stage>.skov>span:not(.skbar)){background:none;border:1px solid transparent;border-image:var(--kpg);box-shadow:none}html.ui3 body .boostpill{border-image-width:10px}
+html.ui3 body :is(.nbar,.skov .skbar,.mini){background:#bb9b6f!important;box-shadow:inset 0 0 0 1px #c7a57a}html.ui3 body :is(.nbar i,.skbar i,.mini i){background:var(--gn);box-shadow:inset 0 0 0 1px #77914c}
+html.ui3 body .stage>.skov .skbar{background:none!important;box-shadow:none;border:1px solid transparent;border-image:var(--ktrack);border-radius:99px;box-sizing:border-box}html.ui3 body .stage>.skov .skbar i{background:none;border:1px solid transparent;border-image:var(--kfill);box-shadow:none;position:absolute;left:-1px;top:-1px;bottom:-1px;height:auto;box-sizing:border-box}
+html.ui3 body .seg{background:#efdab6;border:1px solid #cdb189;border-radius:12px}html.ui3 body .seg button[aria-selected=true]{background:none;border:1px solid transparent;border-image:var(--kgreen);box-shadow:none}
+html.ui3 body #p-trees>.eqseg{background:none;border:0}html.ui3 body #p-trees>.eqseg button{background:none;border:1px solid transparent;border-image:url(art/story/ui-tab-inactive.webp) 28 28 8 fill/12px 12px 3px stretch;box-shadow:none;border-radius:12px 12px 0 0}
+html.ui3 body #p-trees>.eqseg button[aria-selected=true]{background:none;border:1px solid transparent;border-image:url(art/story/ui-tab-active.webp) 28 28 8 fill/12px 12px 3px stretch;box-shadow:none}
+html.ui3 body .tabs button[aria-selected=true]{background:none;border:1px solid transparent;border-image:url(art/story/ui-nav-selected.webp) 27 fill/12px stretch}
+html.ui3 body .top{background:var(--line3),var(--paper);background-position:0 100%,0 0;box-shadow:none}html.ui3 body .tabs{background:var(--line3),var(--paper);box-shadow:0 -1px 0 #b98f63,0 -3px 10px rgba(110,70,30,.14)}
+/* the picture frame: thin bands of wood over the edge of the scene */
+html.ui3 body .scene{border:0;border-radius:13px;box-shadow:none}
+html.ui3 body .scene::before{display:block;content:"";position:absolute;inset:0;z-index:4;pointer-events:none;border:1px solid transparent;border-image:url(art/story/ui-frame.webp) 136/17px stretch;background:none;box-shadow:none}
+html.ui3 body .sceneinfo{z-index:5;box-shadow:0 0 0 1px #b98f63,0 1px 3px rgba(70,40,10,.3)}
+html.ui3 body :is(.card:not(.actc),.sk,.gss,.sgrp,.box,.tip,.soonbox,.set.profrow,.dailybox,.aphead>div,.gsk div,.dlycard,.stile,.achtile,.evcard,.evcard.rot,.evcard.yule,.brow:not(.plate)){border:1px solid #cdac80;border-radius:13px}html.ui3 body .sk.on{border-color:#a9ba7c}
+html.ui3 body .sbox:not(.devbox){border:5px solid transparent;border-image:url(art/story/ui-frame.webp) 136/17px stretch;background-clip:border-box;background-origin:border-box;border-radius:13px;box-shadow:0 14px 40px rgba(60,35,15,.5)}
+html.ui3 body img.coin{content:url(art/story/ui-coin-gold.webp);filter:none}html.ui3 body img.plat{content:url(art/story/ui-coin-silver.webp);filter:none}
+html.ui3 body .tabs [data-tab=home].hnew[aria-selected=true]{color:#fffdf4}
+html.ui3 body .who .ttl.tb{flex:none;width:max-content;max-width:none;align-self:flex-start}
