@@ -313,7 +313,7 @@ const gemIcon = k => { const id = 'gm' + (++icN); return `<svg viewBox="0 0 40 4
   <path d="M31 4l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff" opacity=".9"/></svg>`; };
 function itemIcon(id) {
   const it = ITEMS[id], k = it.look || {};
-  if (k.iconImg) return `<img class="iimg" src="${id === 'hat_trapper' && typeof story === 'function' && story('logging') ? 'art/story/item-hat_trapper.webp' : k.iconImg}" alt="" draggable="false" loading="lazy" decoding="async">`;   // hand-painted icon
+  if (k.iconImg) return `<img class="iimg" src="${['hat_trapper', 'axe_moon', 'axe_ember'].includes(id) && typeof story === 'function' && story('logging') ? `art/story/item-${id}.webp` : k.iconImg}" alt="" draggable="false" loading="lazy" decoding="async">`;   // hand-painted icon
   if (k.gicon) return gearIcon(k);   // forged gear without its painted icon yet
   if (k.gem) return gemIcon(k);
   if (k.jewel) return jewelIcon(k.jewel, it.insc);   // 0.1.86: drawn ring or amulet until painted ones
