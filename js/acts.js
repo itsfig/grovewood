@@ -160,6 +160,7 @@ function actFrame(now) {
   const root = $('hero').firstElementChild; if (!root || !root.dataset?.act) return;
   const sk = vs, a = shown(), K0 = actKey(sk, a), K = typeof storyAct === 'function' ? storyAct(K0) : K0, s = sk === S.act.skill ? actNow(K, now) : null; let f = s ? s.f : 0;
   if (K === 'pick' && s && caughtAt) f = pickCaught(now, f);
+  if (K === 'stpocket' && s && caughtAt) f = pocketCaught(now, f);
   root.querySelectorAll('.actf').forEach(el => { if (el.dataset.f != f) { el.dataset.f = f; el.setAttribute('x', -el.dataset.w * f); } });
   /* the hits of a try's own loops: chips and sound when the tool lands, not once a swing */
   if (s && ACTS[K].every === 'try') { const h = Math.round(s.land - s.L); if (actHitN && h - actHitN > s.L * .5 && s.dt < 200) actHit(K); actHitN = h; }

@@ -1911,7 +1911,7 @@ STORY.fishing = { quiet: true, n: 12, w: 512, h: 512, at: 300, still: '28 66 310
   girl: a => { const k = FISH_AT(a), P = FISH_PL[k], w = 512 * FISH_S; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="${P.shade}" stop-opacity=".5"/><stop offset="1" stop-color="${P.shade}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${P.x + 185 * FISH_S}" cy="${P.base - 1}" rx="42" ry="5" fill="url(#stShade)"/><svg x="${P.x}" y="${P.base - 422 * FISH_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden"><image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${fisherPic(fishSet(loadout('fishing'), a.tool))}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; } };
 /* their own timing (js/acts.js plays it): the net lies in the water, the bobber floats and the harpoon is held ready until the try is up */
 const FISH_ACT = { net: 'stnet', pole: 'strod', harpoon: 'stharp' };
-const storyAct = K => { if (K === 'cooking' && story('cooking')) { cookActs(); return 'stcook'; } if (K === 'jewel' && story('jewel')) { jewelActs(); return 'stjewel'; } if (K === 'faith' && story('faith')) { faithActs(); return 'stfaith'; } if (K === 'fletching' && story('fletching')) { fletchActs(); return FLETCH_AT(shown()) === 'carve' ? 'stcarve' : 'stfiber'; } if (K === 'crafting' && story('crafting')) { craftActs(); return CRAFT_AT(shown()) === 'tan' ? 'sttan' : 'stsew'; } if (K === 'smithing' && story('smithing')) { smithActs(); return SMITH_AT(shown()) === 'furnace' ? 'stfurnace' : 'stanvil'; } if (!FISH_ACT[K] || !story('fishing')) return K; if (!ACTS.stnet) fishActs(); return FISH_ACT[K]; };   // js/acts.js loads after this file, so its tables are filled the first time they're needed
+const storyAct = K => { if (K === 'pick' && story('pickpocketing')) { pocketActs(); return 'stpocket'; } if (K === 'cooking' && story('cooking')) { cookActs(); return 'stcook'; } if (K === 'jewel' && story('jewel')) { jewelActs(); return 'stjewel'; } if (K === 'faith' && story('faith')) { faithActs(); return 'stfaith'; } if (K === 'fletching' && story('fletching')) { fletchActs(); return FLETCH_AT(shown()) === 'carve' ? 'stcarve' : 'stfiber'; } if (K === 'crafting' && story('crafting')) { craftActs(); return CRAFT_AT(shown()) === 'tan' ? 'sttan' : 'stsew'; } if (K === 'smithing' && story('smithing')) { smithActs(); return SMITH_AT(shown()) === 'furnace' ? 'stfurnace' : 'stanvil'; } if (!FISH_ACT[K] || !story('fishing')) return K; if (!ACTS.stnet) fishActs(); return FISH_ACT[K]; };   // js/acts.js loads after this file, so its tables are filled the first time they're needed
 const FISH_XY = { f: { net: { 9: [329, 384], 10: [244, 358], 11: [209, 350], 0: [207, 350] }, tip: [[335, 191], [348, 190], [334, 146], 0, 0, [436, 150], [437, 184], [432, 257], [418, 267], [380, 202], [350, 169], [338, 176]], back: [58, 180], own: 5, bob: [26, 30],
     harp: { 7: [458, 410, 36], 8: [436, 395, 31], 9: [386, 360, 26], 10: [342, 363, 26], 11: [332, 360, 26], 0: [338, 366, 26], 1: [339, 368, 26] } },
   m: { net: { 9: [344, 368], 10: [263, 336], 11: [213, 328], 0: [208, 330] }, tip: [[324, 134], [330, 144], 0, 0, 0, [404, 155], [431, 205], [441, 250], [410, 273], [386, 218], [333, 160], [325, 135]], back: [70, 110], own: 5, bob: [36, 48],
@@ -2027,6 +2027,32 @@ function fishActs() {
     },
   });
 }
+/* Pickpocketing (the user's Cozy Pickpocketing, story/pocket.py): a step, a reach into the pouch, and what was taken comes back in the hand. The villager is his own picture, and turns round when he catches you.
+   The Merchant and the stalls are still the game's own until they have a picture in this look */
+const POCKET_S = .43, POCKET_Y = 205, POCKET_X = 62, POCKET_MAN = { f: 120, m: 109 }, pocketH = () => S.look?.h === 'f' ? 'f' : 'm', pocketPt = p => ({ x: POCKET_X + p[0] * POCKET_S, y: POCKET_Y - 422 * POCKET_S + p[1] * POCKET_S });
+const POCKET_HAND = { f: { 6: [314, 255], 7: [252, 247] }, m: { 6: [272, 244], 7: [238, 234] } };   // where the taken thing is held, on its way to the pocket
+const pocketMid = () => POCKET_X + (256.500 + POCKET_MAN[pocketH()]) * POCKET_S;   // the villager's middle
+const POCKET_BAD = [[6, 90], [7, 330], [8, 520], [9, 620], [10, 760]];   // caught: the hand is snatched back
+const pocketCaught = (now, f) => { const t = now - caughtAt; if (t < 0) return f; for (const [q, end] of POCKET_BAD) if (t < end) return q; return f; };
+function pocketActs() {
+  if (ACTS.stpocket) return;
+  ACTS.stpocket = { ms: [260, 150, 140, 120, 130, 150, 120, 230, 170, 140, 160, 180], hit: 900, every: 'try', once: true, rest: 0 };   // the hand is in the pouch
+  ACT_ITEM.stpocket = (g, top, s, f, a, now) => {
+    const man = document.getElementById('pocketMan');
+    if (man) {   // he turns to you, stays like that for a moment, and turns back
+      const t = caughtAt && s ? now - caughtAt - 90 : -1, hold = Math.min(1500, swingT() * swingsFor(action()) * 1000 - 900), T = 130, k = t < 0 || t > hold + T ? 1 : t < T ? 1 - 2 * t / T : t < hold ? -1 : -1 + 2 * (t - hold) / T, hop = t > 0 && t < 260 ? -5 * Math.sin(t / 260 * Math.PI) : 0, x = pocketMid(), v = `translate(${x} ${hop.toFixed(2)}) scale(${((k < 0 ? -1 : 1) * Math.max(.62, Math.abs(k))).toFixed(3)} 1) translate(${-x} 0)`;
+      if (man.dataset.t !== v) { man.dataset.t = v; man.setAttribute('transform', v); }
+    }
+    const p = s && !(caughtAt && now - caughtAt < 2000) && actWon.ok && now - actWon.at < 900 && POCKET_HAND[pocketH()][f], id = p ? actWon.id : '';
+    actPutIn(top, id, id ? actPicAt(id === 'coin' ? 'art/story/ui-coin-gold2.webp' : actItemPic(id), id === 'coin' ? 11.5 : 18) : ''); if (p) { const q = pocketPt(p); actMove(top, q.x, q.y); }
+  };
+}
+STORY.pickpocketing = { n: 12, w: 512, h: 512, at: 226, still: '92 78 212 352', hero: () => `art/story/pocket-${pocketH()}.webp`, more: () => [], tool: () => '', quiet: true, ground: () => POCKET_Y / 240, bg: PICK_BG, spot: () => pocketPt([340, 262]),
+  scene: a => { const k = a.look || {}, m = pocketMid(), sh = (x, w) => `<ellipse cx="${x}" cy="${POCKET_Y - 1}" rx="${w}" ry="5" fill="#1c0f08" opacity=".26"/>`, S_ = POCKET_S;
+    if (a.id === 'pp_man') return `${sh(m, 27)}<g id="pocketMan"><image href="art/story/pocket-man.webp" x="${POCKET_X + (190 + POCKET_MAN[pocketH()]) * S_}" y="${POCKET_Y - 355 * S_}" width="${133 * S_}" height="${360 * S_}"/></g>`;
+    if (k.mark) return `${sh(m, 24)}<svg x="${m - 75}" y="${POCKET_Y - 149}" width="152" height="152" viewBox="0 0 512 512" overflow="hidden"><image id="markPic" href="${k.mark}" width="2560" height="512" preserveAspectRatio="none"/></svg>`;
+    return `${sh(262, 74)}<image href="${k.stall}" x="174" y="${POCKET_Y - 168}" width="174" height="174"/>`; },
+  girl: () => { const w = 512 * POCKET_S; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="#1c0f08" stop-opacity=".55"/><stop offset="1" stop-color="#1c0f08" stop-opacity="0"/></radialGradient></defs><ellipse cx="${POCKET_X + 190 * POCKET_S}" cy="${POCKET_Y - 1}" rx="40" ry="5.500" fill="url(#stShade)"/><svg x="${POCKET_X}" y="${POCKET_Y - 422 * POCKET_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden"><image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="art/story/pocket-${pocketH()}.webp"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; } };
 const story = sk => typeof document !== 'undefined' && document.documentElement?.classList?.contains('ui3') && STORY[sk] || null;
 /* The living woodland (the user's layers, prepared by story/wood2.py). The background itself never moves. What moves: the leaves and the butterfly, the painted clouds, drifting behind the mountains;
    the trees and the plants in front, leaning from their roots; and the river, the painted water carried downstream (36 pictures that loop). Positions are parts of the 2 to 1 painting */
