@@ -3217,3 +3217,8 @@ html.ui3pre{background:#f8e8d0}
 :is(html.ui3,html.ui3pre) .splash small{color:#6b4a30;font:400 15px/1.45 var(--ss);min-height:0}:is(html.ui3,html.ui3pre) .splash.stuck .btn{margin-top:0}
 :is(html.ui3,html.ui3pre) #turnPhone{color:#5f7a3c}:is(html.ui3,html.ui3pre) #turnPhone svg{width:140px;height:80px;margin:0}:is(html.ui3,html.ui3pre) #turnPhone b{color:#6b3a1a;font:600 20px/1.25 var(--sf)}:is(html.ui3,html.ui3pre) #turnPhone small{color:#6b4a30;font:400 15px/1.45 var(--ss)}
 :is(html.ui3,html.ui3pre) .spin{background:url(art/story/leaves-top-left.webp) 2px 2px/84px auto no-repeat,url(art/story/leaves-top-right.webp) calc(100% - 2px) 2px/84px auto no-repeat,url(art/story/leaves-bottom-left.webp) 2px calc(100% - 2px)/70px auto no-repeat,url(art/story/leaves-bottom-right.webp) calc(100% - 2px) calc(100% - 2px)/70px auto no-repeat,#f8e8d0 url(art/story/ui-page.webp) 0 0/360px 110px}
+
+/* 0.1.119y: the Shop's DAILY tag (a daily reward to claim) is gold like EVENT, in the shape and place of the NEW tags so the Shop's picture shows. In More's list both are gold too */
+.tabs [data-tab=shop].evbadge::after,.tabs [data-tab=more].evbadge::after{height:auto;min-width:0;padding:0 5px;border-radius:6px;font-size:9px;line-height:14px}
+@media (orientation:portrait){.tabs [data-tab=shop].evbadge::after{top:-1px;right:auto;left:50%;margin-left:-3px}}
+.moremenu .mnew.mgold{background:linear-gradient(135deg,#f3c75a,#d99a2b);color:#3a2408}

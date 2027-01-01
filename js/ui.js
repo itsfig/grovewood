@@ -3034,7 +3034,7 @@ function toggleMore(btn) {
   if (!m) { m = document.createElement('div'); m.id = 'moreMenu'; m.className = 'moremenu'; m.setAttribute('role', 'menu'); document.body.append(m);
     m.addEventListener('click', e => { const t = e.target.closest('[data-more]'); if (t) { closeMore(); t.dataset.more === 'wiki' ? openWiki() : go(t.dataset.more); } }); }   // the Guide from the menu always starts at its front page
   m.innerHTML = MORE_ALL.filter(([id]) => inMore(id)).map(([id, name]) => { const tb = document.querySelector(`.tabs [data-tab=${id}]`), src = tb?.querySelector('svg');
-    const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.up') && !tb.matches('.hnew') ? '<i class="mnew mbuild">BUILD</i>' : tb?.matches('.dot, .hnew, .badge') ? `<i class="mnew">${['inbox', 'journal', 'events'].includes(id) ? tb.dataset.count : id === 'shop' && tb.matches('.badge') ? 'REWARD' : 'NEW'}</i>` : '';
+    const tag = tb?.classList.contains('tablock') ? '<i class="mlock">🔒</i>' : tb?.matches('.up') && !tb.matches('.hnew') ? '<i class="mnew mbuild">BUILD</i>' : tb?.matches('.dot, .hnew, .badge') ? `<i class="mnew${tb.matches('.evbadge') ? ' mgold' : ''}">${['inbox', 'journal', 'events'].includes(id) ? tb.dataset.count : id === 'shop' && tb.matches('.badge') ? 'DAILY' : 'NEW'}</i>` : '';
     return `<button role="menuitem" data-more="${id}"${view === id ? ' aria-current="page"' : ''}>${src ? src.outerHTML : ''}<span>${name}</span>${tag}</button>`; }).join('');
   m.hidden = false; btn.setAttribute('aria-expanded', 'true');
   /* place it next to the button: above a bottom bar, below a top bar, to the right of a side bar */
@@ -3362,9 +3362,9 @@ function tuckTabs(more) {
 function moreDot() {
   const tab = id => document.querySelector(`.tabs [data-tab=${id}]`), num = id => { const t = tab(id); return t.matches('.badge[hidden]') ? parseInt(t.dataset.count) || 0 : 0; };
   const n = ['home', 'shop'].some(id => { const t = tab(id); return t.classList.contains('inmore') && t.matches('.dot, .hnew'); });
-  const sum = num('inbox') + num('journal') + (tab('shop').matches('.inmore.badge') ? 1 : 0), ev = !sum && tab('events').matches('.badge[hidden]'), mail = sum > 9 ? '9+' : sum ? String(sum) : ev ? 'Event' : '';   // unread messages, rewards to claim and the daily reward, as one number; else an event that's waiting
+  const day = tab('shop').matches('.inmore.badge'), news = num('inbox') + num('journal'), sum = news && news + (day ? 1 : 0), ev = !sum && !day && tab('events').matches('.badge[hidden]'), mail = sum > 9 ? '9+' : sum ? String(sum) : day ? 'Daily' : ev ? 'Event' : '', gold = !sum && (day || ev);   // unread messages, rewards to claim and the daily reward, as one number; else the daily reward on its own, or an event that's waiting
   const m = document.querySelector('.tabs [data-tab=more]'), dot = n && !mail; if (m.classList.contains('dot') !== dot) m.classList.toggle('dot', dot);
-  if (mail && m.dataset.count !== mail) m.dataset.count = mail; if (m.classList.contains('badge') !== !!mail) m.classList.toggle('badge', !!mail); if (m.classList.contains('evbadge') !== ev) m.classList.toggle('evbadge', ev);
+  if (mail && m.dataset.count !== mail) m.dataset.count = mail; if (m.classList.contains('badge') !== !!mail) m.classList.toggle('badge', !!mail); if (m.classList.contains('evbadge') !== gold) m.classList.toggle('evbadge', gold);
   /* 0.1.61: when the only news is a free builder with an upgrade you can afford, the badge says BUILD */
   const h = document.querySelector('.tabs [data-tab=home]'), s = document.querySelector('.tabs [data-tab=shop]');
   const build = dot && h.classList.contains('inmore') && h.matches('.up') && !h.matches('.hnew') && !(s.classList.contains('inmore') && s.matches('.dot'));
