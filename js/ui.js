@@ -43,8 +43,8 @@ const short = n => Math.abs(n) >= 1000 && Math.abs(n) < 1e4 ? +(n / 1e3).toFixed
 const pct = v => `${Math.round(v * 100)}%`;
 /* Plural name: an item can set `pl` (or `pl: ''` for words like beef that don't take an s) */
 const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? (isMany(ITEMS[id].name) ? ITEMS[id].name : ITEMS[id].name.replace(/([^aeiou])y$/, '$1ie') + (/ss$/.test(ITEMS[id].name) ? 'es' : 's'));   // platebody -> platebodies
-const skImg = s => /^(logging|mining|fishing|smithing|cooking|crafting|fletching|faith|jewel|pickpocketing)$/.test(s.id) && typeof story === 'function' && story(s.id) ? `art/story/skill-${s.id}.webp` : s.iconImg;
-const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img class="siimg" src="${skImg(s)}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
+const skImg = s => /^(logging|mining|fishing|smithing|cooking|crafting|fletching|faith|jewel|pickpocketing|spirit|taming|farming|alchemy|foraging|exploration)$/.test(s.id) && typeof story === 'function' && story('logging') ? `art/story/skill-${s.id}.webp` : s.iconImg;
+const skillIcon = s => `<span class="si" style="--c:${s.c}">${skImg(s) ? `<img class="siimg" src="${skImg(s)}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
 const isCombat = id => SKILL[id]?.group === 'combat';   // 0.1.90e: rings and amulets belong to no one skill
 /* Things that unlock in a skill between two levels (from, to] */
 function unlocks(sk, from, to) {
