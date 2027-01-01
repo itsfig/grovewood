@@ -171,7 +171,7 @@ function impact() {
       const sk = S.act.skill, spot = sk === 'faith' ? story('faith') ? { x: 236, y: 112 } : { x: BASIN.x + BASIN.w / 2, y: 128 } : sk === 'jewel' ? jewelSpot() : null;
       if (sk === 'faith') {}
       else if (a.steal) {   // it goes from the hand into his pocket, and the numbers rise over whoever (or whatever) he took it from
-        const tx = px(a.look.mark ? 236 : 252), up = a.look.mark && story('pickpocketing') ? 8 : 0;   // up: clear of the villager's head, who is taller in the storybook look
+        const tx = px(a.look.mark ? 236 : story('pickpocketing') ? 262 : 252), up = a.look.mark && story('pickpocketing') ? 8 : 0;   // up: clear of the villager's head, who is taller in the storybook look
         if (!actHas(sk)) dropItem(r.drop, { x: STEAL_AT.x, y: STEAL_AT.y, fall: 0, dx: -58 }, 'grab');   // the new heroes hold it in their hand
         float(`+${r.n} ${plural(r.drop, r.n)}`, '', (a.look.mark ? 15 - up : 12) + '%', 80, tx); float(`+${r.x} XP`, 'xp', (a.look.mark ? 23 - up : 20) + '%', 240, tx);
         (r.extra || []).forEach((e, i) => float(`+${e.n} ${plural(e.id, e.n)}`, '', (a.look.mark ? 31 : 28) + 8 * i + '%', 320, tx));

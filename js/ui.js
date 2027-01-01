@@ -135,7 +135,7 @@ function fitView() {
   const fit = stageView() && sc.clientHeight > 0, ar = fit ? sc.clientWidth / sc.clientHeight : 1.5;
   const w = Math.max(240, Math.min(720, 240 * ar));                 // the painting is 720 x 240
   /* Where the action is: from the character (x 107) to the far edge of the monster, tree, rock or anvil */
-  const k = stageView() ? shown()?.look : null, far = k?.mark ? 270 : k?.stall ? 326 : k?.monster ? monFar(k) : k?.anvil ? ANV.x + ANV.w : k?.pan ? (story('cooking') ? 278 : 234) : k?.whittle ? (vs === 'crafting' && story('crafting') || (vs === 'fletching' || vs === 'jewel') && story(vs) ? 277 : 233) : k?.basin ? (story('faith') ? 277 : BASIN.x + BASIN.w) : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
+  const k = stageView() ? shown()?.look : null, far = k?.mark ? 270 : k?.stall ? (story('pickpocketing') ? STALL_AT.x + STALL_AT.w - 6 : 326) : k?.monster ? monFar(k) : k?.anvil ? ANV.x + ANV.w : k?.pan ? (story('cooking') ? 278 : 234) : k?.whittle ? (vs === 'crafting' && story('crafting') || (vs === 'fletching' || vs === 'jewel') && story(vs) ? 277 : 233) : k?.basin ? (story('faith') ? 277 : BASIN.x + BASIN.w) : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
     A = (107 + far) / 2;
   const c = A;   // every view centres on the character and their target together
   VB.x = Math.max(-180, Math.min(540 - w, c - w / 2)); VB.w = w; VB.y = 0; VB.h = 240;
@@ -2028,10 +2028,11 @@ function fishActs() {
   });
 }
 /* Pickpocketing (the user's Cozy Pickpocketing, Thief Equipment and NPCs: story/pocket.py, pocketgear.py, npcs.py): a step, a reach into the pouch, and what was taken comes back in the hand.
-   Caught: you hop back while they notice, turn, point and glare; then they turn away again and you step back in. The stalls are still the game's own until they have a picture in this look */
+   Caught: you hop back while they notice, turn, point and glare; then they turn away again and you step back in. The stalls (Market Stalls, story/stalls.py) all stand on the same spot, their first basket under the reaching hand */
 const POCKET_S = .43, POCKET_Y = 205, POCKET_X = 62, POCKET_OFF = { f: 119, m: 109 }, pocketH = () => S.look?.h === 'f' ? 'f' : 'm', pocketPt = p => ({ x: POCKET_X + p[0] * POCKET_S, y: POCKET_Y - 422 * POCKET_S + p[1] * POCKET_S });
 const POCKET_HAND = { f: { 6: [314, 255], 7: [252, 247] }, m: { 6: [272, 244], 7: [238, 234] } };   // where the taken thing is held, on its way to the pocket
 const POCKET_NPC = { pp_man: 'farmer', pp_lady: 'merchant' }, npcPic = id => `art/story/npc-${POCKET_NPC[id]}.webp`;   // who is who. Each: ten poses, 256 x 372
+const STALL_AT = { x: 172, w: 202 }, stallPic = k => `art/story/stall-${/stall-(\w+)/.exec(k.stall)[1].replace('leather', 'hide')}.webp`;
 const pocketPics = l => [`art/story/pocket-${pocketH()}${l.body === 'pick_robe' ? '-robe' : ''}.webp`, l.head === 'pick_mask' && `art/story/pocket-${pocketH()}-mask.webp`].filter(Boolean);
 const NPC_AT = [[60, 1], [180, 2], [300, 3], [400, 4], [490, 5], [610, 6], [1180, 7], [1300, 8], [1410, 9]];   // when each of their poses starts after they catch you (ms)
 /* Being caught, at this moment: your pose, how far you've hopped back, and their pose. null: it's over, or it wasn't a person */
@@ -2057,7 +2058,7 @@ function pocketActs() {
 STORY.pickpocketing = { n: 12, w: 512, h: 512, at: 226, still: '92 78 212 352', hero: l => pocketPics(l)[0], more: l => pocketPics(l).slice(1), tool: () => '', quiet: true, ground: () => POCKET_Y / 240, bg: PICK_BG, spot: () => pocketPt([340, 262]),
   scene: a => { const k = a.look || {}, m = POCKET_X + (256 + POCKET_OFF[pocketH()]) * POCKET_S, sh = (x, w) => `<ellipse cx="${x}" cy="${POCKET_Y - 1}" rx="${w}" ry="5" fill="#1c0f08" opacity=".26"/>`;
     if (POCKET_NPC[a.id]) return `${sh(m, 27)}<svg x="${m - 172 * POCKET_S}" y="${POCKET_Y - 366 * POCKET_S}" width="${256 * POCKET_S}" height="${372 * POCKET_S}" viewBox="0 0 256 372" overflow="hidden"><image id="npcPic" href="${npcPic(a.id)}" width="2560" height="372" preserveAspectRatio="none"/></svg>`;
-    return `${sh(262, 74)}<image href="${k.stall}" x="174" y="${POCKET_Y - 168}" width="174" height="174"/>`; },
+return `<ellipse cx="${STALL_AT.x + 91}" cy="${POCKET_Y - 1.500}" rx="92" ry="6" fill="#1c0f08" opacity=".3"/><image href="${stallPic(k)}" x="${STALL_AT.x}" y="${POCKET_Y - STALL_AT.w * 683 / 880}" width="${STALL_AT.w}" height="${STALL_AT.w * 686 / 880}"/>`; },
   girl: () => { const w = 512 * POCKET_S; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="#1c0f08" stop-opacity=".55"/><stop offset="1" stop-color="#1c0f08" stop-opacity="0"/></radialGradient></defs><g id="pocketYou"><ellipse cx="${POCKET_X + 190 * POCKET_S}" cy="${POCKET_Y - 1}" rx="40" ry="5.500" fill="url(#stShade)"/><g><svg x="${POCKET_X}" y="${POCKET_Y - 422 * POCKET_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden">${pocketPics(loadout('pickpocketing')).map(u => `<image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${u}"/>`).join('')}</svg></g></g><g id="actItem"></g><g id="actTop"></g></g>`; } };
 const story = sk => typeof document !== 'undefined' && document.documentElement?.classList?.contains('ui3') && STORY[sk] || null;
 /* The living woodland (the user's layers, prepared by story/wood2.py). The background itself never moves. What moves: the leaves and the butterfly, the painted clouds, drifting behind the mountains;
