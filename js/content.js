@@ -477,6 +477,9 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.1.119aa', at: '2027-01-01', notes: ['Fixed: on iPhone, your Profile could be dragged around sideways while wearing a title. Pop-ups now only scroll up and down.',
+    'The daily reward is easier to spot: the Claim button glows, and today\'s box stands out more.',
+    'The Upgrades and gloves in the Shop are in a better order.'] },
   { v: '0.1.119z', at: '2027-01-01', notes: ['Small changes behind the scenes'] },
   { v: '0.1.119y', at: '2026-12-31', notes: ['The Shop in the menu now shows a DAILY tag when your daily reward is ready to claim.'] },
   { v: '0.1.119x', at: '2026-12-31', notes: ['Fishing says Missed instead of Failed when a fish gets away', 'Small changes behind the scenes'] },

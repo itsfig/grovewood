@@ -47,11 +47,24 @@ const TP = (() => {
     yule2026:  { bg: ['#1c6b3c', '#0f2a1c', '#8c1f24'], edge: '#ffe9a8', tx: '#fffaf0', gem: '#e0342c', d: G('a', '#8fe07a', '#2f9a4c', '#125a2a') + G('b', '#ff9080', '#dc2c2c', '#840f14') + G('c', '#fffbe0', '#ffd860', '#c08a14'), art: () => both(d => [22, 52, 82, 112, 142].map((a, i) => at(d * a, 27, `<g transform="rotate(${d * (i % 2 ? 22 : -14)})"><path d="M0 4C-3 1-8 1-7-3C-4-4-5-8-9-9C-6-11-5-13-7-17C-3-16-2-19 0-24C2-19 3-16 7-17C5-13 6-11 9-9C5-8 4-4 7-3C8 1 3 1 0 4Z" fill="url(#a)" stroke="#0c3318" stroke-width="1.5" stroke-linejoin="round"/><path d="M0 2V-18" stroke="#d8ffc4" stroke-width="1.1" opacity=".75"/></g>`, 1)).join('')) + both(d => [37, 67, 97, 127].map(a => at(d * a, 30, '<circle r="4" fill="url(#b)" stroke="#5a0a0c" stroke-width="1.3"/><circle cx="-1.3" cy="-1.4" r="1.2" fill="#fff" opacity=".9"/>')).join('')) + at(0, 33, '<path d="M0-17L4.4-5.4L16.5-5L7 2.6L10.3 14L0 7.4L-10.3 14L-7 2.6L-16.5-5L-4.4-5.4Z" fill="url(#c)" stroke="#6b4808" stroke-width="1.8" stroke-linejoin="round"/>', .92) + `<g transform="translate(50 84)"><path d="M-3 3L-11 17L-5 15L-2 19L1 5ZM3 3L11 17L5 15L2 19L-1 5Z" fill="#b01c20" stroke="#4a080a" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 0C-6-9-18-9-18 0C-18 8-6 8 0 0C6-9 18-9 18 0C18 8 6 8 0 0Z" fill="url(#b)" stroke="#4a080a" stroke-width="1.6" stroke-linejoin="round"/><circle r="4.2" fill="#f04a40" stroke="#4a080a" stroke-width="1.5"/></g>` + disc('#0e3a20', '#ffe9a8', 26) },
   };
   const pic = s => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 108 108">${s}</svg>`)}`;
-  for (const k in P) { const p = P[k], a = p.art(); p.L = pic(`<defs>${p.d}</defs>${a}`);
-    p.R = pic(`<defs>${p.d}</defs>${a}<circle cx="50" cy="50" r="16" fill="${p.gem}" stroke="#1c1410" stroke-width="2.4"/><path d="M39 45Q43 37 52 37" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/><path d="M61 54Q58 62 49 63" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round" opacity=".2"/>`); }
+  for (const k in P) { const p = P[k], a = p.art(); p.svL = `<defs>${p.d}</defs>${a}`; p.L = pic(p.svL);
+    p.R = pic(p.svR = `<defs>${p.d}</defs>${a}<circle cx="50" cy="50" r="16" fill="${p.gem}" stroke="#1c1410" stroke-width="2.4"/><path d="M39 45Q43 37 52 37" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/><path d="M61 54Q58 62 49 63" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round" opacity=".2"/>`); }
+  /* The storybook look: the same drawings in its colors. Softer and warmer, and the darkest lines are brown instead of black */
+  P.tone = h => {
+    if (h.length < 7) h = '#' + [...h.slice(1)].map(c => c + c).join('');
+    let [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const l = r * .3 + g * .59 + b * .11, mix = (c, k) => { r += (c[0] - r) * k; g += (c[1] - g) * k; b += (c[2] - b) * k; };
+    mix([l, l, l], .08); mix([l * 1.14 + 4, l * .98, l * .78], .24);          // less bright, a bit of brown in everything
+    if (l < 72) mix([96, 60, 34], .62 * (1 - l / 72)); else if (l > 205) mix([255, 246, 226], .6);   // black lines to brown, white to cream
+    return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  };
+  P.story = id => { const p = P[id], f = s => s.replace(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi, P.tone), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = v => '#' + v.map(c => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0')).join('');
+    const A = rgb(P.tone(p.bg[0])).map(c => c * 1.1 + 8), C = rgb(P.tone(p.bg[2])).map(c => c * 1.1 + 8), M = A.map((c, i) => (c + C[i]) / 2 * .84);   // the middle: the same color, a little deeper (not nearly black)
+    return p.st || (p.st = { bg: [A, M, C].map(hex), edge: P.tone(p.edge), tx: P.tone(p.tx), L: pic(f(p.svL)), R: pic(f(p.svR)) }); };
+  for (const k of ['tone', 'story']) Object.defineProperty(P, k, { enumerable: false });
   return P;
 })();
+const ttLook = t => { const p = TP[t?.id]; return p && typeof storyOn === 'function' && storyOn() ? TP.story(t.id) : p; };   // a title's colors and pictures in the look that's on
 /* The banner's style and pictures for a Rankings row, and the title as a small badge everywhere else */
-const plateCss = t => { const p = TP[t?.id]; return p ? ` style="--p1:${p.bg[0]};--p2:${p.bg[1]};--p3:${p.bg[2]};--pe:${p.edge};--pt:${p.tx}"` : ''; };
-const plateArt = t => { const p = TP[t?.id]; return p ? `<i class="plb"></i><img class="pll" src="${p.L}" alt=""><img class="plr" src="${p.R}" alt="">` : ''; };
-const titleBadge = t => { const p = TP[t?.id]; return !t ? '' : p ? `<span class="ttl tb"${plateCss(t)}><img src="${p.R}" alt="">${t.name}</span>` : `<span class="ttl" style="--tc:${t.c}">${t.name}</span>`; };
+const plateCss = t => { const p = ttLook(t); return p ? ` style="--p1:${p.bg[0]};--p2:${p.bg[1]};--p3:${p.bg[2]};--pe:${p.edge};--pt:${p.tx}"` : ''; };
+const plateArt = t => { const p = ttLook(t); return p ? `<i class="plb"></i><img class="pll" src="${p.L}" alt=""><img class="plr" src="${p.R}" alt="">` : ''; };
+const titleBadge = t => { const p = ttLook(t); return !t ? '' : p ? `<span class="ttl tb"${plateCss(t)}><img src="${p.R}" alt="">${t.name}</span>` : `<span class="ttl" style="--tc:${t.c}">${t.name}</span>`; };

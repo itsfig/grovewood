@@ -214,7 +214,7 @@ function heroStage(cv, { bg = 'art/logging/bg2-normal.webp', top = 16, foot = 26
     const T = top * q, G = H - foot * q, s0 = (G - T) / (A.foot - 8), s1 = Math.max(s0, Math.min((H - T) / near, W / 160)), s = s0 * (s1 / s0) ** z, cy = (G + ((H + T) / 2 - G) * z) - (A.foot + (A.face[1] - A.foot) * z) * s, cx = W * at - (mid + (A.face[0] - mid) * z) * s;
     x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     if (back) { const k = Math.max(W / (back.width * .4), H / (back.height * .9)) * (1 + .5 * z), w = back.width * k, h = back.height * k; x.drawImage(back, W * .5 - w * .49, Math.min(0, Math.max(H - h, G - h * .86 + H * .14 * z)), w, h); }
-    if (pic) { x.fillStyle = 'rgba(20,30,10,.3)'; x.beginPath(); x.ellipse(cx + (mid + 6) * s, cy + (A.foot - 3) * s, 62 * s, 8 * s, 0, 0, 7); x.fill(); x.drawImage(pic, i * A.w, 0, A.w, A.h, cx, cy, A.w * s, A.h * s); }
+    if (pic) { x.fillStyle = 'rgba(20,30,10,.3)'; x.beginPath(); x.ellipse(cx + (mid + (ui3 ? 0 : 6)) * s, cy + (A.foot - 3) * s, 62 * s, 8 * s, 0, 0, 7); x.fill(); x.drawImage(pic, i * A.w, 0, A.w, A.h, cx, cy, A.w * s, A.h * s); }
   };
   requestAnimationFrame(draw);
   return { zoom(v) { to = v; }, stop() { on = false; }, live: () => on, async show(look) { const me = ++job, c = ui3 ? await storyStand(look) : await LK.sheet('idle', look); if (me === job) { pic = c; if (ui3) { A = STORY_STAND[look.h]; mid = A.mid; } last = ''; } return me === job; } };

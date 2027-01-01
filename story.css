@@ -1727,7 +1727,7 @@ html.ui3 body .top{--lf:clamp(66px,13vw,104px);background:url(art/story/leaves-t
   html.ui3 body .tabs button>svg,html.ui3 body .tabs .nowtab :is(.ntic,.si,.si img){height:var(--ni);width:calc(var(--ni)*1.35)}
   html.ui3 body .tabs [data-tab=more]>svg{height:var(--ni);padding:2px 0}
   html.ui3 body .tabs [data-tab=more].badge:not(.build)::after{left:auto;right:calc(50% - 38px);margin:0;top:0}html.ui3 body .tabs [data-tab=more].dot:not(.badge,.build)::after{margin-left:14px;top:3px}
-  html.ui3 body .tabs [data-tab=more].build::after{left:auto;right:2px;margin:0;top:-6px}html.ui3 body .tabs [data-tab=more].build>svg{transform:translateY(3px)}
+  html.ui3 body .tabs [data-tab=more].build::after{left:auto;right:2px;margin:0;top:2px}html.ui3 body .tabs [data-tab=more].build>svg{transform:translateY(4px)}html.ui3 body .tabs [data-tab=more].badge.evbadge:not(.build)::after{top:2px}
 }
 @media (orientation:portrait) and (max-width:559px){html.ui3 body .tabs{--ni:28px}html.ui3 body .tabs button{min-height:52px}}
 
@@ -1740,6 +1740,17 @@ html.ui3 body .drs .drc{flex:0 0 100%;width:auto;gap:4px;cursor:default}html.ui3
 /* The menu's tags (0.1.119y): DAILY and EVENT at the height of the NEW tags, EVENT gold in More's list too, and DAILY green */
 html.ui3 body .tabs .evbadge::after{font-size:var(--t1);line-height:14px}html.ui3 body .moremenu .mnew.mgold{background:linear-gradient(135deg,#f3c75a,#d99a2b);color:#3a2408}
 @media (orientation:portrait){html.ui3 body .tabs .evbadge::after{top:2px}html.ui3 body .tabs [data-tab=shop].evbadge::after{margin-left:-7px}}
-html.ui3 body .tabs :is([data-tab=shop].evbadge,.daybadge)::after{background:#4f6b2c;color:var(--c-on)}
+html.ui3 body .tabs .build::after{line-height:14px}html.ui3 body .tabs :is([data-tab=shop].evbadge,.daybadge,.build)::after{background:#4f6b2c;color:var(--c-on)}
 /* The hero maker: six things to change, three to a row (the storybook heroes have no cape or tunic) */
 html.ui3 body .hmk .hmtabs{display:grid;grid-template-columns:repeat(3,1fr)}
+
+/* Titles (0.1.119aa): the same designs, in storybook colors (js/titles.js, storyTone). Brown lines instead of black, and the place number on the emblem's own middle */
+html.ui3 body .plate .plb{background:linear-gradient(180deg,rgba(255,244,220,.2),rgba(255,244,220,.03) 42%,rgba(60,32,12,.16)),linear-gradient(90deg,var(--p1),var(--p2) 46%,var(--p3));box-shadow:0 0 0 1.5px #5d3a1c,inset 0 0 0 1.5px rgba(74,42,18,.55),inset 0 0 0 3px color-mix(in srgb,var(--pe) 38%,transparent),0 3px 6px rgba(70,40,15,.3)}
+html.ui3 body .plate :is(.pll,.plr){filter:none}html.ui3 body .board .brow.plate .medal:not(.m1):not(.m2):not(.m3){background:none;box-shadow:none;color:var(--c-on);text-shadow:0 1px 2px rgba(50,26,8,.7)}
+html.ui3 body .plate :is(.who b,.val){color:var(--c-on);text-shadow:0 1px 2px rgba(50,26,8,.55)}html.ui3 body .plate :is(.plt,small){color:var(--pt);opacity:1;text-shadow:0 1px 1px rgba(50,26,8,.5)}
+html.ui3 body .ttl.tb{border:1.5px solid var(--pe);box-shadow:0 0 0 1px rgba(93,58,28,.75)}
+html.ui3 body .ttc{border:1.5px solid var(--c-edge);background:linear-gradient(180deg,rgba(74,50,30,.5),rgba(74,50,30,.62)),linear-gradient(160deg,var(--p1),var(--p2) 60%,var(--p3))}html.ui3 body .ttc.got{border-color:var(--pe);background:linear-gradient(180deg,rgba(255,244,220,.16),rgba(60,32,12,.12)),linear-gradient(160deg,var(--p1),var(--p2) 60%,var(--p3));box-shadow:0 0 0 1px rgba(93,58,28,.7)}
+html.ui3 body .ttc b{text-shadow:0 1px 2px rgba(50,26,8,.55)}html.ui3 body .ttc :is(small,em){color:#fbeed2}html.ui3 body .ttc .ttw{background:rgba(52,30,14,.34)}html.ui3 body .ttc.on{box-shadow:0 0 0 2.5px var(--c-page),0 0 0 5px var(--c-green)}html.ui3 body .ttc.on .ttw{background:var(--c-page);color:var(--c-ink)}
+/* The daily reward in the storybook look */
+html.ui3 body .dday.today{border-color:#d9951f;background:#fbe3a4;box-shadow:0 0 0 2.5px #d9951f,0 0 12px rgba(226,160,40,.5)}html.ui3 body .dday.today small{color:#7a4508}
+html.ui3 body .dlyarr{fill:#e2a02a;stroke:#6b3d1c}html.ui3 body .dlyclaim::after{box-shadow:0 0 0 2.5px #eab038,0 0 15px 4px rgba(236,172,44,.8)}

@@ -23,7 +23,7 @@ const dailyTiles = st => { const done = st.due ? st.day : st.day + 1, next = st.
 /* 0.1.102: it lives at the top of the Shop. The whole week always shows, claimed or not (0.1.102a) */
 function dailyCard() {
   const st = dailyState(), days = n => `${n} ${n === 1 ? 'day' : 'days'} in a row`;
-  return `<div class="dlycard${st.due ? '' : ' got'}"><div class="dlytop">${WEALTH}<span><b>Daily reward</b><small>${!st.due ? `${days(st.streak)}<br><span class="nx1">Next in <span data-evtimer="midnight">${hms(untilMidnight())}</span></span>` : st.broke ? 'Your streak started over. Come back every day' : st.streak ? days(st.streak + 1) : 'Come back every day for bigger rewards'}</small></span>${st.due ? `<button class="btn" data-daily="claim">Claim ${dailyGift(DAILY[st.day])}</button>` : '<span class="pill ok">✓ Claimed</span>'}</div><div class="ddays">${dailyTiles(st)}</div></div>`;
+  return `<div class="dlycard${st.due ? '' : ' got'}"><div class="dlytop">${WEALTH}<span><b>Daily reward</b><small>${!st.due ? `${days(st.streak)}<br><span class="nx1">Next in <span data-evtimer="midnight">${hms(untilMidnight())}</span></span>` : st.broke ? 'Your streak started over. Come back every day' : st.streak ? days(st.streak + 1) : 'Come back every day for bigger rewards'}</small></span>${st.due ? `<svg class="dlyarr" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.2h9V4.4L21.4 12 12 19.6v-4.8H3z"/></svg><button class="btn dlyclaim" data-daily="claim">Claim ${dailyGift(DAILY[st.day])}</button>` : '<span class="pill ok">✓ Claimed</span>'}</div><div class="ddays">${dailyTiles(st)}</div></div>`;
 }
 /* A brand-new player's very first one still comes as a pop-up, and says where to find it from then on */
 function openDaily() {
