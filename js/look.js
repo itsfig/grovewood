@@ -133,31 +133,91 @@ const LK = (() => {
     });
     return c;
   }
-  return { sheet, face, load, layer, canvas, lookKey };
+  /* The storybook heroes. Their map (art/story/look/) says for every dot which two parts it belongs to (red: first x 16 + second) and how much of each (green, blue).
+     One pose at a time with a breath in between, so the game never stops. Gives back a canvas as big as the sheet x k */
+  async function story(im, mk, h, look, k = 1, N = 12) {
+    const R = STORY_REF[h], w = Math.round(im.naturalWidth / 12), H = im.naturalHeight, kw = Math.round(w * k), kh = Math.round(H * k), c = canvas(kw * N, kh), x = c.getContext('2d'), one = canvas(w, H), t = one.getContext('2d', { willReadFrequently: true }), two = canvas(w, H), q = two.getContext('2d', { willReadFrequently: true });
+    const luts = STORY_PARTS.map(p => p && look[p] !== R.own[p] && p !== 'skin' ? lut(R[p], lookColor(p, look[p])[2], p === 'eyes') : null), skin = look.skin !== R.own.skin ? skinTone(R.skin, lookColor('skin', look.skin)[2], look.skin) : null, does = STORY_PARTS.map((p, i) => !!luts[i] || p === 'skin' && !!skin);
+    x.imageSmoothingQuality = 'high'; q.imageSmoothingEnabled = false;   // a map's numbers must never be mixed
+    const mw = mk.naturalWidth / 12, sm = canvas(Math.ceil(w / 8), Math.ceil(H / 8)), z = sm.getContext('2d', { willReadFrequently: true });
+    for (let f = 0; f < N; f++) {
+      if (f) await new Promise(ok => setTimeout(ok, 0));
+      t.clearRect(0, 0, w, H); t.drawImage(im, f * w, 0, w, H, 0, 0, w, H); q.clearRect(0, 0, w, H); q.drawImage(mk, f * mw, 0, mw, mk.naturalHeight, 0, 0, w, H);
+      z.clearRect(0, 0, sm.width, sm.height); z.drawImage(one, 0, 0, sm.width, sm.height); const e = z.getImageData(0, 0, sm.width, sm.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;   // only where something is drawn
+      for (let i = 3, n = 0; i < e.length; i += 4, n++) if (e[i]) { const c = n % sm.width, r = (n - c) / sm.width; if (c < x0) x0 = c; if (c > x1) x1 = c; if (r < y0) y0 = r; if (r > y1) y1 = r; }
+      if (x1 < 0) continue; x0 = Math.max(0, x0 * 8 - 8); y0 = Math.max(0, y0 * 8 - 8); const W1 = Math.min(w, x1 * 8 + 16) - x0, H1 = Math.min(H, y1 * 8 + 16) - y0;
+      const D = t.getImageData(x0, y0, W1, H1), d = D.data, m = q.getImageData(x0, y0, W1, H1).data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (!d[i + 3] || !m[i]) continue; const a = m[i] >> 4, b = m[i] & 15, A = does[a], B = b && does[b]; if (!A && !B) continue;
+        const r = d[i], g = d[i + 1], u = d[i + 2], y = Math.round(r * .3 + g * .59 + u * .11) * 3; let wa = A ? m[i + 1] / 255 : 0, wb = B ? m[i + 2] / 255 : 0, o = Math.max(0, 1 - wa - wb), R0 = r * o, G0 = g * o, B0 = u * o;
+        if (A) { const l = luts[a]; if (l) { R0 += l[y] * wa; G0 += l[y + 1] * wa; B0 += l[y + 2] * wa; } else { const z = skin.px(d, i, 1); R0 += z[0] * wa; G0 += z[1] * wa; B0 += z[2] * wa; } }
+        if (B) { const l = luts[b]; if (l) { R0 += l[y] * wb; G0 += l[y + 1] * wb; B0 += l[y + 2] * wb; } else { const z = skin.px(d, i, 1); R0 += z[0] * wb; G0 += z[1] * wb; B0 += z[2] * wb; } }
+        d[i] = R0; d[i + 1] = G0; d[i + 2] = B0;
+      }
+      t.putImageData(D, x0, y0); x.drawImage(one, 0, 0, w, H, f * kw, 0, kw, kh);
+    }
+    one.width = two.width = sm.width = 0; return c;
+  }
+  return { sheet, face, load, layer, canvas, lookKey, story };
 })();
+
+/* ---------- your colours on the storybook heroes ----------
+   STORY_REF: the colours they were drawn in (own: which of yours those are; picking them needs no work at all). STORY_LOOKS: the sheets that have a map */
+const STORY_PARTS = [null, 'hair', 'skin', 'eyes', 'shirt', 'pants', 'leather'];
+const STORY_REF = {
+  m: { own: { skin: '2', hair: 'brown', eyes: 'green', shirt: 'cream', pants: 'brown', leather: 'brown' }, skin: [85.9, 10.8, 18.6], hair: [178, 118, 91], eyes: [105, 93, 55], shirt: [227, 193, 172], pants: [130, 96, 79], leather: [145, 107, 90] },
+  f: { own: { skin: '2', hair: 'blonde', eyes: 'brown', shirt: 'cream', pants: 'brown', leather: 'brown' }, skin: [87.2, 9.9, 18.2], hair: [245, 199, 162], eyes: [107, 64, 42], shirt: [224, 186, 159], pants: [125, 92, 74], leather: [144, 103, 81] },
+};
+const STORY_LOOKS = new Set('cook-f cook-f-apron2 cook-f-hat2 cook-m-apron2 cook-m-hat2 cook-m-t craft-f-sew craft-f-sew-apron craft-f-sew-hat craft-f-tan craft-f-tan-apron craft-f-tan-hat craft-m-sew-apron craft-m-sew-hat craft-m-sew-t craft-m-tan-apron craft-m-tan-hat craft-m-tan-t faith-f faith-f-robe faith-m-robe-t faith-m-t fisher-f-harpoon fisher-f-harpoon2h fisher-f-harpoonh fisher-f-net fisher-f-neth fisher-f-rod fisher-f-rod2h fisher-f-rodh fisher-m-harpoon-t fisher-m-harpoon2h fisher-m-harpoonh fisher-m-net-t fisher-m-neth fisher-m-rod-t fisher-m-rod2h fisher-m-rodh fletch-f-carve fletch-f-carve-apron fletch-f-carve-hat fletch-f-fiber fletch-f-fiber-apron fletch-f-fiber-hat fletch-m-carve-apron fletch-m-carve-hat fletch-m-carve-t fletch-m-fiber-apron fletch-m-fiber-hat fletch-m-fiber-t jewel-f jewel-f-apron jewel-m-apron-t jewel-m-t logger-f-000 logger-f-001 logger-f-010 logger-f-011 logger-f-100 logger-f-101 logger-f-110 logger-f-111 logger-m-000 logger-m-001 logger-m-010 logger-m-011 logger-m-100 logger-m-101 logger-m-110 logger-m-111 miner-f-00 miner-f-01 miner-f-10 miner-f-11 miner-m-00 miner-m-01 miner-m-10 miner-m-11 pocket-f pocket-f-robe pocket-m pocket-m-robe smith-f-anvil2 smith-f-anvil2-apron smith-f-anvil2-goggles smith-f-furnace smith-f-furnace-apron smith-f-furnace-goggles smith-m-anvil2-apron smith-m-anvil2-goggles smith-m-anvil2-t smith-m-furnace-apron smith-m-furnace-goggles smith-m-furnace-t'.split(' ')), storyPics2 = new Map(), STORY_KEEP = 6;   // finished pictures: sheet|colours -> { url, ready }, the last few kept
+const storyHero = n => /(^|-)f(-|$)/.test(n) ? 'f' : 'm';
+/* A scene's pictures with your colours in them. What isn't ready yet keeps its own address, and is swapped when it is (storyMade) */
+function storyDress(html) {
+  return html.replace(/href="art\/story\/([\w-]+)\.webp"/g, (all, n) => {
+    if (!STORY_LOOKS.has(n)) return all; const look = cleanLook(S.look), h = storyHero(n), own = STORY_REF[h].own; if (Object.keys(own).every(p => look[p] === own[p])) return all;
+    const p = storyMake(n, h, look); return p.url ? `href="${p.url}"` : `data-dress="${p.key}" ${all}`;
+  });
+}
+function storyMake(n, h, look) {
+  const key = n + '|' + Object.keys(STORY_REF[h].own).map(p => look[p]).join('.'); let p = storyPics2.get(key); if (p) { storyPics2.delete(key); storyPics2.set(key, p); return p; }
+  p = { key, url: '', ready: null }; storyPics2.set(key, p);
+  p.ready = (async () => {
+    const [im, mk] = await Promise.all([LK.load(`art/story/${n}.webp`), LK.load(`art/story/look/${n}.webp`)]), cv = await LK.story(im, mk, h, look, im.naturalWidth > 8000 ? .62 : 1), u = await actUrl(cv); cv.width = 0;
+    await new Promise(ok => { const i = p.img = new Image(); i.onload = i.onerror = ok; i.src = u; }); p.url = u; storyMade(p);
+  })().catch(() => { if (storyPics2.get(key) === p) setTimeout(() => storyPics2.delete(key), 4000); storyMade(p); });
+  for (const [k, v] of storyPics2) { if (storyPics2.size <= STORY_KEEP) break; if (k !== key && v.url && !document.querySelector(`image[href="${v.url}"]`)) { storyPics2.delete(k); URL.revokeObjectURL(v.url); } }
+  return p;
+}
+function storyMade(p) { document.querySelectorAll(`[data-dress="${CSS.escape(p.key)}"]`).forEach(e => { if (p.url) e.setAttribute('href', p.url); e.removeAttribute('data-dress'); }); }
 
 /* ---------- a hero standing in a place ----------
    heroStage(canvas): .show(look), .zoom(1 for the face, 0 for the whole hero), .stop() */
 /* 0.1.118b: Safari (and every browser on iPhone and iPad) redraws the whole pop-up window each time a picture inside it moves. In a tall window
    that left it flickering and blank, so heroes stand still there. The welcome screens and the hero maker aren't in that window and still move */
 const POP_STILL = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\/|Chromium|Android/.test(navigator.userAgent);
+/* In the storybook look the hero standing in the maker and in your profile is the storybook one (the standing pose from Pickpocketing). left, mid: where the drawing starts, and the middle of the feet */
+const STORY_STAND = { m: { n: 'pocket-m', x: 105, y: 84, w: 172, h: 346, foot: 338, mid: 85, face: [95, 84] }, f: { n: 'pocket-f', x: 105, y: 84, w: 172, h: 346, foot: 336, mid: 82, face: [90, 100] } };
+const storyOn = () => document.documentElement.classList.contains('ui3');
+async function storyStand(look, box) {   // one pose, in these colours: a canvas. box: just a part of it
+  const A = STORY_STAND[look.h], [im, mk] = await Promise.all([LK.load(`art/story/${A.n}.webp`), LK.load(`art/story/look/${A.n}.webp`)]), one = await LK.story(im, mk, look.h, look, 1, 1), b = box || [A.x, A.y, A.w, A.h], c = LK.canvas(b[2], b[3]);
+  c.getContext('2d').drawImage(one, b[0], b[1], b[2], b[3], 0, 0, b[2], b[3]); one.width = 0; return c;
+}
 function heroStage(cv, { bg = 'art/logging/bg2-normal.webp', top = 16, foot = 26, at = .5, face = 0, near = 168, quiet = false } = {}) {
-  const A = LOOK_ART.idle, x = cv.getContext('2d'), SUM = A.ms.reduce((a, b) => a + b), still = quiet || matchMedia('(prefers-reduced-motion:reduce)').matches; let pic = null, back = null, job = 0, z = face, to = face, last = '', on = true;
+  const ui3 = storyOn(); let A = LOOK_ART.idle, mid = 82; if (ui3) near *= 1.1; const x = cv.getContext('2d'), MS = A.ms, SUM = MS.reduce((a, b) => a + b), still = quiet || matchMedia('(prefers-reduced-motion:reduce)').matches; let pic = null, back = null, job = 0, z = face, to = face, last = '', on = true;
   if (bg) LK.load(bg).then(i => { back = i; last = ''; }).catch(() => {});
   const draw = now => {
     if (!on) return; if (!cv.isConnected) { on = false; return; } requestAnimationFrame(draw);
     const r = cv.getBoundingClientRect(); if (!r.width) return;
     const q = Math.min(3, devicePixelRatio || 1), W = Math.round(r.width * q), H = Math.round(r.height * q); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; last = ''; }
     z = still || Math.abs(to - z) < .003 ? to : z + (to - z) * .16;
-    let t = still ? 0 : now % SUM, i = 0; while (t >= A.ms[i] && i < 11) t -= A.ms[i++];
+    let t = still || ui3 ? 0 : now % SUM, i = 0; while (t >= MS[i] && i < 11) t -= MS[i++];
     const key = i + '|' + z.toFixed(3) + '|' + job; if (key === last) return; last = key;   // nothing moved: no work
-    const T = top * q, G = H - foot * q, s0 = (G - T) / (A.foot - 8), s1 = Math.max(s0, Math.min((H - T) / near, W / 160)), s = s0 * (s1 / s0) ** z, cy = (G + ((H + T) / 2 - G) * z) - (A.foot + (A.face[1] - A.foot) * z) * s, cx = W * at - (82 + (A.face[0] - 82) * z) * s;
+    const T = top * q, G = H - foot * q, s0 = (G - T) / (A.foot - 8), s1 = Math.max(s0, Math.min((H - T) / near, W / 160)), s = s0 * (s1 / s0) ** z, cy = (G + ((H + T) / 2 - G) * z) - (A.foot + (A.face[1] - A.foot) * z) * s, cx = W * at - (mid + (A.face[0] - mid) * z) * s;
     x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     if (back) { const k = Math.max(W / (back.width * .4), H / (back.height * .9)) * (1 + .5 * z), w = back.width * k, h = back.height * k; x.drawImage(back, W * .5 - w * .49, Math.min(0, Math.max(H - h, G - h * .86 + H * .14 * z)), w, h); }
-    if (pic) { x.fillStyle = 'rgba(20,30,10,.3)'; x.beginPath(); x.ellipse(cx + 88 * s, cy + (A.foot - 3) * s, 62 * s, 8 * s, 0, 0, 7); x.fill(); x.drawImage(pic, i * A.w, 0, A.w, A.h, cx, cy, A.w * s, A.h * s); }
+    if (pic) { x.fillStyle = 'rgba(20,30,10,.3)'; x.beginPath(); x.ellipse(cx + (mid + 6) * s, cy + (A.foot - 3) * s, 62 * s, 8 * s, 0, 0, 7); x.fill(); x.drawImage(pic, i * A.w, 0, A.w, A.h, cx, cy, A.w * s, A.h * s); }
   };
   requestAnimationFrame(draw);
-  return { zoom(v) { to = v; }, stop() { on = false; }, live: () => on, async show(look) { const me = ++job, c = await LK.sheet('idle', look); if (me === job) { pic = c; last = ''; } return me === job; } };
+  return { zoom(v) { to = v; }, stop() { on = false; }, live: () => on, async show(look) { const me = ++job, c = ui3 ? await storyStand(look) : await LK.sheet('idle', look); if (me === job) { pic = c; if (ui3) { A = STORY_STAND[look.h]; mid = A.mid; } last = ''; } return me === job; } };
 }
 
 /* ---------- making a hero ----------
@@ -176,7 +236,7 @@ function heroMaker(box, { look, title = 'Create your hero', next = 'Next', done,
   const show = async () => { try { await stage.show(L[h]); q('.hmload').hidden = true; } catch (e) { q('.hmload').hidden = false; q('.hmload').innerHTML = 'Your hero couldn\'t load. Check your connection.<button class="btn ghost" type="button" data-hmagain="1">Try again</button>'; } };
   const ui = () => {
     box.querySelectorAll('[data-hm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hm === h));
-    q('.hmtabs').innerHTML = Object.entries(LOOKS).map(([k, p]) => `<button type="button" data-hmtab="${k}" aria-pressed="${k === tab}">${p.name}</button>`).join('');
+    q('.hmtabs').innerHTML = Object.entries(LOOKS).filter(([k]) => !storyOn() || STORY_PARTS.includes(k)).map(([k, p]) => `<button type="button" data-hmtab="${k}" aria-pressed="${k === tab}">${p.name}</button>`).join('');
     const P = LOOKS[tab], n = P.of.length, c = lookColor(tab, L[h][tab]), lk = c[3] && !lookFree(tab, c[0]);
     q('.hmsw').className = 'hmsw' + (n === 10 ? ' five' : ''); q('.hmsw').setAttribute('aria-label', P.name + ' color');
     q('.hmsw').innerHTML = P.of.map(([id, name, col, how]) => `<button type="button" data-hmc="${id}" aria-pressed="${L[h][tab] === id}" aria-label="${name}${how && !lookFree(tab, id) ? LOOK_SOON[how] ? ', coming later' : how === 'dye' ? ', needs a dye' : ', a quest reward' : ''}" style="background:${col}">${how && !lookFree(tab, id) ? `<i>${LOOK_IC[how]}</i>` : ''}</button>`).join('');
@@ -209,7 +269,7 @@ function openMaker({ first = false, then } = {}) {
   const shut = () => { m.end(); el.classList.add('out'); setTimeout(() => el.remove(), 400); document.removeEventListener('keydown', key, true); try { from?.focus?.({ preventScroll: true }); } catch (e) {} };
   const m = heroMaker(el.querySelector('.welstep'), { look: S.look || null, title: first ? 'Create your hero' : 'Change your look', next: first ? 'Done' : 'Save',
     head: first ? '<p class="hmnote"><b>The heroes have a new look!</b> Make yours. <span>You can change it any time in your profile.</span></p>' : '<button class="hmx" type="button" data-hmx="1" aria-label="Close without saving"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>',
-    done: l => { S.look = l; save(); shut(); then?.(); if (typeof cloudChip === 'function') cloudChip(); } });
+    done: l => { S.look = l; save(); shut(); then?.(); if (storyOn() && stageView()) rScene(); if (typeof cloudChip === 'function') cloudChip(); } });
   const key = e => { if (e.key === 'Escape' && !first) { e.stopPropagation(); shut(); } }; document.addEventListener('keydown', key, true);
   el.addEventListener('click', e => { if (e.target.closest('[data-hmx]')) shut(); });
   el.tabIndex = -1; el.focus({ preventScroll: true });
@@ -224,7 +284,7 @@ async function facesOn() {
   try {
     for (let el; (el = document.querySelector('.lkf[data-face]:not(:has(img)):not([data-bad])'));) {
       const k = el.dataset.face, look = readLook(k); let u = FACES.get(k);
-      try { if (!u) { const c = await LK.face(look); u = c.toDataURL('image/png'); FACES.set(k, u); if (FACES.size > 120) FACES.delete(FACES.keys().next().value); await new Promise(ok => setTimeout(ok, 0)); } } catch (e) { u = ''; }
+      try { if (!u) { const A = STORY_STAND[look.h], c = storyOn() ? await storyStand(look, look.h === 'f' ? [112, 88, 152, 152] : [112, 84, 152, 152]) : await LK.face(look); u = c.toDataURL('image/png'); FACES.set(k, u); if (FACES.size > 120) FACES.delete(FACES.keys().next().value); await new Promise(ok => setTimeout(ok, 0)); } } catch (e) { u = ''; }
       document.querySelectorAll(`.lkf[data-face="${k}"]`).forEach(x => { if (u) { if (!x.querySelector('img')) x.innerHTML = `<img src="${u}" alt="" draggable="false">`; } else x.dataset.bad = '1'; });
     }
   } catch (e) {} finally { facesBusy = false; }

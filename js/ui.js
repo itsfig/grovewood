@@ -281,18 +281,20 @@ function monTop(a) { const k = a.look; return { x: monMid(k), y: (((k.top || MON
 const wholePic = h => h.replace(/<image /g, '<image decoding="sync" ');
 /* When you open a scene whose pictures aren't here yet, it waits for all of them and is then drawn once, complete.
    After 5 seconds it shows whatever has come, and is drawn again when the rest arrives */
+const dressed = h => typeof storyDress === 'function' ? storyDress(h) : h;   // your colours on the storybook hero (js/look.js; the server doesn't load it)
 let waitKey = '', waitN = 0, waitPics = [];
 function sceneWait() {
   if (!stageView()) return;
-  const urls = [...new Set([...$('scene').querySelectorAll('image')].map(t => artClean(t.getAttribute('href') || '')).filter(u => u && !u.includes('art/icons/')))], key = urls.slice().sort().join('|');
+  const urls = [...new Set([...$('scene').querySelectorAll('image')].map(t => artClean(t.getAttribute('href') || '')).filter(u => u && !u.includes('art/icons/') && !u.startsWith('blob:')))], dress = typeof storyPics2 === 'undefined' ? [] : [...$('scene').querySelectorAll('[data-dress]')].map(e => storyPics2.get(e.dataset.dress)).filter(p => p && !p.url), key = urls.slice().sort().join('|') + dress.map(p => p.key);
   if (key === waitKey) return;
   waitKey = key; const n = ++waitN, sc = $('scene');
   const pics = waitPics = urls.map(u => { const i = new Image(); i.src = u; return i; }), left = pics.filter(i => !i.complete);
-  if (!left.length) { sc.classList.remove('artwait'); return; }
+  if (!left.length && !dress.length) { sc.classList.remove('artwait'); return; }
   sc.classList.add('artwait');
   const show = () => { if (n !== waitN) return; clearTimeout(late); bgNow = ''; rScene(); sc.classList.remove('artwait'); };
   const late = setTimeout(() => { if (n === waitN) sc.classList.remove('artwait'); }, 5000);
-  let todo = left.length; left.forEach(i => { i.onload = i.onerror = () => { i.onload = i.onerror = null; if (!--todo) show(); }; });
+  let todo = left.length + dress.length; dress.forEach(p => p.ready.finally(() => { if (!--todo) show(); }));   // your colours on the storybook hero (storyDress)
+  left.forEach(i => { i.onload = i.onerror = () => { i.onload = i.onerror = null; if (!--todo) show(); }; });
 }
 let sceneOf = '';   // whose place the scene last drew
 const sceneKey = () => `${vs}:${shown()?.id}:${watching()}`;
@@ -308,7 +310,7 @@ function rScene() {
   $('tree').classList.remove('hit', 'kill');
   preloadArt(vs);
   $('tree').innerHTML = wholePic(G ? storyTree(G, shown()) : targetSVG(shown().look, shown().id));
-  $('hero').innerHTML = wholePic(G ? storyGirl(G, shown()) : heroSVG(vs));
+  $('hero').innerHTML = wholePic(G ? dressed(storyGirl(G, shown())) : heroSVG(vs));
   sceneWait();
   $('skovName').textContent = SKILL[vs].name; $('skov').style.setProperty('--ski', `url("${document.baseURI.replace(/[^/]*$/, '')}${skImg(SKILL[vs]) || ''}")`); skovLive();
   anvilItem('in');
@@ -1891,6 +1893,7 @@ function setUi3() {
   if (on && !$('ui3css')) for (const [id, u] of [['ui3css', 'story.css?v=' + GAME_VERSION.split(' ').pop()], ['ui3font', UI3_FONT]]) { const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = u; l.onload = () => { if (typeof fitView === 'function') fitView(); }; document.head.append(l); }
   try { fitTabs(); } catch (e) {}   // not there yet on the first call: it runs by itself then
   document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="icon"]').forEach(l => { l.dataset.was ||= l.getAttribute('href'); l.setAttribute('href', on ? `icons/glade-${l.rel === 'icon' ? 192 : 180}.png` : l.dataset.was); });   // the storybook app icon, when it's added to the Home Screen from this look
+  if (typeof FACES !== 'undefined') FACES.clear(); if (typeof PROF_HERO !== 'undefined' && PROF_HERO.st) { PROF_HERO.st.stop(); PROF_HERO.cv?.remove(); PROF_HERO.cv = null; }   // your hero in the other look's drawing
   bgNow = ''; ui3Bits(); if (typeof booted !== 'undefined' && booted) setSong(); if (stageView()) try { rScene(); } catch (e) {} requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
 /* The storybook scenes (one skill at a time, Logging first): the painting, the girl's frames and the trees. It plays on the game's own timing (actFrame in js/acts.js) */
@@ -2134,7 +2137,7 @@ const storyAt = (G, a) => { const t = G.tree[a?.id] || G.tree[G.any], x = G.at -
 const storyTree = (G, a) => { if (G.scene) return G.scene(a); const { t, x } = storyAt(G, a), id = G.tree[a?.id] ? a.id : G.any; return `<defs><radialGradient id="stShade"><stop offset=".35" stop-color="${G.shade}" stop-opacity=".5"/><stop offset="1" stop-color="${G.shade}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${G.at}" cy="${G.base - 6}" rx="118" ry="13" fill="url(#stShade)"/><image href="art/story/${G.art}-${id}.webp" x="${x}" y="${G.base - G.tall * G.k}" width="${t[0] * G.k}" height="${G.tall * G.k}"/>`; };
 const storyPics = (G, sk, cls) => [G.hero(loadout(sk)), G.tool(loadout(sk)), ...(G.more?.(loadout(sk)) || []), cls && G.spark].filter(Boolean).map(u => `<image ${cls ? `class="actf" data-w="${G.w}" ` : ''}x="0" width="${G.w * G.n}" height="${G.h}" preserveAspectRatio="none" href="${u}"/>`).join('');
 const storyGirl = (G, a) => { if (G.girl) return G.girl(a); const x = storyAt(G, a).bite - G.edge * G.s, y = 220 - G.feet * G.s; return `<g data-act="story"><ellipse cx="${x + 415 * G.s}" cy="218" rx="52" ry="7" fill="url(#stShade)"/><svg x="${x}" y="${y}" width="${G.w * G.s}" height="${G.h * G.s}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden">${storyPics(G, vs, true)}</svg><g id="actItem"></g><g id="actTop"></g></g>`; };
-const storyStill = sk => { const G = story(sk); return G ? `<svg class="eqhero" viewBox="${G.still}" aria-hidden="true"><svg width="${G.w}" height="${G.h}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden">${storyPics(G, sk)}</svg></svg>` : ''; };   // standing still, for the Equipment window
+const storyStill = sk => { const G = story(sk); return G ? `<svg class="eqhero" viewBox="${G.still}" aria-hidden="true"><svg width="${G.w}" height="${G.h}" viewBox="0 0 ${G.w} ${G.h}" overflow="hidden">${dressed(storyPics(G, sk))}</svg></svg>` : ''; };   // standing still, for the Equipment window
 const storySpot = (sk, a) => { const G = story(sk); return G ? G.spot ? G.spot(a) : { x: storyAt(G, a).bite + 2, y: G.hit } : null; };   // where the axe or the pickaxe lands
 function ui3Bits() {   // which skill is on screen
   const on = document.documentElement.classList.contains('ui3'); $('skov')?.classList.toggle('log', on && vs === 'logging'); if ($('now')) $('now').dataset.sk = S.act?.skill || '';
