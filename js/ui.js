@@ -173,7 +173,7 @@ function placeMhp() {
   el.style.left = (c.x - sr.left) + 'px'; el.style.top = (c.y - sr.top) + 'px';
   const bw = Math.max(46, Math.min(84, (r.x - l.x) * .55)); el.style.width = bw + 'px';
   /* your health sits over your own head the same way */
-  const hr = SKILL[vs].heroRect || [98, 67, 144.5], st = vs === 'strength' && typeof stWarOk === 'function' && WAR[warKind(loadout(vs), vs)]?.st ? WAR[warKind(loadout(vs), vs)] : null, h = st ? pt(st.x + 96, 57) : pt(hr[0] + hr[2] * .47, hr[1] - 3) /* above the storybook hero's head */, p = $('phpTxt').parentElement;
+  const hr = SKILL[vs].heroRect || [98, 67, 144.5], st = vs === 'strength' && typeof stWarOk === 'function' && WAR[warKind(loadout(vs), vs)]?.st ? WAR[warKind(loadout(vs), vs)] : null, h = st ? pt(st.x + 96, 57 - (STWAR_SETS[(loadout(vs).head || '').split('_').pop()]?.plume || 0)) : pt(hr[0] + hr[2] * .47, hr[1] - 3) /* above the storybook hero's head */, p = $('phpTxt').parentElement;
   const nw = (p.querySelector('b')?.offsetWidth || 0) + 5;   // centre the bar and its number together over your head
   p.style.left = Math.max(bw / 2 + 12, h.x - sr.left - nw / 2) + 'px'; p.style.top = (h.y - sr.top) + 'px'; p.style.width = bw + 'px';
 }
