@@ -723,7 +723,7 @@ function rollPool(pool, k) {
   return Object.entries(out).sort((a, b) => b[1] - a[1]);
 }
 /* What one success is worth in coins, on average (the server's limits use it too) */
-const dropWorth = (a, sk) => (madeTwice(a, mods(sk)) ? 2 : 1) * ( a.range ? coinRange(a, sk).reduce((t, x) => t + x, 0) / 2 : a.pool ? a.pool.reduce((t, [id, w]) => t + w * sellValue(id), 0) / a.pool.reduce((t, [, w]) => t + w, 0) : a.drop && ITEMS[a.drop] ? sellValue(a.drop) * (a.qty || 1) : 0);
+const dropWorth = (a, sk) => (madeTwice(a, mods(sk)) ? 2 : 1) * (1 + (mods(sk).loot2 || 0)) * ( a.range ? coinRange(a, sk).reduce((t, x) => t + x, 0) / 2 : a.pool ? a.pool.reduce((t, [id, w]) => t + w * sellValue(id), 0) / a.pool.reduce((t, [, w]) => t + w, 0) : a.drop && ITEMS[a.drop] ? sellValue(a.drop) * (a.qty || 1) : 0);
 /* 0.1.102c: what a Perfect hit gives (XP while skilling, damage in fights), by how many of its Shop upgrades you own.
    The last one adds a chance of double loot: twice what you gathered, twice a beaten monster's normal drops, or no materials used when crafting */
 const PERF_X = [1.2, 1.3, 1.4, 1.5, 1.5], PERF_PRICES = [250, 500, 1000, 2000], PERF_STREAK = .1, PERF_LOOT = .25;
@@ -754,6 +754,7 @@ function grant(a, times) {
   const dbl2 = Math.floor(m.dbl) + (madeTwice(a, m) ? 1 : 0), dblP = m.dbl - Math.floor(m.dbl);
   n += dbl2 * times;   // skilling gloves: always double, with any chance from jewelry or blessings on top
   for (let i = 0; i < times; i++) if (Math.random() < dblP) n++;
+  const loot2 = a.steal && m.loot2 ? rolls(times, m.loot2) : 0; n += loot2;   // the Thief's gloves: how many of these tries give double. Coins, goods and the usual extras, but not the rare finds (so their chances stay what they say)
   n *= a.qty || 1;   // batch recipes (15 arrows a go)
   /* 0.1.102: rotating events (js/events.js). ev: 0 when there's nothing extra, 1 when there is, and in between for time away that it only partly covers */
   const ev = k => typeof evShare === 'function' ? evShare(k, sk) : 0, evLoot = ev('loot'), evBones = a.hp ? ev('bones') : 0, evLuck = 1 + ev('luck'), more = (k, f) => f && k ? k + rolls(k, f) : k;
@@ -763,7 +764,7 @@ function grant(a, times) {
   let drop = a.drop; const bonus = [];   // drop: what this success gave (a stall's list: the first of them; any others come along as extras)
   if (a.pool) { const got = rollPool(a.pool, n).map(([id, k]) => ({ id, n: addItem(id, k) })).filter(e => e.n); n = got[0]?.n || 0; drop = got[0]?.id || a.drop; bonus.push(...got.slice(1)); }
   else { if (a.range) n = rollRange(coinRange(a, sk), n); if (a.once) n = 1; n = addItem(a.drop, n, a.drop === 'favor' || a.once); }   // 0 if the Bag was full (Favor always fits)
-  const extra = [...bonus, ...(a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? (1 + faithFx(sk).luck) * evLuck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); k *= dropX(a, e.id); if (EV_BONES.has(e.id)) k = more(k, evBones); if (a.hp && EV_HIDES.has(e.id)) k = more(k, ev('hides')); if (a.steal && e.p >= .01) k = more(k, evLoot); if (twice && k && e.p >= .01 && !ITEMS[e.id]?.slot && !/^gem_/.test(e.id)) k *= 2; if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n)];   // extra drops, each rolled
+  const extra = [...bonus, ...(a.extra || []).map(e => { let k = rolls(times, Math.min(1, e.p * devLuck * (e.p < .01 ? (1 + faithFx(sk).luck) * evLuck : 1))); if (k && e.amt) k = dropAmt(e.amt, k); k *= dropX(a, e.id); if (EV_BONES.has(e.id)) k = more(k, evBones); if (a.hp && EV_HIDES.has(e.id)) k = more(k, ev('hides')); if (a.steal && e.p >= .01) { k += rolls(k, loot2 / times); k = more(k, evLoot); } if (twice && k && e.p >= .01 && !ITEMS[e.id]?.slot && !/^gem_/.test(e.id)) k *= 2; if (k) { k = addItem(e.id, k, e.p < .01); if (e.p < .01 && typeof rareFound === 'function') rareFound(e.id); } return { id: e.id, n: k }; }).filter(e => e.n)];   // extra drops, each rolled
   /* Mining: a small chance of a gem with every ore */
   if (sk === 'mining' && typeof GEM_P === 'number') {
     const k = rolls(n, Math.min(1, gemP(a) * devLuck * (1 + faithFx(sk).gem) * (1 + ev('gem')))), got = {};   // 0.1.86: Miner's Fortune
@@ -786,7 +787,7 @@ function grant(a, times) {
   const plat = rolls(times, PLAT_P);   // a lucky Platinum find
   if (plat) { if (S.plat == null && typeof platInit === 'function') platInit(); S.plat = (S.plat || 0) + plat; S.stats.plat = (S.stats.plat || 0) + plat; }
   const L1 = lvl(sk).L;
-  return { n, x, up: L1 > L0 ? L1 : 0, from: L0, extra, plat, drop, twice: twice ? craft ? 'Materials kept!' : 'Double loot!' : '' };
+  return { n, x, up: L1 > L0 ? L1 : 0, from: L0, extra, plat, drop, twice: twice ? craft ? 'Materials kept!' : 'Double loot!' : loot2 && times === 1 ? 'Double loot!' : '' };
 }
 
 /* ---------- 0.1.86: Jewelcrafting and Faith, for Dev accounts only (others still see them as Coming soon) ---------- */

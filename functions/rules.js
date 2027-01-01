@@ -63,7 +63,7 @@ function bestRates(save) {
           try { per = a.hp ? killTime(a, s.id) : swingsFor(a, s.id) * swingT(s.id); if (!a.hp) ok = successFor(a, s.id); } catch (e) { continue; }
           if (!(per > 0)) continue;
           const out = dropWorth(a, s.id) * (1 + (m.dbl || 0))
-            + (a.extra || []).reduce((t, e) => t + (ITEMS[e.id] ? sellValue(e.id) * e.p * (Array.isArray(e.amt) ? Math.max(...e.amt) : e.amt || 1) : 0), 0);
+            + (a.extra || []).reduce((t, e) => t + (ITEMS[e.id] ? sellValue(e.id) * e.p * (Array.isArray(e.amt) ? Math.max(...e.amt) : e.amt || 1) : 0), 0) * (1 + (m.loot2 || 0));
           const inp = Object.entries(a.inputs || {}).reduce((t, [i, q]) => t + q * (ITEMS[i]?.value || 0), 0) * (1 - (m.save || 0));
           let gain = a.xp * ok, time = per;
           /* 0.1.72: forging is quick but uses bars, and the bars take time too: count both. (Bars saved up earlier: see barXp) */

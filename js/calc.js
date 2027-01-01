@@ -25,7 +25,7 @@ function calcRun(sk, a, { to, n }) {
       if (a.range) r.coins += main * coinRange(a, sk).reduce((t, x) => t + x, 0) / 2;
       else if (a.pool) { const tot = a.pool.reduce((t, [, x]) => t + x, 0); a.pool.forEach(([id, x]) => add(r.got, id, main * x / tot)); }
       else if (ITEMS[a.drop]) add(r.got, a.drop, main);
-      for (const e of a.extra || []) add(r.got, e.id, w * e.p * (e.p < .01 ? luck : 1) * dropX(a, e.id) * (e.amt ? e.amt.reduce((t, x, i) => t + x * (i + 1), 0) / e.amt.reduce((t, x) => t + x, 0) : 1));
+      for (const e of a.extra || []) add(r.got, e.id, w * e.p * (e.p < .01 ? luck : 1) * dropX(a, e.id) * (e.p >= .01 ? 1 + (m.loot2 || 0) : 1) * (e.amt ? e.amt.reduce((t, x, i) => t + x * (i + 1), 0) / e.amt.reduce((t, x) => t + x, 0) : 1));
       if (sk === 'mining' && typeof gemOdds === 'function') { const o = gemOdds(a), tot = o.reduce((t, [, x]) => t + x, 0); o.forEach(([id, x]) => add(r.got, id, main * Math.min(1, gemP(a) * (1 + faithFx(sk).gem)) * x / tot)); }
       if (a.hp) { r.dmg += Math.max(0, drainOf(a, sk)) * sec; if (sk === 'dexterity') r.ammo += w * killTime(a, sk) * ammoRate(a, sk); }
       xp += w * u; if (w >= room * .999999) xp = Math.max(xp, Math.min(goal, xpTo(L + 1)));   // no rounding dust between levels
