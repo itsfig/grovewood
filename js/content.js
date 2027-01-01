@@ -1566,11 +1566,13 @@ const FLAVOR = {
 for (const id in FLAVOR) if (ITEMS[id]) ITEMS[id].flavor = FLAVOR[id];
 /* Flavour text for every tree, rock and fishing spot, shown when you tap its card */
 const NODE_FLAVOR = {
-  pp_man: 'He whistles, he wanders, and he never, ever checks his pockets.',
+  pp_man: 'Whistling, wandering, and never once checking those pockets.',
   pp_food: 'Something always smells good here, and nobody is minding it.',
   pp_smith: 'Heavy, shiny, and stacked just a little too close to the edge.',
   pp_gem: 'The scales are always being checked. The trays, not so much.',
-  pp_lady: 'She counts every coin twice. You\'ll have to be quicker than that.',
+  pp_lady: 'Every coin gets counted twice. You\'ll have to be quicker than that.',
+  pp_jewel: 'Everything glitters, and the velvet hides the gaps nicely.',
+  pp_noble: 'Her purse is heavier than most wagons. So is her opinion of thieves.',
   normal: 'A plain, friendly tree. It has been waiting its whole life for someone to chop it.',
   oak: 'A broad old oak with roots like knuckles. It will not go down without a fight.',
   willow: 'Long, drooping branches that sway in the breeze. Looks sad, chops nicely.',

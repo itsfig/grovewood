@@ -1048,10 +1048,27 @@ function gearLinks(on) {
   SKILL.jewel.bareBody = true; if (on && c < 0) J.push('body'); if (!on && c >= 0) J.splice(c, 1);
   if (on && d < 0) G.push(JEWEL_DROP); if (!on && d >= 0) G.splice(d, 1);
 }
+/* More to steal from (0.1.119x, the user's NPCs and Market Stalls). Only developers until PICK_LIVE. The Farmer and the Seed stall wait for Farming, like the Potion stall for Alchemy.
+   XP and chances are final numbers (nothing above tunes them): the Jewelry stall and the Noblewoman pay a little more than what comes before them, and about what Fishing pays at the same level.
+   st: the stall's picture in the storybook look. At release: the quests 'Soft hands' and 'Ask him the time' still say Townsman */
+const PICK_LIVE = false, MARKS_WAS = [...MARKS], FOLK = { name: 'Townsfolk', doing: 'Pickpocketing the Townsfolk', steal: 'the Townsfolk' }, MAN = { name: 'Townsman', doing: 'Pickpocketing the Townsman', steal: 'the Townsman' };
+const MARKS_MORE = {
+  pp_farmer: { id: 'pp_farmer', name: 'Farmer', steal: 'the Farmer', soon: true, lvl: 15, note: 'Coins and farm goods. Opens with Farming', look: { mark: 'art/pick/townsman.webp', bg: PICK_BG } },
+  pp_seed: { id: 'pp_seed', name: 'Seed stall', steal: 'the Seed stall', soon: true, lvl: 25, note: 'Steal seeds. Opens with Farming', look: { stall: 'art/pick/stall-food.webp', st: 'seed', bg: PICK_BG } },
+  pp_jewel: { id: 'pp_jewel', name: 'Jewelry stall', doing: 'Stealing from the Jewelry stall', steal: 'the Jewelry stall', lvl: 55, base: .625, max: .875, swings: 7, xp: 225, drop: 'coin', range: [20, 50], gives: 'jewelry', look: { stall: 'art/pick/stall-gem.webp', st: 'jewelry', bg: PICK_BG },
+    extra: [{ id: 'jw_ring_silver_opal', p: 1 / 6 }, { id: 'jw_amulet_silver_opal', p: 1 / 10 }, { id: 'jw_ring_gold_opal', p: 1 / 12 }, { id: 'jw_ring_silver_sapphire', p: 1 / 20 }, { id: 'jw_amulet_gold_opal', p: 1 / 25 }, { id: 'jw_ring_gold_sapphire', p: 1 / 40 }] },   // about 2 in 5 gives a piece
+  pp_noble: { id: 'pp_noble', name: 'Noblewoman', doing: 'Pickpocketing the Noblewoman', steal: 'the Noblewoman', lvl: 60, base: .594, max: .856, swings: 8, xp: 305, drop: 'coin', range: [65, 150], gives: 'the finest jewelry', look: { mark: 'art/pick/merchant.webp', bg: PICK_BG },
+    extra: [{ id: 'jw_ring_gold_ruby', p: 1 / 300 }, { id: 'jw_amulet_gold_ruby', p: 1 / 500 }, { id: 'jw_ring_gold_diamond', p: 1 / 1000 }, { id: 'jw_amulet_gold_diamond', p: 1 / 2000 }] },
+};
+function pickLinks(on) {
+  Object.assign(MARKS_WAS[0], on ? FOLK : MAN);
+  const more = Object.values(MARKS_MORE), at = more.filter(m => !m.soon).map(m => m.lvl);   // the ones you can steal from take the place of a 'Coming soon' at their level
+  MARKS.splice(0, MARKS.length, ...(on ? [...MARKS_WAS.filter(m => !(/^pp_soon/.test(m.id) && at.includes(m.lvl))), ...more].sort((a, b) => a.lvl - b.lvl) : MARKS_WAS));
+}
 const CRAFT_DROPS = [['chicken', { id: 'craft_hat', p: .001 }], ['ogre', { id: 'craft_apron', p: .001 }]];   // the Crafting outfit
 function craftLinks(on) {
   for (const [m, e] of CRAFT_DROPS) { const X = MONSTERS.find(x => x.id === m).extra, i = X.indexOf(e); if (on && i < 0) X.push(e); if (!on && i >= 0) X.splice(i, 1); }
-  gearLinks(on || GEAR_LIVE);
+  gearLinks(on || GEAR_LIVE); pickLinks(on || PICK_LIVE);
   if (on) SKILL.crafting.actions = CRAFT_ACTIONS; else delete SKILL.crafting.actions;
   const R = SKILL.smithing.actions, at = R.indexOf(NEEDLE_RECIPE); if (on && at < 0) R.splice(R.findIndex(a => a.id === 'f_axe_steel'), 0, NEEDLE_RECIPE); if (!on && at >= 0) R.splice(at, 1); toolIn(TOOL_STAR, on);
   const F = SKILL.fletching.actions, fb = F.indexOf(BOLT_ACTIONS[0]); if (on && fb < 0) F.push(...BOLT_ACTIONS); if (!on && fb >= 0) F.splice(fb, BOLT_ACTIONS.length);

@@ -43,7 +43,7 @@ const short = n => Math.abs(n) >= 1000 && Math.abs(n) < 1e4 ? +(n / 1e3).toFixed
 const pct = v => `${Math.round(v * 100)}%`;
 /* Plural name: an item can set `pl` (or `pl: ''` for words like beef that don't take an s) */
 const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? (isMany(ITEMS[id].name) ? ITEMS[id].name : ITEMS[id].name.replace(/([^aeiou])y$/, '$1ie') + (/ss$/.test(ITEMS[id].name) ? 'es' : 's'));   // platebody -> platebodies
-const skImg = s => /^(logging|mining|fishing|smithing|cooking|crafting|fletching|faith|jewel)$/.test(s.id) && typeof story === 'function' && story(s.id) ? `art/story/skill-${s.id}.webp` : s.iconImg;
+const skImg = s => /^(logging|mining|fishing|smithing|cooking|crafting|fletching|faith|jewel|pickpocketing)$/.test(s.id) && typeof story === 'function' && story(s.id) ? `art/story/skill-${s.id}.webp` : s.iconImg;
 const skillIcon = s => `<span class="si" style="--c:${s.c}">${s.iconImg ? `<img class="siimg" src="${skImg(s)}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
 const isCombat = id => SKILL[id]?.group === 'combat';   // 0.1.90e: rings and amulets belong to no one skill
 /* Things that unlock in a skill between two levels (from, to] */
@@ -2031,8 +2031,8 @@ function fishActs() {
    Caught: you hop back while they notice, turn, point and glare; then they turn away again and you step back in. The stalls (Market Stalls, story/stalls.py) all stand on the same spot, their first basket under the reaching hand */
 const POCKET_S = .43, POCKET_Y = 205, POCKET_X = 62, POCKET_OFF = { f: 119, m: 109 }, pocketH = () => S.look?.h === 'f' ? 'f' : 'm', pocketPt = p => ({ x: POCKET_X + p[0] * POCKET_S, y: POCKET_Y - 422 * POCKET_S + p[1] * POCKET_S });
 const POCKET_HAND = { f: { 6: [314, 255], 7: [252, 247] }, m: { 6: [272, 244], 7: [238, 234] } };   // where the taken thing is held, on its way to the pocket
-const POCKET_NPC = { pp_man: 'farmer', pp_lady: 'merchant' }, npcPic = id => `art/story/npc-${POCKET_NPC[id]}.webp`;   // who is who. Each: ten poses, 256 x 372
-const STALL_AT = { x: 172, w: 202 }, stallPic = k => `art/story/stall-${/stall-(\w+)/.exec(k.stall)[1].replace('leather', 'hide')}.webp`;
+const POCKET_NPC = { pp_man: 'townsfolk', pp_farmer: 'farmer', pp_lady: 'merchant', pp_noble: 'wealthy' }, npcPic = id => `art/story/npc-${POCKET_NPC[id]}.webp`;   // who is who. Each: ten poses, 256 x 372
+const STALL_AT = { x: 172, w: 202 }, stallPic = k => `art/story/stall-${k.st || /stall-(\w+)/.exec(k.stall)[1].replace('leather', 'hide')}.webp`;
 const pocketPics = l => [`art/story/pocket-${pocketH()}${l.body === 'pick_robe' ? '-robe' : ''}.webp`, l.head === 'pick_mask' && `art/story/pocket-${pocketH()}-mask.webp`].filter(Boolean);
 const NPC_AT = [[60, 1], [180, 2], [300, 3], [400, 4], [490, 5], [610, 6], [1180, 7], [1300, 8], [1410, 9]];   // when each of their poses starts after they catch you (ms)
 /* Being caught, at this moment: your pose, how far you've hopped back, and their pose. null: it's over, or it wasn't a person */
@@ -2055,7 +2055,7 @@ function pocketActs() {
     actPutIn(top, id, id ? actPicAt(id === 'coin' ? 'art/story/ui-coin-gold2.webp' : actItemPic(id), id === 'coin' ? 11.5 : 18) : ''); if (p) { const q = pocketPt(p); actMove(top, q.x, q.y); }
   };
 }
-STORY.pickpocketing = { n: 12, w: 512, h: 512, at: 226, still: '92 78 212 352', hero: l => pocketPics(l)[0], more: l => pocketPics(l).slice(1), tool: () => '', quiet: true, ground: () => POCKET_Y / 240, bg: PICK_BG, spot: () => pocketPt([340, 262]),
+STORY.pickpocketing = { n: 12, w: 512, h: 512, at: 226, still: '92 78 212 352', hero: l => pocketPics(l)[0], more: l => pocketPics(l).slice(1), tool: () => '', quiet: true, ground: () => POCKET_Y / 240, bg: 'art/story/plaza.webp', back: () => plazaBack(), front: () => plazaFront(), spot: () => pocketPt([340, 262]),
   scene: a => { const k = a.look || {}, m = POCKET_X + (256 + POCKET_OFF[pocketH()]) * POCKET_S, sh = (x, w) => `<ellipse cx="${x}" cy="${POCKET_Y - 1}" rx="${w}" ry="5" fill="#1c0f08" opacity=".26"/>`;
     if (POCKET_NPC[a.id]) return `${sh(m, 27)}<svg x="${m - 172 * POCKET_S}" y="${POCKET_Y - 366 * POCKET_S}" width="${256 * POCKET_S}" height="${372 * POCKET_S}" viewBox="0 0 256 372" overflow="hidden"><image id="npcPic" href="${npcPic(a.id)}" width="2560" height="372" preserveAspectRatio="none"/></svg>`;
 return `<ellipse cx="${STALL_AT.x + 91}" cy="${POCKET_Y - 1.500}" rx="92" ry="6" fill="#1c0f08" opacity=".3"/><image href="${stallPic(k)}" x="${STALL_AT.x}" y="${POCKET_Y - STALL_AT.w * 683 / 880}" width="${STALL_AT.w}" height="${STALL_AT.w * 686 / 880}"/>`; },
@@ -2097,6 +2097,10 @@ const craftBack = k => k === 'tan' ? smoke(43.2, 2.6, 1.9, 5, 7, -260) + `<div c
 const craftFront = k => k === 'tan' ? wleaf([[1, .08, 17, -2], [2, .24, 21, -9], [3, .9, 26, -14]]) + `<span class="wfly"><img src="${W_}fly.webp" alt=""></span>` : wleaf([[1, .06, 22, -2], [3, .92, 27, -13]]);
 /* Fletching: an outdoor lumber clearing (story/craftbg.py) */
 const fletchBack = () => `<div class="wview wlumber">` + craftSky('fletch-yard', [['b', 25, 8, 190, .62], ['a', 27, 30, 190, .86], ['c', 19, 46, 190, .3], ['d', 15, 60, 230, .5]]) + lamp(86.9, 25.5, 12, 0);
+/* the town plaza (story/pocketbg.py): clouds behind the hills, the tower and the flags, three chimneys, and the fountain's water falling; in front, leaves from the big tree and the butterfly */
+const plazaBack = () => `<div class="wview wplaza">` + craftSky('plaza', [['b', 22, 4, 210, .62], ['a', 26, 26, 210, .88], ['c', 17, 42, 210, .28], ['d', 13, 12, 250, .5]]) + smoke(28.35, 14.2, .8, 4, 6.4, -430) + smoke(45.9, 17.6, .6, 4, 6.8, -400) + smoke(75.2, 8.9, .9, 4, 6.2, -430)
+  + `<div class="wfount">${[[30, 0], [41, .5], [50, .22], [60, .7], [71, .36], [22, .62], [79, .12]].map(([x, d]) => `<i style="left:${x}%;animation-delay:${-d * 1.1}s"></i>`).join('')}</div>`;
+const plazaFront = () => wleaf([[1, .05, 18, -3], [2, .14, 23, -11], [3, .24, 27, -19]]) + `<span class="wfly"><img src="${W_}fly.webp" alt=""></span>`;
 const fletchFront = () => wleaf([[1, .07, 17, -2], [2, .22, 21, -9], [3, .56, 25, -16]]) + `<span class="wfly"><img src="${W_}fly.webp" alt=""></span>`;
 /* Faith: a sunlit chapel (story/faithbg.py): clouds in the side windows, candles that flicker, and the odd leaf from the ivy */
 const faithBack = () => `<div class="wview wchl">` + craftSky('faith-chapel-l', [['a', 70, 40, 150, .3], ['c', 52, 66, 150, .62], ['b', 60, 54, 150, .9]]) + `<div class="wview wchr">` + craftSky('faith-chapel-r', [['b', 66, 46, 160, .2], ['a', 72, 62, 160, .55], ['d', 44, 38, 160, .85]]) + lamp(27.25, 28.5, 9, 0) + lamp(72.8, 28.5, 9, 1);
