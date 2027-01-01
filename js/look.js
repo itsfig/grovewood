@@ -181,7 +181,7 @@ function storyMake(n, h, look) {
   const key = n + '|' + Object.keys(STORY_REF[h].own).map(p => look[p]).join('.'); let p = storyPics2.get(key); if (p) { storyPics2.delete(key); storyPics2.set(key, p); return p; }
   p = { key, url: '', ready: null }; storyPics2.set(key, p);
   p.ready = (async () => {
-    const [im, mk] = await Promise.all([LK.load(`art/story/${n}.webp`), LK.load(`art/story/look/${n}.webp`)]), cv = await LK.story(im, mk, h, look, im.naturalWidth > 8000 ? .62 : 1), u = await actUrl(cv); cv.width = 0;
+    const [im, mk] = await Promise.all([LK.load(`art/story/${n}.webp`), LK.load(`art/story/look/${n}.webp?v=2`)]), cv = await LK.story(im, mk, h, look, im.naturalWidth > 8000 ? .62 : 1), u = await actUrl(cv); cv.width = 0;
     await new Promise(ok => { const i = p.img = new Image(); i.onload = i.onerror = ok; i.src = u; }); p.url = u; storyMade(p);
   })().catch(() => { if (storyPics2.get(key) === p) setTimeout(() => storyPics2.delete(key), 4000); storyMade(p); });
   for (const [k, v] of storyPics2) { if (storyPics2.size <= STORY_KEEP) break; if (k !== key && v.url && !document.querySelector(`image[href="${v.url}"]`)) { storyPics2.delete(k); URL.revokeObjectURL(v.url); } }
@@ -198,7 +198,7 @@ const POP_STILL = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\/|Chromium
 const STORY_STAND = { m: { n: 'pocket-m', x: 105, y: 84, w: 172, h: 346, foot: 338, mid: 85, face: [95, 84] }, f: { n: 'pocket-f', x: 105, y: 84, w: 172, h: 346, foot: 336, mid: 82, face: [90, 100] } };
 const storyOn = () => document.documentElement.classList.contains('ui3');
 async function storyStand(look, box) {   // one pose, in these colours: a canvas. box: just a part of it
-  const A = STORY_STAND[look.h], [im, mk] = await Promise.all([LK.load(`art/story/${A.n}.webp`), LK.load(`art/story/look/${A.n}.webp`)]), one = await LK.story(im, mk, look.h, look, 1, 1), b = box || [A.x, A.y, A.w, A.h], c = LK.canvas(b[2], b[3]);
+  const A = STORY_STAND[look.h], [im, mk] = await Promise.all([LK.load(`art/story/${A.n}.webp`), LK.load(`art/story/look/${A.n}.webp?v=2`)]), one = await LK.story(im, mk, look.h, look, 1, 1), b = box || [A.x, A.y, A.w, A.h], c = LK.canvas(b[2], b[3]);
   c.getContext('2d').drawImage(one, b[0], b[1], b[2], b[3], 0, 0, b[2], b[3]); one.width = 0; return c;
 }
 function heroStage(cv, { bg = 'art/logging/bg2-normal.webp', top = 16, foot = 26, at = .5, face = 0, near = 168, quiet = false } = {}) {
