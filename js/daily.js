@@ -48,7 +48,7 @@ function claimDaily(btn) {
   setTimeout(() => { if (pop) pop.hidden = true; if (view === 'shop') rShop(); }, 900);
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-daily=claim]'); if (b) claimDaily(b); });
-/* The Shop's gold DAILY tag (and More's, when the Shop is in there and nothing else is new) while today's is waiting (0.1.119y; before, a red 1) */
+/* The Shop's green DAILY tag (and More's, when the Shop is in there and nothing else is new) while today's is waiting (0.1.119y; before, a red 1) */
 function dailyDot() {
   const t = document.querySelector('.tabs [data-tab=shop]'); if (!t) return;
   const due = dailyState().due && !!S.daily?.last; if (t.dataset.count !== 'Daily') t.dataset.count = 'Daily';
