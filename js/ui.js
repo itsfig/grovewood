@@ -1653,7 +1653,8 @@ function dailyQuestsHTML() {
     ${due.days.includes(d) ? `<button class="btn gold clm wide clday" data-dqget="day:${d}">Claim ${PLAT}${DQ_DAY_PLAT} Platinum for a full day</button>` : ready > 1 ? `<button class="btn gold wide clday" data-dqget="all:${d}">Claim all ${ready} rewards</button>` : ''}${toQ ? `<button class="btn ghost dqall${inQ ? ' in' : ''}" data-dqqall="${d}">${inQ ? '✓ All in your Task queue' : `${TQ_ADD_IC}Add All Daily Quests to Queue`}</button>${inQ ? '' : '<small class="dqalln">Takes one queue slot. Missing materials are gathered or made first.</small>'}` : ''}<div class="list">${cards || '<p class="note">No quests for this day.</p>'}</div>`;
 }
 /* 0.1.103: the rest of the Platinum for days finished before it went up */
-setTimeout(function top() { if (typeof CLOUD !== 'undefined' && CLOUD.state === 'loading' || (CLOUD.user && !CLOCK.ok)) return setTimeout(top, 2000); const n = dqTopUp(); if (n) { save(); rTop(); if (view === 'quests') rQuests(); toast(`+${n} Platinum: Daily Quests give more now, and so do the days you've already done`); } }, 6000);
+setTimeout(function top() { if (typeof CLOUD === 'undefined' || CLOUD.state === 'loading' || (CLOUD.user && !CLOCK.ok)) return setTimeout(top, 2000);   // on a slow start the account files come in later: wait for them
+  const n = dqTopUp(); if (n) { save(); rTop(); if (view === 'quests') rQuests(); toast(`+${n} Platinum: Daily Quests give more now, and so do the days you've already done`); } }, 6000);
 /* Daily quests just finished: one pop-up for all of them, which leads to their rewards */
 const dqDueDay = () => { const u = dqDue(), t = dqDay(), l = [...u.q.map(x => x[0]), ...u.days]; return !l.length || l.includes(t) ? null : l[l.length - 1]; };
 function dqDone(met) {

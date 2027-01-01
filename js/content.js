@@ -477,7 +477,8 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
-  { v: '0.1.119ab', at: '2027-01-01', notes: ['Small changes behind the scenes'] },
+  { v: '0.1.119ac', at: '2027-01-01', notes: ['Small changes behind the scenes'] },
+  { v: '0.1.119ab', at: '2027-01-01', notes: ['Fixed: an error message could pop up a few seconds after opening the game on a slow connection'] },
   { v: '0.1.119aa', at: '2027-01-01', notes: ['Fixed: on iPhone, your Profile could be dragged around sideways while wearing a title. Pop-ups now only scroll up and down.',
     'The daily reward is easier to spot: the Claim button glows, and today\'s box stands out more.',
     'The Upgrades and gloves in the Shop are in a better order.'] },

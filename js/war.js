@@ -66,7 +66,7 @@ function warPlan(K, look, ld) {
   const [x, y, w, H] = WAR_POSE[p];
   return { war: true, p, L, k, gear, A: { x, y: y + 131, w, h: H }, key: [K, LK.lookKey(look), p, gear, off, ...Object.keys(WAR_SLOTS).map(s => wear[s] || '')].join('|') };
 }
-/* ---------- the storybook heroes in a fight (0.1.119ab) ----------
+/* ---------- the storybook heroes in a fight (0.1.119ac) ----------
    Fig's Iron set for every melee weapon, both heroes, each piece on its own (art/story/war/, made by story/fight/). Bronze, Steel and Mithril are the same drawings in another metal,
    coloured on your device. Only in the storybook look, and only when everything worn has this art: anything else keeps the old hero for now.
    STWAR: each layer's [width, height, x, y] in POSE + HERO (d dagger, g two-handed, h one-handed, s with a shield). STWAR_METAL: the metal from dark to light, 33 steps */
