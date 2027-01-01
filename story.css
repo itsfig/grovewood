@@ -1730,3 +1730,9 @@ html.ui3 body .top{--lf:clamp(66px,13vw,104px);background:url(art/story/leaves-t
   html.ui3 body .tabs [data-tab=more].build::after{left:auto;right:2px;margin:0;top:-6px}html.ui3 body .tabs [data-tab=more].build>svg{transform:translateY(3px)}
 }
 @media (orientation:portrait) and (max-width:559px){html.ui3 body .tabs{--ni:28px}html.ui3 body .tabs button{min-height:52px}}
+
+/* Pickpocketing: what a target can give, as pictures under its name (0.1.119y) */
+html.ui3 body #p-trees .card.actc .nds.drs{display:flex;flex-flow:row wrap!important;align-items:center;gap:5px 6px!important;margin-top:6px}
+html.ui3 body .drs .dr{display:inline-flex;align-items:center;width:26px;height:26px;cursor:pointer}html.ui3 body .drs .dr>:is(svg,.iimg){width:26px;height:26px;object-fit:contain}
+html.ui3 body .drs .drc{width:auto;gap:4px;cursor:default;margin-right:2px}html.ui3 body .drs .drc img{width:21px;height:21px}html.ui3 body .drs .drc b{font:600 var(--t1)/1 var(--sans);color:var(--c-ink)}
+@media (max-width:559px){html.ui3 body .drs .dr{width:24px;height:24px}html.ui3 body .drs .dr>:is(svg,.iimg){width:24px;height:24px}html.ui3 body .drs .drc{width:auto}html.ui3 body .drs .drc img{width:19px;height:19px}}
