@@ -1229,7 +1229,7 @@ html.ui3 body :is(h1,h2,h3,.sth,.shead b,.card.actc>div>b,.sk b,.seg button,.tab
 html.ui3 body :is(h2,h3,.sth){color:var(--c-head)}
 /* top bar */
 html.ui3 body .top{background:var(--paper);color:var(--ink);border:0;box-shadow:inset 0 -1px 0 var(--c-line),0 2px 0 var(--c-line);padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
-html.ui3 body .brand img{content:url(art/story/logo.webp);height:58px;width:auto;filter:none}
+html.ui3 body .brand img{content:url(art/story/logo2.webp);height:58px;width:auto;filter:none}
 html.ui3 body .top .chip:not(.acchip){background:var(--c-inset);box-shadow:inset 0 0 0 1.5px var(--c-line),0 1px 0 var(--c-line);color:var(--ink);font-weight:400}
 html.ui3 body .top .chip b,html.ui3 body .top .coin b,html.ui3 body .top .pl b{color:var(--c-ink);font-weight:600}html.ui3 body .top .csep{background:var(--c-track)}
 html.ui3 body .top .verlink{color:var(--c-mute);text-decoration:none}
@@ -1717,3 +1717,7 @@ html.ui3 body #p-trees>.tpanel>.segn{display:flex}html.ui3 body #p-trees>.tpanel
 .stlive .wfount i{position:absolute;top:-14%;width:3.5%;height:30%;border-radius:50%;background:linear-gradient(#fff0,#ffffffd9);animation:wfount 1.1s linear infinite}
 @keyframes wfount{from{transform:translateY(0);opacity:0}25%{opacity:.9}80%{opacity:.75}to{transform:translateY(330%);opacity:0}}
 body[data-low] .stlive .wfount{display:none}
+
+/* leaves in the corners of the top bar, like the concept: behind the logo and your portrait */
+html.ui3 body .top{--lf:clamp(66px,13vw,104px);background:url(art/story/leaves-top-left.webp) left -4px top -3px/var(--lf) auto no-repeat,url(art/story/leaves-top-right.webp) right -4px top -3px/var(--lf) auto no-repeat,url(art/story/leaves-bottom-left.webp) left -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,url(art/story/leaves-bottom-right.webp) right -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,var(--paper)}
+@media (min-width:560px){html.ui3 body .brand img{margin:-6px 0 -8px -4px}}

@@ -1884,6 +1884,7 @@ function setUi3() {
   const o = $('skov'); if (o) (on ? document.querySelector('.stage .scene') : $('scene')).insertAdjacentElement(on ? 'afterend' : 'beforeend', o);
   if (on && !$('ui3css')) for (const [id, u] of [['ui3css', 'story.css?v=' + GAME_VERSION.split(' ').pop()], ['ui3font', UI3_FONT]]) { const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = u; l.onload = () => { if (typeof fitView === 'function') fitView(); }; document.head.append(l); }
   try { fitTabs(); } catch (e) {}   // not there yet on the first call: it runs by itself then
+  document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="icon"]').forEach(l => { l.dataset.was ||= l.getAttribute('href'); l.setAttribute('href', on ? `icons/glade-${l.rel === 'icon' ? 192 : 180}.png` : l.dataset.was); });   // the storybook app icon, when it's added to the Home Screen from this look
   bgNow = ''; ui3Bits(); if (typeof booted !== 'undefined' && booted) setSong(); if (stageView()) try { rScene(); } catch (e) {} requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
 /* The storybook scenes (one skill at a time, Logging first): the painting, the girl's frames and the trees. It plays on the game's own timing (actFrame in js/acts.js) */
