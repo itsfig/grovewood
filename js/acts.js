@@ -42,7 +42,8 @@ const ACTS = {
 const ACT_S = .335, ACT_Y = 203 - 620 * ACT_S;   // the size of the art in the scene, and where its top is: feet on the ground line
 const actKey = (sk, a, ld = loadout(sk)) => sk === 'strength' || sk === 'dexterity' ? 'war' + warKind(ld, sk) : sk === 'pickpocketing' ? 'pick' : sk === 'fishing' ? (/harpoon/.test(a?.tool || '') ? 'harpoon' : /pole/.test(a?.tool || '') ? 'pole' : 'net') : ACTS[sk] ? sk : '';
 const actHas = sk => typeof sk === 'string' && (sk === 'strength' || sk === 'dexterity' || !!ACT_ART[actKey(sk, sk === vs ? shown() : null)]);   // is this skill's new art in the game?
-const actPt = (K, p, a) => ({ x: ACTS[K].x(a) + p[0] * ACT_S, y: ACT_Y + p[1] * ACT_S });   // a point of the art, in the scene
+const actS = K => ACTS[K].s || ACT_S;   // the storybook heroes have a size of their own
+const actPt = (K, p, a) => ({ x: ACTS[K].x(a) + p[0] * actS(K), y: 203 - (620 - p[1]) * actS(K) });   // a point of the art, in the scene
 
 /* where the tool lands: the chips fly from here, and the tap circle sits on it */
 function actSpot(sk, a) {
@@ -99,7 +100,7 @@ const ACT_PROP = { smithing: ['anvil', 479, 507, 261, 113], cooking: ['stove', 4
 const actProp = K => { const q = ACT_PROP[K]; if (!q) return ''; const p = actPt(K, [q[1], q[2]]); return `<image href="art/hero/act/prop-${q[0]}.webp" x="${p.x}" y="${p.y}" width="${q[3] * ACT_S}" height="${q[4] * ACT_S}"/>`; };
 const ACT_SHADE = { cooking: 122, net: 148, pole: 138, harpoon: 146, fletching: 170, faith: 142, jewel: 129, crafting: 144, pick: 160, smithing: 122 };
 const actShade = (K, a) => `<ellipse cx="${ACT_SHADE[K] || ACTS[K].x(a) + 132}" cy="${K === 'net' ? 199 : 204}" rx="${K === 'fletching' ? 42 : 32}" ry="5" fill="#000" opacity=".2"/>`;
-const actPic = (K, A, u, x, cls = 'actf', n = A.n || 12) => u ? `<svg x="${x + A.x * ACT_S}" y="${ACT_Y + A.y * ACT_S}" width="${A.w * ACT_S}" height="${A.h * ACT_S}" viewBox="0 0 ${A.w} ${A.h}" overflow="hidden"><image class="${cls}" data-w="${A.w}" x="0" width="${A.w * n}" height="${A.h}" preserveAspectRatio="none" href="${u}"/></svg>` : '';
+const actPic = (K, A, u, x, cls = 'actf', n = A.n || 12, s = actS(K)) => u ? `<svg x="${x + A.x * s}" y="${203 - (620 - A.y) * s}" width="${A.w * s}" height="${A.h * s}" viewBox="0 0 ${A.w} ${A.h}" overflow="hidden"><image class="${cls}" data-w="${A.w}" x="0" width="${A.w * n}" height="${A.h}" preserveAspectRatio="none" href="${u}"/></svg>` : '';
 const actBusy = new Set(), actRest = ms => new Promise(ok => setTimeout(ok, ms));
 const actDrop = k => { const p = actPics.get(k); if (p?.url) { actPics.delete(k); p.url.forEach(u => u && URL.revokeObjectURL(u)); } };
 const actLast = {};   // what each skill showed last

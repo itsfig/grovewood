@@ -23,7 +23,7 @@ const WAR_POSE = { h: [-14, -24, 548, 526], s: [-14, -24, 548, 526], g: [-78, -1
 const WAR_METAL = { training: ['222,196,150'], bronze: ['255,205,150'], iron: ['205,210,216'], steel: ['200,222,255'], mith: ['130,195,255'], ebony: ['150,140,165'], moon: ['140,196,255', '#8cc4ff'], ember: ['255,138,61', '#ff7a2a'], star: ['164,140,255', '#8f74ff'] };
 const WAR_SHINE = { moon: [(r, g, b) => b - r > 78 && b > 120, '#7cc4ff'], ember: [(r, g, b) => r > 190 && r - b > 125 && g < 205, '#ff7a2a'], star: [(r, g, b) => b > 205 && b - g > 26 && r + g > 250, '#a58cff'] };   // the gems, the cracks full of fire, the stars
 const warMetal = id => { const m = (id || '').split('_').pop(); return WAR_METAL[m] ? m : 'bronze'; };
-const warKind = (ld, sk) => { const k = ITEMS[ld.mainHand]?.wkind, no = sk === 'dexterity' ? 'shortbow' : 'sword'; return WAR[k] ? k : no; };
+const warKind = (ld, sk) => { const k = ITEMS[ld.mainHand]?.wkind, no = sk === 'dexterity' ? 'shortbow' : 'sword'; const q = WAR[k] ? k : no; return stWarOk(ld, sk, q) ? 'st' + q : q; };
 const WAR_SLOTS = { legs: 'legs', boots: 'feet', chest: 'body', gloves: 'hands', helmet: 'head' }, WAR_OWN = ['ebony', 'moon', 'ember', 'star'];
 
 /* Archers: what each leather set turns the gloves and the upper sleeves (Studded leaves them), and the glow of Shadow */
@@ -42,6 +42,7 @@ function bowPlan(K, look, ld) {
 }
 /* the pictures to stack, from back to front. An empty slot shows his own clothes there; an open helmet shows his face */
 function warPlan(K, look, ld) {
+  if (WAR[K.slice(3)].st) return stWarPlan(K, look, ld);
   if (WAR[K.slice(3)].shot) return bowPlan(K, look, ld);
   const k = K.slice(3), W = WAR[k], h = look.h, gear = ld.mainHand && ITEMS[ld.mainHand] ? warMetal(ld.mainHand) : '', off = !W.two && k !== 'dagger' && ld.offHand && ITEMS[ld.offHand] ? warMetal(ld.offHand) : '';
   const wear = {}; for (const s in WAR_SLOTS) { const m = ITEMS[ld[WAR_SLOTS[s]]]?.look?.part; if (m) wear[s] = m; }
@@ -65,8 +66,61 @@ function warPlan(K, look, ld) {
   const [x, y, w, H] = WAR_POSE[p];
   return { war: true, p, L, k, gear, A: { x, y: y + 131, w, h: H }, key: [K, LK.lookKey(look), p, gear, off, ...Object.keys(WAR_SLOTS).map(s => wear[s] || '')].join('|') };
 }
+/* ---------- the storybook heroes in a fight (0.1.119ab) ----------
+   Fig's Iron set for every melee weapon, both heroes, each piece on its own (art/story/war/, made by story/fight/). Bronze, Steel and Mithril are the same drawings in another metal,
+   coloured on your device. Only in the storybook look, and only when everything worn has this art: anything else keeps the old hero for now.
+   STWAR: each layer's [width, height, x, y] in POSE + HERO (d dagger, g two-handed, h one-handed, s with a shield). STWAR_METAL: the metal from dark to light, 33 steps */
+const STWAR = {"dm":{"body":[274,427,203,195],"boots":[223,99,204,524],"legs":[173,75,216,461],"chest":[230,165,208,330],"helmet":[189,143,220,210],"gloves":[210,163,237,347],"knees":[164,51,220,484],"dagger":[291,156,242,333]},"df":{"body":[222,429,203,194],"boots":[221,96,203,527],"legs":[163,72,218,464],"chest":[210,152,214,341],"helmet":[166,129,238,225],"gloves":[181,124,245,364],"knees":[143,44,232,487],"dagger":[267,136,242,349]},"gm":{"body":[248,434,192,189],"boots":[237,105,203,518],"legs":[190,65,214,469],"chest":[237,253,198,264],"helmet":[209,167,208,208],"gloves":[248,267,192,243],"knees":[162,60,231,473],"gsword":[625,538,15,10],"baxe":[632,577,6,23]},"gf":{"body":[250,436,189,187],"boots":[236,102,202,521],"legs":[189,70,213,473],"chest":[243,269,196,256],"helmet":[212,167,216,223],"gloves":[244,267,195,252],"knees":[163,61,228,478],"gsword":[623,547,18,10],"baxe":[626,581,9,28]},"hm":{"body":[291,435,204,188],"boots":[251,95,204,528],"legs":[279,102,219,447],"chest":[283,247,215,227],"helmet":[236,150,238,205],"gloves":[278,260,208,238],"knees":[211,102,219,447],"sword":[513,455,103,103],"whammer":[511,479,103,100]},"hf":{"body":[280,435,203,188],"boots":[248,98,204,525],"legs":[275,99,223,455],"chest":[291,226,212,262],"helmet":[222,151,245,218],"gloves":[276,252,208,252],"knees":[202,99,223,455],"sword":[512,454,100,115],"whammer":[510,477,100,113]},"sm":{"body":[291,433,203,189],"boots":[251,94,203,528],"legs":[218,102,222,447],"chest":[245,211,216,289],"helmet":[236,150,238,205],"gloves":[278,262,208,239],"knees":[204,102,226,447],"sword":[513,455,103,104],"whammer":[510,479,103,101],"shield":[194,181,307,322]},"sf":{"body":[280,435,203,188],"boots":[249,97,203,525],"legs":[213,99,223,455],"chest":[236,203,213,303],"helmet":[222,151,245,218],"gloves":[274,256,208,251],"knees":[207,99,223,455],"sword":[511,453,101,116],"whammer":[509,477,101,113],"shield":[196,184,303,336]}};
+const STWAR_BLADE = {"d":{"dagger":[[[282.9,322.3],[372.3,251.7]],[[282.9,322.3],[372.3,251.7]],[[280.5,294.4],[389.6,261.7]],[[280.5,294.4],[389.6,261.7]],[[280.5,294.4],[389.6,261.7]],[[322.7,279.2],[428.7,237.6]],[[398.3,240.1],[507.5,207.9]],[[419.4,249],[531.4,228.6]],[[356.1,255.2],[462.3,214.2]],[[290.9,287.3],[398.0,248.5]],[[287.8,300.8],[393.0,257.2]],[[276,325.9],[365.6,255.6]]]},"g":{"gsword":[[[291.5,322.5],[549.8,173.4]],[[234.4,225.6],[213.6,-72.0]],[[229.1,157.1],[98.3,-111.0]],[[241.4,177.2],[16.3,-18.5]],[[241.4,177.2],[16.3,-18.5]],[[304.2,177.6],[304.2,-120.7]],[[398.3,241.4],[626.8,49.7]],[[314.8,345],[612.0,371.0]],[[349.3,338.6],[638.7,410.8]],[[304.2,320.1],[602.1,304.5]],[[291.5,322.5],[549.8,173.4]],[[291.5,322.5],[549.8,173.4]]],"baxe":[[[291.5,322.5],[534.9,182.0]],[[234.4,225.6],[214.8,-54.7]],[[229.1,157.1],[105.9,-95.5]],[[241.4,177.2],[29.3,-7.2]],[[241.4,177.2],[29.3,-7.2]],[[304.2,177.6],[304.2,-103.4]],[[398.3,241.4],[613.6,60.8]],[[314.8,345],[594.7,369.5]],[[349.3,338.6],[622.0,406.6]],[[304.2,320.1],[584.8,305.4]],[[291.5,322.5],[534.9,182.0]],[[291.5,322.5],[534.9,182.0]]]},"h":{"sword":[[[249.5,308.8],[417.7,237.4]],[[233.2,220.4],[249.1,38.3]],[[246.6,137.5],[166.5,-26.8]],[[243.6,148.8],[103.6,31.3]],[[243.6,148.8],[103.6,31.3]],[[270.7,159.1],[270.7,-23.7]],[[415.4,251],[555.4,133.5]],[[448.8,341.8],[614.5,419.0]],[[455.4,334.7],[613.7,426.1]],[[256.7,302.8],[439.4,296.4]],[[249.5,308.8],[417.7,237.4]],[[249.5,308.8],[417.7,237.4]]],"whammer":[[[249.5,308.8],[412.5,239.6]],[[233.2,220.4],[248.6,44.0]],[[246.6,137.5],[169.0,-21.7]],[[243.6,148.8],[107.9,35.0]],[[243.6,148.8],[107.9,35.0]],[[270.7,159.1],[270.7,-18.0]],[[415.4,251],[551.1,137.2]],[[448.8,341.8],[609.3,416.6]],[[455.4,334.7],[608.8,423.2]],[[256.7,302.8],[433.7,296.6]],[[249.5,308.8],[412.5,239.6]],[[249.5,308.8],[412.5,239.6]]]},"s":{"sword":[[[249.5,308.8],[417.7,237.4]],[[233.2,220.4],[249.1,38.3]],[[246.6,137.5],[166.5,-26.8]],[[243.6,148.8],[103.6,31.3]],[[243.6,148.8],[103.6,31.3]],[[270.7,159.1],[270.7,-23.7]],[[415.4,251],[555.4,133.5]],[[448.8,341.8],[614.5,419.0]],[[455.4,334.7],[613.7,426.1]],[[256.7,302.8],[439.4,296.4]],[[249.5,308.8],[417.7,237.4]],[[249.5,308.8],[417.7,237.4]]],"whammer":[[[249.5,308.8],[412.5,239.6]],[[233.2,220.4],[248.6,44.0]],[[246.6,137.5],[169.0,-21.7]],[[243.6,148.8],[107.9,35.0]],[[243.6,148.8],[107.9,35.0]],[[270.7,159.1],[270.7,-18.0]],[[415.4,251],[551.1,137.2]],[[448.8,341.8],[609.3,416.6]],[[455.4,334.7],[608.8,423.2]],[[256.7,302.8],[433.7,296.6]],[[249.5,308.8],[412.5,239.6]],[[249.5,308.8],[412.5,239.6]]]}};
+const STWAR_METAL = {"bronze":[22,0,0,22,0,0,31,4,0,38,13,0,47,19,0,56,25,0,66,30,4,76,37,10,85,43,16,95,49,20,106,56,24,116,62,28,127,69,33,138,76,37,149,83,42,159,90,47,168,99,56,177,107,64,186,116,73,195,124,82,204,133,91,213,142,100,222,151,109,230,160,119,238,170,131,245,180,143,252,190,155,255,200,167,255,210,179,255,221,195,255,234,215,255,246,236,255,253,248],"steel":[0,0,5,0,1,6,9,14,18,18,22,27,24,29,34,30,36,43,37,43,51,44,51,59,51,59,67,58,66,76,65,74,85,73,82,93,80,91,102,88,99,112,96,108,121,105,116,129,113,125,138,122,133,147,131,142,156,140,151,165,149,160,174,159,170,183,168,179,191,179,188,200,189,197,208,199,207,217,209,216,225,220,226,234,231,236,241,242,245,249,254,255,255,254,255,255,254,255,255],"mith":[0,2,17,0,2,18,0,14,28,3,23,38,3,30,48,3,37,58,5,44,69,10,51,78,15,59,88,21,66,98,26,74,109,31,82,119,37,90,130,42,98,141,48,107,151,56,115,161,67,123,169,78,132,178,88,140,186,98,149,194,109,157,203,119,166,211,128,175,220,141,184,226,154,192,232,167,201,237,180,210,243,192,219,249,205,228,255,219,237,255,235,245,255,249,254,255,251,255,255]};
+const STWAR_K = { stdagger: { st: 'd', x: 64, ms: [60, 50, 45, 40, 45, 50, 42, 90, 55, 75, 80, 150], trail: .2, stab: true }, stsword: { st: 'h', x: 46, ms: [100, 80, 65, 150, 60, 40, 35, 120, 110, 100, 80, 80], trail: .2, inn: .38 },
+  stwhammer: { st: 'h', x: 48, ms: [110, 92, 76, 190, 76, 46, 38, 155, 130, 112, 92, 92], trail: .23, inn: .38, blunt: true }, stgsword: { st: 'g', x: 38, ms: [120, 100, 90, 180, 100, 45, 40, 150, 160, 130, 130, 90], trail: .27, inn: .22, two: true, big: 1.25 }, stbaxe: { st: 'g', x: 44, ms: [140, 120, 105, 230, 130, 52, 44, 190, 190, 150, 145, 110], trail: .31, inn: .22, two: true, big: 1.25 } };
+for (const k in STWAR_K) { const W = WAR[k] = STWAR_K[k]; ACTS['war' + k] = { s: .33, ms: W.ms, hit: W.ms.slice(0, 7).reduce((t, v) => t + v, 0) + 6, every: 'swing', x: () => W.x }; ACT_SHADE['war' + k] = W.x + 104; ACT_MID['war' + k] = W.x + 100; }
+for (const w in STWAR_BLADE) for (const t in STWAR_BLADE[w]) WAR_AT.blade['st' + w + t] = STWAR_BLADE[w][t];
+const stMetal = m => m === 'iron' || STWAR_METAL[m] ? m : '', stPart = id => id && ITEMS[id] ? stMetal((id || '').split('_').pop()) : null;   // null: nothing there. '': no storybook art yet
+function stWarOk(ld, sk, k) { return sk === 'strength' && !!WAR['st' + k] && typeof storyOn === 'function' && storyOn() && !!stPart(ld.mainHand) && [...Object.values(WAR_SLOTS).map(s => ld[s]), WAR['st' + k].two || k === 'dagger' ? null : ld.offHand].every(id => !id || !ITEMS[id] || !!stPart(id)); }
+function stWarPlan(K, look, ld) {
+  const k = K.slice(5), W = WAR['st' + k], h = look.h, off = !W.two && k !== 'dagger' && stPart(ld.offHand), w = off ? 's' : W.st, n = w + h, T = STWAR[n], wear = {}; for (const s in WAR_SLOTS) { const m = stPart(ld[WAR_SLOTS[s]]); if (m) wear[s] = m; }
+  const L = ['boots', 'legs', 'chest', 'helmet', 'gloves'].filter(s => wear[s]).map(s => ({ n: s === 'legs' && !wear.chest ? 'knees' : s, m: wear[s] })); if (Object.keys(wear).length && !wear.gloves) L.push({ n: 'hand' });
+  if (off) L.push({ n: 'shield', m: off }); L.push({ n: k, m: stPart(ld.mainHand) });
+  const B = ['body', 'boots', 'chest', 'helmet', 'gloves', k, ...(off ? ['shield'] : [])].map(q => T[q]), x = Math.min(...B.map(b => b[2])), y = Math.min(...B.map(b => b[3]));
+  return { war: true, st: true, p: 'st' + w + k, n, L, k: 'st' + k, gear: stPart(ld.mainHand), wear, A: { x, y, w: Math.max(...B.map(b => b[2] + b[0])) - x, h: Math.max(...B.map(b => b[3] + b[1])) - y }, key: [K, LK.lookKey(look), n, off, stPart(ld.mainHand), ...Object.keys(WAR_SLOTS).map(s => wear[s] || '')].join('|') };
+}
+async function stWarDraw(P, look, N = 12) {
+  const T = STWAR[P.n], src = `art/story/war/${P.n[0]}-${P.n[1]}-`, { x: X, y: Y, w, h } = P.A, load = f => LK.load(src + f + '.webp'), dressed = Object.keys(P.wear).length > 0;
+  const [body, map, ca, cb, ...pics] = await Promise.all([load('body'), load('map'), dressed ? load('ca') : null, dressed ? load('cb') : null, ...P.L.map(l => l.n === 'hand' ? null : Promise.all([load(l.n), l.m !== 'iron' ? load(l.n + '-m') : null]))]);
+  const cv = LK.canvas(w * N, h), g = cv.getContext('2d'), [bw, bh, bx, by] = T.body, you = await LK.story(body, map, look.h, look, 1, N), rd = { willReadFrequently: true };
+  let hand = null;
+  if (dressed) {   // what each piece covers is taken off the body, and bare hands go back on top of the armor
+    hand = LK.canvas(bw * N, bh); const y = you.getContext('2d', rd), H = hand.getContext('2d'), t = LK.canvas(bw, bh), c = t.getContext('2d', rd), W = P.wear, on = [W.boots, W.legs && W.chest, W.chest, W.helmet, W.gloves];
+    for (let f = 0; f < N; f++) {
+      if (f) await actRest(0); const get = im => { c.clearRect(0, 0, bw, bh); c.drawImage(im, f * bw, 0, bw, bh, 0, 0, bw, bh); return c.getImageData(0, 0, bw, bh).data; }, a = get(ca), b = get(cb), I = y.getImageData(f * bw, 0, bw, bh), d = I.data, J = H.createImageData(bw, bh), e = J.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const o = d[i + 3]; if (!o) continue; if (!W.gloves && b[i + 2]) { e[i] = d[i]; e[i + 1] = d[i + 1]; e[i + 2] = d[i + 2]; e[i + 3] = o * b[i + 2] / 254; }
+        let v = 1; if (on[0]) v *= 1 - a[i] / 254; if (on[1]) v *= 1 - a[i + 1] / 254; if (on[2]) v *= 1 - a[i + 2] / 254; if (on[3]) v *= 1 - b[i] / 254; if (on[4]) v *= 1 - b[i + 1] / 254; d[i + 3] = o * Math.max(0, v);
+      }
+      y.putImageData(I, f * bw, 0); H.putImageData(J, f * bw, 0);
+    }
+    t.width = 0;
+  }
+  const put = (im, [pw, ph, px, py]) => { for (let f = 0; f < N; f++) g.drawImage(im, f * pw, 0, pw, ph, f * w + px - X, py - Y, pw, ph); };
+  put(you, T.body); you.width = 0;
+  for (const [i, l] of P.L.entries()) {
+    if (l.n === 'hand') { put(hand, T.body); continue; }
+    const [im, mk] = pics[i], R = STWAR_METAL[l.m], [pw, ph] = T[l.n]; if (!R) { put(im, T[l.n]); continue; }
+    const q = LK.canvas(pw * N, ph), c = q.getContext('2d', rd), t = LK.canvas(pw * N, ph), m = t.getContext('2d', rd); c.drawImage(im, 0, 0); m.drawImage(mk, 0, 0); await actRest(0);
+    const I = c.getImageData(0, 0, pw * N, ph), d = I.data, e = m.getImageData(0, 0, pw * N, ph).data, lut = stLut(l.m, R);
+    for (let j = 0; j < d.length; j += 4) { if (!d[j + 3] || !e[j]) continue; const v = Math.min(1, e[j] / 250), y = Math.round(d[j] * .3 + d[j + 1] * .59 + d[j + 2] * .11) * 3; d[j] += (lut[y] - d[j]) * v; d[j + 1] += (lut[y + 1] - d[j + 1]) * v; d[j + 2] += (lut[y + 2] - d[j + 2]) * v; }
+    c.putImageData(I, 0, 0); put(q, T[l.n]); q.width = t.width = 0; await actRest(0);
+  }
+  if (hand) hand.width = 0; return [cv, null];
+}
+/* a metal's colours for every brightness (0 to 255) */
+const stLuts = {}, stLut = (m, R) => stLuts[m] || (stLuts[m] = (() => { const o = new Uint8ClampedArray(768); for (let y = 0; y < 256; y++) { const c = y / 255, L = 116 * Math.cbrt(Math.max(.008856, c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)) - 16, u = Math.min(31.999, L / 100 * 32), i = Math.floor(u), v = u - i; for (let k = 0; k < 3; k++) o[y * 3 + k] = R[i * 3 + k] * (1 - v) + R[i * 3 + 3 + k] * v; } return o; })());
+
 /* puts them together: one picture for the hero, and one with only what shines, which fades in and out over it */
 async function warDraw(P, look, N = 12) {
+  if (P.st) return stWarDraw(P, look, N);
   const src = 'art/hero/war/', [px, py, w, h] = WAR_POSE[P.p], of = l => (l.bow ? 'art/hero/bow/' : src) + l.n + (l.bow && /-(body|grip|arm)$/.test(l.n) ? 2 : l.v || '')   /* v 2: the closed helmets, 12% smaller (0.1.118c) */, pics = await Promise.all(P.L.map(async l => l.pic ? [await LK.load(src + l.pic + '.webp')] : Promise.all([LK.load(of(l) + '.webp'), WAR_ART[l.n][4] ? LK.load(of(l) + '-mask.webp') : null, ...(l.cut || []).map(n => LK.load('art/hero/bow/' + n + (n.endsWith('-boot') ? '2.webp' : '.webp')))])));
   const cv = LK.canvas(w * N, h), g = cv.getContext('2d'), shiny = P.L.some(l => WAR_SHINE[l.m] && !l.pic), gv = shiny ? LK.canvas(w * N, h) : null, z = gv?.getContext('2d'); g.imageSmoothingQuality = 'high';
   const part = (l, i) => {
