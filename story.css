@@ -1721,3 +1721,12 @@ body[data-low] .stlive .wfount{display:none}
 /* leaves in the corners of the top bar, like the concept: behind the logo and your portrait */
 html.ui3 body .top{--lf:clamp(66px,13vw,104px);background:url(art/story/leaves-top-left.webp) left -4px top -3px/var(--lf) auto no-repeat,url(art/story/leaves-top-right.webp) right -4px top -3px/var(--lf) auto no-repeat,url(art/story/leaves-bottom-left.webp) left -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,url(art/story/leaves-bottom-right.webp) right -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,var(--paper)}
 @media (min-width:560px){html.ui3 body .brand img{margin:-6px 0 -8px -4px}}
+/* the menu on upright screens: smaller pictures with room above the words, More's lines as big as the rest, and its BUILD tag above the lines instead of on them (0.1.119y) */
+@media (orientation:portrait){
+  html.ui3 body .tabs{--ni:33px;padding-top:7px}html.ui3 body .tabs button{gap:3px;min-height:58px}
+  html.ui3 body .tabs button>svg,html.ui3 body .tabs .nowtab :is(.ntic,.si,.si img){height:var(--ni);width:calc(var(--ni)*1.35)}
+  html.ui3 body .tabs [data-tab=more]>svg{height:var(--ni);padding:2px 0}
+  html.ui3 body .tabs [data-tab=more].badge:not(.build)::after{left:auto;right:calc(50% - 38px);margin:0;top:0}html.ui3 body .tabs [data-tab=more].dot:not(.badge,.build)::after{margin-left:14px;top:3px}
+  html.ui3 body .tabs [data-tab=more].build::after{left:auto;right:2px;margin:0;top:-6px}html.ui3 body .tabs [data-tab=more].build>svg{transform:translateY(3px)}
+}
+@media (orientation:portrait) and (max-width:559px){html.ui3 body .tabs{--ni:28px}html.ui3 body .tabs button{min-height:52px}}
