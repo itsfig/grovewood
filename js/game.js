@@ -147,7 +147,7 @@ function impact() {
       if (w) {
         if (a.look?.anvil) { anvilItem('fail'); const t = FORGE_TXT() || ANV_TOP(); float('Failed', 'miss mmiss' + (FORGE_TXT() ? ' side' : ''), t.y, 0, px(t.x)); }   // the metal crumbles off the anvil
         else if (a.steal) { float(a.look.mark ? 'Caught!' : 'Spotted!', 'miss mmiss', a.look.mark ? '17%' : '11%', 0, px(a.look.mark ? 236 : 252)); sfx('miss'); }
-        else { const t = FORGE_TXT(); float(a.fail ? 'Burnt!' : 'Failed', 'miss mmiss' + (t ? ' side' : ''), t ? t.y : a.look?.pan ? '50%' : '16%', 0, t ? px(t.x) : a.look?.pan ? px(192) : undefined); }
+        else { const t = FORGE_TXT(); float(a.fail ? 'Burnt!' : S.act.skill === 'fishing' ? 'Missed' : 'Failed', 'miss mmiss' + (t ? ' side' : ''), t ? t.y : a.look?.pan ? '50%' : '16%', 0, t ? px(t.x) : a.look?.pan ? px(192) : undefined); }
         rSegs();
       }
       if (a.fail) { panOut = a.fail; panUntil = performance.now() + 700; }   // the burnt food shows in the pan
