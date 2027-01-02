@@ -197,6 +197,9 @@ const MONSTER_TOP = { rat: 166, slime: 150, goblin: 126, wolf: 146, troll: 86 };
 /* 0.2.00, new design: monsters drawn for it. One sheet, 5 columns: attack, fall, and a row of gentle breathing.
    cell: the size of one picture in the sheet; box: where it goes in the scene (x, y, width); fit: where the monster is in it, in 512ths of the width */
 const STORY_MON = {
+  chicken: { sheet: 'art/story/mon-chicken.webp', cell: [277, 189], box: [202.2, 142.8, 92.9], fit: [79, 0, 403], top: 149, hitFrame: 3, idle: [260, 260, 300, 260] },
+  rat: { sheet: 'art/story/mon-rat.webp', cell: [475, 229], box: [176.6, 139.1, 138.8], fit: [111, 0, 489], top: 152, hitFrame: 3, idle: [260, 260, 300, 260] },
+  cow: { sheet: 'art/story/mon-cow.webp', cell: [570, 355], box: [176.7, 101.7, 168.0], fit: [93, 0, 464], top: 110, hitFrame: 3, idle: [260, 260, 300, 260] },
   goblin: { sheet: 'art/story/mon-goblin.webp', cell: [525, 319], box: [185.4, 109, 159.7], fit: [100, 0, 363], top: 110, hitFrame: 3, idle: [260, 260, 300, 260] },
 };
 function storyMon(on) { for (const a of [...MONSTERS, ...DUN_FOES, ...DUN_ROOMS]) { const s = STORY_MON[a.id]; if (!s || !a.look || !!a.look0 === on) continue; if (on) { a.look0 = a.look; a.look = { ...a.look, ...s }; } else { a.look = a.look0; delete a.look0; } } }
