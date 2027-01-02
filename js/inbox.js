@@ -5,7 +5,7 @@
    S.mail = { gift id: when it was claimed }, S.mailRead = { id: 1 } for what's been opened, S.talkSeen: newest message seen in the conversation */
 const INBOX = { news: [], mine: [], open: false, replies: 0, at: 0, got: 0, busy: false, tab: 'in', openId: '', talks: null, talk: null, players: null, sent: null };
 const MAIL_IC = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5h16A2.5 2.5 0 0 1 22.5 7v.3L12 13.6 1.5 7.3V7A2.5 2.5 0 0 1 4 4.5zM1.5 9.7 12 16l10.5-6.3V17a2.5 2.5 0 0 1-2.5 2.5H4A2.5 2.5 0 0 1 1.5 17z"/></svg>';
-const mailTile = `<span class="si mailic">${MAIL_IC}</span>`;
+const mailTile = picIcon('art/story/ic-letter.webp');
 const inboxOn = () => typeof CLOUD !== 'undefined' && CLOUD.state === 'in' && !!CLOUD.user && !CLOUD.pending && !DEVSNAP;
 const mailText = t => esc(t).replace(/\n/g, '<br>');
 const mailDay = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(d.getFullYear() !== n.getFullYear() ? { year: 'numeric' } : {}) }); };
@@ -24,7 +24,7 @@ function inboxItems() {
   out.push({ id: 'notes', at: c.at ? +new Date(c.at + 'T12:00') : Date.now(), ic: SCROLL, title: n > 1 ? `${n} new updates` : `Update ${c.v}`, sub: String(c.notes[0]).replace(/<[^>]*>/g, ''), fresh: n > 0, day: 1 });
   if (yuleOn()) out.push({ id: 'ev_' + YULE.id, at: +YULE.from, ic: picIcon('art/logging/tree2-spruce.webp'), title: `${YULE.name} event`, sub: `${YULE.hours} hours of double XP every day until the end of the year`, fresh: !S.mailRead?.['ev_' + YULE.id] && !S.yule?.start, day: 1 });   // already joined in: not news
   if (CLOUD.state === 'in') {
-    for (const m of INBOX.news) out.push({ id: m.id, at: m.at, ic: isGift(m) ? WEALTH : m.kind === 'event' ? picIcon('art/icons/trophy.webp') : mailTile, title: m.title, sub: m.body.split('\n')[0] || 'A gift for you', gift: giftLeft(m) ? m : null, fresh: giftLeft(m) || !S.mailRead?.[m.id] });
+    for (const m of INBOX.news) out.push({ id: m.id, at: m.at, ic: isGift(m) ? WEALTH : m.kind === 'event' ? picIcon('art/story/ic-trophy.webp') : mailTile, title: m.title, sub: m.body.split('\n')[0] || 'A gift for you', gift: giftLeft(m) ? m : null, fresh: giftLeft(m) || !S.mailRead?.[m.id] });
     const l = INBOX.mine[INBOX.mine.length - 1], gifts = INBOX.mine.filter(giftLeft);
     if (l) out.push({ id: 'talk', at: l.at, ic: mailTile, title: 'Message from the Developer', sub: `${l.from === 'player' ? 'You: ' : ''}${l.body.split('\n')[0] || 'Sent you a gift'}`, gift: gifts.length ? { coins: gifts.reduce((t, m) => t + m.coins, 0), plat: gifts.reduce((t, m) => t + m.plat, 0) } : null, ...(n => ({ fresh: n > 0, n }))(INBOX.mine.filter(m => m.from === 'dev' && (giftLeft(m) || m.at > (S.talkSeen || 0))).length) });
   }
@@ -93,7 +93,7 @@ function openMail(id, again) {
     const ev = id === 'ev_' + YULE.id, m = ev ? { title: `${YULE.name} event`, body: `Happy holidays! Every day until the end of the year, you can start ${YULE.hours} hours of double XP in every skill.\n\nStart it whenever suits you. It keeps going while you're away.`, at: +YULE.from } : INBOX.news.find(x => x.id === id);
     if (!m) return;
     (S.mailRead ||= {})[id] = 1; if (isGift(m)) S.mailPop = { ...S.mailPop, [id]: Date.now() };   // opened here: no need for the pop-up
-    $('sheetBody').innerHTML = `${head(ev ? picIcon('art/logging/tree2-spruce.webp') : isGift(m) ? WEALTH : m.kind === 'event' ? picIcon('art/icons/trophy.webp') : mailTile, m.title, mailDay(m.at))}${m.body ? `<p class="mbody">${mailText(m.body)}</p>` : ''}${isGift(m) ? giftBox(m, !giftLeft(m)) : ''}${ev || m.kind === 'event' ? '<button class="btn gold sellq" data-mailgo="events">See Events</button>' : ''}`;
+    $('sheetBody').innerHTML = `${head(ev ? picIcon('art/logging/tree2-spruce.webp') : isGift(m) ? WEALTH : m.kind === 'event' ? picIcon('art/story/ic-trophy.webp') : mailTile, m.title, mailDay(m.at))}${m.body ? `<p class="mbody">${mailText(m.body)}</p>` : ''}${isGift(m) ? giftBox(m, !giftLeft(m)) : ''}${ev || m.kind === 'event' ? '<button class="btn gold sellq" data-mailgo="events">See Events</button>' : ''}`;
   }
   $('sheet').hidden = false; save(); inboxDot(); if (view === 'inbox') rInbox();
 }

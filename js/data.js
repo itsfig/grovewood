@@ -1174,7 +1174,7 @@ const paceAt = (sk, L) => { const P = PACE[sk]; for (let i = 1; i < P.length; i+
   for (const a of LIMB_RECIPES) { const k = act('smithing', a.like); for (const p of ['xp', 'xpWas', 'dq', 'swings', 'base', 'max']) a[p] = k[p]; }
   [...MONSTERS, ...DUN_FOES].forEach(m => slow2(m, PACE2.combat)); }
 /* 0.1.105: dungeons the Rankings count clears for. id: the counter in stats.targets (Rankings field c_<id>); xp: what one clear gives. A new dungeon is one more line here */
-const CLEARS = [{ id: 'ebony', name: 'Ebony Castle', pic: 'art/icons/dungeon-ebony-v1.webp', lvl: CASTLE.lvl, xp: DUN_ROOMS.reduce((t, r) => t + foeOf(r).xp * r.n, 0) }];
+const CLEARS = [{ id: 'ebony', name: 'Ebony Castle', pic: 'art/story/ic-castle.webp', lvl: CASTLE.lvl, xp: DUN_ROOMS.reduce((t, r) => t + foeOf(r).xp * r.n, 0) }];
 for (const k of ['name', 'hp', 'xp', 'evade', 'hit', 'spd', 'drop', 'range', 'flat', 'extra']) Object.defineProperty(CASTLE, k, { enumerable: true, get: () => dunFoe()[k] });
 Object.defineProperty(CASTLE, 'mlvl', { get: () => dunFoe().lvl });
 Object.defineProperty(CASTLE, 'look', { get: () => dunAt().look });

@@ -13,8 +13,8 @@ const gearOwned = () => Object.keys(S.inv).filter(id => ITEMS[id]?.slot && S.inv
 const ACH_CATS = [   // each is a tile in the Journal (skill: that skill's icon, img: a picture)
   { id: 'logging', name: 'Logging', skill: 'logging' }, { id: 'mining', name: 'Mining', skill: 'mining' }, { id: 'smithing', name: 'Smithing', skill: 'smithing' },
   { id: 'fishing', name: 'Fishing', skill: 'fishing' }, { id: 'cooking', name: 'Cooking', skill: 'cooking' }, { id: 'fletching', name: 'Fletching', skill: 'fletching' },
-  { id: 'crafting', name: 'Crafting', skill: 'crafting' }, { id: 'pickpocketing', name: 'Pickpocketing', skill: 'pickpocketing' }, { id: 'combat', name: 'Combat', skill: 'strength' }, { id: 'dexterity', name: 'Dexterity', skill: 'dexterity' }, { id: 'quests', name: 'Quests', img: 'art/npc/bram-face.webp' }, { id: 'homestead', name: 'Homestead', img: 'art/home/b/home-3.webp' }, { id: 'wealth', name: 'Wealth', img: 'art/icons/wealth.webp' },
-  { id: 'collection', name: 'Collection', img: 'art/icons/mining-helmet2.webp' }, { id: 'general', name: 'General', img: 'art/icons/trophy.webp' },
+  { id: 'crafting', name: 'Crafting', skill: 'crafting' }, { id: 'pickpocketing', name: 'Pickpocketing', skill: 'pickpocketing' }, { id: 'combat', name: 'Combat', skill: 'strength' }, { id: 'dexterity', name: 'Dexterity', skill: 'dexterity' }, { id: 'quests', name: 'Quests', img: 'art/npc/bram-face.webp' }, { id: 'homestead', name: 'Homestead', img: 'art/story/ic-house.webp' }, { id: 'wealth', name: 'Wealth', img: 'art/story/ic-wealth.webp' },
+  { id: 'collection', name: 'Collection', img: 'art/story/ic-collection.webp' }, { id: 'general', name: 'General', img: 'art/story/ic-trophy.webp' },
 ];
 const achPoints = () => ACHIEVEMENTS.filter(a => achGot(a.id)).reduce((t, a) => t + a.pts, 0);
 const achShown = () => ACHIEVEMENTS.filter(a => !a.hidden || S.ach[a.id]);   // hidden ones only show once earned
@@ -95,7 +95,7 @@ feat('homestead', 'h_max', null, 'Top of the line', 'Get a building to level 29'
 feat('homestead', 'h_all', null, 'Grand estate', 'Get every building to level 29', () => bld().length || 5, 100, () => bld().filter(b => levelOf(b.id) >= H_MAX).length, hImg('home', 3));
 feat('homestead', 'h_upkeep', null, 'Landlord', 'Pay 10,000 coins of upkeep', 10000, 10, () => st().upkeep || 0, hImg('mine', 1));
 /* Wealth */
-const W = { img: 'art/icons/wealth.webp' }, P = { img: 'art/icons/platinum.webp' };
+const W = { img: 'art/story/ic-wealth.webp' }, P = { img: 'art/icons/platinum.webp' };
 [[1000, 10, 'coins1k', 'Pocket money'], [10000, 25, 'coins10k', 'Merchant'], [100000, 100, 'coins100k', 'Trader'], [1e6, 50, 'coins1m', 'Magnate'], [1e7, 100, 'coins10m', 'Tycoon']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Earn ${g >= 1e6 ? `${g / 1e6} million` : n1(g)} coins from selling`, g, p, saleCoins, W));
 feat('wealth', 'hold1m', null, 'Wealthy', 'Have 1 million coins at once', 1e6, 50, () => S.coins, W);
 feat('wealth', 'rare_sold', null, 'One in a thousand', 'Sell a rare skill item', 1, 25, () => st().rareSold || 0, W);
@@ -103,7 +103,7 @@ feat('wealth', 'p_lucky', null, 'Lucky find', 'Find Platinum while skilling or f
 feat('wealth', 'p_100', null, 'Platinum hoard', 'Have 100 Platinum', 100, 25, () => S.plat || 0, P);
 [[3, 10, 'd_3', 'Regular'], [7, 25, 'd_7', 'Faithful'], [30, 100, 'd_30', 'A month of mornings'], [100, 150, 'd_100', 'Devoted']].forEach(([g, p, id, name]) => feat('wealth', id, null, name, `Claim the daily reward ${g} days in a row`, g, p, () => S.daily?.best || 0, W));
 /* Collection: a set counts when all 7 pieces are worn together */
-const C1 = { img: 'art/icons/mining-helmet2.webp' };
+const C1 = { img: 'art/story/ic-collection.webp' };
 feat('collection', 'gear5', null, 'Kitted out', 'Own 15 pieces of gear', 15, 10, gearOwned, C1);
 feat('collection', 'legend', null, 'Legendary', 'Own a Legendary item', 1, 25, () => Object.keys(S.inv).filter(id => S.inv[id] > 0 && ITEMS[id]?.rarity === 'legendary').length, C1);
 [['bronze', 10, 'Bronze age'], ['iron', 15, 'Iron-clad'], ['steel', 25, 'Steel-clad'], ['mith', 35, 'Mithril guard'], ['ebony', 75, 'Ebony warden'], ['moon', 50, 'Moonlit'], ['ember', 100, 'Ember knight'], ['star', 150, 'Star knight']].forEach(([k, p, name]) => feat('collection', 'set_' + k, null, name, `Wear a full ${({ bronze: 'Bronze', iron: 'Iron', steel: 'Steel', mith: 'Mithril', ebony: 'Ebony', moon: 'Moonsilver', ember: 'Emberforged', star: 'Starmetal' })[k]} set`, 7, p, () => setWorn(k), { img: `art/icons/armor-${k}-plate.webp` }));
@@ -125,7 +125,7 @@ const colHas = id => !!S.everHad?.[id], colCount = () => COLLECT.reduce((t, id) 
 feat('collection', 'col300', null, 'Curator', 'Find 300 different items for your Collection Log', 300, 150, () => hidOn() ? colCount() : 0, C1); Object.defineProperty(ACHIEVEMENTS[ACHIEVEMENTS.length - 1], 'hidden', { get: () => !hidOn() });   // there are over 300 once Crafting and Dexterity are out
 const COL_ACH = ACHIEVEMENTS.filter(a => /^col\d+$/.test(a.id));   // the rewards shown along the top of the Collection Log
 /* General */
-const T = { img: 'art/icons/trophy.webp' };
+const T = { img: 'art/story/ic-trophy.webp' };
 [[25, 10, 'total25', 'Well rounded'], [50, 50, 'total50', 'Adventurer'], [100, 25, 'total100', 'Jack of all trades'], [200, 50, 'total200', 'Making a name'], [300, 50, 'total300', 'Pride of Grovewood'], [400, 100, 'total400', 'Talk of the realm'], [500, 100, 'total500', 'Local hero']].forEach(([g, p, id, name]) => feat('general', id, null, name, `Reach total level ${g}`, g, p, totalLvl, T));
 /* 0.1.104: friends you invited who finished Arming Up. Counted from the gifts the server gave for them */
 const invited = () => Object.keys(S.mail || {}).filter(id => /^pinvite\d\da$/.test(id)).length;
@@ -144,8 +144,8 @@ feat('general', 'yule2026', null, 'Oh, Yuletide tree', `Chop ${n1(YULE_TREES)} S
 Object.defineProperty(ACHIEVEMENTS[ACHIEVEMENTS.length - 1], 'hidden', { get: () => typeof yuleOn === 'function' && !yuleOn() && (S.yuleT?.n || 0) < YULE_TREES });
 feat('general', 'idle24', null, 'Idle hands', 'Spend 24 hours away while your character works', 86400, 25, () => st().away, { ...T, fmtv: v => dur(v) });
 feat('general', 'idle7d', null, 'Long nap', 'Spend 7 days away in total', 604800, 50, () => st().away, { ...T, fmtv: v => dur(v) });
-feat('general', 'tq10', null, 'Planner', 'Finish 10 tasks from the Task queue', 10, 10, () => st().tqDone || 0, { img: 'art/icons/task-queue.webp' });
-feat('general', 'tq100', null, 'Clockwork', 'Finish 100 tasks from the Task queue', 100, 25, () => st().tqDone || 0, { img: 'art/icons/task-queue.webp' });
+feat('general', 'tq10', null, 'Planner', 'Finish 10 tasks from the Task queue', 10, 10, () => st().tqDone || 0, { img: 'art/story/ic-queue.webp' });
+feat('general', 'tq100', null, 'Clockwork', 'Finish 100 tasks from the Task queue', 100, 25, () => st().tqDone || 0, { img: 'art/story/ic-queue.webp' });
 /* 0.1.113b: Crafting and Dexterity. Only developers see or earn Dexterity's until it's out (DEX_LIVE) */
 { const from = ACHIEVEMENTS.length, dexed = id => st().dexT?.[id] || 0, sewn = k => CRAFT_PIECES.filter(q => made1(`cr_${q.p}_${k}`) > 0).length;
   ladder({ sk: 'crafting', cat: 'crafting', icon: 'crafting', noun: 'leatherworker', act: n => `Tan or sew ${n} times`, actIds: ['craft100', 'craft1k', 'craft10k', 'craft100k'], actNames: ['Thick skinned', 'Hide and seek', 'Calloused hands', 'The tannery never sleeps'], actPts: [5, 25, 25, 50] });

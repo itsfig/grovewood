@@ -701,7 +701,7 @@ if (S.lastVer !== curVer) { const returning = S.stats.played > 0 || S.skills.log
   if (!S.mig?.ach160) {   // 0.1.60 added many achievements: one pop-up for the ones you'd already done
     S.mig = { ...S.mig, ach160: 1 };
     const got = ACHIEVEMENTS.filter(a => S.ach[a.id] && !had0.has(a.id));
-    if (got.length) setTimeout(() => bigPop('New achievements', `${got.length} already earned`, `+${fmt(got.reduce((t, a) => t + a.pts, 0))} achievement points · ${PLAT}+${fmt(got.reduce((t, a) => t + platOf(a), 0))} Platinum`, picIcon('art/icons/trophy.webp'), 'You\'d already done these ones. Claim them in the Journal.', 'achtab'), 3500);
+    if (got.length) setTimeout(() => bigPop('New achievements', `${got.length} already earned`, `+${fmt(got.reduce((t, a) => t + a.pts, 0))} achievement points · ${PLAT}+${fmt(got.reduce((t, a) => t + platOf(a), 0))} Platinum`, picIcon('art/story/ic-trophy.webp'), 'You\'d already done these ones. Claim them in the Journal.', 'achtab'), 3500);
   } }
 restart();
 rScene();

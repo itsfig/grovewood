@@ -43,7 +43,7 @@ const short = n => Math.abs(n) >= 1000 && Math.abs(n) < 1e4 ? +(n / 1e3).toFixed
 const pct = v => `${Math.round(v * 100)}%`;
 /* Plural name: an item can set `pl` (or `pl: ''` for words like beef that don't take an s) */
 const plural = (id, n) => n === 1 ? ITEMS[id].name : ITEMS[id].pl ?? (isMany(ITEMS[id].name) ? ITEMS[id].name : ITEMS[id].name.replace(/([^aeiou])y$/, '$1ie') + (/ss$/.test(ITEMS[id].name) ? 'es' : 's'));   // platebody -> platebodies
-const skImg = s => /^(logging|mining|fishing|smithing|cooking|crafting|fletching|faith|jewel|pickpocketing|spirit|taming|farming|alchemy|foraging|exploration)$/.test(s.id) && typeof story === 'function' && story('logging') ? `art/story/skill-${s.id}.webp` : s.iconImg;
+const skImg = s => /^(strength|dexterity|logging|mining|fishing|smithing|cooking|crafting|fletching|faith|jewel|pickpocketing|spirit|taming|farming|alchemy|foraging|exploration)$/.test(s.id) && typeof story === 'function' && story('logging') ? `art/story/skill-${s.id}.webp` : s.iconImg;
 const skillIcon = s => `<span class="si" style="--c:${s.c}">${skImg(s) ? `<img class="siimg" src="${skImg(s)}" alt="" draggable="false">` : `<svg viewBox="0 0 32 32" fill="#fff">${s.icon}</svg>`}</span>`;
 const isCombat = id => SKILL[id]?.group === 'combat';   // 0.1.90e: rings and amulets belong to no one skill
 /* Things that unlock in a skill between two levels (from, to] */
@@ -550,7 +550,7 @@ function rNowTab() {
   const sk = skill(), key = S.on ? sk.id : 'idle';
   if (key !== nowTabKey) {
     nowTabKey = key;
-    morph($('nowTabIc'), S.on ? skillIcon(sk) : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.2a1.4 1.4 0 0 1 1.4 1.4V12l3.5 2.1a1.4 1.4 0 1 1-1.4 2.4l-4.2-2.5a1.4 1.4 0 0 1-.7-1.2V6.6A1.4 1.4 0 0 1 12 5.2z"/></svg>');
+    morph($('nowTabIc'), S.on ? skillIcon(sk) : picIcon('art/story/ic-clock.webp'));
     const lb = $('nowTab').querySelector('.lbl'), name = S.on ? sk.name : 'Idle';
     if (lb) lb.textContent = name;
     $('nowTab').title = name; $('nowTab').setAttribute('aria-label', S.on ? `Training ${sk.name}: open it` : 'Idle: not training anything');
@@ -1291,9 +1291,9 @@ function rBag(live) {
 
 /* ---------- Quests and Settings ---------- */
 const picIcon = src => `<span class="si"><img class="siimg" src="${src}" alt="" draggable="false"></span>`;   // a painted picture on the dark tile
-const TROPHY = picIcon('art/icons/trophy.webp');
-const SCROLL = picIcon('art/icons/whats-new.webp');   // What's new and updates
-const WEALTH = picIcon('art/icons/wealth.webp');
+const TROPHY = picIcon('art/story/ic-trophy.webp');
+const SCROLL = picIcon('art/story/ic-scroll.webp');   // What's new and updates
+const WEALTH = picIcon('art/story/ic-wealth.webp');
 const achIcon = a => a.img ? picIcon(a.img) : a.icon === 'trophy' ? TROPHY : skillIcon(SKILL[a.icon]);
 /* Mark newly finished achievements and announce them */
 /* Platinum for older saves: what their achievements and finished quest stories would have given */
@@ -1316,7 +1316,7 @@ function checkAch(quiet) {
   if (!quiet) {
     if (got.length > 3) {   // a lot at once (after an update adds new ones): one pop-up for all of them
       const pts = got.reduce((t, a) => t + a.pts, 0), pl = got.reduce((t, a) => t + platOf(a), 0);
-      bigPop('Achievements unlocked', `${got.length} achievements`, `+${fmt(pts)} achievement points · ${PLAT}+${fmt(pl)} Platinum`, picIcon('art/icons/trophy.webp'), 'Claim them in the Journal.', 'achtab');
+      bigPop('Achievements unlocked', `${got.length} achievements`, `+${fmt(pts)} achievement points · ${PLAT}+${fmt(pl)} Platinum`, picIcon('art/story/ic-trophy.webp'), 'Claim them in the Journal.', 'achtab');
     } else got.forEach(a => bigPop('Achievement unlocked', a.name, `+${a.pts} achievement points · ${PLAT}+${platOf(a)} Platinum`, achIcon(a), `${titleOfAch(a.id) ? `New title: ${titleOfAch(a.id).name}` : a.desc}. Claim it in the Journal`, 'ach:' + a.id));
   }
   rDots(); if (view === 'quests' || view === 'journal') rQuests();
@@ -1713,7 +1713,7 @@ const COL_GROUPS = [   // Weapons and Armor come first (0.1.108b)
   { id: 'gather', get name() { return SKILL.crafting.actions ? 'Logs, bars and leather' : 'Logs, ores and bars'; }, img: ITEMS.bar_steel.look.iconImg, cats: ['logs', 'ores', 'bars', 'leathers'] }, { id: 'gems', name: 'Gems and jewelry', skill: 'jewel', cats: ['gems'], test: id => !!ITEMS[id].jewel },
   { id: 'food', name: 'Food and fish', skill: 'cooking', cats: ['food', 'bait'] }, { id: 'bows', name: 'Bows and arrows', skill: 'fletching', cats: ['fletchmat', 'bolts', 'fletched'], test: id => id === 'hunter_quiver' || (ITEMS[id].skill === 'dexterity' && ITEMS[id].type === 'weapon') },
   { id: 'drops', name: 'Monster drops', skill: 'strength', cats: ['drops'] }, { id: 'tools', name: 'Tools and outfits', skill: 'mining', test: id => !!ITEMS[id].slot },
-  { id: 'misc', name: 'Everything else', img: 'art/icons/trophy.webp', test: () => true }];
+  { id: 'misc', name: 'Everything else', img: 'art/story/ic-trophy.webp', test: () => true }];
 /* The parts of a category's page (0.1.108b): by material for weapons, armor and tools; by kind for the rest. Anything new that fits none goes under Other */
 const COL_MATS = ['Training', 'Bronze', 'Iron', 'Steel', 'Mithril', 'Ebony', 'Moonsilver', 'Emberforged', 'Starmetal'], COL_KINDS = ['dagger', 'sword', 'whammer', 'gsword', 'baxe', 'helm', 'plate', 'legs', 'gloves', 'boots', 'shield', 'axe', 'pick', 'hammer'];
 const COL_WOODS = ['normal', 'oak', 'willow', 'maple', 'spruce', 'yew', 'cedar', 'redwood'];
@@ -3139,7 +3139,7 @@ function rShop(listOnly) {
   $('p-shop').innerHTML = `${dailyCard()}${typeof discordCard === 'function' ? discordCard() : ''}${typeof inviteCard === 'function' ? inviteCard() : ''}
     <input type="search" id="shopSearch" placeholder="Search the Shop" value="${shopQuery.replace(/"/g, '&quot;')}" aria-label="Search the Shop">
     <h3 class="shoph">Upgrades</h3>
-    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${slotPrice()} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(slotPrice())}</small><em class="orc">or ${COIN}${coinsFor(slotPrice())}</em><span class="btn ${afford(slotPrice()) ? 'gold' : 'broke'} sbtn">Upgrade</span></button>${typeof tqCap === 'function' ? `<button class="stile ptile" data-tqshop="1" aria-label="Task queue: ${tqCap()} of ${TQ_MAX} slots"><span class="sic"><img class="iimg" src="art/icons/task-queue.webp" alt="" draggable="false"><span class="bdg tl">${tqCap()}/${TQ_MAX}</span>${tqCap() < TQ_MAX ? '<span class="bdg br">+1</span>' : ''}</span><b>Task queue</b><small>${tqCap() >= TQ_MAX ? 'Fully upgraded' : `${PLAT}${fmt(tqPrice())}</small><em class="orc">Platinum only</em>`}${tqCap() >= TQ_MAX ? '</small>' : ''}${tqCap() >= TQ_MAX ? '<span class="btn ghost sbtn">Maxed</span>' : `<span class="btn ${afford(tqPrice(), true) ? 'gold' : 'broke'} sbtn">${tqCap() ? 'Upgrade' : 'Buy'}</span>`}</button>` : ''}${typeof newUpTiles === 'function' ? newUpTiles(0) : ''}${typeof builders === 'function' ? `<button class="stile ptile" data-hire="1" aria-label="Hire a builder for ${BUILDER_PLAT} Platinum"><span class="sic"><img class="iimg" src="art/icons/builder.webp" alt="" draggable="false"><span class="bdg tl">${builders()}/${BUILDERS_MAX}</span></span><b>Hire a builder</b><small>${builders() >= BUILDERS_MAX ? 'Hired' : `${PLAT}${fmt(BUILDER_PLAT)}</small><em class="orc">or ${COIN}${coinsFor(BUILDER_PLAT)}</em>`}${builders() >= BUILDERS_MAX ? '</small>' : ''}${builders() >= BUILDERS_MAX ? '<span class="btn ghost sbtn">Hired</span>' : `<span class="btn ${afford(BUILDER_PLAT) ? 'gold' : 'broke'} sbtn">Hire</span>`}</button>` : ''}${typeof newUpTiles === 'function' ? newUpTiles(1) : ''}</div>
+    <div class="stiles"><button class="stile ptile" data-slots="1" aria-label="Inventory space: +${SLOT_UP.add} spaces for ${slotPrice()} Platinum. You're using ${bagUsedN()} of ${bagCap()}"><span class="sic">${BAG_IMG}<span class="bdg tl${bagUsedN() >= bagCap() ? ' full' : bagUsedN() >= bagCap() * .85 ? ' near' : ''}">${bagUsedN()}/${bagCap()}</span><span class="bdg br">+${SLOT_UP.add}</span></span><b>Inventory space</b><small>${PLAT}${fmt(slotPrice())}</small><em class="orc">or ${COIN}${coinsFor(slotPrice())}</em><span class="btn ${afford(slotPrice()) ? 'gold' : 'broke'} sbtn">Upgrade</span></button>${typeof tqCap === 'function' ? `<button class="stile ptile" data-tqshop="1" aria-label="Task queue: ${tqCap()} of ${TQ_MAX} slots"><span class="sic"><img class="iimg" src="art/story/ic-queue.webp" alt="" draggable="false"><span class="bdg tl">${tqCap()}/${TQ_MAX}</span>${tqCap() < TQ_MAX ? '<span class="bdg br">+1</span>' : ''}</span><b>Task queue</b><small>${tqCap() >= TQ_MAX ? 'Fully upgraded' : `${PLAT}${fmt(tqPrice())}</small><em class="orc">Platinum only</em>`}${tqCap() >= TQ_MAX ? '</small>' : ''}${tqCap() >= TQ_MAX ? '<span class="btn ghost sbtn">Maxed</span>' : `<span class="btn ${afford(tqPrice(), true) ? 'gold' : 'broke'} sbtn">${tqCap() ? 'Upgrade' : 'Buy'}</span>`}</button>` : ''}${typeof newUpTiles === 'function' ? newUpTiles(0) : ''}${typeof builders === 'function' ? `<button class="stile ptile" data-hire="1" aria-label="Hire a builder for ${BUILDER_PLAT} Platinum"><span class="sic"><img class="iimg" src="art/story/ic-builder.webp" alt="" draggable="false"><span class="bdg tl">${builders()}/${BUILDERS_MAX}</span></span><b>Hire a builder</b><small>${builders() >= BUILDERS_MAX ? 'Hired' : `${PLAT}${fmt(BUILDER_PLAT)}</small><em class="orc">or ${COIN}${coinsFor(BUILDER_PLAT)}</em>`}${builders() >= BUILDERS_MAX ? '</small>' : ''}${builders() >= BUILDERS_MAX ? '<span class="btn ghost sbtn">Hired</span>' : `<span class="btn ${afford(BUILDER_PLAT) ? 'gold' : 'broke'} sbtn">Hire</span>`}</button>` : ''}${typeof newUpTiles === 'function' ? newUpTiles(1) : ''}</div>
     <div id="shopList">${shopListHTML(list, tile)}</div>
 `;
   requestAnimationFrame(matchTiles);
@@ -3150,7 +3150,7 @@ const SLOT_UP = { add: 25 };
 const slotsBought = () => Math.max(0, Math.round((bagCap() - BAG_CAP) / SLOT_UP.add));
 const slotPrice = (n = slotsBought()) => n < 1 ? 50 : 250 * n;
 const bagUsedN = () => bagUsed();
-const BAG_IMG = '<img class="bagic bagimg" src="art/icons/item-backpack.webp" alt="" draggable="false">';   // painted backpack (0.1.55p)
+const BAG_IMG = '<img class="bagic bagimg" src="art/story/ic-backpack.webp" alt="" draggable="false">';   // painted backpack (0.1.55p)
 const BAG_IC = '<svg class="bagic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 7V6a4 4 0 0 1 8 0v1h3l1 14H4L5 7zm2 0h4V6a2 2 0 0 0-4 0z"/></svg>';
 /* The upgrade tile sits in its own row: make it as tall as the Supplies tiles so the Shop looks even */
 function matchTiles() { const all = [...document.querySelectorAll('#p-shop .stile')]; all.forEach(t => t.style.minHeight = ''); const h = Math.max(0, ...all.map(x => x.offsetHeight)); if (h) all.forEach(t => t.style.minHeight = h + 'px'); }
@@ -3530,7 +3530,7 @@ document.addEventListener('click', e => {
 function openHire() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
   const done = builders() >= BUILDERS_MAX;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/builder.webp" alt=""></span><div><b>Hire a builder</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/story/ic-builder.webp" alt=""></span><div><b>Hire a builder</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <p class="sdesc">A second builder for your Homestead, so two buildings can be renovated or upgraded at the same time. Hired for good.</p>
     <div class="slotnow"><span><small>Builders now</small><b>${builders()}</b></span><i>→</i><span class="up"><small>After</small><b>${Math.min(BUILDERS_MAX, builders() + 1)}</b></span></div>
     ${done ? '<p class="slotdone">✓ You have every builder there is for now</p>' : payBtns('data-hirebuy', BUILDER_PLAT, 'Hire')}`;
@@ -3932,7 +3932,7 @@ function openTq() {
   const empty = Array.from({ length: Math.max(0, cap - rest.length) }, () => `<div class="tqempty">Empty slot · tap ${TQ_ADD_IC} next to any task</div>`).join('');
   /* 0.1.106e: the slots you don't have yet, locked, with their prices. The next one can be bought right here (two taps, so it's never by accident) */
   const locked = Array.from({ length: TQ_MAX - cap }, (_, k) => { const p = TQ_PRICES[cap + k]; return `<div class="tqempty tqlock${k ? ' far' : ''}">${LOCK}<span>Slot ${cap + k + 1}</span>${k ? `<em>${PLAT}${fmt(p)}</em>` : `<button class="btn ${canPay(p, 'plat') ? 'gold' : 'ghost'} tqslotb" data-tqslot="${p}" aria-label="Buy slot ${cap + 1} for ${fmt(p)} Platinum">Buy ${PLAT}${fmt(p)}</button>`}</div>`; }).join('');
-  $('sheetBody').innerHTML = `<div class="shead tqq-root"><span class="ic"><img class="iimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>${cap ? `${rest.length} of ${cap} slot${cap > 1 ? 's' : ''} waiting<span class="tqall">${tqAll()}</span>` : 'Not unlocked yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead tqq-root"><span class="ic"><img class="iimg" src="art/story/ic-queue.webp" alt=""></span><div><b>Task queue</b><small>${cap ? `${rest.length} of ${cap} slot${cap > 1 ? 's' : ''} waiting<span class="tqall">${tqAll()}</span>` : 'Not unlocked yet'}</small></div><button class="btn ghost" data-close="1">Close</button></div>
     ${cap ? status : ''}<h3 class="psh">Up next</h3>${cap ? '' : '<p class="note" style="text-align:left">Line up jobs one after another, like “Chop 500 Oak logs, then mine Coal until level 40”. It keeps going while you\'re away.</p>'}<div class="list">${rows}${empty}${locked}</div>
     ${list.length > 1 ? `<div class="tqfoot"><button class="linkbtn" data-tqclear="1">Clear the queue</button>${run ? '<button class="linkbtn" data-tqskip="1">Skip to the next task now</button>' : ''}</div>` : ''}${tqAssist()}`;
   $('sheet').hidden = false;
@@ -3940,7 +3940,7 @@ function openTq() {
 function openTqShop() {
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
   const cap = tqCap(), done = cap >= TQ_MAX;
-  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/task-queue.webp" alt=""></span><div><b>Task queue</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+  $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/story/ic-queue.webp" alt=""></span><div><b>Task queue</b><small>Upgrade</small></div><button class="btn ghost" data-close="1">Close</button></div>
     <p class="sdesc">Line up tasks one after another: an amount to gather, make or defeat, or a level to reach. When one is done, the next one starts, even while you're away. Each upgrade adds one more slot, up to ${TQ_MAX}, and costs more than the last.</p>
     <div class="slotnow"><span><small>Slots now</small><b>${cap}</b></span><i>→</i><span class="up"><small>After</small><b>${Math.min(TQ_MAX, cap + 1)}</b></span></div>
     ${done ? '<p class="slotdone">✓ Your Task queue is fully upgraded</p>' : payBtns('data-tqbuy', tqPrice(), cap ? 'Upgrade' : 'Buy', false)}`;
@@ -4007,7 +4007,7 @@ function gift157() {
     const show = () => {
       if (!$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup')) return setTimeout(show, 1500);   // after the Welcome back and other pop-ups
       sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
-      $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/icons/task-queue.webp" alt=""></span><div><b>A gift for you</b><small>Thanks for playing IdleGlade</small></div><button class="btn ghost" data-close="1">Close</button></div>
+      $('sheetBody').innerHTML = `<div class="shead"><span class="ic slotic"><img class="bagic bagimg" src="art/story/ic-queue.webp" alt=""></span><div><b>A gift for you</b><small>Thanks for playing IdleGlade</small></div><button class="btn ghost" data-close="1">Close</button></div>
         <p class="sdesc" style="font-size:17px">${PLAT}<b>100 Platinum</b> has been added to your account, so you can try the new <b>Task queue</b>: line up tasks one after another and your character works through them, even while you're away.</p>
         <button class="btn gold sellq" data-tqshop="1">See the Task queue in the Shop</button>`;
       $('sheet').hidden = false;
@@ -4076,8 +4076,8 @@ setTimeout(() => npcSay(), 2500);   // 0.1.58: whoever gives the current quest s
 /* ---------- 0.1.62 upgrades: AFK Assistant and Auto-Restock, and the whetstone menu ---------- */
 const ASSIST_PLAT = 2000, RESTOCK_PLAT = 1000, AUTOGEAR_PLAT = 1000,   // 0.1.82 (the Assistant: Platinum only)
   ASSIST_SKILLS = ['logging', 'mining', 'pickpocketing'];   // 0.1.107: Pickpocketing too
-const ASSIST_IC = '<img class="bagic bagimg" src="art/icons/upgrade-assistant.webp" alt="" draggable="false">';
-const RESTOCK_IC = '<img class="bagic bagimg" src="art/icons/upgrade-restock.webp" alt="" draggable="false">';
+const ASSIST_IC = '<img class="bagic bagimg" src="art/story/ic-assistant.webp" alt="" draggable="false">';
+const RESTOCK_IC = '<img class="bagic bagimg" src="art/story/ic-restock.webp" alt="" draggable="false">';
 /* the tree or rock the Assistant picks: the one chosen if you can do it, else the best you can */
 function assistAction(sk, pick) {
   const L = lvl(sk).L, ok = a => !a.soon && !a.disabled && !a.dev && a.lvl <= L && !a.inputs;
@@ -4134,7 +4134,7 @@ function openAssist() {
 }
 /* Auto-Equip (0.1.71a): while it's on, the best gear you own always goes on by itself, for every skill.
    Checked every couple of seconds, so it doesn't matter how the gear arrived: made, found, bought, or a new level that lets you wear it */
-const AUTOGEAR_IC = '<img class="iimg" src="art/icons/armor-steel-plate.webp" alt="" draggable="false">';
+const AUTOGEAR_IC = '<img class="bagic bagimg" src="art/story/ic-equip.webp" alt="" draggable="false">';
 const autoGearOn = () => !!S.autoGearOwn && S.autoGear !== false;
 /* 0.1.113b: what it may put on (S.autoKinds, only what was changed). Jewelry is off unless you turn it on: which one is best is up to you */
 const AUTO_KINDS = [['weapons', 'Weapons', 'For fights', id => isCombat(ITEMS[id].skill) && ITEMS[id].slot === 'mainHand'], ['armor', 'Armor and shields', 'For fights', id => isCombat(ITEMS[id].skill)], ['tools', 'Tools', 'Axes, pickaxes, hammers and knives', id => ITEMS[id].slot === 'mainHand'], ['outfits', 'Skilling outfits', 'Clothes and gloves for your other skills', () => true], ['jewelry', 'Rings and amulets', 'Off to begin with, since the best one depends on what you want', id => !!ITEMS[id].jewel]];

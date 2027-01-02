@@ -11,7 +11,7 @@ function gsTime() {
   const o = skSecs(), l = SKILLS.filter(s => s.actions && o[s.id] >= 60).sort((a, b) => o[b.id] - o[a.id]), top = o[l[0]?.id] || 1;
   return l.length ? `<section class="gss"><h3>${GS_CLOCK}<span>Time in each skill</span></h3>${l.map(s => `<div class="gst">${skillIcon(s)}<div><span><em>${s.name}</em><b>${dur(o[s.id])}</b></span><i class="mini"><i style="width:${Math.max(2, o[s.id] / top * 100)}%;background:${s.c}"></i></i></div></div>`).join('')}</section>` : '';
 }
-const GS_CLOCK = '<span class="si gsc"><svg viewBox="0 0 24 24" fill="none" stroke="#f2b43c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.300 2"/></svg></span>';
+const GS_CLOCK = picIcon('art/story/ic-clock.webp');
 function statsHTML() {
   const st = S.stats, A = sk => st.acts[sk] || 0, open = sk => A(sk) > 0 || (SKILL[sk]?.actions && !SKILL[sk].soon && skillOpen(sk)), got = ids => ids.reduce((t, id) => t + (st.got?.[id] || 0), 0);
   const all = SKILLS.filter(s => s.actions), best = [...all].sort((a, b) => lvl(b.id).L - lvl(a.id).L)[0], foes = new Set();
@@ -20,7 +20,7 @@ function statsHTML() {
   const ammo = Object.keys(AMMO_ATK), arrows = got(ammo.map(k => 'fl_arrow_' + k)), bolts = got(ammo.map(k => 'fl_bolt_' + k)), qc = questCoins(), sale = saleCoins(), kills = combatKills(), runs = st.targets.ebony || 0;
   const pick = SKILL.pickpocketing.actions.filter(a => a.drop && a.drop !== 'coin').map(a => a.id), tiles = [['Time played', dur(st.played)], ['Time away', dur(st.away)], ['Total level', gsN(totalLvl())], ['Total XP', fmt(SKILLS.reduce((t, s) => t + (S.skills[s.id]?.xp || 0), 0))]];
   return `<div class="gsk">${tiles.map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>
-    ${gsSec('Highlights', picIcon('art/icons/trophy.webp'), [['Highest skill', `${best.name} <small>Level ${lvl(best.id).L}</small>`], most && ['Done the most', most], foe && ['Defeated the most', foe], ['Perfect hits', gsN(st.perfect)], ['Best Perfect streak', gsN(st.bestPerf)]])}
+    ${gsSec('Highlights', picIcon('art/story/ic-trophy.webp'), [['Highest skill', `${best.name} <small>Level ${lvl(best.id).L}</small>`], most && ['Done the most', most], foe && ['Defeated the most', foe], ['Perfect hits', gsN(st.perfect)], ['Best Perfect streak', gsN(st.bestPerf)]])}
     ${gsTime()}
     ${open('strength') || kills ? gsSec('Combat', skillIcon(SKILL.strength), [['Monsters defeated', gsN(kills)], ['Biggest hit', gsN(st.bestHit)], ['Times knocked out', gsN(st.kos)], ['Food eaten', gsN(st.ate)], ['Health healed by food', gsN(st.healed)], dexOn() && ['Arrows and bolts shot', gsN(st.shots)], ['Weapons sharpened', gsN(st.sharpened)], runs > 0 && ['Ebony Castle runs', gsN(runs)]]) : ''}
     ${gsSec('Gathering', skillIcon(SKILL.logging), [['Logs chopped', gsN(A('logging'))], open('mining') && ['Ores mined', gsN(A('mining'))], open('jewel') && ['Gems found', gsN(got(GEM_LIST.map(g => g.id)))], open('fishing') && ['Fish caught', gsN(A('fishing'))]])}
