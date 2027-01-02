@@ -1889,7 +1889,7 @@ function setUi3() {
   const h = document.documentElement, on = !!S.set.ui3 && ui3Mine();
   try { on ? localStorage.setItem('gw_ui3', '1') : booted && localStorage.removeItem('gw_ui3'); } catch (e) {}   // so the loading screen of the next start matches (index.html)
   if (!on && booted) h.classList.remove('ui3pre'); if (on === h.classList.contains('ui3')) return;
-  h.classList.toggle('ui3', on); document.body.classList.toggle('calm', !on); if (on) h.dataset.theme = 'light'; else delete h.dataset.theme;
+  storyMon(on); h.classList.toggle('ui3', on); document.body.classList.toggle('calm', !on); if (on) h.dataset.theme = 'light'; else delete h.dataset.theme;
   const o = $('skov'); if (o) (on ? document.querySelector('.stage .scene') : $('scene')).insertAdjacentElement(on ? 'afterend' : 'beforeend', o);
   if (on && !$('ui3css')) for (const [id, u] of [['ui3css', 'story.css?v=' + GAME_VERSION.split(' ').pop()], ['ui3font', UI3_FONT]]) { const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = u; l.onload = () => { if (typeof fitView === 'function') fitView(); }; document.head.append(l); }
   try { fitTabs(); } catch (e) {}   // not there yet on the first call: it runs by itself then

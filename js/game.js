@@ -353,9 +353,9 @@ function blow(now) {   // the last blow: how long ago, and how hard
 function blowClock(now) { const b = blow(now); if (!b || b.dt >= b.hold * 3) return now; return warHit.at + (b.dt < b.hold ? 0 : (b.dt - b.hold) * 1.5); }
 /* the flinch, all white, made once for each monster */
 const monWhite = {};
-function whiteOf(src) {
+function whiteOf(src, k) {
   if (monWhite[src] !== undefined) return monWhite[src]; monWhite[src] = '';
-  LK.load(src).then(im => { const c = LK.canvas(512, 512), g = c.getContext('2d'); g.drawImage(im, 0, im.height / 2, im.width / 5, im.height / 2, 0, 0, 512, 512); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); c.toBlob(b => { if (b) monWhite[src] = URL.createObjectURL(b); c.width = 0; }); }).catch(() => {});
+  LK.load(src).then(im => { const [w, h] = k.cell || [512, 512], c = LK.canvas(w, h), g = c.getContext('2d'); g.drawImage(im, 0, h, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); c.toBlob(b => { if (b) monWhite[src] = URL.createObjectURL(b); c.width = 0; }); }).catch(() => {});
   return '';
 }
 function monBlow(box, b) {
@@ -368,16 +368,18 @@ function monBlow(box, b) {
 function monFrame(now) {
   const box = document.querySelector('#tree .mon'); if (!box) return;
   const fighting = S.on && S.act.skill === vs && action().id === box.dataset.id, b = fighting ? blow(now) : null;
+  const L = shown()?.look || {}, [cw, ch] = L.cell || [512, 512];
   if (isUi3()) monBlow(box, b);
   let sheet = 'attack', i = 0, gone = false;
   if (fighting && downAt) { const k = Math.max(0, Math.floor((now - downAt - (b ? b.hold : 0)) / MF())); sheet = 'death'; i = Math.min(4, k); gone = k >= 7; }
   else if (fighting && mAnim) { const k = Math.floor((now - mAnim) / MF()); if (k > 4) mAnim = 0; else i = Math.max(0, k); }
   if (b && !downAt && b.dt < (b.crit ? 420 : 280) && (!mAnim || now > mAnim + ((action().look.hitFrame ?? 2) + 1) * MF())) { sheet = 'death'; i = 0; }   // hurt (its own attack isn't stopped)
   const lit = b && b.dt < Math.max(70, b.hold) && sheet === 'death' && i === 0;
-  if (isUi3() && fighting) { const im = box.querySelector('image'), src = im.dataset.s === 'both' && im.getAttribute('href'), w = src && blowOn() && whiteOf(src); if (w && !box.querySelector('.mwh')) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'image'); for (const [k, v] of [['class', 'mwh'], ['width', 512], ['height', 512], ['href', w], ['opacity', 0]]) e.setAttribute(k, v); box.append(e); } const e = box.querySelector('.mwh'), o = lit ? '.7' : '0'; if (e && e.getAttribute('opacity') !== o) e.setAttribute('opacity', o); }
+  if (isUi3() && fighting) { const im = box.querySelector('image'), src = im.dataset.s === 'both' && im.getAttribute('href'), w = src && blowOn() && whiteOf(src, L); if (w && !box.querySelector('.mwh')) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'image'); for (const [k, v] of [['class', 'mwh'], ['width', cw], ['height', ch], ['href', w], ['opacity', 0]]) e.setAttribute(k, v); box.append(e); } const e = box.querySelector('.mwh'), o = lit ? '.7' : '0'; if (e && e.getAttribute('opacity') !== o) e.setAttribute('opacity', o); }
+  if (L.idle && sheet === 'attack' && i === 0 && !mAnim && !S.set.low && !mqStill.matches) { let t = now % L.idle.reduce((a, v) => a + v, 0); while (t >= L.idle[i]) t -= L.idle[i++]; sheet = 'idle'; }   // breathing
   const key = sheet + i + gone;
   if (box.dataset.k === key) return; box.dataset.k = key;
-  box.querySelectorAll('image:not(.mwh)').forEach(im => { const both = im.dataset.s === 'both'; im.style.display = both || im.dataset.s === sheet ? '' : 'none'; im.setAttribute('x', -512 * i); if (both) im.setAttribute('y', sheet === 'death' ? -512 : 0); });
+  box.querySelectorAll('image:not(.mwh)').forEach(im => { const both = im.dataset.s === 'both'; im.style.display = both || im.dataset.s === sheet ? '' : 'none'; im.setAttribute('x', -cw * i); if (both) im.setAttribute('y', -ch * (sheet === 'death' ? 1 : sheet === 'idle' ? 2 : 0)); });
   box.classList.toggle('gone', gone);
 }
 
