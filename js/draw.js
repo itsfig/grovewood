@@ -173,7 +173,7 @@ function preloadArt(sk) {
      a picture that was still being unpacked, and leave the scene empty) */
   const keep = new Map();
   urls.forEach(u => {
-    if (!u || keep.has(u) || isUi3() && !u.startsWith('art/story/')) return; fetched.add(u);
+    u = typeof nightArt === 'function' ? nightArt(u) : u; if (!u || keep.has(u) || isUi3() && !u.startsWith('art/story/')) return; fetched.add(u);
     let i = artKeep.get(u);
     if (!i) { i = new Image(); i.onerror = () => { if (artKeep.get(u) === i) artKeep.delete(u); }; i.src = u; }   // didn't arrive: fetched again next time
     keep.set(u, i);

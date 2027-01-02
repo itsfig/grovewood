@@ -309,12 +309,12 @@ function rScene() {
   const G = story(vs), art = (typeof G?.bg === 'function' ? G.bg(shown()) : G?.bg) || shown().look.bg, bgKey = art || scene;
   if (bgKey !== bgNow) {
     const fxs = (art ? ART_FX[art] || '' : '') + (art && scene === 'arena' ? '' : G?.quiet ? '' : AMBIENT[scene]), fl = $('bgfx');
-    if (fl) { $('bg').innerHTML = art ? wholePic(sceneImg(art)) : SCENES[scene]; fl.innerHTML = fxs; $('sceneFx').classList.toggle('screen', !!ART_FX[art]); storyLive(G); }
+    if (fl) { $('bg').innerHTML = art ? wholePic(sceneImg(nightArt(art))) : SCENES[scene]; fl.innerHTML = fxs; $('sceneFx').classList.toggle('screen', !!ART_FX[art]); storyLive(G); }
     else $('bg').innerHTML = (art ? sceneImg(art) : SCENES[scene]) + fxs; /* painted battlefields bring their own effects */ bgNow = bgKey; fitBg(); }
   rTime();
   $('tree').classList.remove('hit', 'kill');
   preloadArt(vs);
-  $('tree').innerHTML = wholePic(G ? storyTree(G, shown()) : targetSVG(shown().look, shown().id));
+  $('tree').innerHTML = nightArt(wholePic(G ? storyTree(G, shown()) : targetSVG(shown().look, shown().id)));
   $('hero').innerHTML = wholePic(G ? dressed(storyGirl(G, shown())) : heroSVG(vs));
   sceneWait();
   $('skovName').textContent = SKILL[vs].name; $('skov').style.setProperty('--ski', `url("${document.baseURI.replace(/[^/]*$/, '')}${skImg(SKILL[vs]) || ''}")`); skovLive();
@@ -807,7 +807,7 @@ function stageHTML(sk, L, active) {
   let cur = S.mstage;
   if (!STAGES.some(s => s.id === cur)) cur = (active && action().stage) || STAGES[0].id;
   const st = STAGES.find(s => s.id === cur), list = sk.actions.filter(a => a.stage === cur && (!a.dev || S.set.dev));   // dev-only monsters need the Dev Menu
-  const pick = `<button class="placecur" data-places="1" aria-label="${st.name}, change area"><span class="plimg"${st.bg ? ` style="background-image:url(${st.bg})"` : ''}></span><span class="plrow"><span><b>${st.name}</b><small>${placeSub(st, L)}</small></span><span class="plchg">Change area <span aria-hidden="true">›</span></span></span></button>`;
+  const pick = `<button class="placecur" data-places="1" aria-label="${st.name}, change area"><span class="plimg"${st.bg ? ` style="background-image:url(${nightArt(st.bg)})"` : ''}></span><span class="plrow"><span><b>${st.name}</b><small>${placeSub(st, L)}</small></span><span class="plchg">Change area <span aria-hidden="true">›</span></span></span></button>`;
   /* Have raw meat but nothing cooked: point to Cooking */
   const raw = ['raw_chicken', 'raw_beef'].filter(r => S.inv[r] > 0), nudge = !allFoods().length && raw.length
     ? `<div class="card nudge"><span class="ic">${itemIcon(raw[0])}</span><div><b>Cook your ${raw.map(r => `${fmt(S.inv[r])} ${plural(r, S.inv[r])}`).join(' and ')}</b><small>Cooked food heals you during fights.</small></div><button class="btn" data-qgo="skill:cooking">Cook</button></div>` : '';
@@ -861,7 +861,7 @@ function openPlaces() {
   const sk = SKILL[vs] || SKILL.strength, L = lvl(sk.id).L, cur = STAGES.some(s => s.id === S.mstage) ? S.mstage : STAGES[0].id;
   const here = S.on && S.act.skill === sk.id ? action().stage : null;
   const card = s => { const story = s.dungeon && !castleOpen(), lock = s.soon || story || L < placeNeed(s);
-    return `<button class="plcard${s.id === cur ? ' on' : ''}${lock ? ' lock' : ''}" data-place="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}><span class="plimg${s.bg ? '' : ' plq'}"${s.bg ? ` style="background-image:url(${s.bg})"` : ''}>${s.bg ? '' : '?'}</span>${s.id === here ? '<span class="pltag">Fighting</span>' : lock && !s.soon ? `<span class="pltag dim">${story ? 'Story' : `Needs Lv ${placeNeed(s)}`}</span>` : ''}<b>${s.name}</b>${placeSub(s, L, 1)}</button>`; };
+    return `<button class="plcard${s.id === cur ? ' on' : ''}${lock ? ' lock' : ''}" data-place="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}><span class="plimg${s.bg ? '' : ' plq'}"${s.bg ? ` style="background-image:url(${nightArt(s.bg)})"` : ''}>${s.bg ? '' : '?'}</span>${s.id === here ? '<span class="pltag">Fighting</span>' : lock && !s.soon ? `<span class="pltag dim">${story ? 'Story' : `Needs Lv ${placeNeed(s)}`}</span>` : ''}<b>${s.name}</b>${placeSub(s, L, 1)}</button>`; };
   $('sheetBody').innerHTML = `<div class="places"><div class="plhead"><b>Where to fight</b><button class="btn ghost" data-close="1">Close</button></div>
     <p class="plsec">Areas</p><div class="plgrid">${STAGES.filter(s => !s.dungeon).map(card).join('')}</div>
     <p class="plsec">Dungeons</p><div class="plgrid one">${STAGES.filter(s => s.dungeon).map(card).join('')}</div></div>`;
@@ -1816,7 +1816,8 @@ function rSettings() {
     <div class="set col"><span><b>Songs</b><small>By Fig. More songs are on the way</small></span>
       <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${songList().map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
       <span class="sglbl">Combat B/G</span><small class="sgstage">Each place to fight has its own song</small>${STAGES.filter(s => s.song).map(s => `<span class="sgrow"><span>${s.name}</span><em>${s.song.name}</em></span>`).join('')}</div>`)}
-  ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${['Smaller', 'Default', 'Larger'].map((t, k) => `<button data-text="${textSteps()[k]}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
+  ${grp('Display', `<div class="set col"><span><b>Appearance</b><small>Dark is easier on the eyes, and it's night outside too</small></span><div class="seg tsz" role="radiogroup" aria-label="Appearance">${[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match device']].map(([k, t]) => `<button data-night="${k}" role="radio" aria-checked="${lookSet() === k}" aria-selected="${lookSet() === k}">${t}</button>`).join('')}</div></div>
+    <div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${['Smaller', 'Default', 'Larger'].map((t, k) => `<button data-text="${textSteps()[k]}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
     ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}`)}
   ${grp('Notifications', typeof pushHTML === 'function' ? pushHTML() : '')}
   ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting Started') + sw('perfect', 'Perfect hits', `A ring closes in on what you're working on: tap the scene (or press Space) as it closes for +${perfPct()} XP, or +${perfPct()} damage in fights. Upgrade it in the Shop`) + sw('story', 'Story speech cards', 'When a quest starts, the person giving it says their line in a card. Their line is always in the Journal too') + `<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device (no passwords or save data) to paste in a message to the developer.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>`)}
@@ -1874,7 +1875,7 @@ applyName();
 function setLook() {
   if (S.set.autoBack === undefined) S.set.autoBack = true;   // on unless turned off
   const q = new URLSearchParams(location.search).get('look');
-  setUi3(); if (!document.documentElement.classList.contains('ui3')) document.body.classList.toggle('calm', q !== 'off');
+  setUi3(); setNight(); if (!document.documentElement.classList.contains('ui3')) document.body.classList.toggle('calm', q !== 'off');
 }
 /* The storybook design. It was tried out beside the old one (now archived: Alpha 0.1.119aa) until 0.2.00, and it's the only one since. html.ui3 is always on */
 const UI3_FONT = 'https://fonts.googleapis.com/css2?family=Bitter:wght@600&family=Fira+Sans:wght@400;600&display=swap';
@@ -1891,6 +1892,20 @@ function setUi3() {
   if (typeof FACES !== 'undefined') FACES.clear(); if (typeof PROF_HERO !== 'undefined' && PROF_HERO.st) { PROF_HERO.st.stop(); PROF_HERO.cv?.remove(); PROF_HERO.cv = null; }   // your hero in the other look's drawing
   bgNow = ''; ui3Bits(); if (typeof booted !== 'undefined' && booted) setSong(); if (stageView()) try { rScene(); } catch (e) {} requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
+/* DARK MODE (0.2.01): S.set.look is 'dark' or 'auto' (the same as the phone); not there: light, how everyone starts. The colors are in story.css (html.night), the night pictures in art/story/night (same names), and index.html puts the class on before anything shows */
+const NIGHT_MQ = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null, lookSet = () => ['dark', 'auto'].includes(S.set.look) ? S.set.look : 'light';
+const isNight = () => typeof document !== 'undefined' && document.documentElement.classList.contains('night');
+const nightArt = t => t && isNight() ? t.replace(/art\/story\/((?:wood-|fish-|plaza|fletch-yard|craft-yard|craft-sewing|bg-|huge-|smithy-(?!cat)|kitchen|faith-chapel|jewel-shop|mine-)[\w-]*)\.webp(?:\?v=\d+)?/g, 'art/story/night/$1.webp') : t;
+function setNight() {
+  const k = lookSet(), on = k === 'dark' || (k === 'auto' && !!NIGHT_MQ?.matches), h = document.documentElement; try { k === 'light' ? localStorage.removeItem('gw_look') : localStorage.setItem('gw_look', k); } catch (e) {}
+  if (h.classList.contains('night') === on && setNight.ran) return; const was = h.classList.contains('night'); setNight.ran = 1;
+  h.classList.toggle('night', on); h.dataset.theme = on ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#1b2018' : '#f6e6cd'); document.querySelector('meta[name=color-scheme]')?.setAttribute('content', on ? 'dark' : 'light only');
+  if (typeof PROF_HERO !== 'undefined' && PROF_HERO.st) { PROF_HERO.st.stop(); PROF_HERO.cv?.remove(); PROF_HERO.cv = null; }   // drawn again with the other scenery
+  if (was !== on && typeof booted !== 'undefined' && booted) { bgNow = ''; if (stageView()) try { rScene(); } catch (e) {} rPanel(); }
+}
+NIGHT_MQ?.addEventListener?.('change', () => setNight());
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-night]'); if (!b) return; if (b.dataset.night === 'light') delete S.set.look; else S.set.look = b.dataset.night; save(); setNight(); rSettings(); });
 /* The storybook scenes (one skill at a time, Logging first): the painting, the girl's frames and the trees. It plays on the game's own timing (actFrame in js/acts.js) */
 const STORY = { logging: { bg: 'art/story/wood-full.webp', quiet: true, back: () => woodBack(), front: () => woodFront(), n: 12, w: 830, h: 810, s: .1788, feet: 795, edge: 774,   // s: size in the scene. feet, edge: where the soles and the axe's edge are in a frame
   hero: l => `art/story/logger-${S.look?.h === 'f' ? 'f' : 'm'}-${l.body === 'body_flannel' ? 1 : 0}${l.waist === 'belt_utility' ? 1 : 0}${l.head === 'hat_trapper' ? 1 : 0}.webp`,   // the one you play, and what they're wearing: the flannel, the belt with its pouches and apron, and the hat
@@ -2125,7 +2140,7 @@ function storyLive(G) {   // the moving layers: behind the tree and in front of 
   for (const [id, h] of [['stBack', G?.back], ['stFront', G?.front]]) {
     let e = $(id); if (!h) { e?.remove(); continue; }
     if (!e) { e = document.createElement('div'); e.id = id; e.className = 'stlive'; e.setAttribute('aria-hidden', 'true'); id === 'stBack' ? $('sceneFx').before(e) : sceneSvg.after(e); }
-    e.innerHTML = h();
+    e.innerHTML = nightArt(h());
   }
 }
 const storyAt = (G, a) => { const t = G.tree[a?.id] || G.tree[G.any], x = G.at - t[1] * G.k; return { t, x, bite: x + t[2] * G.k + 10 }; };

@@ -1792,3 +1792,28 @@ html.ui3 body #p-settings .set .btn{flex:none;justify-content:center;text-align:
 /* phones: the coins are as wide as Total Level and your account under them, each in the middle of its half */
 @media (max-width:559px){html.ui3 body .top #moneyChip{justify-self:stretch;display:flex;align-items:center}html.ui3 body .top #moneyChip>.coin{margin-left:auto}html.ui3 body .top #moneyChip>#coins{margin-right:auto}html.ui3 body .top #moneyChip>.pl{margin:0 auto}}
 @media (max-width:345px){html.ui3 body .brand img{height:15vw}}
+
+/* ===== DARK MODE (0.2.01): Settings > Display > Appearance. Everything takes its color from this list; the rest here is what had a fixed color. Night pictures: art/story/night (story/night/night.py) */
+html.ui3.night{color-scheme:dark;background:#1c2119;--c-ink:#f3e6cb;--c-head:#f6dfb4;--c-mute:#cbb894;--c-gold:#efc47c;--c-good:#b2d774;--c-bad:#f29a84;--c-info:#9cc8f2;--c-rare:#ccaaf5;--c-on:#fffaf0;--c-page:#1c2119;--c-card:#2c3024;--c-inset:#3b3828;--c-field:#20251c;--c-sel:#3a4828;--c-tint:#4a3d22;--c-warn:#4c2f24;--c-cool:#39314f;--c-line:#655839;--c-edge:#a07d4c;--c-deep:#7d6240;--c-selline:#73904a;--c-green:#56702f;--c-brown:#8f5f26;--c-red:#ab3d2d;--c-violet:#6a4fb4;--c-track:#5b4b32;--c-veil:rgba(5,8,4,.74);
+  --paper:#1c2119;--ln2:#655839;--ed:#a07d4c;--board:#1f241b;--edge:0 0 0 1px #4b4029;--frame:inset 0 0 0 1px #8a6c43,inset 0 0 0 2px #4b4029;
+  --pop:0 0 0 1px #0e120c,0 0 0 2px #a07d4c,0 0 0 3.5px #4b4029,0 14px 40px 5px rgba(0,0,0,.6);--pop2:0 0 0 1px #0e120c,0 0 0 2px #a07d4c,0 0 0 3px #4b4029,0 8px 24px rgba(0,0,0,.5);
+  --kbar:url(art/story/night/ui-activity-panel.webp) 28 fill/12px stretch;--ktan:url(art/story/night/ui-button-secondary.webp) 22 fill/10px stretch;--kpt:url(art/story/night/ui-pill-tan.webp) 27 28 fill/16px stretch;--ktrack:url(art/story/night/ui-progress-track.webp) 16 17 fill/10px stretch;--line3:url(art/story/night/ui-divider.webp) 0 0/8px 3px repeat-x}
+html.night body #p-trees>.eqseg button:not([aria-selected=true]){border-image:url(art/story/night/ui-tab-inactive.webp) 28 28 8 fill/12px 12px 3px stretch}
+html.night body .tabs{box-shadow:0 -1px 0 var(--c-edge),0 -3px 10px rgba(0,0,0,.35)}
+html.ui3.night body .scene,html.ui3.night body[data-stage] .stage>.scene{border-color:#a07d4c;box-shadow:0 0 0 1px #4b4029}html.ui3.night body .scene:not(.evf)::before{box-shadow:inset 0 0 0 1.5px #3c3018}
+html.night body .sceneinfo{background:rgba(32,37,28,.9)}
+html.ui3.night body .sbox:not(.devbox){box-shadow:var(--pop)}
+html.ui3.night body .eqst{background:radial-gradient(circle at 50% 45%,#4a4a36,#34382a 62%,#292d21)}html.ui3.night body .eqs.e{background:rgba(32,37,28,.65)}
+html.ui3.night body .nowwrap .nxpdrop{text-shadow:0 0 3px #12160f,0 0 3px #12160f,0 0 6px #12160f}
+html.ui3.night body .dday.today{border-color:#d9951f;background:#5a431a;box-shadow:0 0 0 2px #d9951f,0 0 12px rgba(226,160,40,.35)}html.ui3.night body .dday.today small{color:#ffe0a0}
+html.ui3.night body .welbtns{background:linear-gradient(rgba(28,33,25,0),#1c2119 14px)}html.ui3.night body .wellogo{filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+html.night body .stlive .wfly{display:none}html.night body .stlive .wcl{opacity:.55}
+html.night body .top .brand img{filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+html.ui3.night body .top{background:url(art/story/night/leaves-top-left.webp) left -4px top -3px/var(--lf) auto no-repeat,url(art/story/night/leaves-top-right.webp) right -4px top -3px/var(--lf) auto no-repeat,url(art/story/night/leaves-bottom-left.webp) left -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,url(art/story/night/leaves-bottom-right.webp) right -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,var(--paper)}
+html.ui3.night body .bdg.full{color:var(--c-on)}html.ui3.night body :is(.updbox .pill,.pill.gold,.notes .pill){color:#2a1a08}
+html.ui3.night body .clw.dot::after,html.ui3.night body .pill:not(.ok,.evp,.ttl){color:#2a1a08!important}
+.hnight{display:none}html.night .hnight{display:block;fill:#0c1638;fill-opacity:.52;pointer-events:none}html.night .homesvg .hdeco{filter:none}
+html.ui3.night .evbg{filter:brightness(.74) saturate(.88)}html.ui3.night .evth .evbg{filter:brightness(.82)}
+html.night :is(.splash,#turnPhone){background:linear-gradient(rgba(10,14,10,.25),rgba(10,14,10,.45)),#1c2119 url(art/story/night/wood-full.webp) 50% 100%/cover!important;color:#f3e6cb!important}
+html.night :is(.spin,.tpbox){background:#242920!important;box-shadow:0 0 0 1px #0e120c,0 0 0 2px #a07d4c,0 0 0 3.5px #4b4029,0 14px 40px 5px rgba(0,0,0,.6)!important}html.night .splash small{color:#cbb894!important}html.night .splash .spbar{background:#5b4b32!important;box-shadow:inset 0 0 0 1px #7d6240!important}
+html.night .pmap>img{filter:brightness(.56) saturate(.7)}html.night .smap{background:#242920;border-color:#655839}

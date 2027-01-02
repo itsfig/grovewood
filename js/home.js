@@ -188,7 +188,7 @@ function landSVG() {
   /* Your painted land: a 3 x 3 grid of areas */
   [['nw', 0, 0], ['north', 300, 0], ['ne', 600, 0], ['west', 0, 300], ['center', 300, 300], ['east', 600, 300], ['sw', 0, 600], ['south', 300, 600], ['se', 600, 600]]
     .forEach(([k, x, y]) => g.push(`<image href="art/home/tile-${k}.webp?v=${HOME_V}" x="${x}" y="${y}" width="301" height="301" preserveAspectRatio="none"/>`));
-  g.push(lifeSVG(), decorSVG());
+  g.push(lifeSVG(), decorSVG(), '<rect class="hnight" x="-300" y="-300" width="1500" height="1500"/>');   // (dark mode: dusk over the land)
   /* Fog of war over the areas you haven't opened yet: two cloud layers drifting slowly past each other */
   /* Fog over every area that isn't open yet: one soft cloud per area, spilling a little over its edges. An area that just opened has its fog lift away */
   ['nw', 'north', 'ne', 'west', 'center', 'east', 'sw', 'south', 'se'].forEach((k, i) => {

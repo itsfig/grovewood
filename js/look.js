@@ -207,7 +207,7 @@ const STORY_IDLE = { ms: [230, 220, 210, 210, 210, 200, 190, 100, 90, 110, 210, 
 async function storyIdle(look) { const n = 'idle-' + look.h, [im, mk] = await Promise.all([LK.load(`art/story/${n}.webp`), LK.load(`art/story/look/${n}.webp`)]); return LK.story(im, mk, look.h, look, 1, 12); }
 function heroStage(cv, { bg = storyOn() ? 'art/story/wood-full.webp' : 'art/logging/bg2-normal.webp', top = 16, foot = 26, at = .5, face = 0, near = 168, quiet = false } = {}) {
   const ui3 = storyOn(); let A = LOOK_ART.idle, mid = 82; if (ui3) near *= 1.1; const x = cv.getContext('2d'), MS = ui3 ? STORY_IDLE.ms : A.ms, SUM = MS.reduce((a, b) => a + b), still = quiet || matchMedia('(prefers-reduced-motion:reduce)').matches; let pic = null, moving = false, back = null, job = 0, z = face, to = face, last = '', on = true;
-  if (bg) LK.load(bg).then(i => { back = i; last = ''; }).catch(() => {});
+  if (bg && typeof nightArt === 'function') bg = nightArt(bg); if (bg) LK.load(bg).then(i => { back = i; last = ''; }).catch(() => {});
   const draw = now => {
     if (!on) return; if (!cv.isConnected) { on = false; return; } requestAnimationFrame(draw);
     const r = cv.getBoundingClientRect(); if (!r.width) return;
