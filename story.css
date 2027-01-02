@@ -1807,6 +1807,16 @@ html.ui3.night body .eqst{background:radial-gradient(circle at 50% 45%,#4a4a36,#
 html.ui3.night body .nowwrap .nxpdrop{text-shadow:0 0 3px #12160f,0 0 3px #12160f,0 0 6px #12160f}
 html.ui3.night body .dday.today{border-color:#d9951f;background:#5a431a;box-shadow:0 0 0 2px #d9951f,0 0 12px rgba(226,160,40,.35)}html.ui3.night body .dday.today small{color:#ffe0a0}
 html.ui3.night body .welbtns{background:linear-gradient(rgba(28,33,25,0),#1c2119 14px)}html.ui3.night body .wellogo{filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+/* lanterns burn brighter at night, and fires throw their light on the floor and on whoever is beside them */
+.stlive .wnight{display:none}html.night .stlive .wnight{display:block}
+html.night .stlive .wglow{scale:1.5;background:radial-gradient(circle,rgba(255,214,128,.62),rgba(255,182,84,.3) 24%,rgba(255,160,62,.11) 48%,rgba(255,150,60,0) 70%)}
+html.night .stlive .wglow:is(.f3,.f4){background:radial-gradient(circle,rgba(255,164,80,.5),rgba(255,126,52,.22) 36%,rgba(255,110,40,0) 68%)}
+.stlive :is(.wpool,.wcast){position:absolute;border-radius:50%;will-change:opacity;animation:stFire 2.9s ease-in-out infinite}
+.stlive .wpool{aspect-ratio:2.3;background:radial-gradient(closest-side,rgba(255,156,70,.42),rgba(255,132,56,.2) 45%,rgba(255,120,50,0))}
+.stlive .wcast{aspect-ratio:1;background:radial-gradient(closest-side,rgba(255,118,24,.27),rgba(255,112,24,.15) 50%,rgba(255,104,20,0))}
+.stlive .wcast.gold{background:radial-gradient(closest-side,rgba(255,186,70,.27),rgba(255,172,60,.13) 50%,rgba(255,160,50,0))}
+@keyframes stFire{0%,100%{opacity:.78}11%{opacity:1}19%{opacity:.7}33%{opacity:.92}46%{opacity:.6}58%{opacity:.98}71%{opacity:.74}85%{opacity:.9}}
+body[data-low] .stlive :is(.wpool,.wcast){animation:none}
 html.night body .stlive .wfly{display:none}html.night body .stlive .wcl{opacity:.3}html.night body .stlive .wsmk{background:radial-gradient(closest-side,rgba(150,164,196,.6),rgba(130,146,182,.34) 55%,rgba(120,136,172,0))}
 html.night body .top .brand img{filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
 html.ui3.night body .top{background:url(art/story/night/leaves-top-left.webp) left -4px top -3px/var(--lf) auto no-repeat,url(art/story/night/leaves-top-right.webp) right -4px top -3px/var(--lf) auto no-repeat,url(art/story/night/leaves-bottom-left.webp) left -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,url(art/story/night/leaves-bottom-right.webp) right -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,var(--paper)}
