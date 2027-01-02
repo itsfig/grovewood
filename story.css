@@ -1833,13 +1833,13 @@ html.nsc .scene>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(
 html.nsc .scene[data-light=forest]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-160deg) sepia(.19) hue-rotate(166deg) saturate(.86)}
 html.nsc .scene[data-light=marsh]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-160deg) sepia(.22) hue-rotate(166deg) saturate(.92)}
 html.nsc .scene[data-light=town]>svg[aria-label]{filter:brightness(.82) contrast(1.08) hue-rotate(-205deg) sepia(.1) hue-rotate(209deg) saturate(.98)}
-html.nsc .scene[data-light=yard]>svg[aria-label]{filter:brightness(.8) contrast(1.1) hue-rotate(-185deg) sepia(.13) hue-rotate(190deg) saturate(.92)}
-html.nsc .scene[data-light=lamp]>svg[aria-label]{filter:brightness(.85) contrast(1.07) sepia(.13) saturate(.94)}
-html.nsc .scene[data-light=fire]>svg[aria-label]{filter:brightness(.83) contrast(1.08) sepia(.2) saturate(1.12)}
-html.nsc .scene[data-light=candle]>svg[aria-label]{filter:brightness(.84) contrast(1.07) hue-rotate(-225deg) sepia(.1) hue-rotate(225deg) saturate(.94)}
+html.nsc .scene[data-light=yard]>svg[aria-label]{filter:brightness(.83) contrast(1.1) hue-rotate(-185deg) sepia(.08) hue-rotate(188deg) saturate(.95)}
+html.nsc .scene:is([data-light=kitchen],[data-light=sew],[data-light=jewel],[data-light=anvil])>svg[aria-label]{filter:brightness(.85) contrast(1.07) sepia(.13) saturate(.94)}
+html.nsc .scene:is([data-light=furnace])>svg[aria-label]{filter:brightness(.83) contrast(1.08) sepia(.2) saturate(1.12)}
+html.nsc .scene:is([data-light=chapel])>svg[aria-label]{filter:brightness(.84) contrast(1.07) hue-rotate(-225deg) sepia(.1) hue-rotate(225deg) saturate(.94)}
 html.nsc .scene[data-light=cave]>svg[aria-label]{filter:brightness(.84) contrast(1.07) sepia(.07) saturate(1)}
 html.nsc .scene[data-light=ember]>svg[aria-label]{filter:brightness(.83) contrast(1.14) sepia(.17) saturate(1.1) hue-rotate(-6deg)}
-html.nsc .scene[data-light=deep]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-185deg) sepia(.2) hue-rotate(190deg) saturate(.92)}
+html.nsc .scene:is([data-light=silver],[data-light=star],[data-light=caverns])>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-185deg) sepia(.2) hue-rotate(190deg) saturate(.92)}
 html.nsc .scene[data-light=castle]>svg[aria-label]{filter:brightness(.85) contrast(1.08) saturate(.92)}
 body[data-low] .scene>svg[aria-label]{filter:none!important}
 /* Settings: one row for each part, and what's inside when it's open */
@@ -1866,3 +1866,8 @@ html.night #guide.now .gtip{background:#4a3a18;border-color:#e8a83a}html.night #
 /* dark mode: the short messages at the bottom ("Now crafting Leather") */
 html.ui3.night body .toast{background:#3b3828;color:var(--c-ink);box-shadow:0 0 0 1.5px var(--c-edge),0 8px 24px 3px rgba(0,0,0,.6)}
 html.ui3.night body .npcbox{background:#262b20;border-color:var(--c-edge)}html.ui3.night body .npcbox small{color:var(--c-gold)}
+/* night: the shadow on the ground falls away from the light too (js/look.js PLACES). Beside a fire it's yours that stretches, not the stove's */
+html.nsc .scene #hero ellipse{transform-box:fill-box}
+html.nsc .scene:is([data-light=kitchen],[data-light=furnace],[data-light=anvil]) #hero ellipse:first-of-type{transform-origin:80% 50%;transform:scaleX(1.55)}
+html.nsc .scene:is([data-light=yard],[data-light=moon]) #hero ellipse{transform-origin:78% 50%;transform:scaleX(1.4)}
+html.nsc .scene[data-light=sew] #hero ellipse{transform-origin:22% 50%;transform:scaleX(1.35)}

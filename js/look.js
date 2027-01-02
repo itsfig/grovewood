@@ -158,21 +158,58 @@ const LK = (() => {
     }
     one.width = two.width = sm.width = 0; return c;
   }
-  /* dark mode: light along the edges that face the light of the place, and soft shade on the other side. cv: a whole sheet. u: how big the hero is in it */
-  const RELIGHT = { moon: [.72, -.7, '#8ebcff'], town: [-.6, -.8, '#ffdfae'], yard: [-.72, -.7, '#9cc2ff'], lamp: [-.75, -.65, '#ffd598'], fire: [.97, .05, '#ffae5e'], candle: [0, -1, '#e6daff'], cave: [-.7, -.7, '#ffdcae'] };
-  function relight(cv, kind, u = 1) {
-    const [lx, ly, col] = RELIGHT[kind] || RELIGHT.moon, W = cv.width, H = cv.height, x = cv.getContext('2d'), t = canvas(W, H), q = t.getContext('2d'), own = canvas(W, H); own.getContext('2d').drawImage(cv, 0, 0);
+  /* THE LIGHT AT NIGHT. Each place has its own, from what really shines there (0.2.01b).
+     rim: the lights, [where it is from you: x, y; its colour; how strong]. shade: [the light it falls away from: x, y; how dark; its colour]; lights on both sides leave almost none. tint: the colour of the dark there, over everything
+     fire: a fire or hot metal right beside you, drawn in the same picture: [x, y, where its stove or anvil starts, how dark it is far from it, colour], in a 512 frame */
+  const MOON = '#8ebcff', LAMP = '#ffcb85', FIRE = '#ff9b48', GOLD = '#ffdf9e', NIGHT = '#36406e', DUSK = '#4a3b52';
+  const PLACES = {
+    moon: { rim: [[.72, -.7, MOON, 1.2]], shade: [.72, -.5, .5, NIGHT] },   // the lakes, the woods you log in, Troll Hills: only the moon, up on the right
+    forest: { rim: [[.72, -.7, '#a4dcd2', 1.1]], shade: [.72, -.5, .5, '#2d4a4c'] },   // moonbeams through the leaves
+    marsh: { rim: [[.72, -.7, '#aebcff', 1.1]], shade: [.72, -.5, .5, '#3a3a66'] },
+    farm: { rim: [[-.8, -.5, LAMP, .62], [.7, -.72, MOON, .6]], shade: [-.8, -.3, .2, NIGHT], tint: ['#bcc8f0', .4] },   // the farmhouse's lantern on the left, the moon on the right
+    peak: { rim: [[-.8, -.55, LAMP, .5], [.8, -.55, LAMP, .5], [-.3, -.95, MOON, .5]], shade: [0, -1, .24, NIGHT] },
+    caverns: { rim: [[-.85, -.4, '#8fe6ff', .6], [.85, -.4, '#c9a4ff', .6]], shade: [0, -1, .24, '#37306a'] },
+    castle: { rim: [[-.8, -.5, LAMP, .55], [.8, -.5, LAMP, .55]], shade: [0, -1, .24, DUSK] },   // torches all along the wall
+    town: { rim: [[-.8, -.5, LAMP, .5], [.8, -.5, LAMP, .5]], shade: [0, -1, .16, DUSK] },   // stalls on both sides
+    chapel: { rim: [[-.75, -.6, GOLD, .42], [.75, -.6, GOLD, .42]], shade: [0, -1, .14, '#4c4268'], glow: [340, 296, 190, GOLD, .3] },   // candles on both sides, and the offering's flame
+    jewel: { rim: [[-.75, -.6, LAMP, .42], [.75, -.6, LAMP, .42]], shade: [0, -1, .14, DUSK] },   // the lantern and the desk lamp
+    sew: { rim: [[-.8, -.55, LAMP, .6]], shade: [-.8, -.4, .24, DUSK] },   // one lantern, on the left
+    yard: { rim: [[.85, -.4, LAMP, 1], [-.7, -.72, MOON, .36]], shade: [.85, -.25, .68, NIGHT] },   // the lantern by the door (or in the shed) leads; the moon is behind, on the left
+    kitchen: { fire: [316, 378, 256, .8, FIRE], rim: [[-.75, -.65, LAMP, .2]] },
+    furnace: { fire: [325, 372, 248, .72, FIRE], rim: [[-.75, -.65, LAMP, .2]] },
+    anvil: { fire: [332, 306, 266, .42, FIRE], rim: [[-.8, -.55, LAMP, .42]] },   // the hot metal, and the lantern behind
+    cave: { rim: [[-.8, -.5, LAMP, .55], [.8, -.5, LAMP, .5], [.1, -1, MOON, .3]], shade: [0, -1, .2, DUSK] },   // lanterns on both walls, and the moon in the opening
+    silver: { rim: [[-.8, -.5, LAMP, .42], [.8, -.5, LAMP, .42], [-.15, -1, '#7fc0ea', .6]], shade: [0, -1, .28, NIGHT], tint: ['#a3b6e6', .62] },
+    ember: { rim: [[-.85, .1, '#ff8a3c', .75], [.85, -.05, '#ff8a3c', .65]], shade: [0, .9, .26, '#43263c'] },   // lava behind, lower than you
+    star: { rim: [[-.85, -.4, '#c3a2ff', .6], [.85, -.4, '#8fd8ff', .5]], shade: [0, -1, .26, '#37306a'], tint: ['#b9acec', .5] },
+  };
+  /* lights a whole sheet of drawings for a place. u: how big the drawing is in it, k: how much (the big trees: less) */
+  function relight(cv, place, u = 1, k = 1) {
+    const P = PLACES[place] || PLACES.moon, W = cv.width, H = cv.height, x = cv.getContext('2d'), t = canvas(W, H), q = t.getContext('2d'), own = canvas(W, H), cell = H / 512; own.getContext('2d').drawImage(cv, 0, 0);
     const soft = d => { const c = canvas(Math.ceil(W / d), Math.ceil(H / d)), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(own, 0, 0, W / d, H / d); return c; };   // the same shape with soft edges: made small, then drawn big again
-    const near = soft(1.4 * u), far = soft(14 * u), put = (c, dx, dy) => q.drawImage(c, dx, dy, W, H);
-    /* the part of the hero that the shape, moved n away from the light, doesn't cover: its edge */
-    const edge = (c, n, color) => { q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); q.drawImage(own, 0, 0); q.globalCompositeOperation = 'destination-out'; put(c, -lx * n * u, -ly * n * u); q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, W, H); };
-    const lay = (how, a) => { x.globalCompositeOperation = how; x.globalAlpha = a; x.drawImage(t, 0, 0); };
-    x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
-    edge(far, -20, '#2f3a66'); lay('multiply', .62);
-    edge(near, 5, col); lay('screen', .3); edge(near, 2.4, col); lay('screen', .85);
+    const near = soft(1.4 * u), far = soft(14 * u), wide = soft(26 * u), clear = () => { q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, W, H); }, paint = c => { q.globalCompositeOperation = 'source-in'; q.fillStyle = c; q.fillRect(0, 0, W, H); };
+    /* the edge on the side (dx, dy): what the shape, moved n the other way, doesn't cover */
+    const edge = (c, dx, dy, n, color) => { clear(); q.drawImage(own, 0, 0); q.globalCompositeOperation = 'destination-out'; q.drawImage(c, -dx * n * u, -dy * n * u, W, H); paint(color); };
+    const lay = (how, a) => { x.globalCompositeOperation = how; x.globalAlpha = Math.min(1, a * k); x.drawImage(t, 0, 0); };
+    const cells = f => { for (let X = 0; X < W - 2; X += 512 * cell) f(X); }, pool = (X, [fx, fy, r, stops, sy = 1]) => { q.save(); q.beginPath(); q.rect(X, 0, 512 * cell, H); q.clip(); q.translate(X + fx * cell, fy * cell); q.scale(1, sy); const g = q.createRadialGradient(0, 0, 0, 0, 0, r * cell); for (const [o, c] of stops) g.addColorStop(o, c); q.fillStyle = g; q.fillRect(-W, -H * 4, W * 2, H * 8); q.restore(); };
+    const only = () => { q.globalCompositeOperation = 'destination-in'; q.drawImage(own, 0, 0); };
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); const halos = [];
+    const rim = (dx, dy, col, a) => { edge(wide, dx, dy, 20, col); lay('soft-light', .5 * a); edge(near, dx, dy, 5, col); lay('screen', .3 * a); edge(near, dx, dy, 2.4, col); lay('screen', .85 * a); };
+    if (P.tint) { clear(); q.drawImage(own, 0, 0); paint(P.tint[0]); lay('multiply', P.tint[1]); }
+    if (P.shade) { const [dx, dy, a, c] = P.shade; edge(far, -dx, -dy, 20, c); lay('multiply', a * .7); edge(wide, -dx, -dy, 34, c); lay('multiply', a * .6); }
+    for (const [dx, dy, col, a] of P.rim || []) { if (P.fire) { x.save(); x.beginPath(); cells(X => x.rect(X, 0, P.fire[2] * cell, H)); x.clip(); } rim(dx, dy, col, a); if (P.fire) x.restore(); halos.push([dx, dy, col, a]); }
+    if (P.fire) {   // the further from the fire, the darker; the side that faces it is lit, the back isn't
+      const [fx, fy, px, a, col] = P.fire;
+      clear(); cells(X => pool(X, [fx, fy, 265, [[0, 'rgba(46,38,72,0)'], [.38, 'rgba(46,38,72,.05)'], [.7, 'rgba(46,38,72,.5)'], [1, 'rgba(40,36,78,.95)']], 2.1])); only(); lay('multiply', a);
+      x.save(); x.beginPath(); cells(X => x.rect(X, 0, px * cell, H)); x.clip();   // the stove itself isn't lit from outside
+      edge(far, -1, -.2, 20, '#2e2a52'); lay('multiply', a * .8); edge(wide, -1, -.2, 40, '#2e2a52'); lay('multiply', a * .5); rim(.9, .38, col, .95); x.restore();
+      clear(); cells(X => pool(X, [fx, fy, 210, [[0, col], [.4, col + '88'], [1, col + '00']]])); only(); lay('soft-light', .75);
+      halos.push([.9, .38, col, .8, px]);
+    }
+    if (P.glow) { const [fx, fy, r, col, a] = P.glow; clear(); cells(X => pool(X, [fx, fy, r, [[0, col], [.45, col + '77'], [1, col + '00']]])); only(); lay('soft-light', a * 2); }
     x.globalCompositeOperation = 'destination-in'; x.globalAlpha = 1; x.drawImage(near, 0, 0, W, H);   // no hard, jagged edge
-    q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); put(near, lx * 1.1 * u, ly * 1.1 * u); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, W, H); lay('destination-over', .72);   // and a thin glow just outside
-    x.restore(); for (const c of [t, own, near, far]) c.width = 0; return cv;
+    for (const [dx, dy, col, a, px] of halos) { clear(); q.drawImage(near, dx * 1.1 * u, dy * 1.1 * u, W, H); paint(col); if (px) { x.save(); x.beginPath(); cells(X => x.rect(X, 0, px * cell, H)); x.clip(); } lay('destination-over', .72 * a * a); if (px) x.restore(); }   // and a thin glow just outside
+    x.restore(); for (const c of [t, own, near, far, wide]) c.width = 0; return cv;
   }
   return { sheet, face, load, layer, canvas, lookKey, story, relight };
 })();
@@ -187,25 +224,45 @@ const STORY_REF = {
 const STORY_LOOKS = new Set('cook-f cook-f-apron2 cook-f-hat2 cook-m-apron2 cook-m-hat2 cook-m-t craft-f-sew craft-f-sew-apron craft-f-sew-hat craft-f-tan craft-f-tan-apron craft-f-tan-hat craft-m-sew-apron craft-m-sew-hat craft-m-sew-t craft-m-tan-apron craft-m-tan-hat craft-m-tan-t faith-f faith-f-robe faith-m-robe-t faith-m-t fisher-f-harpoon fisher-f-harpoon2h fisher-f-harpoonh fisher-f-net fisher-f-neth fisher-f-rod fisher-f-rod2h fisher-f-rodh fisher-m-harpoon-t fisher-m-harpoon2h fisher-m-harpoonh fisher-m-net-t fisher-m-neth fisher-m-rod-t fisher-m-rod2h fisher-m-rodh fletch-f-carve fletch-f-carve-apron fletch-f-carve-hat fletch-f-fiber fletch-f-fiber-apron fletch-f-fiber-hat fletch-m-carve-apron fletch-m-carve-hat fletch-m-carve-t fletch-m-fiber-apron fletch-m-fiber-hat fletch-m-fiber-t jewel-f jewel-f-apron jewel-m-apron-t jewel-m-t logger-f-000 logger-f-001 logger-f-010 logger-f-011 logger-f-100 logger-f-101 logger-f-110 logger-f-111 logger-m-000 logger-m-001 logger-m-010 logger-m-011 logger-m-100 logger-m-101 logger-m-110 logger-m-111 miner-f-00 miner-f-01 miner-f-10 miner-f-11 miner-m-00 miner-m-01 miner-m-10 miner-m-11 pocket-f pocket-f-robe pocket-m pocket-m-robe smith-f-anvil2 smith-f-anvil2-apron smith-f-anvil2-goggles smith-f-furnace smith-f-furnace-apron smith-f-furnace-goggles smith-m-anvil2-apron smith-m-anvil2-goggles smith-m-anvil2-t smith-m-furnace-apron smith-m-furnace-goggles smith-m-furnace-t'.split(' ')), storyPics2 = new Map(), STORY_KEEP = 6;   // finished pictures: sheet|colours -> { url, ready }, the last few kept
 const storyHero = n => /(^|-)f(-|$)/.test(n) ? 'f' : 'm';
 /* A scene's pictures with your colours in them. What isn't ready yet keeps its own address, and is swapped when it is (storyMade) */
+const STORY_TAGS = /(?:<image [^>]*preserveAspectRatio="none" href="art\/story\/(?!pick-sparks)(?:cook|smith|craft|fletch|jewel|faith|pocket|miner|logger|fisher|axe|pick)-[\w-]+\.webp(?:\?v=\d+)?"\/>)+/g;
 function storyDress(html) {
+  if (darkNow()) return html.replace(STORY_TAGS, all => { const p = storyNight([...all.matchAll(/href="([^"]+)"/g)].map(m => m[1])); return p.url ? all.slice(0, all.indexOf('/>') + 2).replace(/href="[^"]+"/, `href="${p.url}"`) : `<g data-night-pic="${p.key}">${all}</g>`; });
   return html.replace(/href="art\/story\/([\w-]+)\.webp"/g, (all, n) => {
-    if (!STORY_LOOKS.has(n)) return all; const look = cleanLook(S.look), h = storyHero(n), own = STORY_REF[h].own; if (!darkNow() && Object.keys(own).every(p => look[p] === own[p])) return all;
+    if (!STORY_LOOKS.has(n)) return all; const look = cleanLook(S.look), h = storyHero(n), own = STORY_REF[h].own; if (Object.keys(own).every(p => look[p] === own[p])) return all;
     const p = storyMake(n, h, look); return p.url ? `href="${p.url}"` : `data-dress="${p.key}" ${all}`;
   });
 }
 const darkNow = () => typeof isNight === 'function' && isNight();
-const storyLight = n => /furnace/.test(n) ? 'fire' : /^(cook|jewel|smith|craft-.-sew)/.test(n) ? 'lamp' : /^(fletch|craft)/.test(n) ? 'yard' : n.startsWith('faith') ? 'candle' : n.startsWith('pocket') ? 'town' : n.startsWith('miner') ? 'cave' : 'moon';
-function storyMake(n, h, look) {
-  const dark = darkNow(), key = n + '|' + Object.keys(STORY_REF[h].own).map(p => look[p]).join('.') + (dark ? '|night' : ''); let p = storyPics2.get(key); if (p) { storyPics2.delete(key); storyPics2.set(key, p); return p; }
+/* which light a hero's picture needs: the place it's used in */
+const storyLight = n => /furnace/.test(n) ? 'furnace' : /anvil/.test(n) ? 'anvil' : n.startsWith('cook') ? 'kitchen' : n.startsWith('jewel') ? 'jewel' : n.startsWith('faith') ? 'chapel' : /-sew/.test(n) ? 'sew' : /^(fletch|craft)/.test(n) ? 'yard' : n.startsWith('pocket') ? 'town' : n.startsWith('miner') ? lightOf(`mine-${CAVE[vs === 'mining' && shown()?.id] || 'common'}`) : 'moon';
+const fightLight = () => ({ farm: 'farm', woods: 'forest', marsh: 'marsh', ebony: 'castle', caverns: 'caverns', peak: 'peak' })[S.mstage] || 'moon';
+/* At night the hero, what they wear and the tool they hold are put together into one picture, in your colours, and lit as one: a light line only ever follows the outside */
+function storyNight(urls) {
+  const look = cleanLook(S.look), names = urls.map(u => u.match(/([\w-]+)\.webp/)[1]), place = storyLight(names[0]), key = [names.join('+'), LK.lookKey(look), place].join('|'); let p = storyPics2.get(key); if (p) { storyPics2.delete(key); storyPics2.set(key, p); return p; }
   p = { key, url: '', ready: null }; storyPics2.set(key, p);
   p.ready = (async () => {
-    const [im, mk] = await Promise.all([LK.load(`art/story/${n}.webp`), LK.load(`art/story/look/${n}.webp?v=2`)]), cv = await LK.story(im, mk, h, look, im.naturalWidth > 8000 ? .62 : 1); if (dark) LK.relight(cv, storyLight(n), im.naturalWidth > 8000 ? 1.46 : 1); const u = await actUrl(cv); cv.width = 0;
+    const ims = await Promise.all(urls.map((u, i) => Promise.all([LK.load(u), STORY_LOOKS.has(names[i]) ? LK.load(`art/story/look/${names[i]}.webp?v=2`) : null]))), big = ims[0][0].naturalWidth > 8000, k = big ? .62 : 1; let cv = null;
+    for (const [i, [im, mk]] of ims.entries()) {
+      const c = mk ? await LK.story(im, mk, storyHero(names[i]), look, k) : im; if (!cv) { if (mk) { cv = c; continue; } cv = LK.canvas(Math.round(im.naturalWidth * k), Math.round(im.naturalHeight * k)); }
+      const x = cv.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, cv.width, cv.height); if (mk) c.width = 0;
+    }
+    LK.relight(cv, place, big ? 1.46 : 1); const u = await actUrl(cv); cv.width = 0;
     await new Promise(ok => { const i = p.img = new Image(); i.onload = i.onerror = ok; i.src = u; }); p.url = u; storyMade(p);
   })().catch(() => { if (storyPics2.get(key) === p) setTimeout(() => storyPics2.delete(key), 4000); storyMade(p); });
-  for (const [k, v] of storyPics2) { if (storyPics2.size <= STORY_KEEP) break; if (k !== key && v.url && !document.querySelector(`image[href="${v.url}"]`)) { storyPics2.delete(k); URL.revokeObjectURL(v.url); } }
+  storyTrim(key); return p;
+}
+const storyTrim = key => { for (const [k, v] of storyPics2) { if (storyPics2.size <= STORY_KEEP) break; if (k !== key && v.url && !document.querySelector(`image[href="${v.url}"]`)) { storyPics2.delete(k); URL.revokeObjectURL(v.url); } } };
+function storyMake(n, h, look) {
+  const key = n + '|' + Object.keys(STORY_REF[h].own).map(p => look[p]).join('.'); let p = storyPics2.get(key); if (p) { storyPics2.delete(key); storyPics2.set(key, p); return p; }
+  p = { key, url: '', ready: null }; storyPics2.set(key, p);
+  p.ready = (async () => {
+    const [im, mk] = await Promise.all([LK.load(`art/story/${n}.webp`), LK.load(`art/story/look/${n}.webp?v=2`)]), cv = await LK.story(im, mk, h, look, im.naturalWidth > 8000 ? .62 : 1); const u = await actUrl(cv); cv.width = 0;
+    await new Promise(ok => { const i = p.img = new Image(); i.onload = i.onerror = ok; i.src = u; }); p.url = u; storyMade(p);
+  })().catch(() => { if (storyPics2.get(key) === p) setTimeout(() => storyPics2.delete(key), 4000); storyMade(p); });
+  storyTrim(key);
   return p;
 }
-function storyMade(p) { document.querySelectorAll(`[data-dress="${CSS.escape(p.key)}"]`).forEach(e => { if (p.url) e.setAttribute('href', p.url); e.removeAttribute('data-dress'); }); }
+function storyMade(p) { document.querySelectorAll(`[data-night-pic="${CSS.escape(p.key)}"]`).forEach(e => { if (!p.url) return; const f = e.firstElementChild; while (f.nextElementSibling) f.nextElementSibling.remove(); f.setAttribute('href', p.url); e.removeAttribute('data-night-pic'); }); document.querySelectorAll(`[data-dress="${CSS.escape(p.key)}"]`).forEach(e => { if (p.url) e.setAttribute('href', p.url); e.removeAttribute('data-dress'); }); }
 
 /* ---------- a hero standing in a place ----------
    heroStage(canvas): .show(look), .zoom(1 for the face, 0 for the whole hero), .stop() */
