@@ -396,7 +396,7 @@ function foeBar() {
   $('now').classList.add('foehp'); $('now').classList.toggle('dead', !!downAt);
   if (downAt) nowName(`The ${a.name} died!`, 'Defeated!');
   else $('nowTxt').innerHTML = `<span class="fgt"><span>${isUi3() ? '<span class="vb">' + SKILL[S.act.skill].verb + ' </span>' : SKILL[S.act.skill].verb + ' '}${a.name}</span><span style="min-width:${String(a.hp).length * 2 + 3}ch">&nbsp;· ${hp} / ${a.hp} HP</span></span>`;   // the closed bar hides the health number when it doesn't fit (the bar shows it)
-  if (isUi3()) nowFit(a.id + !!downAt);
+  if (isUi3()) nowFit(a.id + a.name + !!downAt);
 }
 function frame(now) {
   if (bgLoad) { bgOpen(); if (bgLoad) { requestAnimationFrame(frame); return; } }   // loaded in the background: nothing moves until it's on screen

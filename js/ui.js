@@ -147,10 +147,13 @@ function fitView() {
 }
 /* A painted background covers whatever part of the scene is showing, anchored to the ground */
 const storyLow = h => { const g = story(vs)?.ground?.(shown()); return g ? (240 - h) * (1 - g) : 0; };   // Fishing on a wide screen: the painting grows from the ground the fisher stands on (minus: it hangs lower than the scene)
+let BG_BIG = 1.12, BG_LOW = .08;
 function fitBg() {
   const im = $('bg').querySelector('.bgimg'); if (!im) return;
   if (story(vs)) { const w = Math.max(480, VB.w); for (const id of ['stBack', 'stFront']) if ($(id)) $(id).style.cssText = `left:${(.5 - w / 2 / VB.w) * 100}%;width:${w / VB.w * 100}%;bottom:${storyLow(w / 2) / 2.4}%`; }
   if (story(vs) && im.getAttribute('href')?.startsWith('art/story/')) { const w = Math.max(480, VB.w), h = w / 2; im.setAttribute('x', VB.x + VB.w / 2 - w / 2); im.setAttribute('width', w); im.setAttribute('y', 240 - h - storyLow(h)); im.setAttribute('height', h); return; }   // the storybook paintings are 2 to 1
+  if (im.getAttribute('href')?.startsWith('art/story/bg-')) {   // new look: 2 to 1, in the middle of the view, a little of its ground below the edge so the fighters stand well inside it
+    const w = Math.max(BG_BIG * 480 * VB.h / 240, VB.w), h = w / 2, x = VB.x + VB.w / 2 - w / 2, y = Math.min(VB.y, VB.y + VB.h - h + h * BG_LOW); im.setAttribute('x', x); im.setAttribute('width', w); im.setAttribute('y', y); im.setAttribute('height', h); return; }
   const w = Math.max(720 * VB.h / 240, VB.w), h = w / 3, low = VB.y + VB.h;   // the painting keeps its size (the view never goes past its edges)
   im.setAttribute('x', 180 - w / 2); im.setAttribute('width', w);
   im.setAttribute('y', low - h); im.setAttribute('height', h);

@@ -1531,7 +1531,7 @@ html.ui3 body :is(.gsk,.monstats,.row2,.ibgift){gap:8px}html.ui3 body .eqtop{gap
 html.ui3 body .money{padding-inline:0;margin-inline:0}html.ui3 body .evcard .btn.wide{margin-top:0}html.ui3 body .phead{gap:8px}html.ui3 body .qside{gap:8px}
 @media (max-width:420px){html.ui3 body .rec .nds{flex-direction:column}html.ui3 body .rec .nd .getpill{margin-left:0}}
 /* the closed activity bar: what you're doing, XP and time left, the bar and your level, all at a glance. A long name drops its first word ("Emberforged warhammer") so it never slides */
-html.ui3 body #nowTxt.tight :is(.fl,.vb),html.ui3 body #nowTxt:not(.tight) .sh{display:none}html.ui3 body .now.compact #nowTxt :is(.fl,.sh){white-space:nowrap}
+html.ui3 body #nowTxt.tight :is(.fl,.vb),html.ui3 body #nowTxt:not(.tight) .sh{display:none}html.ui3 body .now.compact #nowTxt :is(.fl,.sh,.fgt>span){white-space:nowrap}
 @media (min-width:560px){
   html.ui3 body .now.compact .ntop{align-items:baseline;gap:var(--g)}
   html.ui3 body .now.compact #nowTxt{font:600 var(--t3)/1.25 var(--serif)}
@@ -1758,3 +1758,5 @@ html.ui3 body .dlyarr{fill:#e2a02a;stroke:#6b3d1c}html.ui3 body .dlyclaim::after
 :where(html.ui3) .drop.loot{animation:lootout 1.2s both;filter:drop-shadow(0 2px 1px rgba(40,24,8,.45))}
 @keyframes lootout{0%{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0;animation-timing-function:cubic-bezier(.2,.6,.5,1)}6%{opacity:1}20%{transform:translate(calc(var(--dx)*.5),calc(var(--dy) - 90%)) scale(1) rotate(-10deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}38%{transform:none;animation-timing-function:ease-out}46%{transform:translateY(-16%);animation-timing-function:ease-in}54%,100%{transform:none}84%{opacity:1}100%{opacity:0}}
 :where(html.ui3) .mhp b,:where(html.ui3) .mhp small,:where(html.ui3) .scene.combat .php b{text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 4px rgba(20,12,4,.75),0 0 2px rgba(20,12,4,.6)}
+/* the small pictures of the areas: more of the view, less of the empty ground */
+html.ui3 body .plgrid:not(.one) .plcard .plimg,html.ui3 body .placecur .plimg{background-position:center 16%}html.ui3 body .plgrid:not(.one) .plcard .plimg{background-size:130%}
