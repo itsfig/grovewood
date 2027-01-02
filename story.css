@@ -1773,3 +1773,6 @@ html.ui3 body .hmnote b{color:var(--c-head)}
 html.ui3 body .boostpill.short .evt{display:none}
 /* the castle's monsters: what they drop, the same pictures as everywhere */
 html.ui3 body .tapcard .nds.drs{display:flex;flex-flow:row wrap;align-items:center;gap:5px 3px;margin-top:6px}
+/* the top bar between a phone and an unfolded foldable: the coins and the level on two rows, so the version and the event's name fit. Up to a small tablet, Sign in is only its picture */
+@media (orientation:portrait) and (min-width:560px) and (max-width:743px){html.ui3 body .top .acchip:not(.in) b{display:none}}
+@media (orientation:portrait) and (min-width:560px) and (max-width:664px){html.ui3 body .top .chips{display:grid;grid-template-columns:1fr auto;gap:5px 6px;justify-items:end;align-items:center}html.ui3 body .top #moneyChip{grid-column:1/-1}}
