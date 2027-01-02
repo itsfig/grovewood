@@ -733,7 +733,7 @@ let perfLoot = 0;   // the chance of double loot for the action being given out 
 let perfMult = 1;   // 0.1.65: a Perfect hit while skilling gives this action more XP (set just around grant)
 const EV_HIDES = new Set(['cowhide', 'wolf_pelt', 'bear_hide', 'rotten_cloth']);
 const EV_BONES = new Set(typeof FAITH_BONES === 'undefined' ? [] : FAITH_BONES.map(x => x[0]));
-/* 0.1.112b: gloves that make two of something a skill makes, for the same materials and XP: the Stitcher's gloves (every leather) and the
+/* 0.1.112b: gloves that make two of something a skill makes, for the same materials and XP: the Crafting gloves (every leather) and the
    Fletching gloves (shafts, headless arrows, arrows and bolts) */
 const madeTwice = (a, m) => !!(m.hides && a.group === 'Leather' || m.ammo2 && (a.group === 'Arrows' || a.group === 'Bolts'));
 /* 0.1.113b: Double Feathers: Chickens give twice as many */

@@ -1801,37 +1801,46 @@ function backupAction(a) {
     save(); restart(); rScene(); rAll(); rSettings(); toast('Progress restored');
   }
 }
+/* Settings (0.2.01): short enough to see at once. Each part is one row that says how it's set; tapping it opens what's inside, and closes the one that was open */
+let setOpen = '';
+const SCENE_TIMES = [['', 'Match'], ['day', 'Day'], ['night', 'Night']];
+const lookSays = () => ({ light: 'Always light', dark: 'Always dark', auto: 'Follows your device\'s light or dark mode', dynamic: `Light by day, dark from 7 PM to 7 AM your time. It's ${clockNight() ? 'night' : 'day'} now` })[lookSet()];
 function rSettings() {
-  const sw = (k, t, d) => `<button class="set" role="switch" aria-checked="${!!S.set[k]}" data-set="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`;
-  const slider = (id, t, v) => `<label class="set"><span><b>${t}</b><small>${Math.round(v * 100)}%</small></span><input type="range" id="${id}" min="0" max="100" value="${Math.round(v * 100)}" aria-label="${t}"></label>`;
-  const grp = (t, body) => `<section class="sgw"><h3 class="sgh">${t}</h3><div class="sgrp">${body}</div></section>`;
-  const song = songPick() || SONGS[0].id, txt = textPick();
-  const signed = typeof CLOUD !== 'undefined' && CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Signed in') : 'Guest adventurer';
+  const sw = (k, t, d) => `<button class="set" role="switch" aria-checked="${!!S.set[k]}" data-set="${k}"><span><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span><span class="sw"></span></button>`;
+  const pct = v => Math.round(v * 100), vol = (k, t, id, v) => `<div class="set vrow"><label for="${id}"><b>${t}</b></label><input type="range" id="${id}" min="0" max="100" value="${pct(v)}" aria-label="${t} volume"><button class="swb" role="switch" aria-checked="${!!S.set[k]}" aria-label="${t}" data-set="${k}"><span class="sw"></span></button></div>`;
+  const pick = (t, says, attr, list, now) => `<div class="set col"><span><b>${t}</b>${says ? `<small>${says}</small>` : ''}</span><div class="seg tsz n${list.length}" role="radiogroup" aria-label="${t}">${list.map(([k, n]) => `<button data-${attr}="${k}" role="radio" aria-checked="${now === k}" aria-selected="${now === k}">${n}</button>`).join('')}</div></div>`;
+  const grp = (id, t, says, body) => { const on = setOpen === id; return `<section class="sgrp sfold${on ? ' open' : ''}"><button class="set sfh" data-sgo="${id}" aria-expanded="${on}"><span><b>${t}</b><small>${says}</small></span><span class="chev">›</span></button>${on ? body() : ''}</section>`; };
+  const song = songPick() || SONGS[0].id, txt = textPick(), sizes = ['Smaller', 'Default', 'Larger'], isOn = (k, t) => `${t} ${S.set[k] ? 'on' : 'off'}`;
+  const signed = typeof CLOUD !== 'undefined' && CLOUD.state === 'in', nm = signed ? (CLOUD.name || CLOUD.user?.displayName || 'Signed in') : 'Guest adventurer', acct = signed && !CLOUD.admin;
   $('p-settings').innerHTML = `<h2>Settings</h2>
   <button class="set profrow" data-prof="profile"><span class="pav">${signed ? esc((nm[0] || '?').toUpperCase()) : PERSON}</span><span><b>${esc(nm)}</b><small>${signed ? 'Title, account and game stats' : 'Sign in to save your progress'}</small></span><span class="chev">›</span></button>
   <div class="sgrid">
-  ${grp('Sound', `${'audioSession' in navigator ? sw('loud', 'Play sound in silent mode', 'Off: the game is quiet when your iPhone is on silent, and plays alongside your own music') : ''}
-    <button class="set" role="switch" aria-checked="${!!S.set.music}" data-set="music"><span><b>Music</b></span><span class="sw"></span></button>${slider('vol', 'Music volume', S.set.vol ?? .5)}
-    ${sw('sfx', 'Sound effects', 'Chopping, hits and other action sounds')}${slider('sfxVol', 'Sound effects volume', S.set.sfxVol ?? .7)}
-    <div class="set col"><span><b>Songs</b><small>By Fig. More songs are on the way</small></span>
-      <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${songList().map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
-      <span class="sglbl">Combat B/G</span><small class="sgstage">Each place to fight has its own song</small>${STAGES.filter(s => s.song).map(s => `<span class="sgrow"><span>${s.name}</span><em>${s.song.name}</em></span>`).join('')}</div>`)}
-  ${grp('Display', `<div class="set col"><span><b>Appearance</b><small>Dark is easier on the eyes, and it's night outside too</small></span><div class="seg tsz" role="radiogroup" aria-label="Appearance">${[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match device']].map(([k, t]) => `<button data-night="${k}" role="radio" aria-checked="${lookSet() === k}" aria-selected="${lookSet() === k}">${t}</button>`).join('')}</div></div>
-    <div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${['Smaller', 'Default', 'Larger'].map((t, k) => `<button data-text="${textSteps()[k]}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
-    ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}`)}
-  ${grp('Notifications', typeof pushHTML === 'function' ? pushHTML() : '')}
-  ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting Started') + sw('perfect', 'Perfect hits', `A ring closes in on what you're working on: tap the scene (or press Space) as it closes for +${perfPct()} XP, or +${perfPct()} damage in fights. Upgrade it in the Shop`) + sw('story', 'Story speech cards', 'When a quest starts, the person giving it says their line in a card. Their line is always in the Journal too') + `<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device (no passwords or save data) to paste in a message to the developer.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>`)}
-  ${grp('Save data', `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>${signed ? 'Your progress saves to your account, but you can also keep a copy as a code.' : 'Without an account, your progress lives only in this browser.'} Keep the code somewhere safe and paste it below on any device to get your progress back.</small></span>
+  ${grp('display', 'Display', `${{ light: 'Light', dark: 'Dark', auto: 'Auto', dynamic: 'Dynamic' }[lookSet()]} mode, ${sizes[txt].toLowerCase()} text`, () => pick('Appearance', lookSays(), 'night', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto'], ['dynamic', 'Dynamic']], lookSet())
+    + pick('Time of day in scenes', { '': 'Day in light mode, night in dark mode', day: 'Always day outside', night: 'Always night outside' }[sceneSet()], 'sctime', SCENE_TIMES, sceneSet())
+    + pick('Text size', '', 'text', sizes.map((t, k) => [textSteps()[k], t]), textSteps()[txt])
+    + sw('scene', 'Show the scene', 'Your character at work') + sw('fx', 'Action effects', 'Wood chips, sparks and shaking') + sw('float', 'Floating numbers', 'Items, XP and damage as you earn them') + sw('low', 'Battery saver', 'Fewer effects. You still earn the same'))}
+  ${grp('sound', 'Sound', `${isOn('music', 'Music')}, ${isOn('sfx', 'effects')}`, () => vol('music', 'Music', 'vol', S.set.vol ?? .5) + vol('sfx', 'Effects', 'sfxVol', S.set.sfxVol ?? .7)
+    + ('audioSession' in navigator ? sw('loud', 'Play in silent mode', 'Even when your iPhone is on silent') : '')
+    + `<div class="set col"><span><b>Main song</b><small>By Fig. Each place to fight has its own song</small></span><div class="seg songs" role="radiogroup" aria-label="Main song">${songList().map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div></div>`)}
+  ${grp('game', 'Gameplay', `${isOn('guide', 'Quest guide')}, ${isOn('perfect', 'Perfect hits')}`, () => sw('guide', 'Quest guide', 'Shows what to tap next in Getting Started') + sw('perfect', 'Perfect hits', `Tap as the ring closes for +${perfPct()} XP, or damage in fights`) + sw('story', 'Story speech cards', 'Characters speak when a quest starts')
+    + sw('autoBack', 'Back to the scene', 'Scrolls back up after 5 seconds without a tap') + (mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'The list beside the scene, not under it')))}
+  ${grp('push', 'Notifications', typeof pushSays === 'function' ? pushSays() : '', () => typeof pushHTML === 'function' ? pushHTML() : '')}
+  ${grp('save', 'Save data', acct ? 'Saved to your account' : signed ? 'Saved to your account, reset' : 'Save code, restore and reset', () => `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>Without an account, your progress lives only in this browser. Keep this code safe to get it back on any device.</small></span>
     <span class="row2"><button class="btn" data-backup="copy">Copy save code</button><button class="btn ghost" data-backup="show">${showCode ? 'Hide code' : 'Show code'}</button></span>
     ${showCode ? `<textarea id="saveOut" readonly rows="3">${saveCode()}</textarea>` : ''}</div>
     <div class="set col"><span><b>Restore from a code</b><small>This replaces your current progress.</small></span>
-    <textarea id="saveIn" rows="3" placeholder="Paste a save code">${restoreText.replace(/</g, '&lt;')}</textarea>
+    <textarea id="saveIn" rows="2" placeholder="Paste a save code">${restoreText.replace(/</g, '&lt;')}</textarea>
     <span class="row2">${confirmRestore ? '<span class="warn">Replace your current progress?</span><button class="btn ghost" data-backup="cancel">Cancel</button><button class="btn red" data-backup="restore2">Restore</button>' : '<button class="btn ghost" data-backup="restore">Restore</button>'}</span></div>`}
-    ${signed && !CLOUD.admin ? '<div class="set"><span><b>Saved to your account</b><small>Your progress saves by itself and loads on any device you sign in on</small></span></div>' : `<div class="set"><span><b>${confirmReset ? 'Erase everything?' : 'Reset progress'}</b><small>${confirmReset ? 'This cannot be undone.' : 'Start over from level 1 with no coins or items'}</small></span><span style="display:flex;gap:8px">${confirmReset ? '<button class="btn ghost" data-reset="no">Cancel</button><button class="btn red" data-reset="yes">Erase</button>' : '<button class="btn ghost redtxt" data-reset="ask">Reset</button>'}</span></div>`}`)}
+    ${acct ? '<div class="set"><span><small>Your progress saves by itself and loads on any device you sign in on.</small></span></div>' : `<div class="set"><span><b>${confirmReset ? 'Erase everything?' : 'Reset progress'}</b><small>${confirmReset ? 'This cannot be undone.' : 'Start over from level 1 with no coins or items'}</small></span><span style="display:flex;gap:8px">${confirmReset ? '<button class="btn ghost" data-reset="no">Cancel</button><button class="btn red" data-reset="yes">Erase</button>' : '<button class="btn ghost redtxt" data-reset="ask">Reset</button>'}</span></div>`}`)}
+  ${grp('help', 'Help', 'Report a problem', () => '<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device to paste in a message to the developer. No passwords or save data.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>')}
   </div>
   <p class="aboutlinks"><a href="about.html">About the game</a> · <a href="privacy.html">Privacy policy</a> · <a href="${FEEDBACK_URL}" target="_blank" rel="noopener">Discord</a></p>
   <button class="ver" data-notes="1">${GAME_NAME} · ${GAME_VERSION} · What's new</button>`;
 }
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-sgo]'); if (!b) return; const id = b.dataset.sgo; setOpen = setOpen === id ? '' : id; confirmReset = confirmRestore = false; rSettings();
+  const n = document.querySelector(`[data-sgo="${id}"]`); n?.focus({ preventScroll: true }); if (setOpen) n?.scrollIntoView({ block: 'nearest' });
+});
 
 /* Placeholders for features that arrive with multiplayer */
 const soon = (icon, title, text) => `<div class="soonbox">${icon}<b>${title}</b><span>${text}</span></div>`;
@@ -1892,23 +1901,31 @@ function setUi3() {
   if (typeof FACES !== 'undefined') FACES.clear(); if (typeof PROF_HERO !== 'undefined' && PROF_HERO.st) { PROF_HERO.st.stop(); PROF_HERO.cv?.remove(); PROF_HERO.cv = null; }   // your hero in the other look's drawing
   bgNow = ''; ui3Bits(); if (typeof booted !== 'undefined' && booted) setSong(); if (stageView()) try { rScene(); } catch (e) {} requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
-/* DARK MODE (0.2.01): S.set.look is 'dark' or 'auto' (the same as the phone); not there: light, how everyone starts. The colors are in story.css (html.night), the night pictures in art/story/night (same names), and index.html puts the class on before anything shows */
-const NIGHT_MQ = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null, lookSet = () => ['dark', 'auto'].includes(S.set.look) ? S.set.look : 'light';
-const isNight = () => typeof document !== 'undefined' && document.documentElement.classList.contains('night');
+/* DARK MODE (0.2.01): S.set.look is 'dark', 'auto' (the same as the phone) or 'dynamic' (dark from 7 in the evening to 7 in the morning, by the player's clock); not there: light, how everyone starts.
+   S.set.sctime is the time of day in the scenes: 'day' or 'night'; not there: the same as the look. The colors are in story.css (html.night), the night in the scenes too (html.nsc), its pictures in art/story/night (same names), and index.html puts the class on before anything shows */
+const NIGHT_MQ = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null, lookSet = () => ['dark', 'auto', 'dynamic'].includes(S.set.look) ? S.set.look : 'light', sceneSet = () => ['day', 'night'].includes(S.set.sctime) ? S.set.sctime : '';
+const clockNight = () => { const h = new Date().getHours(); return h >= 19 || h < 7; };
+const isNight = () => typeof document !== 'undefined' && document.documentElement.classList.contains('nsc');   // is it night in the scenes?
 const nightArt = t => t && isNight() ? t.replace(/art\/story\/((?:wood-|fish-|plaza|fletch-yard|craft-yard|craft-sewing|bg-|huge-|smithy-(?!cat)|kitchen|faith-chapel|jewel-shop|mine-|axe-|pick-(?!sparks)|mon-|npc-|stall-|rock-)[\w-]*)\.webp(?:\?v=\d+)?/g, 'art/story/night/$1.webp') : t;
 /* Dark mode: the light in each place, on you and everything that stands there (one filter on their layer; story.css .scene[data-light]) */
 const LIGHTS = [[/bg-woods/, 'forest'], [/bg-marsh/, 'marsh'], [/plaza/, 'town'], [/fletch-yard|craft-yard/, 'yard'], [/furnace/, 'fire'], [/kitchen|craft-sewing|jewel|anvil/, 'lamp'], [/chapel/, 'candle'], [/mine-common/, 'cave'], [/mine-ember|bg2-ember/, 'ember'], [/mine-|bg2-(star|moon|mith|silver)|caverns/, 'deep'], [/bg-eb/, 'castle']];
 const lightOf = art => (LIGHTS.find(([r]) => r.test(art || '')) || [0, 'moon'])[1];
 function setNight() {
-  const k = lookSet(), on = k === 'dark' || (k === 'auto' && !!NIGHT_MQ?.matches), h = document.documentElement; try { k === 'light' ? localStorage.removeItem('gw_look') : localStorage.setItem('gw_look', k); } catch (e) {}
-  if (h.classList.contains('night') === on && setNight.ran) return; const was = h.classList.contains('night'); setNight.ran = 1;
-  h.classList.toggle('night', on); h.dataset.theme = on ? 'dark' : 'light';
+  const k = lookSet(), on = k === 'dark' || (k === 'auto' && !!NIGHT_MQ?.matches) || (k === 'dynamic' && clockNight()), sc = sceneSet() ? sceneSet() === 'night' : on, h = document.documentElement; try { k === 'light' ? localStorage.removeItem('gw_look') : localStorage.setItem('gw_look', k); } catch (e) {}
+  const was = h.classList.contains('night'), wasSc = h.classList.contains('nsc'); if (was === on && wasSc === sc && setNight.ran) return; setNight.ran = 1;
+  h.classList.toggle('night', on); h.classList.toggle('nsc', sc); h.dataset.theme = on ? 'dark' : 'light';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#1b2018' : '#f6e6cd'); document.querySelector('meta[name=color-scheme]')?.setAttribute('content', on ? 'dark' : 'light only');
   if (typeof PROF_HERO !== 'undefined' && PROF_HERO.st) { PROF_HERO.st.stop(); PROF_HERO.cv?.remove(); PROF_HERO.cv = null; }   // drawn again with the other scenery
-  if (was !== on && typeof booted !== 'undefined' && booted) { bgNow = ''; if (stageView()) try { rScene(); } catch (e) {} rPanel(); }
+  if ((was !== on || wasSc !== sc) && typeof booted !== 'undefined' && booted) { bgNow = ''; if (stageView()) try { rScene(); } catch (e) {} if (view !== 'settings' || !document.querySelector('#p-settings :is(textarea,input):focus')) rPanel(); }
 }
 NIGHT_MQ?.addEventListener?.('change', () => setNight());
-document.addEventListener('click', e => { const b = e.target.closest?.('[data-night]'); if (!b) return; if (b.dataset.night === 'light') delete S.set.look; else S.set.look = b.dataset.night; save(); setNight(); rSettings(); });
+setInterval(() => { if (lookSet() === 'dynamic') setNight(); }, 20000);   // the sun goes down while you play
+document.addEventListener('visibilitychange', () => { if (!document.hidden && lookSet() === 'dynamic') setNight(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-night],[data-sctime]'); if (!b) return; const d = b.dataset;
+  if ('night' in d) { if (d.night === 'light') delete S.set.look; else S.set.look = d.night; } else if (d.sctime) S.set.sctime = d.sctime; else delete S.set.sctime;
+  save(); setNight(); rSettings();
+});
 /* The storybook scenes (one skill at a time, Logging first): the painting, the girl's frames and the trees. It plays on the game's own timing (actFrame in js/acts.js) */
 const STORY = { logging: { bg: 'art/story/wood-full.webp', quiet: true, back: () => woodBack(), front: () => woodFront(), n: 12, w: 830, h: 810, s: .1788, feet: 795, edge: 774,   // s: size in the scene. feet, edge: where the soles and the axe's edge are in a frame
   hero: l => `art/story/logger-${S.look?.h === 'f' ? 'f' : 'm'}-${l.body === 'body_flannel' ? 1 : 0}${l.waist === 'belt_utility' ? 1 : 0}${l.head === 'hat_trapper' ? 1 : 0}.webp`,   // the one you play, and what they're wearing: the flannel, the belt with its pouches and apron, and the hat
@@ -2463,8 +2480,8 @@ $('main').addEventListener('change', e => {
 });
 let sfxTry = 0;
 $('main').addEventListener('input', e => {
-  if (e.target.id === 'sfxVol') { S.set.sfxVol = e.target.value / 100; e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; if (Date.now() - sfxTry > 350) { sfxTry = Date.now(); sfx(skill().fx); } save(); return; }   // 0.1.88a: one sample sound at a time, not one per tiny move
-  if (e.target.id === 'vol') { S.set.vol = e.target.value / 100; setVol(); e.target.previousElementSibling.querySelector('small').textContent = e.target.value + '%'; save(); } });
+  if (e.target.id === 'sfxVol') { S.set.sfxVol = e.target.value / 100; if (Date.now() - sfxTry > 350) { sfxTry = Date.now(); sfx(skill().fx); } save(); return; }   // 0.1.88a: one sample sound at a time, not one per tiny move
+  if (e.target.id === 'vol') { S.set.vol = e.target.value / 100; setVol(); save(); } });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden && !e.target.closest?.('input,textarea,select')) calcReturn() || closeSheet(); });   // any pop-up, not only items
 
 

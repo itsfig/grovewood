@@ -31,10 +31,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>
 /* dark mode (js/ui.js setNight): before anything is drawn, so it never flashes light */
-try { var gl = localStorage.getItem('gw_look'); if (gl === 'dark' || (gl === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.classList.add('night'); document.querySelector('meta[name=theme-color]').content = '#1b2018'; document.querySelector('meta[name=color-scheme]').content = 'dark'; } } catch (e) {}
+try { var gl = localStorage.getItem('gw_look'); var gh = new Date().getHours(); if (gl === 'dark' || (gl === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) || (gl === 'dynamic' && (gh >= 19 || gh < 7))) { document.documentElement.classList.add('night'); document.querySelector('meta[name=theme-color]').content = '#1b2018'; document.querySelector('meta[name=color-scheme]').content = 'dark'; } } catch (e) {}
 </script>
 <link rel="stylesheet" href="styles.css?v=0.2.01&amp;h=155d35994457ce9a">
-<link rel="stylesheet" id="ui3css" href="story.css?v=0.2.01&amp;h=db72ba6ecc4d0cf1">
+<link rel="stylesheet" id="ui3css" href="story.css?v=0.2.01&amp;h=3625a3dca61f645e">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="ui3font" href="https://fonts.googleapis.com/css2?family=Bitter:wght@600&family=Fira+Sans:wght@400;600&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Cinzel+Decorative:wght@900&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
@@ -213,11 +213,11 @@ try { var gl = localStorage.getItem('gw_look'); if (gl === 'dark' || (gl === 'au
 })();
 </script>
 <script src="js/crash.js?v=0.2.01&amp;h=733c948c074322f1"></script>
-<script src="js/data.js?v=0.2.01&amp;h=83d5576562d5afe3"></script>
-<script src="js/state.js?v=0.2.01&amp;h=69c2bfcc890bbcec"></script>
-<script src="js/content.js?v=0.2.01&amp;h=f89f1261a02293d3"></script>
+<script src="js/data.js?v=0.2.01&amp;h=7d4bc25d7210ccd4"></script>
+<script src="js/state.js?v=0.2.01&amp;h=e78adf222c6abc72"></script>
+<script src="js/content.js?v=0.2.01&amp;h=c29dad2e2ff65d68"></script>
 <script src="js/draw.js?v=0.2.01&amp;h=5d19b117c9bbf872"></script>
-<script src="js/ui.js?v=0.2.01&amp;h=bec7c756a7f53356"></script>
+<script src="js/ui.js?v=0.2.01&amp;h=6fd44b5082685421"></script>
 <script src="js/look.js?v=0.2.01&amp;h=8858f597a6878b48"></script>
 <script src="js/acts.js?v=0.2.01&amp;h=a348e056ca47635d"></script>
 <script src="js/war.js?v=0.2.01&amp;h=53c581e132fc9d84"></script>
@@ -232,7 +232,7 @@ try { var gl = localStorage.getItem('gw_look'); if (gl === 'dark' || (gl === 'au
 <script src="js/game.js?v=0.2.01&amp;h=eb2b5865b953e906"></script>
 <script src="js/firebase-config.js?v=0.2.01&amp;h=27163ddaf36cf3db"></script>
 <script src="js/titles.js?v=0.2.01&amp;h=6c4c980dda3c6528"></script>
-<script src="js/cloud.js?v=0.2.01&amp;h=590d17e41e64f8ea"></script>
+<script src="js/cloud.js?v=0.2.01&amp;h=2ca2df1e6682ef4d"></script>
 <script src="js/inbox.js?v=0.2.01&amp;h=f31c0af36bb92fda"></script>
 <script src="js/discord.js?v=0.2.01&amp;h=efac994dbf36d76c"></script>
 <script src="js/invite.js?v=0.2.01&amp;h=8beb1d31faca8b93"></script>

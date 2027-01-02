@@ -483,7 +483,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
-  { v: '0.2.01', at: '2027-01-02', notes: ['Dark mode! Turn it on in Settings, under Display: Light, Dark, or Match device to follow your phone. It\'s night outside too, with moonlight, lanterns and firelight on everyone in the scene'] },
+  { v: '0.2.01', at: '2027-01-02', notes: ['Dark mode! Find it in Settings, under Display. Auto follows your device, and Dynamic follows your local time: light by day, dark at night.', 'The scenes have a night side now, with moonlight, lanterns and flickering firelight on everyone in them. They match your mode, or you can pick day or night yourself.', 'Settings is much shorter: tap a part, like Sound or Display, to open it.', 'Stitcher\'s gloves are now called Crafting gloves.', 'The logo and your picture at the top sit a little further from the edges.'] },
   { v: '0.2.00b', at: '2027-01-02', notes: ['Events have their own pictures now. The one that\'s on shows at the top of Skills, with what it does and how long is left. Tap it to open Events',
     'A cleaner top of the game. The version and What\'s new are at the bottom of Settings'] },
   { v: '0.2.00a', at: '2027-01-02', notes: ['Fixed: Safari\'s new dark mode turned parts of the game dark and hard to read. The game now always keeps its own colors',

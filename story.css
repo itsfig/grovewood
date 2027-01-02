@@ -1801,44 +1801,59 @@ html.ui3.night{color-scheme:dark;background:#1c2119;--c-ink:#f3e6cb;--c-head:#f6
 html.night body #p-trees>.eqseg button:not([aria-selected=true]){border-image:url(art/story/night/ui-tab-inactive.webp) 28 28 8 fill/12px 12px 3px stretch}
 html.night body .tabs{box-shadow:0 -1px 0 var(--c-edge),0 -3px 10px rgba(0,0,0,.35)}
 html.ui3.night body .scene,html.ui3.night body[data-stage] .stage>.scene{border-color:#a07d4c;box-shadow:0 0 0 1px #4b4029}html.ui3.night body .scene:not(.evf)::before{box-shadow:inset 0 0 0 1.5px #3c3018}
-html.night body .sceneinfo{background:rgba(32,37,28,.9)}
+html.nsc body .sceneinfo{background:rgba(32,37,28,.9)}
 html.ui3.night body .sbox:not(.devbox){box-shadow:var(--pop)}
 html.ui3.night body .eqst{background:radial-gradient(circle at 50% 45%,#4a4a36,#34382a 62%,#292d21)}html.ui3.night body .eqs.e{background:rgba(32,37,28,.65)}
 html.ui3.night body .nowwrap .nxpdrop{text-shadow:0 0 3px #12160f,0 0 3px #12160f,0 0 6px #12160f}
 html.ui3.night body .dday.today{border-color:#d9951f;background:#5a431a;box-shadow:0 0 0 2px #d9951f,0 0 12px rgba(226,160,40,.35)}html.ui3.night body .dday.today small{color:#ffe0a0}
 html.ui3.night body .welbtns{background:linear-gradient(rgba(28,33,25,0),#1c2119 14px)}html.ui3.night body .wellogo{filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
 /* lanterns burn brighter at night, and fires throw their light on the floor and on whoever is beside them */
-.stlive .wnight{display:none}html.night .stlive .wnight{display:block}
-html.night .stlive .wglow{scale:1.5;background:radial-gradient(circle,rgba(255,214,128,.62),rgba(255,182,84,.3) 24%,rgba(255,160,62,.11) 48%,rgba(255,150,60,0) 70%)}
-html.night .stlive .wglow:is(.f3,.f4){background:radial-gradient(circle,rgba(255,164,80,.5),rgba(255,126,52,.22) 36%,rgba(255,110,40,0) 68%)}
+.stlive .wnight{display:none}html.nsc .stlive .wnight{display:block}
+html.nsc .stlive .wglow{scale:1.5;background:radial-gradient(circle,rgba(255,214,128,.62),rgba(255,182,84,.3) 24%,rgba(255,160,62,.11) 48%,rgba(255,150,60,0) 70%)}
+html.nsc .stlive .wglow:is(.f3,.f4){background:radial-gradient(circle,rgba(255,164,80,.5),rgba(255,126,52,.22) 36%,rgba(255,110,40,0) 68%)}
 .stlive :is(.wpool,.wcast){position:absolute;border-radius:50%;will-change:opacity;animation:stFire 2.9s ease-in-out infinite}
 .stlive .wpool{aspect-ratio:2.3;background:radial-gradient(closest-side,rgba(255,156,70,.42),rgba(255,132,56,.2) 45%,rgba(255,120,50,0))}
 .stlive .wcast{aspect-ratio:1;background:radial-gradient(closest-side,rgba(255,118,24,.27),rgba(255,112,24,.15) 50%,rgba(255,104,20,0))}
 .stlive .wcast.gold{background:radial-gradient(closest-side,rgba(255,186,70,.27),rgba(255,172,60,.13) 50%,rgba(255,160,50,0))}
 @keyframes stFire{0%,100%{opacity:.78}11%{opacity:1}19%{opacity:.7}33%{opacity:.92}46%{opacity:.6}58%{opacity:.98}71%{opacity:.74}85%{opacity:.9}}
 body[data-low] .stlive :is(.wpool,.wcast){animation:none}
-html.night body .stlive .wfly{display:none}html.night body .stlive .wcl{opacity:.3}html.night body .stlive .wsmk{background:radial-gradient(closest-side,rgba(150,164,196,.6),rgba(130,146,182,.34) 55%,rgba(120,136,172,0))}
+html.nsc body .stlive .wfly{display:none}html.nsc body .stlive .wcl{opacity:.3}html.nsc body .stlive .wsmk{background:radial-gradient(closest-side,rgba(150,164,196,.6),rgba(130,146,182,.34) 55%,rgba(120,136,172,0))}
 html.night body .top .brand img{filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
 html.ui3.night body .top{background:url(art/story/night/leaves-top-left.webp) left -4px top -3px/var(--lf) auto no-repeat,url(art/story/night/leaves-top-right.webp) right -4px top -3px/var(--lf) auto no-repeat,url(art/story/night/leaves-bottom-left.webp) left -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,url(art/story/night/leaves-bottom-right.webp) right -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,var(--paper)}
 html.ui3.night body .bdg.full{color:var(--c-on)}html.ui3.night body :is(.updbox .pill,.pill.gold,.notes .pill){color:#2a1a08}
 html.ui3.night body .clw.dot::after,html.ui3.night body .pill:not(.ok,.evp,.ttl){color:#2a1a08!important}
-.hnight{display:none}html.night .hnight{display:block;fill:#0c1638;fill-opacity:.52;pointer-events:none}html.night .homesvg .hdeco{filter:none}
+.hnight{display:none}html.nsc .hnight{display:block;fill:#0c1638;fill-opacity:.52;pointer-events:none}html.nsc .homesvg .hdeco{filter:none}
 html.ui3.night .evbg{filter:brightness(.74) saturate(.88)}html.ui3.night .evth .evbg{filter:brightness(.82)}
 html.night :is(.splash,#turnPhone){background:linear-gradient(rgba(10,14,10,.25),rgba(10,14,10,.45)),#1c2119 url(art/story/night/wood-full.webp) 50% 100%/cover!important;color:#f3e6cb!important}
 html.night :is(.spin,.tpbox){background:#242920!important;box-shadow:0 0 0 1px #0e120c,0 0 0 2px #a07d4c,0 0 0 3.5px #4b4029,0 14px 40px 5px rgba(0,0,0,.6)!important}html.night .splash small{color:#cbb894!important}html.night .splash .spbar{background:#5b4b32!important;box-shadow:inset 0 0 0 1px #7d6240!important}
 html.night .pmap>img{filter:brightness(.56) saturate(.7)}html.night .smap{background:#242920;border-color:#655839}
 /* the light on you, the monsters, trees and rocks at night: the tone of the place (the line of light along their edges is in the pictures: LK.relight in js/look.js).
    Turning the colors half round, warming them and turning them back adds blue without touching skin, hair or gear colors. All of these run on the graphics chip */
-html.night .scene>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-185deg) sepia(.2) hue-rotate(191deg) saturate(.84)}
-html.night .scene[data-light=forest]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-160deg) sepia(.19) hue-rotate(166deg) saturate(.86)}
-html.night .scene[data-light=marsh]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-160deg) sepia(.22) hue-rotate(166deg) saturate(.92)}
-html.night .scene[data-light=town]>svg[aria-label]{filter:brightness(.82) contrast(1.08) hue-rotate(-205deg) sepia(.1) hue-rotate(209deg) saturate(.98)}
-html.night .scene[data-light=yard]>svg[aria-label]{filter:brightness(.8) contrast(1.1) hue-rotate(-185deg) sepia(.13) hue-rotate(190deg) saturate(.92)}
-html.night .scene[data-light=lamp]>svg[aria-label]{filter:brightness(.85) contrast(1.07) sepia(.13) saturate(.94)}
-html.night .scene[data-light=fire]>svg[aria-label]{filter:brightness(.83) contrast(1.08) sepia(.2) saturate(1.12)}
-html.night .scene[data-light=candle]>svg[aria-label]{filter:brightness(.84) contrast(1.07) hue-rotate(-225deg) sepia(.1) hue-rotate(225deg) saturate(.94)}
-html.night .scene[data-light=cave]>svg[aria-label]{filter:brightness(.84) contrast(1.07) sepia(.07) saturate(1)}
-html.night .scene[data-light=ember]>svg[aria-label]{filter:brightness(.83) contrast(1.14) sepia(.17) saturate(1.1) hue-rotate(-6deg)}
-html.night .scene[data-light=deep]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-185deg) sepia(.2) hue-rotate(190deg) saturate(.92)}
-html.night .scene[data-light=castle]>svg[aria-label]{filter:brightness(.85) contrast(1.08) saturate(.92)}
+html.nsc .scene>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-185deg) sepia(.2) hue-rotate(191deg) saturate(.84)}
+html.nsc .scene[data-light=forest]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-160deg) sepia(.19) hue-rotate(166deg) saturate(.86)}
+html.nsc .scene[data-light=marsh]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-160deg) sepia(.22) hue-rotate(166deg) saturate(.92)}
+html.nsc .scene[data-light=town]>svg[aria-label]{filter:brightness(.82) contrast(1.08) hue-rotate(-205deg) sepia(.1) hue-rotate(209deg) saturate(.98)}
+html.nsc .scene[data-light=yard]>svg[aria-label]{filter:brightness(.8) contrast(1.1) hue-rotate(-185deg) sepia(.13) hue-rotate(190deg) saturate(.92)}
+html.nsc .scene[data-light=lamp]>svg[aria-label]{filter:brightness(.85) contrast(1.07) sepia(.13) saturate(.94)}
+html.nsc .scene[data-light=fire]>svg[aria-label]{filter:brightness(.83) contrast(1.08) sepia(.2) saturate(1.12)}
+html.nsc .scene[data-light=candle]>svg[aria-label]{filter:brightness(.84) contrast(1.07) hue-rotate(-225deg) sepia(.1) hue-rotate(225deg) saturate(.94)}
+html.nsc .scene[data-light=cave]>svg[aria-label]{filter:brightness(.84) contrast(1.07) sepia(.07) saturate(1)}
+html.nsc .scene[data-light=ember]>svg[aria-label]{filter:brightness(.83) contrast(1.14) sepia(.17) saturate(1.1) hue-rotate(-6deg)}
+html.nsc .scene[data-light=deep]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-185deg) sepia(.2) hue-rotate(190deg) saturate(.92)}
+html.nsc .scene[data-light=castle]>svg[aria-label]{filter:brightness(.85) contrast(1.08) saturate(.92)}
 body[data-low] .scene>svg[aria-label]{filter:none!important}
+/* Settings: one row for each part, and what's inside when it's open */
+html.ui3 body #p-settings .sgrid{display:grid;gap:12px;margin-top:12px;align-items:start}
+html.ui3 body #p-settings .set.profrow{margin:0}
+#p-settings .sfh .chev{transition:transform .18s}#p-settings .sfold.open .sfh .chev{transform:rotate(90deg)}
+html.ui3 body #p-settings .sfold.open .sfh{background:var(--c-inset)}
+#p-settings .sfh b{font-family:var(--serif);font-size:var(--t3)}
+#p-settings .set.col{margin-top:0;gap:0}#p-settings .set.col .row2{margin-top:10px}#p-settings .set.col textarea{margin-top:10px}
+#p-settings .seg.tsz.n4{grid-template-columns:repeat(4,minmax(0,1fr))}#p-settings .seg.tsz button{padding-inline:4px}
+#p-settings .vrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px}#p-settings .vrow input[type=range]{width:100%}
+#p-settings .swb .sw{display:block}#p-settings .sfh:focus-visible{outline-offset:-4px;border-radius:13px}html.ui3 body #p-settings .set.col .seg{margin-bottom:0}#p-settings .swb{background:none;border:0;padding:0;border-radius:99px}#p-settings .swb[aria-checked=true] .sw{background:var(--leaf)}#p-settings .swb[aria-checked=true] .sw::after{transform:translateX(20px)}
+/* the top bar: the logo and your picture sit equally far from the edges (--te) */
+html.ui3 body .top{--te:18px;padding-left:var(--te);padding-right:var(--te)}
+html.ui3 body .top .brand img{margin-left:0}
+@media (max-width:359px){html.ui3 body .top{--te:14px}}@media (min-width:560px){html.ui3 body .top{--te:26px}}
+@media (min-width:560px){html.ui3 body .top .acchip.in{margin-right:-3px}}

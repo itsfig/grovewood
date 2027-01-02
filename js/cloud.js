@@ -747,11 +747,11 @@ function turnedDown(r) {
    Turned on per device, from Settings. The device's subscription is kept in push/<player>, with the times
    things will happen while you're away (worked out from your save each time it's sent to your account).
    The server sends them when they're due, unless you're playing at that moment. */
-const PUSH_TYPES = [['afk', 'AFK time is full', 'When your adventurer has used up all the time they can work while you\'re away'],
-  ['build', 'Building finished', 'When a Homestead building is done'],
-  ['queue', 'Task queue finished', 'When the last queued task is done'],
-  ['out', 'Out of supplies', 'When you run out of materials to keep crafting'],
-  ['daily', 'Daily reward ready', 'At 10 in the morning when a new daily reward is waiting']];
+const PUSH_TYPES = [['afk', 'AFK time is full', 'Your adventurer has stopped working'],
+  ['build', 'Building finished', 'A Homestead building is done'],
+  ['queue', 'Task queue finished', 'The last queued task is done'],
+  ['out', 'Out of supplies', 'No materials left to keep crafting'],
+  ['daily', 'Daily reward ready', 'At 10 in the morning']];
 const pushKey = () => { try { return localStorage.getItem('gw_push') || ''; } catch (e) { return ''; } };
 const pushIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const pushApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -871,6 +871,8 @@ async function pushLater() {
 }
 /* Signed in on a device that had notifications on: make sure the account still has this device */
 function pushSync() { if (pushKey() && pushCan() === 'ok') pushOn(true).catch(() => {}); }
+/* one line for the closed Notifications row in Settings */
+const pushSays = () => !CLOUD.user ? 'Sign in to use them' : pushIsOn() ? 'On for this device' : 'Off';
 function pushHTML() {
   const can = pushCan(), on = pushIsOn();
   if (!CLOUD.user) return `<div class="set col"><span><b>Notifications</b><small>Sign in to get a notification when your adventurer stops, a building finishes and more.</small></span></div>`;
@@ -878,12 +880,11 @@ function pushHTML() {
   if (can === 'no') return `<div class="set col"><span><b>Notifications</b><small>This browser can't show notifications.</small></span></div>`;
   if (!on) return `<button class="set" data-push="on"><span><b>Turn on notifications</b><small>Get told when your adventurer stops, a building finishes and more</small></span><span class="chev">›</span></button>`
     + (PN.help ? `<div class="set col"><span><b>Your ${pushIOS() ? 'device' : 'browser'} said no</b><small>${pushIOS() ? 'This can happen even when they\'re on. Open Settings, then Notifications, then IdleGlade, and turn Allow Notifications off and on again. Close the game completely, open it from your Home Screen and try once more. If you see two IdleGlade entries, check both.' : 'Allow notifications for idleglade.com in your browser\'s site settings, then try again.'}</small></span></div>` : '');
-  if (PN.srv) setTimeout(pushStatus, 0);
-  const pn = S.set.pn || {};
+  const pn = S.set.pn || {}, dev = !!(CLOUD.admin && S.set.dev); if (PN.srv && dev) setTimeout(pushStatus, 0);   // the tests and what's planned are for developers only (0.2.01)
   return PUSH_TYPES.map(([k, t, d]) => `<button class="set" role="switch" aria-checked="${pn[k] !== false}" data-pn="${k}"><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`).join('')
-    + (PN.srv ? `<div class="set col pnst"><span id="pnSt">${pushStHTML()}</span></div>` : '')
-    + `<button class="set" data-push="test"><span><b>Send a test notification</b><small>To check it reaches this device. Close or leave the game first if your phone hides notifications from open apps</small></span><span class="chev">›</span></button>`
-    + (PN.srv ? `<button class="set" data-push="later"><span><b>Send a test in about 5 minutes</b><small>It goes the same way as the real ones. Tap this, then close the game and wait</small></span><span class="chev">›</span></button>` : '')
+    + (PN.srv && dev ? `<div class="set col pnst"><span id="pnSt">${pushStHTML()}</span></div>` : '')
+    + (!dev ? '' : `<button class="set" data-push="test"><span><b>Send a test notification</b><small>To check it reaches this device. Close or leave the game first if your phone hides notifications from open apps</small></span><span class="chev">›</span></button>`)
+    + (PN.srv && dev ? `<button class="set" data-push="later"><span><b>Send a test in about 5 minutes</b><small>It goes the same way as the real ones. Tap this, then close the game and wait</small></span><span class="chev">›</span></button>` : '')
     + `<button class="set" data-push="off"><span><b>Turn off on this device</b></span><span class="chev">›</span></button>`;
 }
 document.addEventListener('click', e => {
