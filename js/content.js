@@ -492,7 +492,6 @@ const CHANGELOG = [
     'New gloves in the Shop for Logging, Mining, Cooking, Pickpocketing and Crafting, for 1,000 Platinum each',
     'New rare outfits to find: the Fishing vest, the Raccoon tail hat, and aprons for Crafting, Fletching and Jewelcrafting',
     'New tools to forge: Steel and Starmetal needles for Crafting, and Steel and Starmetal knives for Fletching',
-    'Double Feathers in the Shop: Chickens give twice as many',
     'A new app icon. If IdleGlade is on your Home Screen, remove it and add it again to get it. Your progress is safe if you\'re signed in',
     'Fixed: an error message could pop up a few seconds after opening the game on a slow connection'] },
   { v: '0.1.119aa', at: '2027-01-01', notes: ['Fixed: on iPhone, your Profile could be dragged around sideways while wearing a title. Pop-ups now only scroll up and down.',
