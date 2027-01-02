@@ -138,7 +138,9 @@ function fitView() {
   const k = stageView() ? shown()?.look : null, far = k?.mark ? 270 : k?.stall ? (story('pickpocketing') ? STALL_AT.x + STALL_AT.w - 6 : 326) : k?.monster ? monFar(k) : k?.anvil ? ANV.x + ANV.w : k?.pan ? (story('cooking') ? 278 : 234) : k?.whittle ? (vs === 'crafting' && story('crafting') || (vs === 'fletching' || vs === 'jewel') && story(vs) ? 277 : 233) : k?.basin ? (story('faith') ? 277 : BASIN.x + BASIN.w) : 342,   // the anvil sits closer than trees and rocks; the cooking campfire is right under the pan; Fletching has no target, so the whittler sits in the middle
     A = (107 + far) / 2;
   const c = A;   // every view centres on the character and their target together
-  VB.x = Math.max(-180, Math.min(540 - w, c - w / 2)); VB.w = w; VB.y = 0; VB.h = 240;
+  /* new design: the view pulls back a little for the biggest monsters, so they keep their real size next to you and their name still fits above them (the painting stays as it is) */
+  const tall = isUi3() && k?.cell ? 204 - k.top : 0, z = tall ? Math.max(1, Math.min(1.3, Math.max(tall / 168, (far - 72) / w))) : 1;
+  VB.w = w * z; VB.h = 240 * z; VB.y = z > 1 ? 204 - 204 * z : 0; VB.x = Math.max(180 - 360 * z, Math.min(180 + 360 * z - VB.w, c - VB.w / 2));
   sc.querySelectorAll(':scope>svg').forEach(s => s.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`));
   $('mhp').style.left = px(263);
   fitBg();
@@ -149,11 +151,11 @@ function fitBg() {
   const im = $('bg').querySelector('.bgimg'); if (!im) return;
   if (story(vs)) { const w = Math.max(480, VB.w); for (const id of ['stBack', 'stFront']) if ($(id)) $(id).style.cssText = `left:${(.5 - w / 2 / VB.w) * 100}%;width:${w / VB.w * 100}%;bottom:${storyLow(w / 2) / 2.4}%`; }
   if (story(vs) && im.getAttribute('href')?.startsWith('art/story/')) { const w = Math.max(480, VB.w), h = w / 2; im.setAttribute('x', VB.x + VB.w / 2 - w / 2); im.setAttribute('width', w); im.setAttribute('y', 240 - h - storyLow(h)); im.setAttribute('height', h); return; }   // the storybook paintings are 2 to 1
-  const w = Math.max(720, VB.w), h = w / 3;   // the painting keeps its size (the view never goes past its edges)
+  const w = Math.max(720 * VB.h / 240, VB.w), h = w / 3, low = VB.y + VB.h;   // the painting keeps its size (the view never goes past its edges)
   im.setAttribute('x', 180 - w / 2); im.setAttribute('width', w);
-  im.setAttribute('y', 240 - h); im.setAttribute('height', h);
+  im.setAttribute('y', low - h); im.setAttribute('height', h);
   const fx = ($('bgfx') || $('bg')).querySelector('.bgfx');   // effects painted onto the backdrop move with it
-  if (fx) { fx.setAttribute('x', 180 - w / 2); fx.setAttribute('width', w); fx.setAttribute('y', 240 - h); fx.setAttribute('height', h); }
+  if (fx) { fx.setAttribute('x', 180 - w / 2); fx.setAttribute('width', w); fx.setAttribute('y', low - h); fx.setAttribute('height', h); }
 }
 /* The (i) for this skill's Guide: next to the skill's name in the storybook look, on the scene in the normal one (and on a sideways phone, where that panel isn't shown) */
 function infoSpot() {

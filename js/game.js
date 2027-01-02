@@ -47,7 +47,7 @@ function attack(a, w) {
     if (w) {
       if (r.twice) float(r.twice, 'perf', '34%', 300, px(200));
       /* the loot drops from the beaten monster, and its numbers rise from it */
-      const mt = monTop(a), ty = parseFloat(mt.y), hy = ty + 20 / 2.4, body = { x: mt.x - 6, y: ((hy + 204 / 2.4) / 2) + '%', fall: Math.max(4, 204 / 2.4 - (hy + 204 / 2.4) / 2 - 6) };
+      const mt = monTop(a), ty = Math.max(parseFloat(mt.y), isUi3() ? VB.y / 2.4 + 22 + 9 * r.extra.length : 0) /* under the top edge, however tall it was */, hy = ty + 20 / 2.4, body = { x: mt.x - 6, y: ((hy + 204 / 2.4) / 2) + '%', fall: Math.max(4, 204 / 2.4 - (hy + 204 / 2.4) / 2 - 6) };
       if (isUi3()) lootOut([a.drop, ...r.extra.map(e => e.id)], mt.x); else dropItem(a.drop, body); if (!a.look.death && !a.look.sheet) killFx();
       float(`+${r.n} ${plural(a.drop, r.n)}`, '', (ty - 8) + '%', 150, px(mt.x));
       r.extra.forEach((e, i) => { if (!isUi3()) setTimeout(() => dropItem(e.id, { ...body, x: body.x + 10 * (i + 1) }), 150); float(`+${e.n} ${plural(e.id, e.n)}`, '', (ty - 8 - 9 * (i + 1)) + '%', 250, px(mt.x)); });
@@ -360,9 +360,9 @@ function whiteOf(src, k) {
   LK.load(src).then(im => { const [w, h] = k.cell || [512, 512], c = LK.canvas(w, h), g = c.getContext('2d'); g.drawImage(im, 0, h, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); c.toBlob(b => { if (b) monWhite[src] = URL.createObjectURL(b); c.width = 0; }); }).catch(() => {});
   return '';
 }
-function monBlow(box, b, dead, back) {   // back: how far a long attack stays away, so it stops at you
+function monBlow(box, b, dead, back, toss = 0) {   // back: how far a long attack stays away, so it stops at you
   const slide = box.closest('.mslide'), tip = box.closest('.mtip'); if (!slide) return;
-  let x = 0, r = 0; if (b && dead) { if (b.dt > b.hold) x = b.push * .042 * (1 - Math.exp(-(b.dt - b.hold) / 90)); }   // killed: thrown back, and it stays there
+  let x = 0, r = 0; if (b && dead) { if (b.dt > b.hold) x = (b.push * .042 + toss) * (1 - Math.exp(-(b.dt - b.hold) / 90)); }   // killed: thrown back, and it stays there
   else if (b && b.dt > b.hold) { const t = (b.dt - b.hold) / 1000, d = b.push / 9.68 * Math.exp(-7.5 * t) * Math.sin(9.68 * t); x = d * .42; r = Math.max(0, d / 380 * 57.3) * 1.3; }
   x += back; const k = Math.abs(x) < .05 ? '' : x.toFixed(2) + ' ' + r.toFixed(2); if (slide.dataset.k === k) return; slide.dataset.k = k;
   if (!k) { slide.removeAttribute('transform'); tip.removeAttribute('transform'); return; }
@@ -379,7 +379,7 @@ function monFrame(now) {
   const lit = b && b.dt < Math.max(70, b.hold) && sheet === 'death' && i === 0;
   if (isUi3() && fighting) { const im = box.querySelector('image'), src = im.dataset.s === 'both' && im.getAttribute('href'), w = src && blowOn() && whiteOf(src, L); if (w && !box.querySelector('.mwh')) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'image'); for (const [k, v] of [['class', 'mwh'], ['width', cw], ['height', ch], ['href', w], ['opacity', 0]]) e.setAttribute(k, v); box.append(e); } const e = box.querySelector('.mwh'), o = lit ? '.7' : '0'; if (e && e.getAttribute('opacity') !== o) e.setAttribute('opacity', o); }
   if (L.idle && sheet === 'attack' && i === 0 && !mAnim && !S.set.low && !mqStill.matches) { let t = now % L.idle.reduce((a, v) => a + v, 0); while (t >= L.idle[i]) t -= L.idle[i++]; sheet = 'idle'; }   // breathing
-  if (isUi3()) monBlow(box, b, fighting && downAt, sheet === 'attack' && L.back?.[i] || 0);
+  if (isUi3()) monBlow(box, b, fighting && downAt, sheet === 'attack' && L.back?.[i] || 0, L.toss);
   const key = sheet + i + gone;
   if (box.dataset.k === key) return; box.dataset.k = key;
   box.querySelectorAll('image:not(.mwh)').forEach(im => { const both = im.dataset.s === 'both'; im.style.display = both || im.dataset.s === sheet ? '' : 'none'; im.setAttribute('x', -cw * i); if (both) im.setAttribute('y', -ch * (sheet === 'death' ? 1 : sheet === 'idle' ? 2 : 0)); });

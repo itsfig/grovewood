@@ -197,6 +197,11 @@ const MONSTER_TOP = { rat: 166, slime: 150, goblin: 126, wolf: 146, troll: 86 };
 /* 0.2.00, new design: monsters drawn for it. One sheet, 5 columns: attack, fall, and a row of gentle breathing.
    cell: the size of one picture in the sheet; box: where it goes in the scene (x, y, width); fit: where the monster is in it, in 512ths of the width; back: how far it holds back in each picture of its attack */
 const STORY_MON = {
+  wolf: { sheet: 'art/story/mon-wolf.webp', cell: [577, 331], box: [162.7, 96.9, 190.4], fit: [90, 0, 445], top: 106, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 10, 12, 0] },
+  bear: { sheet: 'art/story/mon-bear.webp', cell: [745, 462], box: [158.7, 53.7, 245.9], fit: [74, 0, 455], top: 60, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 0, 10, 0] },
+  ogre: { sheet: 'art/story/mon-ogre.webp', cell: [756, 517], box: [141.4, 35.2, 249.5], fit: [87, 0, 454], top: 36, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 2, 15, 11], toss: 2 },
+  troll: { sheet: 'art/story/mon-troll.webp', cell: [725, 541], box: [139.9, 28.0, 239.2], fit: [120, 0, 458], top: 29, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 16, 30, 27, 2], toss: 17 },
+  giant: { sheet: 'art/story/mon-giant.webp', cell: [748, 597], box: [123.1, 9.2, 246.8], fit: [159, 0, 444], top: 10, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 3, 42, 42, 27], toss: 39 },
   slime: { sheet: 'art/story/mon-slime.webp', cell: [327, 172], box: [198.6, 149.3, 108.2], fit: [102, 0, 404], top: 158, hitFrame: 3, idle: [260, 260, 300, 260] },
   superslime: { sheet: 'art/story/mon-superslime.webp', cell: [327, 172], box: [186.3, 132.5, 141.2], fit: [102, 0, 404], top: 144, hitFrame: 3, idle: [260, 260, 300, 260], tint: '' },
   chicken: { sheet: 'art/story/mon-chicken.webp', cell: [277, 189], box: [202.2, 142.8, 92.9], fit: [79, 0, 403], top: 149, hitFrame: 3, idle: [260, 260, 300, 260] },
