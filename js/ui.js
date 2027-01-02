@@ -689,7 +689,7 @@ const needHTML = (a, sk) => { const have = a.tool && S.inv[a.tool] > 0, fish = s
     + Object.entries(a.inputs || {}).map(([id, q]) => { const short = (S.inv[id] || 0) < q, n = q > 1 ? plural(id, q).replace(/^./, x => x.toUpperCase()) : ITEMS[id].name;
       return `<span class="nd ing${short ? ' short' : ''}" data-item="${id}">${itemIcon(id)}<span class="ndt"><b data-inv="${id}" data-q="${q}" data-k="1">${haveN(S.inv[id] || 0)}</b> <small>${fish ? '' : `/ ${q} `}${fish ? n.toLowerCase() : n}</small></span>${short ? `<button class="getpill" data-getmore="${id}" aria-label="Get more ${n}">Get more ›</button>` : ''}</span>`; }).join(''); };
 /* The storybook look, Pickpocketing: what you can get, as pictures under the name, from the most common to the rarest: the coins with how many, then the goods. Tap one to see it */
-const stealHTML = a => { const c = a.range && coinRange(a, vs).map(fmt).join('–'), L = a.pool ? [...a.pool].sort((x, y) => y[1] - x[1]).map(([id]) => ({ id })) : [...(a.extra || [])].sort((x, y) => y.p - x.p);
+const stealHTML = a => { const c = a.range && coinRange(a, vs).map(fmt).join('–'), L = a.hp ? [{ id: a.drop, p: 1 }, ...[...(a.extra || [])].sort((x, y) => y.p - x.p)].filter(e => ITEMS[e.id]) : a.pool ? [...a.pool].sort((x, y) => y[1] - x[1]).map(([id]) => ({ id })) : [...(a.extra || [])].sort((x, y) => y.p - x.p);
   return `<span class="nds drs">${c ? `<span class="dr drc" title="${c} coins">${COIN}<b>${c}</b></span>` : ''}${L.map(e => `<span class="dr" data-item="${e.id}" title="${ITEMS[e.id].name}${e.p < .01 ? ' (rare)' : ''}">${itemIcon(e.id)}</span>`).join('')}</span>`; };
 const ingHTML = a => Object.entries(a.inputs).map(([id, q]) => { const short = (S.inv[id] || 0) < q;
   return `${short ? '<span class="ingp">' : ''}<span class="ing${short ? ' short' : ''}" data-item="${id}" title="${ITEMS[id].name}">${itemIcon(id)}<b data-inv="${id}" data-q="${q}">${fmt(S.inv[id] || 0)}</b><small>/ ${q}</small></span>${short ? `<button class="getpill" data-getmore="${id}" aria-label="Get more ${ITEMS[id].name}">Get more ›</button></span>` : ''}`; }).join('');   // have / need, and a Get more right beside anything you're short of
@@ -718,8 +718,8 @@ function actionRow(a, sk, L, active) {
   /* Everything it can drop, with how many you have */
   const badge = id => lock ? '' : `<span class="icn${S.inv[id] ? '' : ' zero'}" title="You have ${fmt(S.inv[id] || 0)} ${plural(id, 2)}" data-have="${id}">${fmt(S.inv[id] || 0)}</span>`;
   /* Monsters: a row of what they drop along the bottom, each with how many you have (tap the card for chances) */
-  const stl = a.steal && isUi3() && !lock && !soon;
-  const loot = a.hp ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
+  const stl = (a.steal || a.hp) && isUi3() && !lock && !soon;   // what you get, in pictures under the name. Monsters too (0.2.00a)
+  const loot = a.hp && !isUi3() ? `<span class="loot" aria-label="Drops">${[a.drop, ...(a.extra || []).map(e => e.id)].filter(id => ITEMS[id]).map(id => { const ex = (a.extra || []).find(e => e.id === id), rare = ex && ex.p < .01;
     return `<span class="lt${rare ? ' rare' : ''}" title="${ITEMS[id].name}${rare ? ' (rare)' : ''}">${itemIcon(id)}${badge(id)}</span>`; }).join('')}</span>` : '';
   const safe = a.hp ? `<span class="succ safe${dr <= 0 ? ' max' : ''}">${dr <= 0 ? 'Safe to idle' : `Lasts ~${dur((hpMax() + foodHp()) / dr)}`}</span>` : '';
   const rate = dots(a.range && `${fmt(per * dropWorth(a, vs) * (typeof evShare === 'function' ? 1 + evShare('loot', vs) : 1))} coins/hr`, safe, a.hp && `${fmt(per)} kills/hr`, `${fmt(per * a.xp * gk * (1 + m.xp) * (typeof xpBoostMult === 'function' ? xpBoostMult(vs) : 1))} XP/hr`, recipe && can > 0 && (!nd || cur) && `<span class="lasts" data-lasts="${a.id}">${lastsTxt(a)}</span>`) + (recipe ? `<span data-can="${a.id}" hidden>can make ${fmt(can)}</span>` : '');
@@ -846,7 +846,7 @@ function ebNote(sk) {
 }
 function dunHTML() {
   const foe = f => { const gear = f.ebony; return `<div class="card tapcard" data-mon="${f.id}"><div class="ic">${miniTarget(f.look)}</div><div><b>${named(f.name)}</b><small><span class="xpp"><span><span>${fmt(f.hp)} HP</span><span>${fmt(Math.round(f.xp * xpGapK(f, vs)))} XP</span></span></span></small><small class="rate">Ebony gear: ${odds(gear)}</small>
-    <span class="loot">${[f.drop, ...f.extra.filter(e => !EBONY_GEAR.includes(e.id)).map(e => e.id)].map(id => `<span class="lt" title="${ITEMS[id].name}">${itemIcon(id)}</span>`).join('')}</span></div></div>`; };
+    ${stealHTML({ hp: 1, drop: f.drop, extra: f.extra.filter(e => !EBONY_GEAR.includes(e.id)) })}</div></div>`; };
   const found = EBONY_GEAR.filter(id => S.everHad[id]).length;
   return `<div id="dunBox">${dunBoxHTML()}</div><h3 class="fh">Who's inside</h3><div class="list">${DUN_FOES.map(foe).join('')}</div>
     <h3 class="fh">Ebony gear <small>${found} of ${EBONY_GEAR.length} found</small></h3>${ebNote(vs)}<div class="dgear">${EBONY_GEAR.map(id => `<button class="dgi${S.everHad[id] ? '' : ' no'}" data-item="${id}" title="${ITEMS[id].name}" aria-label="${ITEMS[id].name}${S.everHad[id] ? '' : ', not found yet'}">${itemIcon(id)}</button>`).join('')}</div>`;
@@ -2343,7 +2343,7 @@ function onTap(e) {
   const ql = e.target.closest('[data-qline]'); if (ql) { const f = document.querySelector(`details[data-line="${ql.dataset.qline}"]`); if (f) { f.open = true; f.scrollIntoView({ block: 'start', behavior: 'smooth' }); } else if ($('qPager')) { const L = QUEST_LINES.find(x => x.id === ql.dataset.qline); qpGo((S.qstep || 0) - L.start, true); $('qPager').scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }   // the story you're on: its card at the top
   const b = pressedBtn(e);
   if (b?.classList.contains('btile')) { if (ITEMS[b.dataset.item]) openSheet(b.dataset.item); return; }   // a Bag tile
-  if (!b) { const mon = e.target.closest('[data-mon]'); if (mon) { openMon(mon.dataset.mon); return; } const node = e.target.closest('[data-node]'); if (node && !e.target.closest('[data-item]:not([data-node])')) { openNode(node.dataset.node); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
+  if (!b) { const mon = e.target.closest('[data-mon]'); if (mon && !e.target.closest('.drs [data-item]')) { openMon(mon.dataset.mon); return; } const node = e.target.closest('[data-node]'); if (node && !e.target.closest('[data-item]:not([data-node])')) { openNode(node.dataset.node); return; } const card = e.target.closest('[data-item]'); if (card) openSheet(card.dataset.item); return; }
   if (b.disabled) return; const d = b.dataset;
   if (d.close) { calcReturn() || closeSheet(); return; }
   if (d.places) { openPlaces(); return; }

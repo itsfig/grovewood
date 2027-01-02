@@ -161,7 +161,9 @@ function boostTick() {
   document.querySelectorAll('.tabs [data-tab=events], .tabs [data-tab=more]').forEach(e => { e.classList.toggle('yglow', ready || fresh); e.classList.toggle('evnew', !ready && fresh); });
   const sig = `${on}|${ready}|${x ? x.id + x.k : ''}|${fresh}`, was = boostTick.sig; boostTick.sig = sig;
   if (was !== sig && typeof rDots === 'function') rDots();
-  p.innerHTML = on ? `2× XP · ${hms(yuleEnd() - Date.now())}` : ready ? '🎄 2× XP ready' : ev ? `${x.e.name} · ${evLeft(x.to - Date.now())}` : '';
+  p.innerHTML = on ? `2× XP · ${hms(yuleEnd() - Date.now())}` : ready ? '🎄 2× XP ready' : ev ? `${x.e.name}<span class="evt"> · ${evLeft(x.to - Date.now())}</span>` : '';
+  const fit = `${p.textContent.length}|${p.parentElement.clientWidth}|${innerWidth}`;   // not enough room for both: the event's name in full, without the time
+  if (ev && boostTick.fit !== fit) { boostTick.fit = fit; p.classList.remove('short'); p.classList.toggle('short', p.scrollWidth > p.clientWidth + 1); }
   p.setAttribute('aria-label', ev ? `${x.e.name}: open Events` : 'Double XP: open Events');
   if (typeof evFrame === 'function') evFrame();
   const put = (k, t) => document.querySelectorAll(`[data-evtimer=${k}]`).forEach(e => { if (e.textContent !== t) e.textContent = t; });

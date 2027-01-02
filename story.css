@@ -1222,7 +1222,7 @@ html.ui3 body{font-family:var(--sans);font-size:var(--t2);font-weight:400}html.u
 /* TYPE SCALE END */
 /* ===== STORYBOOK (0.1.120, very experimental, Developer accounts only): light parchment, soft brown edges, green tabs and buttons, storybook icons.
    Loaded only when it's switched on (setUi3 in js/ui.js), and everything hangs on html.ui3 ===== */
-html.ui3{color-scheme:light;--serif:Bitter,Georgia,serif;--sans:"Fira Sans",system-ui,sans-serif;--paper:#f8e8d0 url(art/story/ui-page.webp) 0 0/360px 110px;--gn:var(--c-green);--ln2:#d9bd95;--ed:#b48c60;background:#f8e8d0}
+html.ui3{color-scheme:light only;--serif:Bitter,Georgia,serif;--sans:"Fira Sans",system-ui,sans-serif;--paper:#f8e8d0 url(art/story/ui-page.webp) 0 0/360px 110px;--gn:var(--c-green);--ln2:#d9bd95;--ed:#b48c60;background:#f8e8d0}
 html.ui3 body{--bg:var(--c-page);--card:var(--c-card);--ink:var(--c-ink);--mute:var(--c-mute);--line:var(--c-line);--gold:var(--c-gold);--gold-ink:var(--c-on);--ol:var(--c-edge);--forest:var(--c-inset);--leaf:var(--c-green);--gl:var(--c-line);--gsel:var(--c-green);--glow:none;--wood:var(--paper);background:var(--paper);color:var(--ink)}
 html.ui3 body :is(button,input,select,textarea){}
 html.ui3 body :is(h1,h2,h3,.sth,.shead b,.card.actc>div>b,.sk b,.seg button,.tabs .lbl,#nowTxt,.skov b,.gscroll,.updbox b,.htutc b){font-weight:600}
@@ -1760,8 +1760,6 @@ html.ui3 body .dlyarr{fill:#e2a02a;stroke:#6b3d1c}html.ui3 body .dlyclaim::after
 :where(html.ui3) .mhp b,:where(html.ui3) .mhp small,:where(html.ui3) .scene.combat .php b{text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 4px rgba(20,12,4,.75),0 0 2px rgba(20,12,4,.6)}
 /* the small pictures of the areas: more of the view, less of the empty ground */
 html.ui3 body .plgrid:not(.one) .plcard .plimg,html.ui3 body .placecur .plimg{background-position:center 16%}html.ui3 body .plgrid:not(.one) .plcard .plimg{background-size:130%}
-/* an app on an iPhone's Home Screen: the clock and battery are white and sit on top of the page, so they get some brown behind them */
-html.ui3 body .top::after{content:"";position:absolute;inset:0 0 auto;height:env(safe-area-inset-top);background:linear-gradient(rgba(84,54,28,.82),rgba(84,54,28,.5));pointer-events:none}
 /* the first screen a new player sees (index.html, js/welcome.js) */
 html.ui3 body .welpic{border-radius:12px 12px 0 0;box-shadow:inset 0 -2px 0 var(--c-edge)}html.ui3 body .welpic::after{display:none}
 html.ui3 body .wellogo{top:8px;width:min(52%,230px);filter:drop-shadow(0 2px 3px rgba(255,248,230,.75))}
@@ -1772,3 +1770,6 @@ html.ui3 body .weldots i{background:var(--c-edge);opacity:.45}html.ui3 body .wel
 html.ui3 body .welbram small{color:var(--c-gold)}html.ui3 body :is(.welstep .acnote,.welnote){color:var(--c-mute)}html.ui3 body .welstep .acerr{color:var(--c-bad)}
 @media (max-height:560px) and (min-width:560px){html.ui3 body .welpic{border-radius:12px 0 0 12px;box-shadow:none}}
 html.ui3 body .hmnote b{color:var(--c-head)}
+html.ui3 body .boostpill.short .evt{display:none}
+/* the castle's monsters: what they drop, the same pictures as everywhere */
+html.ui3 body .tapcard .nds.drs{display:flex;flex-flow:row wrap;align-items:center;gap:5px 3px;margin-top:6px}

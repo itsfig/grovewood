@@ -483,6 +483,10 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
+  { v: '0.2.00a', at: '2027-01-02', notes: ['Fixed: Safari\'s new dark mode turned parts of the game dark and hard to read. The game now always keeps its own colors',
+    'Strength: what each monster drops now shows as small pictures under its name, the same way as Pickpocketing. Tap one to see what it\'s for',
+    'On iPhone and iPad, the strip behind the clock now matches the top of the game. If the clock is hard to read, remove IdleGlade from your Home Screen and add it again while you\'re signed in',
+    'The event\'s name at the top is no longer cut off'] },
   { v: '0.2.00', at: '2027-01-02', notes: ['A whole new look: new art for every skill, your hero, the menus, the icons, the logo and the music',
     'Fights are all new. Every weapon and armor set shows on your hero, every monster has new art, and you can feel the hits land',
     'New skill: Crafting. Tan hides into leather and sew armor for archers. It opens in a new story, The Tanner\'s Trade, after Into the Hills. Already past it? It\'s open, and Captain Hale has something for you',
