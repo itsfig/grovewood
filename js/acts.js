@@ -58,7 +58,7 @@ const actAt = K => ACT_AT[K][S.look?.h === 'f' ? 'f' : 'm'];   // Fishing: where
 const ACT_KEEP = 14, ACT_OPEN = 3, actPics = new Map();   // finished pictures: key -> { back, front } addresses, the last few kept
 const actUrl = cv => new Promise((ok, no) => cv.toBlob(b => b ? ok(URL.createObjectURL(b)) : no(new Error('picture')), 'image/png'));
 function actPlan(K, look, ld) {
-  if (K.startsWith('war')) return warPlan(K, look, ld);   // fights: js/war.js
+  if (K.startsWith('war')) { const P = warPlan(K, look, ld); if (typeof darkNow === 'function' && darkNow()) P.key += '|night'; return P; }   // fights: js/war.js
   const C = ACTS[K], A = ACT_ART[K][look.h], bits = C.wear(ld).map(v => v ? 1 : 0).join(''), tool = C.tool ? C.tool(ld) : 'yes', sw = A.swap[tool] || {};
   let ids = A.combo[bits].map(n => sw[n] ?? n), n = ids.length; const back = C.back ?? (C.front ? n - C.front : n);
   if (C.skip) ids = ids.map((id, i) => i === n - C.skip ? -1 : id);   // Fletching: the wood is put in by what's being made
@@ -67,7 +67,7 @@ function actPlan(K, look, ld) {
 }
 /* N: how many frames. 1 is quick: the hero standing there, shown while the whole animation is being made (heroAct) */
 async function actMake(K, look, ld, N) {
-  const P = actPlan(K, look, ld), { A, ids, back } = P; N ||= A.n || 12; const key = N > 1 ? P.key : P.key + '|1'; let p = actPics.get(key); if (p) { actPics.delete(key); actPics.set(key, p); if (p.url && !p.img) p.ready = actOpen(p).then(() => p); return p; }
+  const P = actPlan(K, look, ld), dark = P.key.endsWith('|night'), { A, ids, back } = P; N ||= A.n || 12; const key = N > 1 ? P.key : P.key + '|1'; let p = actPics.get(key); if (p) { actPics.delete(key); actPics.set(key, p); if (p.url && !p.img) p.ready = actOpen(p).then(() => p); return p; }
   p = { key, url: null, ready: null, p: P.p }; actPics.set(key, p);
   p.ready = (async () => {
     let cvs; if (P.war) cvs = await warDraw(P, look, N); else {
@@ -81,6 +81,7 @@ async function actMake(K, look, ld, N) {
       for (let f = 0; f < N; f++) g.drawImage(cv, f * w, 0, w, h, f * A.w + dx, dy, w, h);
       cv.width = 0;   // give the memory back right away
     } }
+    if (dark) LK.relight(cvs[0], 'moon', 1.27);
     p.url = [await actUrl(cvs[0]), cvs[1] ? await actUrl(cvs[1]) : '']; cvs.forEach(c => { if (c) c.width = 0; });
     await actOpen(p);
     return p;

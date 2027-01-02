@@ -315,7 +315,7 @@ function rScene() {
   $('tree').classList.remove('hit', 'kill');
   preloadArt(vs);
   $('tree').innerHTML = nightArt(wholePic(G ? storyTree(G, shown()) : targetSVG(shown().look, shown().id)));
-  $('hero').innerHTML = wholePic(G ? dressed(storyGirl(G, shown())) : heroSVG(vs));
+  $('hero').innerHTML = nightArt(wholePic(G ? dressed(storyGirl(G, shown())) : heroSVG(vs)));
   sceneWait();
   $('skovName').textContent = SKILL[vs].name; $('skov').style.setProperty('--ski', `url("${document.baseURI.replace(/[^/]*$/, '')}${skImg(SKILL[vs]) || ''}")`); skovLive();
   anvilItem('in');
@@ -1895,7 +1895,7 @@ function setUi3() {
 /* DARK MODE (0.2.01): S.set.look is 'dark' or 'auto' (the same as the phone); not there: light, how everyone starts. The colors are in story.css (html.night), the night pictures in art/story/night (same names), and index.html puts the class on before anything shows */
 const NIGHT_MQ = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null, lookSet = () => ['dark', 'auto'].includes(S.set.look) ? S.set.look : 'light';
 const isNight = () => typeof document !== 'undefined' && document.documentElement.classList.contains('night');
-const nightArt = t => t && isNight() ? t.replace(/art\/story\/((?:wood-|fish-|plaza|fletch-yard|craft-yard|craft-sewing|bg-|huge-|smithy-(?!cat)|kitchen|faith-chapel|jewel-shop|mine-)[\w-]*)\.webp(?:\?v=\d+)?/g, 'art/story/night/$1.webp') : t;
+const nightArt = t => t && isNight() ? t.replace(/art\/story\/((?:wood-|fish-|plaza|fletch-yard|craft-yard|craft-sewing|bg-|huge-|smithy-(?!cat)|kitchen|faith-chapel|jewel-shop|mine-|axe-|pick-(?!sparks)|mon-|npc-|stall-|rock-)[\w-]*)\.webp(?:\?v=\d+)?/g, 'art/story/night/$1.webp') : t;
 /* Dark mode: the light in each place, on you and everything that stands there (one filter on their layer; story.css .scene[data-light]) */
 const LIGHTS = [[/bg-woods/, 'forest'], [/bg-marsh/, 'marsh'], [/plaza/, 'town'], [/fletch-yard|craft-yard/, 'yard'], [/furnace/, 'fire'], [/kitchen|craft-sewing|jewel|anvil/, 'lamp'], [/chapel/, 'candle'], [/mine-common/, 'cave'], [/mine-ember|bg2-ember/, 'ember'], [/mine-|bg2-(star|moon|mith|silver)|caverns/, 'deep'], [/bg-eb/, 'castle']];
 const lightOf = art => (LIGHTS.find(([r]) => r.test(art || '')) || [0, 'moon'])[1];

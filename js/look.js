@@ -158,7 +158,23 @@ const LK = (() => {
     }
     one.width = two.width = sm.width = 0; return c;
   }
-  return { sheet, face, load, layer, canvas, lookKey, story };
+  /* dark mode: light along the edges that face the light of the place, and soft shade on the other side. cv: a whole sheet. u: how big the hero is in it */
+  const RELIGHT = { moon: [.72, -.7, '#8ebcff'], town: [-.6, -.8, '#ffdfae'], yard: [-.72, -.7, '#9cc2ff'], lamp: [-.75, -.65, '#ffd598'], fire: [.97, .05, '#ffae5e'], candle: [0, -1, '#e6daff'], cave: [-.7, -.7, '#ffdcae'] };
+  function relight(cv, kind, u = 1) {
+    const [lx, ly, col] = RELIGHT[kind] || RELIGHT.moon, W = cv.width, H = cv.height, x = cv.getContext('2d'), t = canvas(W, H), q = t.getContext('2d'), own = canvas(W, H); own.getContext('2d').drawImage(cv, 0, 0);
+    const soft = d => { const c = canvas(Math.ceil(W / d), Math.ceil(H / d)), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(own, 0, 0, W / d, H / d); return c; };   // the same shape with soft edges: made small, then drawn big again
+    const near = soft(1.4 * u), far = soft(14 * u), put = (c, dx, dy) => q.drawImage(c, dx, dy, W, H);
+    /* the part of the hero that the shape, moved n away from the light, doesn't cover: its edge */
+    const edge = (c, n, color) => { q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); q.drawImage(own, 0, 0); q.globalCompositeOperation = 'destination-out'; put(c, -lx * n * u, -ly * n * u); q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, W, H); };
+    const lay = (how, a) => { x.globalCompositeOperation = how; x.globalAlpha = a; x.drawImage(t, 0, 0); };
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+    edge(far, -20, '#2f3a66'); lay('multiply', .62);
+    edge(near, 5, col); lay('screen', .3); edge(near, 2.4, col); lay('screen', .85);
+    x.globalCompositeOperation = 'destination-in'; x.globalAlpha = 1; x.drawImage(near, 0, 0, W, H);   // no hard, jagged edge
+    q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); put(near, lx * 1.1 * u, ly * 1.1 * u); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, W, H); lay('destination-over', .72);   // and a thin glow just outside
+    x.restore(); for (const c of [t, own, near, far]) c.width = 0; return cv;
+  }
+  return { sheet, face, load, layer, canvas, lookKey, story, relight };
 })();
 
 /* ---------- your colours on the storybook heroes ----------
@@ -173,15 +189,17 @@ const storyHero = n => /(^|-)f(-|$)/.test(n) ? 'f' : 'm';
 /* A scene's pictures with your colours in them. What isn't ready yet keeps its own address, and is swapped when it is (storyMade) */
 function storyDress(html) {
   return html.replace(/href="art\/story\/([\w-]+)\.webp"/g, (all, n) => {
-    if (!STORY_LOOKS.has(n)) return all; const look = cleanLook(S.look), h = storyHero(n), own = STORY_REF[h].own; if (Object.keys(own).every(p => look[p] === own[p])) return all;
+    if (!STORY_LOOKS.has(n)) return all; const look = cleanLook(S.look), h = storyHero(n), own = STORY_REF[h].own; if (!darkNow() && Object.keys(own).every(p => look[p] === own[p])) return all;
     const p = storyMake(n, h, look); return p.url ? `href="${p.url}"` : `data-dress="${p.key}" ${all}`;
   });
 }
+const darkNow = () => typeof isNight === 'function' && isNight();
+const storyLight = n => /furnace/.test(n) ? 'fire' : /^(cook|jewel|smith|craft-.-sew)/.test(n) ? 'lamp' : /^(fletch|craft)/.test(n) ? 'yard' : n.startsWith('faith') ? 'candle' : n.startsWith('pocket') ? 'town' : n.startsWith('miner') ? 'cave' : 'moon';
 function storyMake(n, h, look) {
-  const key = n + '|' + Object.keys(STORY_REF[h].own).map(p => look[p]).join('.'); let p = storyPics2.get(key); if (p) { storyPics2.delete(key); storyPics2.set(key, p); return p; }
+  const dark = darkNow(), key = n + '|' + Object.keys(STORY_REF[h].own).map(p => look[p]).join('.') + (dark ? '|night' : ''); let p = storyPics2.get(key); if (p) { storyPics2.delete(key); storyPics2.set(key, p); return p; }
   p = { key, url: '', ready: null }; storyPics2.set(key, p);
   p.ready = (async () => {
-    const [im, mk] = await Promise.all([LK.load(`art/story/${n}.webp`), LK.load(`art/story/look/${n}.webp?v=2`)]), cv = await LK.story(im, mk, h, look, im.naturalWidth > 8000 ? .62 : 1), u = await actUrl(cv); cv.width = 0;
+    const [im, mk] = await Promise.all([LK.load(`art/story/${n}.webp`), LK.load(`art/story/look/${n}.webp?v=2`)]), cv = await LK.story(im, mk, h, look, im.naturalWidth > 8000 ? .62 : 1); if (dark) LK.relight(cv, storyLight(n), im.naturalWidth > 8000 ? 1.46 : 1); const u = await actUrl(cv); cv.width = 0;
     await new Promise(ok => { const i = p.img = new Image(); i.onload = i.onerror = ok; i.src = u; }); p.url = u; storyMade(p);
   })().catch(() => { if (storyPics2.get(key) === p) setTimeout(() => storyPics2.delete(key), 4000); storyMade(p); });
   for (const [k, v] of storyPics2) { if (storyPics2.size <= STORY_KEEP) break; if (k !== key && v.url && !document.querySelector(`image[href="${v.url}"]`)) { storyPics2.delete(k); URL.revokeObjectURL(v.url); } }
@@ -221,7 +239,7 @@ function heroStage(cv, { bg = storyOn() ? 'art/story/wood-full.webp' : 'art/logg
     if (pic) { x.fillStyle = 'rgba(20,30,10,.3)'; x.beginPath(); x.ellipse(cx + (mid + (ui3 ? 0 : 6)) * s, cy + (A.foot - 3) * s, 62 * s, 8 * s, 0, 0, 7); x.fill(); x.drawImage(pic, i * A.w, 0, A.w, A.h, cx, cy, A.w * s, A.h * s); }
   };
   requestAnimationFrame(draw);
-  return { zoom(v) { to = v; }, stop() { on = false; }, live: () => on, async show(look) { const moon = c0 => { let c = c0; if (bg && typeof isNight === 'function' && isNight()) { c = document.createElement('canvas'); c.width = c0.width; c.height = c0.height; const m = c.getContext('2d'); m.drawImage(c0, 0, 0); m.save(); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'multiply'; m.fillStyle = '#c6cde6'; m.fillRect(0, 0, c.width, c.height); m.globalCompositeOperation = 'destination-in'; m.drawImage(c0, 0, 0); m.restore(); } return c; }; const me = ++job, c = ui3 ? await storyStand(look) : await LK.sheet('idle', look); if (me === job) { pic = ui3 && bg ? moon(c) : c; moving = false; if (ui3) { A = STORY_STAND[look.h]; mid = A.mid; if (!still) storyIdle(look).then(k => { if (me === job) { pic = moon(k); moving = true; last = ''; } }).catch(() => {}); } last = ''; } return me === job; } };
+  return { zoom(v) { to = v; }, stop() { on = false; }, live: () => on, async show(look) { const moon = c0 => { let c = c0; if (bg && typeof isNight === 'function' && isNight()) { c = document.createElement('canvas'); c.width = c0.width; c.height = c0.height; const m = c.getContext('2d'); m.drawImage(c0, 0, 0); m.save(); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'multiply'; m.fillStyle = '#c6cde6'; m.fillRect(0, 0, c.width, c.height); m.globalCompositeOperation = 'destination-in'; m.drawImage(c0, 0, 0); m.restore(); LK.relight(c, 'moon'); } return c; }; const me = ++job, c = ui3 ? await storyStand(look) : await LK.sheet('idle', look); if (me === job) { pic = ui3 && bg ? moon(c) : c; moving = false; if (ui3) { A = STORY_STAND[look.h]; mid = A.mid; if (!still) storyIdle(look).then(k => { if (me === job) { pic = moon(k); moving = true; last = ''; } }).catch(() => {}); } last = ''; } return me === job; } };
 }
 
 /* ---------- making a hero ----------

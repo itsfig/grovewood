@@ -1817,17 +1817,18 @@ html.ui3.night .evbg{filter:brightness(.74) saturate(.88)}html.ui3.night .evth .
 html.night :is(.splash,#turnPhone){background:linear-gradient(rgba(10,14,10,.25),rgba(10,14,10,.45)),#1c2119 url(art/story/night/wood-full.webp) 50% 100%/cover!important;color:#f3e6cb!important}
 html.night :is(.spin,.tpbox){background:#242920!important;box-shadow:0 0 0 1px #0e120c,0 0 0 2px #a07d4c,0 0 0 3.5px #4b4029,0 14px 40px 5px rgba(0,0,0,.6)!important}html.night .splash small{color:#cbb894!important}html.night .splash .spbar{background:#5b4b32!important;box-shadow:inset 0 0 0 1px #7d6240!important}
 html.night .pmap>img{filter:brightness(.56) saturate(.7)}html.night .smap{background:#242920;border-color:#655839}
-/* the light on you, the monsters, trees and rocks at night. Turning the colors half round, warming them and turning them back adds blue without touching skin, hair or gear colors; all of these run on the graphics chip */
-html.night .scene>svg[aria-label]{--cool:hue-rotate(-185deg) sepia(.22) hue-rotate(185deg);filter:brightness(.84) var(--cool) saturate(1.28)}
-html.night .scene[data-light=forest]>svg[aria-label]{filter:brightness(.83) hue-rotate(-155deg) sepia(.2) hue-rotate(155deg) saturate(1.25)}
-html.night .scene[data-light=marsh]>svg[aria-label]{filter:brightness(.82) hue-rotate(-160deg) sepia(.24) hue-rotate(160deg) saturate(1.22)}
-html.night .scene[data-light=town]>svg[aria-label]{filter:brightness(.88) hue-rotate(-205deg) sepia(.12) hue-rotate(205deg) saturate(1.18)}
-html.night .scene[data-light=yard]>svg[aria-label]{filter:brightness(.86) hue-rotate(-190deg) sepia(.15) hue-rotate(190deg) saturate(1.2)}
-html.night .scene[data-light=lamp]>svg[aria-label]{filter:brightness(.88) sepia(.16) saturate(1.1)}
-html.night .scene[data-light=fire]>svg[aria-label]{filter:brightness(.86) sepia(.24) saturate(1.18)}
-html.night .scene[data-light=candle]>svg[aria-label]{filter:brightness(.88) hue-rotate(-225deg) sepia(.12) hue-rotate(225deg) saturate(1.18)}
-html.night .scene[data-light=cave]>svg[aria-label]{filter:brightness(.8) saturate(.95) sepia(.08)}
-html.night .scene[data-light=ember]>svg[aria-label]{filter:brightness(.78) sepia(.2) saturate(1.15) hue-rotate(-6deg)}
-html.night .scene[data-light=deep]>svg[aria-label]{filter:brightness(.8) var(--cool) saturate(1.2)}
-html.night .scene[data-light=castle]>svg[aria-label]{filter:brightness(.84) saturate(.96)}
+/* the light on you, the monsters, trees and rocks at night: the tone of the place (the line of light along their edges is in the pictures: LK.relight in js/look.js).
+   Turning the colors half round, warming them and turning them back adds blue without touching skin, hair or gear colors. All of these run on the graphics chip */
+html.night .scene>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-185deg) sepia(.2) hue-rotate(191deg) saturate(.84)}
+html.night .scene[data-light=forest]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-160deg) sepia(.19) hue-rotate(166deg) saturate(.86)}
+html.night .scene[data-light=marsh]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-160deg) sepia(.22) hue-rotate(166deg) saturate(.92)}
+html.night .scene[data-light=town]>svg[aria-label]{filter:brightness(.82) contrast(1.08) hue-rotate(-205deg) sepia(.1) hue-rotate(209deg) saturate(.98)}
+html.night .scene[data-light=yard]>svg[aria-label]{filter:brightness(.8) contrast(1.1) hue-rotate(-185deg) sepia(.13) hue-rotate(190deg) saturate(.92)}
+html.night .scene[data-light=lamp]>svg[aria-label]{filter:brightness(.85) contrast(1.07) sepia(.13) saturate(.94)}
+html.night .scene[data-light=fire]>svg[aria-label]{filter:brightness(.83) contrast(1.08) sepia(.2) saturate(1.12)}
+html.night .scene[data-light=candle]>svg[aria-label]{filter:brightness(.84) contrast(1.07) hue-rotate(-225deg) sepia(.1) hue-rotate(225deg) saturate(.94)}
+html.night .scene[data-light=cave]>svg[aria-label]{filter:brightness(.84) contrast(1.07) sepia(.07) saturate(1)}
+html.night .scene[data-light=ember]>svg[aria-label]{filter:brightness(.83) contrast(1.14) sepia(.17) saturate(1.1) hue-rotate(-6deg)}
+html.night .scene[data-light=deep]>svg[aria-label]{filter:brightness(.79) contrast(1.1) hue-rotate(-185deg) sepia(.2) hue-rotate(190deg) saturate(.92)}
+html.night .scene[data-light=castle]>svg[aria-label]{filter:brightness(.85) contrast(1.08) saturate(.92)}
 body[data-low] .scene>svg[aria-label]{filter:none!important}
