@@ -197,8 +197,8 @@ const MONSTER_TOP = { rat: 166, slime: 150, goblin: 126, wolf: 146, troll: 86 };
 /* 0.2.00, new design: monsters drawn for it. One sheet, 5 columns: attack, fall, and a row of gentle breathing.
    cell: the size of one picture in the sheet; box: where it goes in the scene (x, y, width); fit: where the monster is in it, in 512ths of the width; back: how far it holds back in each picture of its attack */
 const STORY_MON = {
-  eb_knight: { sheet: 'art/story/mon-eb_knight.webp', cell: [702, 547], box: [126.6, 25.7, 231.7], fit: [140, 0, 441], top: 37, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 21, 32, 3], toss: 29, mid: 275.9, fell: 356 },
-  eb_king: { sheet: 'art/story/mon-eb_king.webp', cell: [762, 591], box: [136.5, 10.8, 251.5], fit: [97, 0, 493], top: 14, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 31, 5, 0], toss: 65, mid: 299.8, fell: 386 },
+  eb_knight: { sheet: 'art/story/mon-eb_knight.webp', cell: [714, 547], box: [126.6, 25.7, 235.6], fit: [138, 0, 434], top: 37, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 21, 32, 3], toss: 29, mid: 275.9, fell: 356 },
+  eb_king: { sheet: 'art/story/mon-eb_king.webp', cell: [767, 591], box: [136.2, 10.8, 253.1], fit: [97, 0, 490], top: 14, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 31, 5, 0], toss: 65, mid: 299.8, fell: 387 },
   skeleton: { sheet: 'art/story/mon-skeleton.webp', cell: [747, 469], box: [136.8, 51.4, 246.5], fit: [86, 0, 389], top: 53, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 6, 24, 12], mid: 261.9, fell: 382 },
   zombie: { sheet: 'art/story/mon-zombie.webp', cell: [727, 487], box: [136.0, 45.5, 239.9], fit: [141, 0, 366], top: 51, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 9, 33, 0], fell: 374 },
   vampire: { sheet: 'art/story/mon-vampire.webp', cell: [750, 482], box: [125.5, 47.1, 247.5], fit: [162, 0, 397], top: 48, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 1, 41, 43, 0], mid: 254.4, fell: 371 },
