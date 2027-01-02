@@ -507,6 +507,8 @@ const MONSTERS = [
   /* 0.1.78: ten monsters from 15 to 50 (numbers: safe to idle a few levels after reaching them, each worth at least the one before) */
   { id: 'wolf', stage: 'woods', name: 'Wolf', lvl: 15, hp: 90, xp: 100, evade: 38, hit: 6, spd: 1.6, drop: 'bones', extra: [{ id: 'raw_wolf', p: 1 }, { id: 'wolf_fang', p: .3 }, { id: 'wolf_pelt', p: .5 }, { id: 'hat_trapper', p: .001 }], look: { monster: 'wolf', sheet: 'art/monsters/wolf.webp', box: [176, 54, 165], top: 134, hitFrame: 3 } },
   { id: 'bear', stage: 'woods', name: 'Bear', lvl: 19, hp: 155, xp: 150, evade: 41, hit: 14, spd: 3.0, drop: 'big_bones', extra: [{ id: 'raw_bear', p: 1 }, { id: 'raw_salmon', p: .25 }, { id: 'bear_claw', p: .3 }, { id: 'bear_hide', p: .5 }, { id: 'body_flannel', p: .001 }], look: { monster: 'bear', sheet: 'art/monsters/bear.webp', box: [176, 35, 185], top: 101, hitFrame: 3 } },
+  /* 0.2.00: slow, tough and easy to hit. It has only the new art, so both looks use it (STORY_MON in draw.js) */
+  { id: 'treant', stage: 'woods', name: 'Treant', lvl: 21, hp: 215, xp: 185, evade: 30, hit: 17, spd: 3.8, drop: 'log_oak', extra: [{ id: 'log_willow', p: .5 }], look: { monster: 'treant', sheet: 'art/story/mon-treant.webp', box: [0, 0, 100], top: 60, hitFrame: 3 } },
   { id: 'ogre', stage: 'hills', name: 'Ogre', lvl: 23, hp: 250, xp: 215, evade: 43, hit: 19, spd: 3.2, drop: 'big_bones', extra: [{ id: 'coal', p: .5 }, { id: 'ore_iron', p: .5 }, { id: 'gem_sapphire', p: .02 }, { id: 'ogre_club', p: .0001 }, { id: 'mine_overalls', p: .001 }], look: { monster: 'ogre', sheet: 'art/monsters/ogre.webp', box: [188, 33, 188], top: 93, hitFrame: 4 } },
   { id: 'troll', stage: 'hills', name: 'Troll', lvl: 27, hp: 210, xp: 195, evade: 62, hit: 18, spd: 2.6, drop: 'big_bones', extra: [{ id: 'troll_tusk', p: .3 }, { id: 'ore_mith', p: .3 }, { id: 'gem_emerald', p: .02 }, { id: 'mine_helmet', p: .001 }], look: { monster: 'troll', sheet: 'art/monsters/troll.webp', box: [171, 31, 190], top: 85, hitFrame: 4 } },
   { id: 'giant', stage: 'hills', name: 'Giant', lvl: 30, hp: 400, xp: 320, evade: 54, hit: 30, spd: 3.6, drop: 'giant_bones', extra: [{ id: 'gem_ruby', p: .02 }, { id: 'giant_seed', p: .0001 }, { id: 'smith_gloves', p: .001 }], look: { monster: 'giant', sheet: 'art/monsters/giant.webp', box: [194, 43, 176], top: 83, hitFrame: 4 } },
@@ -521,7 +523,7 @@ const MONSTERS = [
    soon: a placeholder with no monsters yet. */
 const STAGES = [
   { id: 'farm',    name: 'Farm',             lv: '1-12',  bg: 'art/combat/bg-farm.webp',  song: { id: 'tinybattle', name: 'Tiny Battle', src: 'music/tiny-battle.mp3' } },
-  { id: 'woods',   name: 'Whispering Woods', lv: '15-19', bg: 'art/combat/bg-woods.webp', song: { id: 'forest', name: 'Forest Realm', src: 'music/forest-realm.mp3' } },
+  { id: 'woods',   name: 'Whispering Woods', lv: '15-21', bg: 'art/combat/bg-woods.webp', song: { id: 'forest', name: 'Forest Realm', src: 'music/forest-realm.mp3' } },
   { id: 'hills',   name: 'Troll Hills',      lv: '23-30', bg: 'art/combat/bg-hills.webp', song: { id: 'trollhill', name: 'Troll Hillside', src: 'music/troll-hillside.mp3' } },
   { id: 'marsh',   name: 'Haunted Marsh',    lv: '32-50', bg: 'art/combat/bg-swamp.webp', song: { id: 'bog', name: 'Bog Whispers', src: 'music/bog-whispers.mp3' } },
   { id: 'caverns', name: 'Crystal Caverns',  lv: '50-65', soon: true },
