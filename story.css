@@ -1857,3 +1857,9 @@ html.ui3 body .top{--te:18px;padding-left:var(--te);padding-right:var(--te)}
 html.ui3 body .top .brand img{margin-left:0}
 @media (max-width:359px){html.ui3 body .top{--te:14px}}@media (min-width:560px){html.ui3 body .top{--te:26px}}
 @media (min-width:560px){html.ui3 body .top .acchip.in{margin-right:-3px}}
+/* dark mode: the Quest guide's bubbles too */
+html.night #guide .gtip{background:#2b3026;color:#f2e6cc;border-color:#c99a4a;box-shadow:0 6px 18px rgba(0,0,0,.55)}html.night #guide .garr{background:#2b3026;border-color:#c99a4a}
+html.night .gtip small{color:#e9bd6c}html.night .gtip .gwhy{color:#cdbf9f}html.night .gtip .ggot.ghost{color:#d8c9a6;border-color:#6b5c3c}
+html.night #guide.now .gtip{background:#4a3a18;border-color:#e8a83a}html.night #guide.now .garr{background:#4a3a18;border-color:#e8a83a}html.night #guide.now .gtx{color:#ffd98a}html.night #guide.cheer .gtx{color:#a9d684}
+/* a little wider than a phone, with a scrollbar (a small window on a computer): room for "95% success" beside the buttons */
+@media (min-width:560px) and (max-width:659px){html.ui3 body #p-trees .card.actc.two.rec:not(.locked)>div:not(.ic){grid-template-columns:140px minmax(0,1fr)}}
