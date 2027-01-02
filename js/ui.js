@@ -311,7 +311,7 @@ function rScene() {
     const fxs = (art ? ART_FX[art] || '' : '') + (art && scene === 'arena' ? '' : G?.quiet ? '' : AMBIENT[scene]), fl = $('bgfx');
     if (fl) { $('bg').innerHTML = art ? wholePic(sceneImg(nightArt(art))) : SCENES[scene]; fl.innerHTML = fxs; $('sceneFx').classList.toggle('screen', !!ART_FX[art]); storyLive(G); }
     else $('bg').innerHTML = (art ? sceneImg(art) : SCENES[scene]) + fxs; /* painted battlefields bring their own effects */ bgNow = bgKey; fitBg(); }
-  rTime();
+  rTime(); $('scene').dataset.light = lightOf(art);
   $('tree').classList.remove('hit', 'kill');
   preloadArt(vs);
   $('tree').innerHTML = nightArt(wholePic(G ? storyTree(G, shown()) : targetSVG(shown().look, shown().id)));
@@ -1896,6 +1896,9 @@ function setUi3() {
 const NIGHT_MQ = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null, lookSet = () => ['dark', 'auto'].includes(S.set.look) ? S.set.look : 'light';
 const isNight = () => typeof document !== 'undefined' && document.documentElement.classList.contains('night');
 const nightArt = t => t && isNight() ? t.replace(/art\/story\/((?:wood-|fish-|plaza|fletch-yard|craft-yard|craft-sewing|bg-|huge-|smithy-(?!cat)|kitchen|faith-chapel|jewel-shop|mine-)[\w-]*)\.webp(?:\?v=\d+)?/g, 'art/story/night/$1.webp') : t;
+/* Dark mode: the light in each place, on you and everything that stands there (one filter on their layer; story.css .scene[data-light]) */
+const LIGHTS = [[/bg-woods/, 'forest'], [/bg-marsh/, 'marsh'], [/plaza/, 'town'], [/fletch-yard|craft-yard/, 'yard'], [/furnace/, 'fire'], [/kitchen|craft-sewing|jewel|anvil/, 'lamp'], [/chapel/, 'candle'], [/mine-common/, 'cave'], [/mine-ember|bg2-ember/, 'ember'], [/mine-|bg2-(star|moon|mith|silver)|caverns/, 'deep'], [/bg-eb/, 'castle']];
+const lightOf = art => (LIGHTS.find(([r]) => r.test(art || '')) || [0, 'moon'])[1];
 function setNight() {
   const k = lookSet(), on = k === 'dark' || (k === 'auto' && !!NIGHT_MQ?.matches), h = document.documentElement; try { k === 'light' ? localStorage.removeItem('gw_look') : localStorage.setItem('gw_look', k); } catch (e) {}
   if (h.classList.contains('night') === on && setNight.ran) return; const was = h.classList.contains('night'); setNight.ran = 1;

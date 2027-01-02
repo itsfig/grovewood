@@ -221,7 +221,7 @@ function heroStage(cv, { bg = storyOn() ? 'art/story/wood-full.webp' : 'art/logg
     if (pic) { x.fillStyle = 'rgba(20,30,10,.3)'; x.beginPath(); x.ellipse(cx + (mid + (ui3 ? 0 : 6)) * s, cy + (A.foot - 3) * s, 62 * s, 8 * s, 0, 0, 7); x.fill(); x.drawImage(pic, i * A.w, 0, A.w, A.h, cx, cy, A.w * s, A.h * s); }
   };
   requestAnimationFrame(draw);
-  return { zoom(v) { to = v; }, stop() { on = false; }, live: () => on, async show(look) { const me = ++job, c = ui3 ? await storyStand(look) : await LK.sheet('idle', look); if (me === job) { pic = c; moving = false; if (ui3) { A = STORY_STAND[look.h]; mid = A.mid; if (!still) storyIdle(look).then(k => { if (me === job) { pic = k; moving = true; last = ''; } }).catch(() => {}); } last = ''; } return me === job; } };
+  return { zoom(v) { to = v; }, stop() { on = false; }, live: () => on, async show(look) { const moon = c0 => { let c = c0; if (bg && typeof isNight === 'function' && isNight()) { c = document.createElement('canvas'); c.width = c0.width; c.height = c0.height; const m = c.getContext('2d'); m.drawImage(c0, 0, 0); m.save(); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'multiply'; m.fillStyle = '#c6cde6'; m.fillRect(0, 0, c.width, c.height); m.globalCompositeOperation = 'destination-in'; m.drawImage(c0, 0, 0); m.restore(); } return c; }; const me = ++job, c = ui3 ? await storyStand(look) : await LK.sheet('idle', look); if (me === job) { pic = ui3 && bg ? moon(c) : c; moving = false; if (ui3) { A = STORY_STAND[look.h]; mid = A.mid; if (!still) storyIdle(look).then(k => { if (me === job) { pic = moon(k); moving = true; last = ''; } }).catch(() => {}); } last = ''; } return me === job; } };
 }
 
 /* ---------- making a hero ----------

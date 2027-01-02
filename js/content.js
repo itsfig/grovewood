@@ -483,7 +483,7 @@ questSkip();
 /* PATCH NOTES, newest first. Add one entry per update and bump GAME_VERSION in data.js.
    Bigger updates get the next number (0.0.73); small fixes add a letter (0.0.72a, 0.0.72b). */
 const CHANGELOG = [
-  { v: '0.2.01', at: '2027-01-02', notes: ['Dark mode! Turn it on in Settings, under Display: Light, Dark, or Match device to follow your phone. It\'s night outside too'] },
+  { v: '0.2.01', at: '2027-01-02', notes: ['Dark mode! Turn it on in Settings, under Display: Light, Dark, or Match device to follow your phone. It\'s night outside too, with moonlight, lanterns and firelight on everyone in the scene'] },
   { v: '0.2.00b', at: '2027-01-02', notes: ['Events have their own pictures now. The one that\'s on shows at the top of Skills, with what it does and how long is left. Tap it to open Events',
     'A cleaner top of the game. The version and What\'s new are at the bottom of Settings'] },
   { v: '0.2.00a', at: '2027-01-02', notes: ['Fixed: Safari\'s new dark mode turned parts of the game dark and hard to read. The game now always keeps its own colors',
