@@ -1777,4 +1777,4 @@ body:not([data-devmode]) .top .subrow{display:none}
 @media (orientation:portrait) and (min-width:560px) and (max-width:664px){html.ui3 body .top .acchip:not(.in) b{display:none}}
 @media (max-width:559px){html.ui3 body .top .titlebox{justify-content:center}html.ui3 body .brand img{height:min(66px,17.4vw);margin:0 0 0 -4px}}
 html.ui3 body .evtop{padding:11px 14px;gap:10px}html.ui3 body .evtop>span{flex-direction:column;align-items:flex-start;gap:1px}html.ui3 body .evtop em{font-weight:600;color:var(--c-on);text-shadow:none}html.ui3 body .evgo{font:600 var(--t4)/1 var(--sans);font-style:normal;color:var(--c-on)}
-html.ui3 body #p-settings .set>.btn{flex:none;justify-content:center;text-align:center}
+html.ui3 body #p-settings .set .btn{flex:none;justify-content:center;text-align:center}
