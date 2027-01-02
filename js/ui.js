@@ -1816,7 +1816,7 @@ function rSettings() {
     <div class="set col"><span><b>Songs</b><small>By Fig. More songs are on the way</small></span>
       <span class="sglbl">Main B/G</span><div class="seg songs" role="radiogroup" aria-label="Main background song">${songList().map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div>
       <span class="sglbl">Combat B/G</span><small class="sgstage">Each place to fight has its own song</small>${STAGES.filter(s => s.song).map(s => `<span class="sgrow"><span>${s.name}</span><em>${s.song.name}</em></span>`).join('')}</div>`)}
-  ${grp('Display', `${ui2May() ? sw('ui2', 'New look (experimental)', 'Dark wood and brass. Still being worked on: only testers see this switch') : ''}<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${['Smaller', 'Default', 'Larger'].map((t, k) => `<button data-text="${textSteps()[k]}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
+  ${grp('Display', `<div class="set col"><span><b>Text size</b></span><div class="seg tsz" role="radiogroup" aria-label="Text size">${['Smaller', 'Default', 'Larger'].map((t, k) => `<button data-text="${textSteps()[k]}" role="radio" aria-checked="${txt === k}" aria-selected="${txt === k}">${t}</button>`).join('')}</div></div>
     ${sw('scene', 'Scenery', 'The picture of your character at work. Your character keeps working when it\'s off')}${sw('float', 'Floating numbers', 'Items, XP and damage as you earn them')}${sw('autoBack', 'Back to the scene', 'After 5 seconds without a tap, the screen glides back up from the list to your character (phones and tablets only)')}${mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'Show the list beside the scene when the screen is sideways, instead of under it')}${sw('fx', 'Action effects', 'Wood chips, hit sparks and shaking')}${sw('low', 'Battery saver', 'Fewer effects and screen updates. You still earn the same')}`)}
   ${grp('Notifications', typeof pushHTML === 'function' ? pushHTML() : '')}
   ${grp('Help', sw('guide', 'Quest guide', 'Shows what to tap next, and why, during Getting Started') + sw('perfect', 'Perfect hits', `A ring closes in on what you're working on: tap the scene (or press Space) as it closes for +${perfPct()} XP, or +${perfPct()} damage in fights. Upgrade it in the Shop`) + sw('story', 'Story speech cards', 'When a quest starts, the person giving it says their line in a card. Their line is always in the Journal too') + `<div class="set col"><span><b>Report a problem</b><small>Copies details about your game and device (no passwords or save data) to paste in a message to the developer.</small></span><span class="row2"><button class="btn" data-dbg="copy">Copy debug info</button></span></div>`)}
@@ -1865,7 +1865,7 @@ function rPanel() { ({ skills: rSkills, skill: rSkill, combat: rSkill, home: rHo
 /* The look: the gold-rimmed design (body.calm) is the game's look. ?look=off in the address shows the plain older one, to compare.
  */
 /* The name on screen and in the browser tab come from GAME_NAME */
-const LOGO = 'art/brand/logo-v1.webp';
+const LOGO = 'art/story/logo2.webp';
 function applyName() {
   if (!$('brand').querySelector('img')) $('brand').innerHTML = `<img src="${LOGO}" alt="${GAME_NAME}" width="900" height="355" draggable="false">`;   // (the claude.ai preview's page still has the old name written in it)
   const sp = document.querySelector('#splash .sptitle'); if (sp) { document.querySelector('#splash .sptree')?.remove(); sp.outerHTML = `<img src="${LOGO}" alt="${GAME_NAME}" class="splogo">`; }
@@ -1875,25 +1875,13 @@ function setLook() {
   if (S.set.autoBack === undefined) S.set.autoBack = true;   // on unless turned off
   const q = new URLSearchParams(location.search).get('look');
   setUi3(); if (!document.documentElement.classList.contains('ui3')) document.body.classList.toggle('calm', q !== 'off');
-  setUi2();
 }
-/* 0.1.119: the new look being tried out (Settings > Display > New look, testers only for now): dark wood, brass and serif type. styles.css, "NEW LOOK".
-   Everything about it hangs on html.ui2, so turning it off gives back exactly the game as it was; html.soft is the middle ground Fig picked (thin gold lines, more room) */
-const UI2_FONT = 'https://fonts.googleapis.com/css2?family=Gelasio:wght@400;500;600;700&display=swap';
-const ui2May = () => !!(S.set.dev || S.hid);
-function setUi2() {
-  const h = document.documentElement, on = !!S.set.ui2 && ui2May() && !h.classList.contains('ui3');
-  if (on === h.classList.contains('ui2')) return; h.classList.toggle('ui2', on); h.classList.toggle('soft', on);
-  if (on && !document.getElementById('ui2font')) { const l = document.createElement('link'); l.id = 'ui2font'; l.rel = 'stylesheet'; l.href = UI2_FONT; document.head.append(l); }
-  if (typeof fitView === 'function') requestAnimationFrame(() => dispatchEvent(new Event('resize')));
-}
-/* The storybook design: for everyone since 0.2.00. Developer accounts can still turn it off in the Dev Menu to compare (S.set.ui3 = 0) */
+/* The storybook design. It was tried out beside the old one (now archived: Alpha 0.1.119aa) until 0.2.00, and it's the only one since. html.ui3 is always on */
 const UI3_FONT = 'https://fonts.googleapis.com/css2?family=Bitter:wght@600&family=Fira+Sans:wght@400;600&display=swap';
-const ui3Mine = () => ui2May();   // any Developer account (marked admin in Firebase), whatever its name
 let ui3Now = null;   // (index.html already has the class, so everything before the game starts looks right)
 function setUi3() {
-  const h = document.documentElement, on = !(S.set.ui3 === 0 && ui3Mine());
-  try { on ? localStorage.removeItem('gw_ui3') : localStorage.setItem('gw_ui3', '0'); } catch (e) {}   // so the loading screen of the next start matches (index.html)
+  const h = document.documentElement, on = true; delete S.set.ui3; delete S.set.ui2;   // (the switches from when it was being tried out)
+  try { localStorage.removeItem('gw_ui3'); } catch (e) {}
   if (!on) h.classList.remove('ui3pre'); if (on === ui3Now || (!on && ui3Now === null && !h.classList.contains('ui3'))) return; ui3Now = on;
   storyMon(on); h.classList.toggle('ui3', on); document.body.classList.toggle('calm', !on); if (on) h.dataset.theme = 'light'; else delete h.dataset.theme;
   const o = $('skov'); if (o) (on ? document.querySelector('.stage .scene') : $('scene')).insertAdjacentElement(on ? 'afterend' : 'beforeend', o);
@@ -2408,7 +2396,7 @@ function onTap(e) {
   if (d.ptab) { openProfile(d.ptab); return; }
   if (d.title) { S.title = d.title === 'none' ? '' : d.title; profUp() ? openProfile() : rSettings(); save(); if (typeof pushRank === 'function') { pushRank().catch(() => {}); CLOUD.dirty = true; cloudPush(); }   /* the server puts earned titles on the Rankings with the save */ toast(S.title ? `Title set: ${TITLES.find(t => t.id === S.title).name}` : 'Title removed'); return; }
   if (d.text) { if (d.text === textDef()) delete S.set.text; else S.set.text = d.text; applyLook(); rSettings(); save(); return; }
-  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'ui2') { setUi2(); fitView(); } if (d.set === 'landSide') applyStack(); if (d.set === 'music') audioOn(); if (d.set === 'loud') audioSessionSet(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
+  if (d.set) { S.set[d.set] = !S.set[d.set]; if (d.set === 'low') applyLook(); if (d.set === 'landSide') applyStack(); if (d.set === 'music') audioOn(); if (d.set === 'loud') audioSessionSet(); if (d.set === 'sfx' && S.set.sfx) { sfxUnlock(); sfx(skill().fx); } if (d.set === 'guide') rQTrack(); if (d.set === 'scene') { applyLook(); rStatus(); rSegs(); requestAnimationFrame(fitView); } rSettings(); save(); return; }
   if (d.reset) {
     if (typeof CLOUD !== 'undefined' && CLOUD.state === 'in' && !CLOUD.admin) return;   // 0.1.70i: only guests can start over from here, so nobody wipes their account by accident
     if (d.reset === 'ask') confirmReset = true;

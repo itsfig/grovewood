@@ -94,7 +94,6 @@ function rDev() {
   <button class="set dvmode${on ? ' live' : ''}" role="switch" aria-checked="${on}" data-dev="mode">
     <span><b>Dev Mode</b><small>${on ? `On since ${when}. Turn it off or refresh the page to put your progress back.` : 'Turn on to use the tools below. Your progress is copied first and put back afterwards, so nothing you test is kept.'}</small></span><span class="sw"></span></button>
 
-  ${ui3Mine() ? `<button class="set dvmode${S.set.ui3 !== 0 ? ' on' : ''}" type="button" data-dev="story" role="switch" aria-checked="${S.set.ui3 !== 0}"><span><b>New design</b><small>${S.set.ui3 !== 0 ? 'On, like for every player. Turn it off to compare with the old look.' : 'Off, only for you. Players all see the new design.'}</small></span><span class="sw"></span></button>` : ''}
   <div class="dvgrid${on ? '' : ' dvlock'}"${on ? '' : ' inert'}>
     <section class="dvcard"><h3>Test and reset</h3>
       <div class="dvbtns"><button class="btn ghost" data-dev="ko">Knock me out</button><button class="btn ghost" data-dev="celebrate">Level-up pop-up</button><button class="btn ghost" data-dev="rare">Rare drop pop-up</button><button class="btn ghost" data-dev="fullpop">Inventory full pop-up</button><button class="btn ghost" data-dev="rspop">Save restored pop-up</button><button class="btn ghost" data-dev="tip">Welcome tip</button><button class="btn ghost" data-dev="flags">Clear New marks</button><button class="btn ghost" data-dev="quests">Restart quests</button><button class="btn ghost" data-dev="sklock">${S.skAll ? 'Lock skills (new player)' : 'Unlock all skills'}</button><button class="btn ghost" data-dev="dailynext">Daily: next day</button><button class="btn ghost" data-dev="dailyreset">Daily: reset streak</button></div></section>
@@ -218,7 +217,6 @@ $('dev').addEventListener('click', e => {
   const [a, v] = b.dataset.dev.split(':');
   if (a === 'close') { closeDev(); return; }
   if (a === 'tab') { devTab = v; devPullAsk = false; try { localStorage.setItem('gw_devtab', v); } catch (e) {} rDev(); $('devBody').scrollTop = 0; return; }
-  if (a === 'story') { if (!ui3Mine()) return; S.set.ui3 = S.set.ui3 === 0 ? 1 : 0; if (DEVSNAP) { const d = JSON.parse(DEVSNAP); d.set.ui3 = S.set.ui3; DEVSNAP = JSON.stringify(d); } save(); setLook(); rAll(); rDev(); return; }   // looks only: works with Dev Mode off, and stays on after it
   if (a === 'mode') { DEVSNAP ? devModeOff() : devModeOn(); return; }
   if (a === 'drops') { if (dropBusy) return; dropBusy = true; rDev(); (async () => { try { dropGot = await fnCall('inbox', { op: 'drops' }); } catch (e) { toast(devErr(e)); } dropBusy = false; if (!$('dev').hidden) rDev(); })(); return; }
   if (a === 'admfind') { admWho = $('admWho').value; admFind(); return; }

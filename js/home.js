@@ -360,7 +360,7 @@ function homeWarm() {
   const urls = [...new Set([...svg.matchAll(/href="([^"]+\.webp[^"]*)"/g)].map(m => m[1]))];
   urls.forEach(u => { const im = new Image(); im.decoding = 'async'; im.src = u; homeWarmed.push(im); if (im.decode) im.decode().catch(() => {}); });
 }
-setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 1)))(homeWarm), 1500);
+setTimeout(() => homeOn() && (window.requestIdleCallback || (f => setTimeout(f, 1)))(homeWarm), 4000);   // only once it's theirs: new players don't need its pictures yet
 function rHome() {
   const el = $('p-home'); if (!el) return;
   if (!homeOn()) {   // locked: the whole land under fog, with what to do on top

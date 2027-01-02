@@ -1771,3 +1771,4 @@ html.ui3 body .welbtns{background:linear-gradient(rgba(248,232,208,0),#f8e8d0 14
 html.ui3 body .weldots i{background:var(--c-edge);opacity:.45}html.ui3 body .weldots i.ok{background:var(--c-green);opacity:.6}html.ui3 body .weldots i.on{background:var(--c-green);opacity:1}
 html.ui3 body .welbram small{color:var(--c-gold)}html.ui3 body :is(.welstep .acnote,.welnote){color:var(--c-mute)}html.ui3 body .welstep .acerr{color:var(--c-bad)}
 @media (max-height:560px) and (min-width:560px){html.ui3 body .welpic{border-radius:12px 0 0 12px;box-shadow:none}}
+html.ui3 body .hmnote b{color:var(--c-head)}

@@ -164,7 +164,7 @@ function preloadArt(sk) {
   const s = SKILL[sk]; if (!s?.actions) return;
   const stage = typeof shown === 'function' && vs === sk ? shown().stage : null;
   const L = lvl(sk).L, acts = (s.group === 'combat' ? s.actions.filter(a => a.stage === (stage || action().stage)) : s.actions).filter(a => a.lvl <= L || a.id === S.act.action);   // only what you can use now: locked ones load when you get there
-  const act = actHas(sk); if (act) actWarm(sk); const urls = [act ? null : s.heroBase];
+  const act = actHas(sk), st = typeof story === 'function' && story(sk); /* st: the storybook scene brings its own pictures, so the older ones in the game's lists aren't fetched */ if (act && !st) actWarm(sk); const urls = [act ? null : s.heroBase];
   if (stage === 'ebony' || S.act.action === 'ebony') { const nx = DUN_ROOMS[((S.dun?.room | 0) + 1) % DUN_ROOMS.length]; urls.push(nx.bg, nx.look.sheet); }   // the next room
   acts.filter(a => !a.soon).forEach(a => urls.push(a.look?.mark, a.look?.stall, a.look?.img, a.look?.bg, a.look?.sheet, a.look?.attack, a.look?.death));
   Object.values(loadout(sk)).forEach(id => { const k = ITEMS[id]?.look; if (k && !act) urls.push(k.layer, k.sprite, k.full, k.base); });
@@ -173,7 +173,7 @@ function preloadArt(sk) {
      a picture that was still being unpacked, and leave the scene empty) */
   const keep = new Map();
   urls.forEach(u => {
-    if (!u || keep.has(u)) return; fetched.add(u);
+    if (!u || keep.has(u) || isUi3() && !u.startsWith('art/story/')) return; fetched.add(u);
     let i = artKeep.get(u);
     if (!i) { i = new Image(); i.onerror = () => { if (artKeep.get(u) === i) artKeep.delete(u); }; i.src = u; }   // didn't arrive: fetched again next time
     keep.set(u, i);
