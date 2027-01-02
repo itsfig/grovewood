@@ -1115,7 +1115,7 @@ const cap1 = t => t[0].toUpperCase() + t.slice(1);
 const PLANNED = id => ({ slime_gel: 'Alchemy will use it', rat_tail: 'Alchemy will use it', wolf_fang: 'Alchemy will use it', bear_claw: 'Alchemy will use it', vampire_fang: 'Alchemy will use it', troll_tusk: 'Alchemy will use it', rotten_cloth: 'Crafting will use it', cowhide: 'Crafting will turn it into leather gear', wolf_pelt: 'Crafting will turn it into leather gear', bear_hide: 'Crafting will turn it into leather gear',
   bar_silver: 'Jewelcrafting will set gems in it', bar_gold: 'Jewelcrafting will set gems in it',
   bones: 'Faith will let you offer them for blessings', small_bones: 'Faith will let you offer them for blessings' })[id]
-  || (/^fl_(arrow|bolt)_/.test(id) ? 'Dexterity (ranged combat) will use them as ammunition' : /^fl_.*(bow|short)$/.test(id) ? 'Dexterity (ranged combat) will use it as a weapon'
+  || (HIDE_WAS[id] ? 'Dexterity (ranged combat) will let archers wear it' : /^fl_(arrow|bolt)_/.test(id) ? 'Dexterity (ranged combat) will use them as ammunition' : /^fl_.*(bow|short)$/.test(id) ? 'Dexterity (ranged combat) will use it as a weapon'
     : /^log_/.test(id) ? 'Fletching will make bows from it'
     : /^gem_cut_/.test(id) ? 'Jewelcrafting will set it in jewelry' : /^gem_/.test(id) ? 'Jewelcrafting will cut and polish it' : '');
 /* A fishing tool: the fish it catches, and the level each needs (0.1.70m) */

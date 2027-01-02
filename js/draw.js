@@ -219,14 +219,14 @@ const STORY_MON = {
 };
 /* The Treant came with the new look, so there is no old picture of it: the old look shows the same one, as small as its neighbors there */
 { const a = MONSTERS.find(m => m.id === 'treant'), s = STORY_MON.treant, [x, y, w] = s.box, k = .78, g = 204.2; a.look = { ...a.look, ...s, box: [x + w * (1 - k) * .42, g - (g - y) * k, w * k].map(v => Math.round(v * 10) / 10), top: Math.round(g - (g - s.top) * k), back: s.back.map(v => Math.round(v * .5)) }; }
-/* The places to fight in the new look (2 to 1, see fitBg): the areas, and the castle's rooms with their own names */
-const STORY_ROOMS = ['Entrance Hall', 'Armory', 'Dungeon', 'Grand Hall', 'Throne Room'], bgOf = (on, was, id) => on ? `art/story/bg-${id}.webp` : was;
+/* The places to fight in the new look (2 to 1, see fitBg): the areas, and the castle's rooms */
+const bgOf = (on, was, id) => on ? `art/story/bg-${id}.webp` : was;
 function storyBg(on) {
   if (storyBg.on === on) return; storyBg.on = on;
   const keep = o => o.bg0 === undefined ? o.bg0 = o.bg || '' : o.bg0, put = (o, id) => { const w = keep(o); o.bg = bgOf(on, w, id) || undefined; };
   for (const s of STAGES) put(s, s.dungeon ? 'eb1' : s.id);
   for (const m of MONSTERS) if (!m.dun) { const s = STAGES.find(x => x.id === m.stage); if (s?.bg) m.look.bg = s.bg; }
-  DUN_ROOMS.forEach((r, i) => { put(r, 'eb' + (i + 1)); r.look.bg = r.bg; r.name0 ||= r.name; r.name = on ? STORY_ROOMS[i] : r.name0; });
+  DUN_ROOMS.forEach((r, i) => { put(r, 'eb' + (i + 1)); r.look.bg = r.bg; });
 }
 function storyMon(on) { for (const a of [...MONSTERS, ...DUN_FOES, ...DUN_ROOMS]) { const s = STORY_MON[a.id || a.foe]; if (!s || !a.look || !!a.look0 === on) continue; if (on) { a.look0 = a.look; a.look = { ...a.look, ...s }; } else { a.look = a.look0; delete a.look0; } } storyBg(on); }
 /* The middle of a monster in the scene, and how far right it reaches */

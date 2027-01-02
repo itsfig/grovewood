@@ -1110,10 +1110,10 @@ const DUN_FOES = [
     look: { monster: 'eb_king', sheet: 'art/monsters/ebony-king.webp', box: [197, 21.2, 200], fit: [75, 72, 439], top: 48, hitFrame: 2 } },
 ];
 const DUN_ROOMS = [
-  { name: 'Gatehouse Approach', foe: 'eb_knight', n: 3, bg: 'art/dungeon/ebony-1.webp' },
-  { name: 'Inner Courtyard',    foe: 'eb_knight', n: 3, bg: 'art/dungeon/ebony-2.webp' },
-  { name: 'Guard Armory',       foe: 'eb_knight', n: 4, bg: 'art/dungeon/ebony-3.webp' },
-  { name: 'Grand Gallery',      foe: 'eb_knight', n: 4, bg: 'art/dungeon/ebony-4.webp' },
+  { name: 'Entrance Hall', foe: 'eb_knight', n: 3, bg: 'art/dungeon/ebony-1.webp' },
+  { name: 'Armory', foe: 'eb_knight', n: 3, bg: 'art/dungeon/ebony-2.webp' },
+  { name: 'Dungeon', foe: 'eb_knight', n: 4, bg: 'art/dungeon/ebony-3.webp' },
+  { name: 'Grand Hall', foe: 'eb_knight', n: 4, bg: 'art/dungeon/ebony-4.webp' },
   { name: 'Throne Room',        foe: 'eb_king',   n: 1, bg: 'art/dungeon/ebony-5.webp' },
 ];
 DUN_FOES.forEach(f => { f.limbs = { id: 'limbs_ebony', p: f.ebony / EBONY_GEAR.length }; });   // each as rare as any one piece of Ebony gear
