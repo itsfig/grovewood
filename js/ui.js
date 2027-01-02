@@ -2311,8 +2311,9 @@ const FISH_END = { x: 236, y: '13%' };
 const LOOT_AT = [[226, 208], [201, 208], [214, 220], [189, 220], [239, 220], [177, 208]];   // where each one lands (the middle of its foot)
 function lootOut(ids, x) {
   const sc = $('scene'), ux = sc.clientWidth / VB.w, uy = sc.clientHeight / VB.h, W = 31;
+  const wb = typeof whetBtn === 'undefined' ? null : whetBtn.getBoundingClientRect(), up = wb?.height ? Math.max(0, Math.min(20, 222 - (VB.y + (wb.top - sc.getBoundingClientRect().top) / uy))) : 0;   // above the Sharpen button, so it never hides them
   ids.slice(0, LOOT_AT.length).forEach((id, i) => setTimeout(() => {
-    const [X, Y] = LOOT_AT[i], d = document.createElement('div'); d.className = 'drop loot'; d.innerHTML = itemIcon(id);
+    const [X, Y0] = LOOT_AT[i], Y = Y0 - up, d = document.createElement('div'); d.className = 'drop loot'; d.innerHTML = itemIcon(id);
     d.style.cssText = `width:${W * ux}px;left:${px(X - W / 2)};top:${py((Y - W) / 2.4 + '%')};--dx:${(x + 8 - X) * ux}px;--dy:${(172 - Y + W / 2) * uy}px;z-index:${Y}`;
     fx().append(d); setTimeout(() => d.remove(), 1250);
   }, 110 + i * 70));
