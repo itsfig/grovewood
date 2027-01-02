@@ -1863,3 +1863,6 @@ html.night .gtip small{color:#e9bd6c}html.night .gtip .gwhy{color:#cdbf9f}html.n
 html.night #guide.now .gtip{background:#4a3a18;border-color:#e8a83a}html.night #guide.now .garr{background:#4a3a18;border-color:#e8a83a}html.night #guide.now .gtx{color:#ffd98a}html.night #guide.cheer .gtx{color:#a9d684}
 /* a little wider than a phone, with a scrollbar (a small window on a computer): room for "95% success" beside the buttons */
 @media (min-width:560px) and (max-width:659px){html.ui3 body #p-trees .card.actc.two.rec:not(.locked)>div:not(.ic){grid-template-columns:140px minmax(0,1fr)}}
+/* dark mode: the short messages at the bottom ("Now crafting Leather") */
+html.ui3.night body .toast{background:#3b3828;color:var(--c-ink);box-shadow:0 0 0 1.5px var(--c-edge),0 8px 24px 3px rgba(0,0,0,.6)}
+html.ui3.night body .npcbox{background:#262b20;border-color:var(--c-edge)}html.ui3.night body .npcbox small{color:var(--c-gold)}
