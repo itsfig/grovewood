@@ -197,24 +197,26 @@ const MONSTER_TOP = { rat: 166, slime: 150, goblin: 126, wolf: 146, troll: 86 };
 /* 0.2.00, new design: monsters drawn for it. One sheet, 5 columns: attack, fall, and a row of gentle breathing.
    cell: the size of one picture in the sheet; box: where it goes in the scene (x, y, width); fit: where the monster is in it, in 512ths of the width; back: how far it holds back in each picture of its attack */
 const STORY_MON = {
-  skeleton: { sheet: 'art/story/mon-skeleton.webp', cell: [747, 469], box: [136.8, 51.4, 246.5], fit: [86, 0, 389], top: 53, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 6, 24, 12], mid: 261.9 },
-  zombie: { sheet: 'art/story/mon-zombie.webp', cell: [727, 487], box: [136.0, 45.5, 239.9], fit: [141, 0, 366], top: 51, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 9, 33, 0] },
-  vampire: { sheet: 'art/story/mon-vampire.webp', cell: [750, 482], box: [125.5, 47.1, 247.5], fit: [162, 0, 397], top: 48, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 1, 41, 43, 0], mid: 254.4 },
-  phantom: { sheet: 'art/story/mon-phantom.webp', cell: [561, 338], box: [147.9, 95.6, 185.1], fit: [161, 0, 393], top: 90, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 11, 16, 0], float: 9 },
-  wraith: { sheet: 'art/story/mon-wraith.webp', cell: [639, 429], box: [148.6, 64.6, 210.9], fit: [154, 0, 360], top: 57, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 0, 20, 0], float: 9 },
-  wolf: { sheet: 'art/story/mon-wolf.webp', cell: [577, 331], box: [162.7, 96.9, 190.4], fit: [90, 0, 445], top: 106, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 10, 12, 0] },
-  bear: { sheet: 'art/story/mon-bear.webp', cell: [745, 462], box: [158.7, 53.7, 245.9], fit: [74, 0, 455], top: 60, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 0, 10, 0] },
-  ogre: { sheet: 'art/story/mon-ogre.webp', cell: [756, 517], box: [141.4, 35.2, 249.5], fit: [87, 0, 454], top: 36, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 2, 15, 11], toss: 2, mid: 287.6 },
-  troll: { sheet: 'art/story/mon-troll.webp', cell: [725, 541], box: [139.9, 28.0, 239.2], fit: [120, 0, 458], top: 29, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 16, 30, 27, 2], toss: 17 },
-  giant: { sheet: 'art/story/mon-giant.webp', cell: [748, 597], box: [123.1, 9.2, 246.8], fit: [159, 0, 444], top: 10, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 3, 42, 42, 27], toss: 39 },
-  slime: { sheet: 'art/story/mon-slime.webp', cell: [327, 172], box: [198.6, 149.3, 108.2], fit: [102, 0, 404], top: 158, hitFrame: 3, idle: [260, 260, 300, 260] },
-  superslime: { sheet: 'art/story/mon-superslime.webp', cell: [327, 172], box: [186.3, 132.5, 141.2], fit: [102, 0, 404], top: 144, hitFrame: 3, idle: [260, 260, 300, 260], tint: '' },
-  chicken: { sheet: 'art/story/mon-chicken.webp', cell: [277, 189], box: [202.2, 142.8, 92.9], fit: [79, 0, 403], top: 149, hitFrame: 3, idle: [260, 260, 300, 260] },
-  rat: { sheet: 'art/story/mon-rat.webp', cell: [475, 229], box: [167.7, 130.3, 157.4], fit: [111, 0, 489], top: 145, hitFrame: 3, idle: [260, 260, 300, 260], mid: 253.7 },
-  cow: { sheet: 'art/story/mon-cow.webp', cell: [756, 469], box: [153.4, 53.1, 247.3], fit: [91, 0, 466], top: 65, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 4, 18, 27, 8] },
-  goblin: { sheet: 'art/story/mon-goblin.webp', cell: [525, 319], box: [180.8, 99.9, 175.0], fit: [100, 0, 363], top: 101, hitFrame: 3, idle: [260, 260, 300, 260] },
+  eb_knight: { sheet: 'art/story/mon-eb_knight.webp', cell: [702, 547], box: [126.6, 25.7, 231.7], fit: [140, 0, 441], top: 37, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 21, 32, 3], toss: 29, mid: 275.9, fell: 356 },
+  eb_king: { sheet: 'art/story/mon-eb_king.webp', cell: [762, 591], box: [136.5, 10.8, 251.5], fit: [97, 0, 493], top: 14, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 31, 5, 0], toss: 65, mid: 299.8, fell: 386 },
+  skeleton: { sheet: 'art/story/mon-skeleton.webp', cell: [747, 469], box: [136.8, 51.4, 246.5], fit: [86, 0, 389], top: 53, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 6, 24, 12], mid: 261.9, fell: 382 },
+  zombie: { sheet: 'art/story/mon-zombie.webp', cell: [727, 487], box: [136.0, 45.5, 239.9], fit: [141, 0, 366], top: 51, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 9, 33, 0], fell: 374 },
+  vampire: { sheet: 'art/story/mon-vampire.webp', cell: [750, 482], box: [125.5, 47.1, 247.5], fit: [162, 0, 397], top: 48, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 1, 41, 43, 0], mid: 254.4, fell: 371 },
+  phantom: { sheet: 'art/story/mon-phantom.webp', cell: [561, 338], box: [147.9, 95.6, 185.1], fit: [161, 0, 393], top: 90, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 11, 16, 0], float: 9, fell: 328 },
+  wraith: { sheet: 'art/story/mon-wraith.webp', cell: [639, 429], box: [148.6, 64.6, 210.9], fit: [154, 0, 360], top: 57, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 0, 20, 0], float: 9, fell: 358 },
+  wolf: { sheet: 'art/story/mon-wolf.webp', cell: [577, 331], box: [162.7, 96.9, 190.4], fit: [90, 0, 445], top: 106, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 10, 12, 0], fell: 351 },
+  bear: { sheet: 'art/story/mon-bear.webp', cell: [745, 462], box: [158.7, 53.7, 245.9], fit: [74, 0, 455], top: 60, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 0, 10, 0], fell: 403 },
+  ogre: { sheet: 'art/story/mon-ogre.webp', cell: [756, 517], box: [141.4, 35.2, 249.5], fit: [87, 0, 454], top: 36, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 0, 2, 15, 11], toss: 2, mid: 287.6, fell: 389 },
+  troll: { sheet: 'art/story/mon-troll.webp', cell: [725, 541], box: [139.9, 28.0, 239.2], fit: [120, 0, 458], top: 29, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 16, 30, 27, 2], toss: 17, fell: 378 },
+  giant: { sheet: 'art/story/mon-giant.webp', cell: [748, 597], box: [123.1, 9.2, 246.8], fit: [159, 0, 444], top: 10, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 3, 42, 42, 27], toss: 39, fell: 368 },
+  slime: { sheet: 'art/story/mon-slime.webp', cell: [327, 172], box: [198.6, 149.3, 108.2], fit: [102, 0, 404], top: 158, hitFrame: 3, idle: [260, 260, 300, 260], fell: 305 },
+  superslime: { sheet: 'art/story/mon-superslime.webp', cell: [327, 172], box: [186.3, 132.5, 141.2], fit: [102, 0, 404], top: 144, hitFrame: 3, idle: [260, 260, 300, 260], tint: '', fell: 325 },
+  chicken: { sheet: 'art/story/mon-chicken.webp', cell: [277, 189], box: [202.2, 142.8, 92.9], fit: [79, 0, 403], top: 149, hitFrame: 3, idle: [260, 260, 300, 260], fell: 293 },
+  rat: { sheet: 'art/story/mon-rat.webp', cell: [475, 229], box: [167.7, 130.3, 157.4], fit: [111, 0, 489], top: 145, hitFrame: 3, idle: [260, 260, 300, 260], mid: 253.7, fell: 323 },
+  cow: { sheet: 'art/story/mon-cow.webp', cell: [756, 469], box: [153.4, 53.1, 247.3], fit: [91, 0, 466], top: 65, hitFrame: 3, idle: [260, 260, 300, 260], back: [0, 4, 18, 27, 8], fell: 399 },
+  goblin: { sheet: 'art/story/mon-goblin.webp', cell: [525, 319], box: [180.8, 99.9, 175.0], fit: [100, 0, 363], top: 101, hitFrame: 3, idle: [260, 260, 300, 260], fell: 354 },
 };
-function storyMon(on) { for (const a of [...MONSTERS, ...DUN_FOES, ...DUN_ROOMS]) { const s = STORY_MON[a.id]; if (!s || !a.look || !!a.look0 === on) continue; if (on) { a.look0 = a.look; a.look = { ...a.look, ...s }; } else { a.look = a.look0; delete a.look0; } } }
+function storyMon(on) { for (const a of [...MONSTERS, ...DUN_FOES, ...DUN_ROOMS]) { const s = STORY_MON[a.id || a.foe]; if (!s || !a.look || !!a.look0 === on) continue; if (on) { a.look0 = a.look; a.look = { ...a.look, ...s }; } else { a.look = a.look0; delete a.look0; } } }
 /* The middle of a monster in the scene, and how far right it reaches */
 const monMid = k => { if (k.cell && k.mid) return k.mid; const [x, , s] = k.box || [210, 0, 100]; return k.fit ? x + (k.fit[0] + k.fit[2]) / 1024 * s : x + s * .52; };
 const monFar = k => k.box ? k.fit ? k.box[0] + k.fit[2] / 512 * k.box[2] + 20 : k.box[0] + k.box[2] : 310;
