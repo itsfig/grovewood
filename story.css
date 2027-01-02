@@ -1807,7 +1807,7 @@ html.ui3.night body .eqst{background:radial-gradient(circle at 50% 45%,#4a4a36,#
 html.ui3.night body .nowwrap .nxpdrop{text-shadow:0 0 3px #12160f,0 0 3px #12160f,0 0 6px #12160f}
 html.ui3.night body .dday.today{border-color:#d9951f;background:#5a431a;box-shadow:0 0 0 2px #d9951f,0 0 12px rgba(226,160,40,.35)}html.ui3.night body .dday.today small{color:#ffe0a0}
 html.ui3.night body .welbtns{background:linear-gradient(rgba(28,33,25,0),#1c2119 14px)}html.ui3.night body .wellogo{filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
-html.night body .stlive .wfly{display:none}html.night body .stlive .wcl{opacity:.55}
+html.night body .stlive .wfly{display:none}html.night body .stlive .wcl{opacity:.3}html.night body .stlive .wsmk{background:radial-gradient(closest-side,rgba(150,164,196,.6),rgba(130,146,182,.34) 55%,rgba(120,136,172,0))}
 html.night body .top .brand img{filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
 html.ui3.night body .top{background:url(art/story/night/leaves-top-left.webp) left -4px top -3px/var(--lf) auto no-repeat,url(art/story/night/leaves-top-right.webp) right -4px top -3px/var(--lf) auto no-repeat,url(art/story/night/leaves-bottom-left.webp) left -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,url(art/story/night/leaves-bottom-right.webp) right -5px bottom 1px/calc(var(--lf)*.78) auto no-repeat,var(--paper)}
 html.ui3.night body .bdg.full{color:var(--c-on)}html.ui3.night body :is(.updbox .pill,.pill.gold,.notes .pill){color:#2a1a08}
