@@ -1487,6 +1487,7 @@ html.ui3{--board:linear-gradient(90deg,#b9a184,#cdb99e 9px,#d4c1a7 50%,#cdb99e c
   html.ui3 body .stage>#skov.skov{border:0;margin:var(--g) 0 0;box-shadow:inset 0 0 0 1.5px var(--c-line),var(--edge)}
   html.ui3 body .scene{box-shadow:0 0 0 1px #7a5c39,0 0 0 2px rgba(250,229,196,.7)}html.ui3 body .scene:not(.evf)::before{box-shadow:inset 0 0 0 1.5px #6b5232,inset 0 0 0 2.5px rgba(80,58,28,.28)}
   html.ui3 body .stage::after,html.ui3 body:not([data-stage],[data-view=home]) .nowwrap::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:calc(var(--g) + 1px);background:var(--paper);border-radius:var(--g) var(--g) 0 0;box-shadow:0 -1px 0 var(--c-edge),inset 0 1.5px 0 var(--c-line);pointer-events:none}
+  html.ui3 body:not([data-stage],[data-view=home]) #main{padding-top:2px}   /* the page's rounded edge above it covers its first pixel: that took the top line off the event banner */
   html.ui3 body:not([data-stage]) .nowwrap{padding-bottom:calc(var(--g)*2)!important;border-radius:0}html.ui3 body[data-view=home]:not([data-stage]) .nowwrap{padding-bottom:var(--g)!important}
   html.ui3 body:not([data-view=home]) main{padding-top:0}
 }
@@ -1871,3 +1872,5 @@ html.nsc .scene #hero ellipse{transform-box:fill-box}
 html.nsc .scene:is([data-light=kitchen],[data-light=furnace],[data-light=anvil]) #hero ellipse:first-of-type{transform-origin:80% 50%;transform:scaleX(1.55)}
 html.nsc .scene:is([data-light=yard],[data-light=moon]) #hero ellipse{transform-origin:78% 50%;transform:scaleX(1.4)}
 html.nsc .scene[data-light=sew] #hero ellipse{transform-origin:22% 50%;transform:scaleX(1.35)}
+/* the hero's picture is much wider than what shows of it (all its frames in a row): on some phones its hidden part lay over the X and the slots, and took their taps */
+.eqhero,.eqhero *{pointer-events:none}

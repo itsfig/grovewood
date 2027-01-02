@@ -141,17 +141,20 @@ function fitView() {
   /* new design: the view pulls back a little for the biggest monsters, so they keep their real size next to you and their name still fits above them (the painting stays as it is) */
   const tall = isUi3() && k?.cell ? 204 - k.top : 0, z = tall ? Math.max(1, Math.min(1.3, Math.max(tall / 168, (far - 72) / w))) : 1;
   VB.w = w * z; VB.h = 240 * z; VB.y = z > 1 ? 204 - 204 * z : 0; VB.x = Math.max(180 - 360 * z, Math.min(180 + 360 * z - VB.w, c - VB.w / 2));
+  const edge = storyAtX(Math.max(480, VB.w)); if (edge != null) VB.x = Math.max(edge, Math.min(edge + Math.max(480, VB.w) - VB.w, c - VB.w / 2));
   sc.querySelectorAll(':scope>svg').forEach(s => s.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`));
   $('mhp').style.left = px(263);
   fitBg();
 }
 /* A painted background covers whatever part of the scene is showing, anchored to the ground */
 const storyLow = h => { const g = story(vs)?.ground?.(shown()); return g ? (240 - h) * (1 - g) : 0; };   // Fishing on a wide screen: the painting grows from the ground the fisher stands on (minus: it hangs lower than the scene)
+/* ...and sideways too (0.2.01c): the painting's left edge, so the end of the dock, the shore or the rock stays right where the fisher's feet are, however wide the screen. Other places: in the middle of the view */
+const storyAtX = w => { const g = story(vs)?.groundX?.(shown()); return g ? g[0] + (g[1] - g[0]) * w / 480 : null; }, storyLeft = w => storyAtX(w) ?? VB.x + VB.w / 2 - w / 2;
 let BG_BIG = 1.12, BG_LOW = .08;
 function fitBg() {
   const im = $('bg').querySelector('.bgimg'); if (!im) return;
-  if (story(vs)) { const w = Math.max(480, VB.w); for (const id of ['stBack', 'stFront']) if ($(id)) $(id).style.cssText = `left:${(.5 - w / 2 / VB.w) * 100}%;width:${w / VB.w * 100}%;bottom:${storyLow(w / 2) / 2.4}%`; }
-  if (story(vs) && im.getAttribute('href')?.startsWith('art/story/')) { const w = Math.max(480, VB.w), h = w / 2; im.setAttribute('x', VB.x + VB.w / 2 - w / 2); im.setAttribute('width', w); im.setAttribute('y', 240 - h - storyLow(h)); im.setAttribute('height', h); return; }   // the storybook paintings are 2 to 1
+  if (story(vs)) { const w = Math.max(480, VB.w); for (const id of ['stBack', 'stFront']) if ($(id)) $(id).style.cssText = `left:${(storyLeft(w) - VB.x) / VB.w * 100}%;width:${w / VB.w * 100}%;bottom:${storyLow(w / 2) / 2.4}%`; }
+  if (story(vs) && im.getAttribute('href')?.startsWith('art/story/')) { const w = Math.max(480, VB.w), h = w / 2; im.setAttribute('x', storyLeft(w)); im.setAttribute('width', w); im.setAttribute('y', 240 - h - storyLow(h)); im.setAttribute('height', h); return; }   // the storybook paintings are 2 to 1
   if (im.getAttribute('href')?.startsWith('art/story/bg-')) {   // new look: 2 to 1, in the middle of the view, a little of its ground below the edge so the fighters stand well inside it
     const w = Math.max(BG_BIG * 480 * VB.h / 240, VB.w), h = w / 2, x = VB.x + VB.w / 2 - w / 2, y = Math.min(VB.y, VB.y + VB.h - h + h * BG_LOW); im.setAttribute('x', x); im.setAttribute('width', w); im.setAttribute('y', y); im.setAttribute('height', h); return; }
   const w = Math.max(720 * VB.h / 240, VB.w), h = w / 3, low = VB.y + VB.h;   // the painting keeps its size (the view never goes past its edges)
@@ -426,6 +429,7 @@ function dqGo(d, i) {
   if (!skillOpen(sk)) { toast(lockMsg(sk)); return; }
   if (lvl(sk).L < (a.lvl || 1)) { goThere(`skill:${sk}:${a.id}`); toast(`${a.name} ${isMany(a.name) ? 'need' : 'needs'} ${SKILL[sk].name} level ${a.lvl}`); return; }
   const doing = () => S.on && S.act.skill === sk && S.act.action === a.id;
+  if (S.set.goStart === false && !doing()) { goThere(`skill:${sk}:${a.id}`); return; }   // Settings, Gameplay: Go only shows the way, and you start it yourself
   if (!doing()) {
     if (a.inputs && canMake(a) < 1 && !restockFor(a)) { goThere(`skill:${sk}:${a.id}`); outPop(a, sk); return; }
     if (!a.hp && needTool(sk, a)) { goThere(`skill:${sk}:${a.id}`); startAction(sk, a.id); return; }   // says which tool
@@ -1472,6 +1476,7 @@ function npcSay(force) {
   document.body.append(el);
 }
 if (S.set && S.set.story == null) S.set.story = true;
+if (S.set && S.set.goStart == null) S.set.goStart = true;
 if (S.set && S.set.perfect == null) S.set.perfect = true;   // 0.1.65: Perfect hit rings are on unless turned off   // 0.1.61: speech cards are on unless turned off
 let questWasReady = false, sellSure = null, sellSureAt = 0;   // sellSure: a rare item whose last copy was tapped once to sell
 /* Finished quests pay out right away and the next one starts; a pop-up says so */
@@ -1822,7 +1827,7 @@ function rSettings() {
   ${grp('sound', 'Sound', `${isOn('music', 'Music')}, ${isOn('sfx', 'effects')}`, () => vol('music', 'Music', 'vol', S.set.vol ?? .5) + vol('sfx', 'Effects', 'sfxVol', S.set.sfxVol ?? .7)
     + ('audioSession' in navigator ? sw('loud', 'Play in silent mode', 'Even when your iPhone is on silent') : '')
     + `<div class="set col"><span><b>Main song</b><small>By Fig. Each place to fight has its own song</small></span><div class="seg songs" role="radiogroup" aria-label="Main song">${songList().map(x => `<button data-song="${x.id}" role="radio" aria-checked="${song === x.id}" aria-selected="${song === x.id}">${x.name}</button>`).join('')}</div></div>`)}
-  ${grp('game', 'Gameplay', `${isOn('guide', 'Quest guide')}, ${isOn('perfect', 'Perfect hits')}`, () => sw('guide', 'Quest guide', 'Shows what to tap next in Getting Started') + sw('perfect', 'Perfect hits', `Tap as the ring closes for +${perfPct()} XP, or damage in fights`) + sw('story', 'Story speech cards', 'Characters speak when a quest starts')
+  ${grp('game', 'Gameplay', `${isOn('guide', 'Quest guide')}, ${isOn('perfect', 'Perfect hits')}`, () => sw('guide', 'Quest guide', 'Shows what to tap next in Getting Started') + sw('perfect', 'Perfect hits', `Tap as the ring closes for +${perfPct()} XP, or damage in fights`) + sw('goStart', 'Go starts the activity', 'For daily quests. Off: Go only takes you to the skill') + sw('story', 'Story speech cards', 'Characters speak when a quest starts')
     + sw('autoBack', 'Back to the scene', 'Scrolls back up after 5 seconds without a tap') + (mouseDesk.matches ? '' : sw('landSide', 'Side by side in landscape', 'The list beside the scene, not under it')))}
   ${grp('push', 'Notifications', typeof pushSays === 'function' ? pushSays() : '', () => typeof pushHTML === 'function' ? pushHTML() : '')}
   ${grp('save', 'Save data', acct ? 'Saved to your account' : signed ? 'Saved to your account, reset' : 'Save code, restore and reset', () => `${signed ? '' : `<div class="set col"><span><b>Save code</b><small>Without an account, your progress lives only in this browser. Keep this code safe to get it back on any device.</small></span>
@@ -1938,14 +1943,15 @@ const STORY = { logging: { bg: 'art/story/wood-full.webp', quiet: true, back: ()
   still: '130 -30 730 900', art: 'rock', any: 'iron', tall: 508, hit: 175.5, shade: '#20140c', at: 318, base: 225, k: .245, tree: { ...Object.fromEntries(Object.entries({ copper: 73, tin: 72, iron: 84, coal: 74, silver: 74, gold: 72, moon: 84, ember: 85, star: 78, mith: 72 }).map(([o, x]) => [o, [900, 450, x]])) } } };   // big trees that go off the top: width, middle of the trunk, its left side where the axe lands (all 400 tall)
 /* Fishing (the user's three backgrounds and their Consistent Fishing Character Set; story/fish.py, story/fisher.py). at: where each picture starts, and the ground, in the scene. to: where the net, the bobber or the harpoon meets the water */
 const FISH_AT = a => /harpoon/.test(a?.tool || '') ? 'harpoon' : /pole/.test(a?.tool || '') ? 'rod' : 'net';
-const FISH_S = .42, FISH_PL = { net: { x: 134.5, base: 195.6, to: [292, 184], shade: '#6b4a1c' }, rod: { x: 99.5, base: 167.3, to: [313, 190], shade: '#4a260c' }, harpoon: { x: 81.5, base: 193.2, to: [275, 189], shade: '#4b4030' } };
+/* gx: where the front foot ends up at most, and the painting's left edge at its normal size */
+const FISH_S = .42, FISH_PL = { net: { gx: [245, -15.5], x: 134.5, base: 195.6, to: [292, 184], shade: '#6b4a1c' }, rod: { gx: [236, -3], x: 99.5, base: 167.3, to: [313, 190], shade: '#4a260c' }, harpoon: { gx: [236, -15.5], x: 81.5, base: 193.2, to: [275, 189], shade: '#4b4030' } };
 const fishPt = (k, p) => [FISH_PL[k].x + p[0] * FISH_S, FISH_PL[k].base - 422 * FISH_S + p[1] * FISH_S];   // a point of a 512 picture, in the scene
 /* which drawings: with the Fishing hat or the Fishing vest, the whole outfit (they're painted together) and each tool's own version (their Fishing Equipment pack, story/fisher2.py); without it, the first set, which only has the plain pole and harpoon */
 const fishSet = (l, tool) => { const k = FISH_AT({ tool }), hat = l.head === 'fish_hat' || l.body === 'fish_vest'; return k + (hat && /2$/.test(tool || '') ? '2' : '') + (hat ? 'h' : ''); };
 const fisherPic = set => noTuft(`art/story/fisher-${S.look?.h === 'f' ? 'f' : 'm'}-${set}.webp`);
 /* the boy's hair without the two tufts that looked like horns (story/tufts.py) */
 function noTuft(u) { return u.replace(/((cook|faith|jewel)-m|faith-m-robe|jewel-m-apron|craft-m-(sew|tan)|fisher-m-(harpoon|net|rod)|fletch-m-(carve|fiber)|smith-m-(anvil2|furnace))\.webp$/, '$1-t.webp'); }
-STORY.fishing = { quiet: true, n: 12, w: 512, h: 512, at: 300, still: '28 66 310 382', hero: l => fisherPic(fishSet(l, l.mainHand)), tool: () => '', ground: a => FISH_PL[FISH_AT(a)].base / 240,
+STORY.fishing = { quiet: true, n: 12, w: 512, h: 512, at: 300, still: '28 66 310 382', hero: l => fisherPic(fishSet(l, l.mainHand)), tool: () => '', ground: a => FISH_PL[FISH_AT(a)].base / 240, groundX: a => FISH_PL[FISH_AT(a)].gx,
   bg: a => `art/story/fish-${FISH_AT(a)}.webp`, back: () => fishBack(FISH_AT(shown())), front: () => fishFront(FISH_AT(shown())), spot: a => { const p = FISH_PL[FISH_AT(a)].to; return { x: p[0], y: p[1] }; },
   scene: a => { const p = FISH_PL[FISH_AT(a)].to; return `<g transform="translate(${(p[0] - 243.6).toFixed(1)} ${(p[1] - 201).toFixed(1)})">${targetSVG(a.look, a.id)}</g>`; },   // the ripples and the fish under the water
   girl: a => { const k = FISH_AT(a), P = FISH_PL[k], w = 512 * FISH_S; return `<g data-act="story"><defs><radialGradient id="stShade"><stop offset=".35" stop-color="${P.shade}" stop-opacity=".5"/><stop offset="1" stop-color="${P.shade}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${P.x + 185 * FISH_S}" cy="${P.base - 1}" rx="42" ry="5" fill="url(#stShade)"/><svg x="${P.x}" y="${P.base - 422 * FISH_S}" width="${w}" height="${w}" viewBox="0 0 512 512" overflow="hidden"><image class="actf" data-w="512" x="0" width="6144" height="512" preserveAspectRatio="none" href="${fisherPic(fishSet(loadout('fishing'), a.tool))}"/></svg><g id="actItem"></g><g id="actTop"></g></g>`; } };
