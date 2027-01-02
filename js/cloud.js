@@ -684,7 +684,7 @@ function openPlayer(id) {
     <div class="slist pstats">${stat('Date joined', d.jn ? new Date(d.jn).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—')}${stat('Total level', fmt(d.tl || 0))}${stat('Total XP', (d.tx || 0).toLocaleString('en-US'))}${stat('Total Wealth', `${COIN}${(d.gold || 0).toLocaleString()}`)}${stat('Achievement points', fmt(d.ap || 0))}${stat('Quests completed', d.qd != null ? fmt(d.qd) : '—')}${CLEARS.filter(c => d['c_' + c.id] > 0).map(c => stat(`${c.name} clears`, fmt(d['c_' + c.id]))).join('')}</div>
     <h3 class="psh">Skills</h3><div class="list pskills">${skills}</div>`;
   $('sheet').hidden = false; facesOn();
-  const c = $('lkIdle'); if (c) heroStage(c, { bg: null, top: 6, foot: 14, quiet: POP_STILL }).show((own ? myFace() : rankHero(d)?.look) || cleanLook(null)).catch(() => {});
+  const c = $('lkIdle'); if (c) heroStage(c, { bg: null, top: 6, foot: 14, quiet: popStill() }).show((own ? myFace() : rankHero(d)?.look) || cleanLook(null)).catch(() => {});
 }
 document.addEventListener('click', e => { const r = e.target.closest('[data-rkp]'); if (r && view === 'rankings') openPlayer(r.dataset.rkp); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = e.target.closest?.('[data-rkp]'); if (r) openPlayer(r.dataset.rkp); } });

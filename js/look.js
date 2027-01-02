@@ -194,6 +194,7 @@ function storyMade(p) { document.querySelectorAll(`[data-dress="${CSS.escape(p.k
 /* 0.1.118b: Safari (and every browser on iPhone and iPad) redraws the whole pop-up window each time a picture inside it moves. In a tall window
    that left it flickering and blank, so heroes stand still there. The welcome screens and the hero maker aren't in that window and still move */
 const POP_STILL = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\/|Chromium|Android/.test(navigator.userAgent);
+const popStill = () => POP_STILL && !S.set?.dev;   // 0.2.00: developers see it move on iPhone and iPad too, to find out if it still flickers in the new design
 /* In the storybook look the hero standing in the maker and in your profile is the storybook one (the standing pose from Pickpocketing). left, mid: where the drawing starts, and the middle of the feet */
 const STORY_STAND = { m: { n: 'pocket-m', x: 105, y: 84, w: 172, h: 346, foot: 338, mid: 85, face: [95, 84] }, f: { n: 'pocket-f', x: 105, y: 84, w: 172, h: 346, foot: 336, mid: 82, face: [90, 100] } };
 const storyOn = () => document.documentElement.classList.contains('ui3');
@@ -201,15 +202,18 @@ async function storyStand(look, box) {   // one pose, in these colours: a canvas
   const A = STORY_STAND[look.h], [im, mk] = await Promise.all([LK.load(`art/story/${A.n}.webp`), LK.load(`art/story/look/${A.n}.webp?v=2`)]), one = await LK.story(im, mk, look.h, look, 1, 1), b = box || [A.x, A.y, A.w, A.h], c = LK.canvas(b[2], b[3]);
   c.getContext('2d').drawImage(one, b[0], b[1], b[2], b[3], 0, 0, b[2], b[3]); one.width = 0; return c;
 }
+/* ...and breathing (the user's Cozy Hero Idle on that same pose, story/idle.py): 12 pictures side by side, each the size of STORY_STAND's */
+const STORY_IDLE = { ms: [230, 220, 210, 210, 210, 200, 190, 100, 90, 110, 210, 230], blink: 8, open: 4 };   // every second breath the eyes stay open: picture 4 has the same breath in it
+async function storyIdle(look) { const n = 'idle-' + look.h, [im, mk] = await Promise.all([LK.load(`art/story/${n}.webp`), LK.load(`art/story/look/${n}.webp`)]); return LK.story(im, mk, look.h, look, 1, 12); }
 function heroStage(cv, { bg = storyOn() ? 'art/story/wood-full.webp' : 'art/logging/bg2-normal.webp', top = 16, foot = 26, at = .5, face = 0, near = 168, quiet = false } = {}) {
-  const ui3 = storyOn(); let A = LOOK_ART.idle, mid = 82; if (ui3) near *= 1.1; const x = cv.getContext('2d'), MS = A.ms, SUM = MS.reduce((a, b) => a + b), still = quiet || matchMedia('(prefers-reduced-motion:reduce)').matches; let pic = null, back = null, job = 0, z = face, to = face, last = '', on = true;
+  const ui3 = storyOn(); let A = LOOK_ART.idle, mid = 82; if (ui3) near *= 1.1; const x = cv.getContext('2d'), MS = ui3 ? STORY_IDLE.ms : A.ms, SUM = MS.reduce((a, b) => a + b), still = quiet || matchMedia('(prefers-reduced-motion:reduce)').matches; let pic = null, moving = false, back = null, job = 0, z = face, to = face, last = '', on = true;
   if (bg) LK.load(bg).then(i => { back = i; last = ''; }).catch(() => {});
   const draw = now => {
     if (!on) return; if (!cv.isConnected) { on = false; return; } requestAnimationFrame(draw);
     const r = cv.getBoundingClientRect(); if (!r.width) return;
     const q = Math.min(3, devicePixelRatio || 1), W = Math.round(r.width * q), H = Math.round(r.height * q); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; last = ''; }
     z = still || Math.abs(to - z) < .003 ? to : z + (to - z) * .16;
-    let t = still || ui3 ? 0 : now % SUM, i = 0; while (t >= MS[i] && i < 11) t -= MS[i++];
+    let t = still || ui3 && !moving ? 0 : now % SUM, i = 0; while (t >= MS[i] && i < 11) t -= MS[i++]; if (ui3 && i === STORY_IDLE.blink && Math.floor(now / SUM) % 2) i = STORY_IDLE.open;
     const key = i + '|' + z.toFixed(3) + '|' + job; if (key === last) return; last = key;   // nothing moved: no work
     const T = top * q, G = H - foot * q, s0 = (G - T) / (A.foot - 8), s1 = Math.max(s0, Math.min((H - T) / near, W / 160)), s = s0 * (s1 / s0) ** z, cy = (G + ((H + T) / 2 - G) * z) - (A.foot + (A.face[1] - A.foot) * z) * s, cx = W * at - (mid + (A.face[0] - mid) * z) * s;
     x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
@@ -217,7 +221,7 @@ function heroStage(cv, { bg = storyOn() ? 'art/story/wood-full.webp' : 'art/logg
     if (pic) { x.fillStyle = 'rgba(20,30,10,.3)'; x.beginPath(); x.ellipse(cx + (mid + (ui3 ? 0 : 6)) * s, cy + (A.foot - 3) * s, 62 * s, 8 * s, 0, 0, 7); x.fill(); x.drawImage(pic, i * A.w, 0, A.w, A.h, cx, cy, A.w * s, A.h * s); }
   };
   requestAnimationFrame(draw);
-  return { zoom(v) { to = v; }, stop() { on = false; }, live: () => on, async show(look) { const me = ++job, c = ui3 ? await storyStand(look) : await LK.sheet('idle', look); if (me === job) { pic = c; if (ui3) { A = STORY_STAND[look.h]; mid = A.mid; } last = ''; } return me === job; } };
+  return { zoom(v) { to = v; }, stop() { on = false; }, live: () => on, async show(look) { const me = ++job, c = ui3 ? await storyStand(look) : await LK.sheet('idle', look); if (me === job) { pic = c; moving = false; if (ui3) { A = STORY_STAND[look.h]; mid = A.mid; if (!still) storyIdle(look).then(k => { if (me === job) { pic = k; moving = true; last = ''; } }).catch(() => {}); } last = ''; } return me === job; } };
 }
 
 /* ---------- making a hero ----------
@@ -296,7 +300,7 @@ function rankHero(d) { let L = null; try { L = JSON.parse(d.eq || ''); } catch (
 const PROF_HERO = { cv: null, st: null, was: '' };
 function profHero() {
   const at = document.getElementById('profHero'); if (!at) return; const P = PROF_HERO, l = cleanLook(S.look);
-  if (!P.cv || !P.st.live()) { P.cv = document.createElement('canvas'); P.cv.setAttribute('role', 'img'); P.cv.setAttribute('aria-label', 'Your hero'); P.was = ''; at.prepend(P.cv); P.st = heroStage(P.cv, { top: 14, foot: 20, at: .33, quiet: POP_STILL }); } else at.prepend(P.cv);
+  if (!P.cv || !P.st.live()) { P.cv = document.createElement('canvas'); P.cv.setAttribute('role', 'img'); P.cv.setAttribute('aria-label', 'Your hero'); P.was = ''; at.prepend(P.cv); P.st = heroStage(P.cv, { top: 14, foot: 20, at: .33, quiet: popStill() }); } else at.prepend(P.cv);
   const k = JSON.stringify(l); if (k !== P.was) { P.was = k; P.st.show(l).catch(() => { P.was = ''; at.hidden = true; }); }
 }
 if (navigator.userAgent !== 'server') {
