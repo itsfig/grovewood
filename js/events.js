@@ -117,7 +117,7 @@ function evSkills(e) {
   return SKILLS.filter(s => s.actions && !s.soon && evPerk(e, s.id)).map(s => { const open = skillOpen(s.id);
     return `<li>${skillIcon(s)}<span><b>${s.name}</b><small>${open ? evPerk(e, s.id) : `Opens with the quest ${skillLockQuest(s.id)?.name || ''}`}</small></span>${open ? `<button class="btn gold" data-evgo="${s.id}">Go</button>` : `<i class="evlk">${LOCK}</i>`}</li>`; }).join('');
 }
-const evCard = x => `<div class="evcard rot" style="--evc:${x.e.c};--evd:${x.e.d};--evbg:url('${x.e.bg}')">${evBits(x.e.fall)}<div class="evtop"><span class="evtag">Event · <span data-evtimer="event">${evLeft(x.to - Date.now())}</span> left</span><h3>${x.e.name}</h3><p>${x.e.say}</p></div><p class="evsum">${x.e.sum}</p><ul class="evsk">${evSkills(x.e)}</ul><small class="evends">Ends ${evDay(x.to)} at ${evHour(x.to)}. Time away counts too.</small></div>`;
+const evCard = x => `<div class="evcard rot" style="--evc:${x.e.c};--evd:${x.e.d}"><div class="evband big">${evPic(x.id)}${evBits(x.e.fall)}<span class="evbt"><em>${evTime(x)}</em><b>${x.e.name}</b><small>${x.e.say}</small></span></div><p class="evsum">${x.e.sum}</p><ul class="evsk">${evSkills(x.e)}</ul><small class="evends">Ends ${evDay(x.to)} at ${evHour(x.to)}. Time away counts too.</small></div>`;
 function eventsHTML() {
   const x = evNow(); if (x && S.evSeen !== x.k && x.k >= 0) { S.evSeen = x.k; setTimeout(() => { save(); rDots(); boostTick(); }); }
   let yule = '';
@@ -130,7 +130,7 @@ function eventsHTML() {
     const goal = `<div class="yutitle"><span class="yutop">${titleBadge(T)}<b>${fmt(n)} / ${fmt(YULE_TREES)}</b></span><span class="mini"><i style="width:${n / YULE_TREES * 100}%"></i></span><small>${T.has() ? 'You earned it. Nobody can ever earn this one again.' : won ? 'You did it! Collect your title in the Journal, under Achievements.' : `Chop ${YULE_TREES.toLocaleString('en-US')} Spruce trees before Yuletide ends for this title. It will never come back.${lvl('logging').L < 50 ? ' Spruce trees need Logging level 50.' : ''}`}</small></div>`;
     yule = `<div class="evcard yule">${SNOW}<div class="evtop"><span class="evtag">Event · until ${ends}</span><h3>Yuletide</h3><p>Happy holidays! Every day until the end of the year, get <b>${YULE.hours} hours of double XP</b> in every skill.</p></div>${state}${x?.e.fx.xp ? '<small class="evhint">Doesn\'t stack with other 2× XP, so save it for a skill that isn\'t in the event.</small>' : ''}${goal}</div>`;
   }
-  const next = evNext(3), coming = `<h3 class="evh">Coming up</h3><div class="evlist">${next.map((n, i) => `<div class="evrow" style="--evc:${n.e.c};--evbg:url('${n.e.bg}')"><span class="evth" aria-hidden="true"></span><span><b>${n.e.name}</b><small>${n.e.sum}</small><em>${evDay(n.from)} to ${evDay(n.to)}${i || x ? '' : ` · starts in <span data-evtimer="next">${evLeft(n.from - Date.now())}</span>`}</em></span></div>`).join('')}</div>`;
+  const next = evNext(3), coming = `<h3 class="evh">Coming up</h3><div class="evlist">${next.map((n, i) => `<div class="evrow"><span class="evth">${evPic(n.id)}</span><span><b>${n.e.name}</b><small>${n.e.sum}</small><em>${evDay(n.from)} to ${evDay(n.to)}${i || x ? '' : ` · starts in <span data-evtimer="next">${evLeft(n.from - Date.now())}</span>`}</em></span></div>`).join('')}</div>`;
   return (x ? evCard(x) : '') + yule + coming;
 }
 /* A strip at the top of a skill's screen while the event helps it */
@@ -147,16 +147,19 @@ function evFrame() {
       + `<button class="evl" data-evopen="1" aria-label="${x.e.name}: ${evPerk(x.e, vs)}. Open Events"><b>${evPerk(x.e, vs)}</b><small>${x.e.name}</small></button><button class="evr" data-evopen="1" aria-label="Time left. Open Events"><b data-evtimer="event">${evLeft(x.to - Date.now())}</b><small>left</small></button>`; }
   const a = st.getBoundingClientRect(), b = sc.getBoundingClientRect(); f.style.cssText = `left:${(b.left - a.left).toFixed(1)}px;top:${(b.top - a.top).toFixed(1)}px;width:${b.width.toFixed(1)}px;height:${b.height.toFixed(1)}px`;
 }
-function evStrip(sk) { const x = evNow(), p = x && !evFramed(sk) && evPerk(x.e, sk); return p ? `<button class="evstrip" data-evopen="1" style="--evc:${x.e.c};--evd:${x.e.d};--evbg:url('${x.e.bg}')"><span><b>${p}</b><small>${x.e.name}</small></span><em><span data-evtimer="event">${evLeft(x.to - Date.now())}</span> left</em></button>` : ''; }
+function evStrip(sk) { const x = evNow(), p = x && !evFramed(sk) && evPerk(x.e, sk); return p ? evBand(x.id, p, x.e.name, evTime(x), ' slim') : ''; }
 const evTag = sk => { const x = evNow(), p = x && !x.e.fx.luck && evPerk(x.e, sk); return p ? `<span class="pill evp" style="--evc:${x.e.c}">${p}</span>` : ''; };
 const evFresh = () => { const x = evNow(); return !!x && x.k >= 0 && S.evSeen !== x.k; };   // one you haven't looked at yet
 
-/* What's on right now, at the top of the Skills page (0.2.00b; it was a pill under the title before): Yuletide's 2× XP, or else the event. Tap it for the Events page */
+/* The banner of an event (0.2.00b): its place behind, what stands in front of it at the right, the words on the left. Art: art/story/evb-<event>.webp and evs-<event>.webp */
+const evPic = id => `<span class="evpic" aria-hidden="true"><img class="evbg" src="art/story/evb-${id}.webp" alt="" draggable="false"><img class="evsub" src="art/story/evs-${id}.webp" alt="" draggable="false"></span>`;
+const evBand = (id, b, t, em, cls = '') => `<button class="evband${cls}" data-evopen="1">${id ? evPic(id) : ''}<span class="evbt"><b>${b}</b><small>${t}</small>${em ? `<em>${em}</em>` : ''}</span></button>`;
+const evTime = x => `<span data-evtimer="event">${evLeft(x.to - Date.now())}</span> left`;
+/* What's on right now, at the top of the Skills page (it was a pill under the title before): Yuletide's 2× XP, or else the event. Tap it for the Events page */
 function evNowStrip() {
-  const x = evNow(), one = (b, t, em) => `<button class="evstrip evtop" data-evopen="1"><span><b>${b}</b><small>${t}</small></span>${em ? `<em>${em}</em>` : ''}<i class="evgo" aria-hidden="true">›</i></button>`;
-  return yuleActive() ? one(YULE.name, '2× XP in every skill', `<span data-evtimer="boost">${hms(yuleEnd() - Date.now())}</span> left`)
-    : yuleReady() ? one(YULE.name, `${YULE.hours} hours of 2× XP, ready to start`, '')
-    : x ? one(x.e.name, x.e.sum, `<span data-evtimer="event">${evLeft(x.to - Date.now())}</span> left`) : '';
+  const x = evNow();
+  return yuleActive() ? evBand('', YULE.name, '2× XP in every skill', `<span data-evtimer="boost">${hms(yuleEnd() - Date.now())}</span> left`)
+    : yuleReady() ? evBand('', YULE.name, `${YULE.hours} hours of 2× XP, ready to start`, '') : x ? evBand(x.id, x.e.name, x.e.sum, evTime(x)) : '';
 }
 function boostTick() {
   const on = yuleActive(), ready = !on && yuleReady(), x = evNow(), fresh = evFresh();
