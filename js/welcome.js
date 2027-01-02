@@ -67,7 +67,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && $('pagePop')) { e.s
       return head + `<div class="welacct">${accountBody().replace(/^<h2>.*?<\/h2>/, '').replace(/<span><b>.*?<\/span>/s, '')}</div>` + (F.from === 'in' ? '' : '<button class="btn ghost" type="button" data-wel="later">Later</button><small class="welnote">Without an account, your name isn\'t reserved and your progress stays on this device.</small>');
     },
     hello: () => `${dots(4)}<div class="welbram"><img src="${NPCS.bram.img}" alt="Elder Bram" draggable="false"><div><small>Elder Bram</small><p>New in Grovewood, ${esc(CLOUD.name || S.nick || 'friend')}? Good, I need hands. Take this axe and fell me a few trees. Your arms will do the rest.</p></div></div>
-      <div class="welrow"><img src="art/icons/journal.webp" alt=""><span><b>Follow the Story Quests.</b> They show you how to play, and finishing them unlocks new skills and places.</span></div>
+      <div class="welrow"><img src="${storyOn() ? 'art/story/ui-quests.webp' : 'art/icons/journal.webp'}" alt=""><span><b>Follow the Story Quests.</b> They show you how to play, and finishing them unlocks new skills and places.</span></div>
       <button class="btn gold" type="button" data-wel="play">Let's go</button>`,
   };
   function show(step, focus = true) {

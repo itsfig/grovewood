@@ -11,7 +11,7 @@ if (top.v !== want) throw new Error(`The newest patch notes are ${top.v} but ver
 
 let text = '';
 for (const n of top.notes) { const line = `• ${n}\n`; if (text.length + line.length > 3900) { text += 'See the rest in the game.\n'; break; } text += line; }
-const body = { username: 'IdleGlade Updates', avatar_url: 'https://idleglade.com/icons/ig-512.png', allowed_mentions: { parse: [] },
+const body = { username: 'IdleGlade Updates', avatar_url: 'https://idleglade.com/icons/glade-512.png', allowed_mentions: { parse: [] },
   embeds: [{ title: `Alpha ${top.v}`, url: 'https://idleglade.com', color: 0xc98a14, description: text.trim(), footer: { text: 'Reload the game to get this update' } }] };
 
 const wait = ms => new Promise(r => setTimeout(r, ms));

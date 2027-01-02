@@ -201,7 +201,7 @@ async function storyStand(look, box) {   // one pose, in these colours: a canvas
   const A = STORY_STAND[look.h], [im, mk] = await Promise.all([LK.load(`art/story/${A.n}.webp`), LK.load(`art/story/look/${A.n}.webp?v=2`)]), one = await LK.story(im, mk, look.h, look, 1, 1), b = box || [A.x, A.y, A.w, A.h], c = LK.canvas(b[2], b[3]);
   c.getContext('2d').drawImage(one, b[0], b[1], b[2], b[3], 0, 0, b[2], b[3]); one.width = 0; return c;
 }
-function heroStage(cv, { bg = 'art/logging/bg2-normal.webp', top = 16, foot = 26, at = .5, face = 0, near = 168, quiet = false } = {}) {
+function heroStage(cv, { bg = storyOn() ? 'art/story/wood-full.webp' : 'art/logging/bg2-normal.webp', top = 16, foot = 26, at = .5, face = 0, near = 168, quiet = false } = {}) {
   const ui3 = storyOn(); let A = LOOK_ART.idle, mid = 82; if (ui3) near *= 1.1; const x = cv.getContext('2d'), MS = A.ms, SUM = MS.reduce((a, b) => a + b), still = quiet || matchMedia('(prefers-reduced-motion:reduce)').matches; let pic = null, back = null, job = 0, z = face, to = face, last = '', on = true;
   if (bg) LK.load(bg).then(i => { back = i; last = ''; }).catch(() => {});
   const draw = now => {
@@ -213,7 +213,7 @@ function heroStage(cv, { bg = 'art/logging/bg2-normal.webp', top = 16, foot = 26
     const key = i + '|' + z.toFixed(3) + '|' + job; if (key === last) return; last = key;   // nothing moved: no work
     const T = top * q, G = H - foot * q, s0 = (G - T) / (A.foot - 8), s1 = Math.max(s0, Math.min((H - T) / near, W / 160)), s = s0 * (s1 / s0) ** z, cy = (G + ((H + T) / 2 - G) * z) - (A.foot + (A.face[1] - A.foot) * z) * s, cx = W * at - (mid + (A.face[0] - mid) * z) * s;
     x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    if (back) { const k = Math.max(W / (back.width * .4), H / (back.height * .9)) * (1 + .5 * z), w = back.width * k, h = back.height * k; x.drawImage(back, W * .5 - w * .49, Math.min(0, Math.max(H - h, G - h * .86 + H * .14 * z)), w, h); }
+    if (back) { const u = ui3 ? [.62, 1, .5, .9] : [.4, .9, .49, .86], k = Math.max(W / (back.width * u[0]), H / (back.height * u[1])) * (1 + .5 * z), w = back.width * k, h = back.height * k; x.drawImage(back, W * .5 - w * u[2], Math.min(0, Math.max(H - h, G - h * u[3] + H * .14 * z)), w, h); }
     if (pic) { x.fillStyle = 'rgba(20,30,10,.3)'; x.beginPath(); x.ellipse(cx + (mid + (ui3 ? 0 : 6)) * s, cy + (A.foot - 3) * s, 62 * s, 8 * s, 0, 0, 7); x.fill(); x.drawImage(pic, i * A.w, 0, A.w, A.h, cx, cy, A.w * s, A.h * s); }
   };
   requestAnimationFrame(draw);

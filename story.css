@@ -1760,3 +1760,14 @@ html.ui3 body .dlyarr{fill:#e2a02a;stroke:#6b3d1c}html.ui3 body .dlyclaim::after
 :where(html.ui3) .mhp b,:where(html.ui3) .mhp small,:where(html.ui3) .scene.combat .php b{text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 4px rgba(20,12,4,.75),0 0 2px rgba(20,12,4,.6)}
 /* the small pictures of the areas: more of the view, less of the empty ground */
 html.ui3 body .plgrid:not(.one) .plcard .plimg,html.ui3 body .placecur .plimg{background-position:center 16%}html.ui3 body .plgrid:not(.one) .plcard .plimg{background-size:130%}
+/* an app on an iPhone's Home Screen: the clock and battery are white and sit on top of the page, so they get some brown behind them */
+html.ui3 body .top::after{content:"";position:absolute;inset:0 0 auto;height:env(safe-area-inset-top);background:linear-gradient(rgba(84,54,28,.82),rgba(84,54,28,.5));pointer-events:none}
+/* the first screen a new player sees (index.html, js/welcome.js) */
+html.ui3 body .welpic{border-radius:12px 12px 0 0;box-shadow:inset 0 -2px 0 var(--c-edge)}html.ui3 body .welpic::after{display:none}
+html.ui3 body .wellogo{top:8px;width:min(52%,230px);filter:drop-shadow(0 2px 3px rgba(255,248,230,.75))}
+html.ui3 body .weltxt{padding-top:14px}html.ui3 body .weltxt h2{color:var(--c-head)}
+html.ui3 body .welrow,html.ui3 body .welbram>div{background:var(--c-card);border:1px solid var(--c-line);border-radius:12px;color:var(--c-ink);box-shadow:none}html.ui3 body .welrow b,html.ui3 body .welbram b{color:var(--c-head)}
+html.ui3 body .welbtns{background:linear-gradient(rgba(248,232,208,0),#f8e8d0 14px)}html.ui3 body .welbtns small{color:var(--c-mute)}html.ui3 body .welbtns a{color:var(--c-head)}
+html.ui3 body .weldots i{background:var(--c-edge);opacity:.45}html.ui3 body .weldots i.ok{background:var(--c-green);opacity:.6}html.ui3 body .weldots i.on{background:var(--c-green);opacity:1}
+html.ui3 body .welbram small{color:var(--c-gold)}html.ui3 body :is(.welstep .acnote,.welnote){color:var(--c-mute)}html.ui3 body .welstep .acerr{color:var(--c-bad)}
+@media (max-height:560px) and (min-width:560px){html.ui3 body .welpic{border-radius:12px 0 0 12px;box-shadow:none}}

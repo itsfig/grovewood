@@ -6,11 +6,11 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#1b120b",
-  "theme_color": "#2e1d10",
+  "background_color": "#f8e8d0",
+  "theme_color": "#f8e8d0",
   "icons": [
-    { "src": "icons/ig-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/ig-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/ig-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/glade-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/glade-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/glade-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

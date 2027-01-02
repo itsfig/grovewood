@@ -98,7 +98,7 @@ async function fresh(req, e) {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'IdleGlade', {
-    body: d.body || '', tag: d.tag || 'grovewood', renotify: !!d.tag, icon: 'icons/ig-192.png', badge: 'icons/ig-192.png', data: { url: d.url || './' },
+    body: d.body || '', tag: d.tag || 'grovewood', renotify: !!d.tag, icon: 'icons/glade-192.png', badge: 'icons/glade-192.png', data: { url: d.url || './' },
   }));
 });
 self.addEventListener('notificationclick', e => {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="ui3 ui3pre">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -19,20 +19,23 @@
 <meta property="og:url" content="https://idleglade.com/">
 <link rel="canonical" href="https://idleglade.com/">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/ig-180.png">
-<link rel="icon" type="image/png" href="icons/ig-192.png">
-<meta name="theme-color" content="#2e1d10">
+<link rel="apple-touch-icon" href="icons/glade-180.png">
+<link rel="icon" type="image/png" href="icons/glade-192.png">
+<meta name="theme-color" content="#f8e8d0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="IdleGlade">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="styles.css?v=0.2.00&amp;h=4a19a7126a0650b0">
+<link rel="stylesheet" id="ui3css" href="story.css?v=0.2.00&amp;h=cc7cf7349c37664c">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" id="ui3font" href="https://fonts.googleapis.com/css2?family=Bitter:wght@600&family=Fira+Sans:wght@400;600&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Cinzel+Decorative:wght@900&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
 </head>
 <script>
-/* the storybook look: this device used it last time, so the screens before the game starts (updating, turn your phone) match it. js/ui.js sets gw_ui3 */
-try { if (localStorage.getItem('gw_ui3') === '1') { document.documentElement.classList.add('ui3pre'); var u3v = (/[?&]v=([^&]+)/.exec(document.querySelector('link[href^="styles.css"]').getAttribute('href')) || [])[1]; if (u3v) document.write('<link id="ui3css" rel="stylesheet" href="story.css?v=' + u3v + '"><link id="ui3font" rel="stylesheet" media="print" onload="this.media=&quot;all&quot;" href="https://fonts.googleapis.com/css2?family=Bitter:wght@600&family=Fira+Sans:wght@400;600&display=swap">'); } } catch (e) {}
+/* developers can turn the new design off to compare (js/ui.js sets gw_ui3): then the screens before the game starts are the old ones too */
+try { if (localStorage.getItem('gw_ui3') === '0') document.documentElement.classList.remove('ui3', 'ui3pre'); } catch (e) {}
 </script>
 <body data-view="skills">
 <div id="turnPhone" aria-live="polite"><div class="tpbox"><svg viewBox="-10 0 140 80" aria-hidden="true"><g class="tpph"><rect x="44" y="10" width="32" height="60" rx="7" fill="none" stroke="currentColor" stroke-width="4"/><rect x="54" y="15" width="12" height="3" rx="1.5" fill="currentColor"/></g><path class="tparr" d="M16 26a24 24 0 0 0-2 28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M8 48l6 8 7-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path class="tparr" d="M104 54a24 24 0 0 0 2-28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tparr" d="M112 32l-6-8-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Turn your phone upright</b><small>IdleGlade plays in portrait on phones. You keep earning while it's sideways.</small></div></div>
@@ -41,17 +44,17 @@ try { if (localStorage.getItem('gw_ui3') === '1') { document.documentElement.cla
   <div class="welcard">
     <div class="welpic">
       <svg viewBox="30 0 320 214" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <g class="welsc"><image href="art/logging/bg2-normal.webp" x="-180" y="0" width="720" height="240" preserveAspectRatio="xMidYMax slice"/><image href="art/logging/tree2-normal.webp" x="127" y="30" width="216" height="182" preserveAspectRatio="xMidYMax meet"/><svg x="70.5" y="45.2" width="161.8" height="158.1" viewBox="0 0 483 472" overflow="hidden"><g class="welfr log" style="--w:-483px"><image href="art/hero/wel/log.webp" width="5796" height="472" preserveAspectRatio="none"/></g></svg></g>
-        <g class="welsc b"><image data-href="art/mining/bg2-gold.webp" x="-180" y="0" width="720" height="240" preserveAspectRatio="xMidYMax slice"/><image data-href="art/mining/rock2-gold.webp" x="194" y="98" width="140" height="112" preserveAspectRatio="xMidYMax meet"/><svg x="40.3" y="39.9" width="180.2" height="163.5" viewBox="0 0 538 488" overflow="hidden"><g class="welfr mine" style="--w:-538px"><image data-href="art/hero/wel/mine.webp" width="6456" height="488" preserveAspectRatio="none"/></g></svg></g>
-        <g class="welsc c"><image data-href="art/smithing/bg-forge.webp" x="-180" y="0" width="720" height="240" preserveAspectRatio="xMidYMax slice"/><image data-href="art/hero/act/prop-anvil.webp" x="157.9" y="165.1" width="87.4" height="37.9"/><svg x="57.4" y="70" width="144.7" height="133.3" viewBox="0 0 432 398" overflow="hidden"><g class="welfr smith" style="--w:-432px"><image data-href="art/hero/wel/smith.webp" width="5184" height="398" preserveAspectRatio="none"/></g></svg></g>
+        <svg class="welsc" x="30" y="0" width="320" height="214" viewBox="108 0 358.9 240" overflow="hidden"><image href="art/story/wood-full.webp" x="-24" y="-6" width="492" height="246" preserveAspectRatio="xMidYMax slice"/><ellipse cx="318" cy="218" rx="118" ry="13" fill="#34501a" opacity=".3"/><ellipse cx="241.5" cy="218" rx="52" ry="7" fill="#34501a" opacity=".3"/><image href="art/story/huge-normal.webp" x="137.2" y="-38" width="366.8" height="262"/><svg x="167.3" y="77.9" width="148.4" height="144.8" viewBox="0 0 500 488" overflow="hidden"><g class="welfr log" style="--w:-500px"><image href="art/story/wel-log.webp" width="6000" height="488" preserveAspectRatio="none"/></g></svg></svg>
+        <svg class="welsc b" x="30" y="0" width="320" height="214" viewBox="86 0 358.9 240" overflow="hidden"><image data-href="art/story/mine-common.webp" x="-24" y="-6" width="492" height="246" preserveAspectRatio="xMidYMax slice"/><ellipse cx="318" cy="219" rx="118" ry="13" fill="#20140c" opacity=".3"/><ellipse cx="176.8" cy="218" rx="52" ry="7" fill="#20140c" opacity=".3"/><image data-href="art/story/rock-copper.webp" x="207.8" y="100.5" width="220.5" height="124.5"/><svg x="102.6" y="72.7" width="148.4" height="148.4" viewBox="0 0 500 500" overflow="hidden"><g class="welfr mine" style="--w:-500px"><image data-href="art/story/wel-mine.webp" width="6000" height="500" preserveAspectRatio="none"/></g></svg></svg>
+        <svg class="welsc c" x="30" y="0" width="320" height="214" viewBox="2 0 358.9 240" overflow="hidden"><image data-href="art/story/smithy-anvil.webp" x="-69.7" y="-5" width="492" height="246" preserveAspectRatio="xMidYMax slice"/><ellipse cx="148.4" cy="203" rx="44" ry="6" fill="#1c0f08" opacity=".3"/><ellipse cx="213.8" cy="204" rx="46" ry="6.5" fill="#1c0f08" opacity=".3"/><svg x="71" y="23.5" width="220.2" height="220.2" viewBox="0 0 500 500" overflow="hidden"><g class="welfr smith" style="--w:-500px"><image data-href="art/story/wel-smith.webp" width="6000" height="500" preserveAspectRatio="none"/></g></svg></svg>
       </svg>
-      <img class="wellogo" src="art/brand/logo-v1.webp" alt="IdleGlade" width="900" height="355">
+      <img class="wellogo" src="art/story/logo2.webp" alt="IdleGlade">
     </div>
     <div class="weltxt">
       <h2>Your adventure never sleeps</h2>
       <p>Your adventurer keeps working, even while you're away.</p>
-      <div class="welrow"><img src="art/icons/journal.webp" alt=""><span>Chop, mine, smith, cook, fish and fight. Follow the story and build your own Homestead.</span></div>
-      <div class="welrow"><img src="art/icons/skill-smithing.webp" alt=""><span><b>The game is in Alpha.</b> It's still growing, and progress may be reset before the full launch. We'll tell you first.</span></div>
+      <div class="welrow"><img src="art/story/ui-quests.webp" alt=""><span>Chop, mine, smith, cook, fish, craft and fight. Follow the story and build your own Homestead.</span></div>
+      <div class="welrow"><img src="art/story/skill-smithing.webp" alt=""><span><b>The game is in Alpha.</b> It's still growing, and progress may be reset before the full launch. We'll tell you first.</span></div>
     </div>
     <div class="welbtns">
       <button class="btn gold" id="welGo" type="button" data-wel="go" disabled>Loading…</button>
@@ -211,8 +214,8 @@ try { if (localStorage.getItem('gw_ui3') === '1') { document.documentElement.cla
 <script src="js/state.js?v=0.2.00&amp;h=69c2bfcc890bbcec"></script>
 <script src="js/content.js?v=0.2.00&amp;h=49ede086d31c3fc5"></script>
 <script src="js/draw.js?v=0.2.00&amp;h=c296dd964b31e43a"></script>
-<script src="js/ui.js?v=0.2.00&amp;h=fdc6d3e7c41e5b72"></script>
-<script src="js/look.js?v=0.2.00&amp;h=6119b2cbf5942db3"></script>
+<script src="js/ui.js?v=0.2.00&amp;h=d701fbf50b4ca44f"></script>
+<script src="js/look.js?v=0.2.00&amp;h=96043fbc1b1284ce"></script>
 <script src="js/acts.js?v=0.2.00&amp;h=f11346451acea963"></script>
 <script src="js/war.js?v=0.2.00&amp;h=53c581e132fc9d84"></script>
 <script src="js/guide.js?v=0.2.00&amp;h=62181d22edeba60b"></script>
@@ -222,15 +225,15 @@ try { if (localStorage.getItem('gw_ui3') === '1') { document.documentElement.cla
 <script src="js/home.js?v=0.2.00&amp;h=94a0cfcc3c055e41"></script>
 <script src="js/daily.js?v=0.2.00&amp;h=0d01a35cfae05f1a"></script>
 <script src="js/events.js?v=0.2.00&amp;h=a6068bd941b6fd16"></script>
-<script src="js/dev.js?v=0.2.00&amp;h=4626b58fe58f40e1"></script>
+<script src="js/dev.js?v=0.2.00&amp;h=b5e54230d04dfae6"></script>
 <script src="js/game.js?v=0.2.00&amp;h=04551d43068a39a7"></script>
 <script src="js/firebase-config.js?v=0.2.00&amp;h=27163ddaf36cf3db"></script>
 <script src="js/titles.js?v=0.2.00&amp;h=6c4c980dda3c6528"></script>
-<script src="js/cloud.js?v=0.2.00&amp;h=11d0c47dbc6b03ac"></script>
+<script src="js/cloud.js?v=0.2.00&amp;h=56bc4e8c927795e2"></script>
 <script src="js/inbox.js?v=0.2.00&amp;h=677d94b60d5b0ca2"></script>
 <script src="js/discord.js?v=0.2.00&amp;h=efac994dbf36d76c"></script>
 <script src="js/invite.js?v=0.2.00&amp;h=8beb1d31faca8b93"></script>
-<script src="js/welcome.js?v=0.2.00&amp;h=1c7efc166c9e9ca0"></script>
+<script src="js/welcome.js?v=0.2.00&amp;h=2ed2fb0787d968cf"></script>
 <script src="js/update.js?v=0.2.00&amp;h=f48fb4932d425bc0"></script>
 </body>
 </html>

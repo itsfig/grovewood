@@ -1887,18 +1887,19 @@ function setUi2() {
   if (on && !document.getElementById('ui2font')) { const l = document.createElement('link'); l.id = 'ui2font'; l.rel = 'stylesheet'; l.href = UI2_FONT; document.head.append(l); }
   if (typeof fitView === 'function') requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
-/* Storybook (0.1.120): a very experimental full overhaul, switched on in the Dev Menu, so only for Developer accounts (ui3Mine). story.css is loaded only when it's on */
+/* The storybook design: for everyone since 0.2.00. Developer accounts can still turn it off in the Dev Menu to compare (S.set.ui3 = 0) */
 const UI3_FONT = 'https://fonts.googleapis.com/css2?family=Bitter:wght@600&family=Fira+Sans:wght@400;600&display=swap';
 const ui3Mine = () => ui2May();   // any Developer account (marked admin in Firebase), whatever its name
+let ui3Now = null;   // (index.html already has the class, so everything before the game starts looks right)
 function setUi3() {
-  const h = document.documentElement, on = !!S.set.ui3 && ui3Mine();
-  try { on ? localStorage.setItem('gw_ui3', '1') : booted && localStorage.removeItem('gw_ui3'); } catch (e) {}   // so the loading screen of the next start matches (index.html)
-  if (!on && booted) h.classList.remove('ui3pre'); if (on === h.classList.contains('ui3')) return;
+  const h = document.documentElement, on = !(S.set.ui3 === 0 && ui3Mine());
+  try { on ? localStorage.removeItem('gw_ui3') : localStorage.setItem('gw_ui3', '0'); } catch (e) {}   // so the loading screen of the next start matches (index.html)
+  if (!on) h.classList.remove('ui3pre'); if (on === ui3Now || (!on && ui3Now === null && !h.classList.contains('ui3'))) return; ui3Now = on;
   storyMon(on); h.classList.toggle('ui3', on); document.body.classList.toggle('calm', !on); if (on) h.dataset.theme = 'light'; else delete h.dataset.theme;
   const o = $('skov'); if (o) (on ? document.querySelector('.stage .scene') : $('scene')).insertAdjacentElement(on ? 'afterend' : 'beforeend', o);
   if (on && !$('ui3css')) for (const [id, u] of [['ui3css', 'story.css?v=' + GAME_VERSION.split(' ').pop()], ['ui3font', UI3_FONT]]) { const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = u; l.onload = () => { if (typeof fitView === 'function') fitView(); }; document.head.append(l); }
   try { fitTabs(); } catch (e) {}   // not there yet on the first call: it runs by itself then
-  document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="icon"]').forEach(l => { l.dataset.was ||= l.getAttribute('href'); l.setAttribute('href', on ? `icons/glade-${l.rel === 'icon' ? 192 : 180}.png` : l.dataset.was); });   // the storybook app icon, when it's added to the Home Screen from this look
+  document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="icon"]').forEach(l => { l.setAttribute('href', `icons/${on ? 'glade' : 'ig'}-${l.rel === 'icon' ? 192 : 180}.png`); });
   if (typeof FACES !== 'undefined') FACES.clear(); if (typeof PROF_HERO !== 'undefined' && PROF_HERO.st) { PROF_HERO.st.stop(); PROF_HERO.cv?.remove(); PROF_HERO.cv = null; }   // your hero in the other look's drawing
   bgNow = ''; ui3Bits(); if (typeof booted !== 'undefined' && booted) setSong(); if (stageView()) try { rScene(); } catch (e) {} requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }

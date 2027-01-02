@@ -10,5 +10,5 @@ def one(m):
     global n; n += 1
     h = hashlib.sha256(open(os.path.join(root, m[2]), 'rb').read()).hexdigest()[:16]
     return f'{m[1]}="{m[2]}?v={ver}&amp;h={h}"'
-s = re.sub(r'(src|href)="((?:js/[\w.-]+\.js|styles\.css))\?v=[^"]*"', one, s)
+s = re.sub(r'(src|href)="((?:js/[\w.-]+\.js|styles\.css|story\.css))\?v=[^"]*"', one, s)
 open(p, 'w', encoding='utf-8').write(s); print(n, 'files stamped for', ver)
