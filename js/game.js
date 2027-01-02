@@ -751,7 +751,7 @@ function perfTarget() {
 function perfSpot() {
   const a = action(), hit = actSpot(S.act.skill, a);
   if (hit) return hit;
-  if (a.hp) { const m = monTop(a); return { x: m.x, y: (parseFloat(m.y) + 18) + '%' }; }
+  if (a.hp) { const m = monTop(a), t = a.look.top || MONSTER_TOP[a.look.monster] || 150; if (isUi3()) return { x: m.x, y: (t + (204 - t) * .48) / 2.4 + '%' };   /* new design: the middle of its body */ return { x: m.x, y: (parseFloat(m.y) + 18) + '%' }; }
   if (a.look?.anvil) return ANV_TOP();
   if (a.look?.pan || S.act.skill === 'cooking') return { x: 204, y: '71%' };
   if (SKILL[S.act.skill]?.hold) { const h = holdPt(); return { x: h.x, y: (h.y / 2.4) + '%' }; }
