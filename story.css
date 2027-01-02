@@ -1754,3 +1754,6 @@ html.ui3 body .ttc b{text-shadow:0 1px 2px rgba(50,26,8,.55)}html.ui3 body .ttc 
 /* The daily reward in the storybook look */
 html.ui3 body .dday.today{border-color:#d9951f;background:#fbe3a4;box-shadow:0 0 0 2.5px #d9951f,0 0 12px rgba(226,160,40,.5)}html.ui3 body .dday.today small{color:#7a4508}
 html.ui3 body .dlyarr{fill:#e2a02a;stroke:#6b3d1c}html.ui3 body .dlyclaim::after{box-shadow:0 0 0 2.5px #eab038,0 0 15px 4px rgba(236,172,44,.8)}
+/* what a monster drops: hops out and lands beside it (lootOut in js/ui.js) */
+:where(html.ui3) .drop.loot{animation:lootout 1.2s both;filter:drop-shadow(0 2px 1px rgba(40,24,8,.45))}
+@keyframes lootout{0%{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0;animation-timing-function:cubic-bezier(.2,.6,.5,1)}6%{opacity:1}20%{transform:translate(calc(var(--dx)*.5),calc(var(--dy) - 90%)) scale(1) rotate(-10deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}38%{transform:none;animation-timing-function:ease-out}46%{transform:translateY(-16%);animation-timing-function:ease-in}54%,100%{transform:none}84%{opacity:1}100%{opacity:0}}

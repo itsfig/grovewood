@@ -2305,6 +2305,16 @@ $('tree').addEventListener('animationend', e => { if (e.target.id === 'tree') e.
 function killFx() { const g = $('tree'); g.classList.remove('kill'); g.getBoundingClientRect(); g.classList.add('kill'); }
 /* where a caught fish stops (scene x, height as % of the scene) before it fades; the catch and XP numbers rise from there */
 const FISH_END = { x: 236, y: '13%' };
+/* New design: what a monster drops hops out of it and lands on the ground between you, where you can see it */
+const LOOT_AT = [[226, 208], [201, 208], [214, 220], [189, 220], [239, 220], [177, 208]];   // where each one lands (the middle of its foot)
+function lootOut(ids, x) {
+  const sc = $('scene'), ux = sc.clientWidth / VB.w, uy = sc.clientHeight / VB.h, W = 31;
+  ids.slice(0, LOOT_AT.length).forEach((id, i) => setTimeout(() => {
+    const [X, Y] = LOOT_AT[i], d = document.createElement('div'); d.className = 'drop loot'; d.innerHTML = itemIcon(id);
+    d.style.cssText = `width:${W * ux}px;left:${px(X - W / 2)};top:${py((Y - W) / 2.4 + '%')};--dx:${(x + 8 - X) * ux}px;--dy:${(172 - Y + W / 2) * uy}px;z-index:${Y}`;
+    fx().append(d); setTimeout(() => d.remove(), 1250);
+  }, 110 + i * 70));
+}
 function dropItem(id, from, cls = '') {
   if ($('scene').classList.contains('fish')) {   // a catch rides the lure up out of the water and flies off over your shoulder
     const d = document.createElement('div'); d.className = 'drop fly'; d.innerHTML = itemIcon(id);

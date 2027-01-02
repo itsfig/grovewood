@@ -48,9 +48,9 @@ function attack(a, w) {
       if (r.twice) float(r.twice, 'perf', '34%', 300, px(200));
       /* the loot drops from the beaten monster, and its numbers rise from it */
       const mt = monTop(a), ty = parseFloat(mt.y), hy = ty + 20 / 2.4, body = { x: mt.x - 6, y: ((hy + 204 / 2.4) / 2) + '%', fall: Math.max(4, 204 / 2.4 - (hy + 204 / 2.4) / 2 - 6) };
-      dropItem(a.drop, body); if (!a.look.death && !a.look.sheet) killFx();
+      if (isUi3()) lootOut([a.drop, ...r.extra.map(e => e.id)], mt.x); else dropItem(a.drop, body); if (!a.look.death && !a.look.sheet) killFx();
       float(`+${r.n} ${plural(a.drop, r.n)}`, '', (ty - 8) + '%', 150, px(mt.x));
-      r.extra.forEach((e, i) => { setTimeout(() => dropItem(e.id, { ...body, x: body.x + 10 * (i + 1) }), 150); float(`+${e.n} ${plural(e.id, e.n)}`, '', (ty - 8 - 9 * (i + 1)) + '%', 250, px(mt.x)); });
+      r.extra.forEach((e, i) => { if (!isUi3()) setTimeout(() => dropItem(e.id, { ...body, x: body.x + 10 * (i + 1) }), 150); float(`+${e.n} ${plural(e.id, e.n)}`, '', (ty - 8 - 9 * (i + 1)) + '%', 250, px(mt.x)); });
       float(`+${r.x} XP`, 'xp', ty + '%', 350, px(mt.x));
     }
     if (a.dun && S.dun.k >= dunAt().n) {
