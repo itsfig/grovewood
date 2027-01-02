@@ -2287,7 +2287,7 @@ function chips(kind) {
   else if (kind === 'shave' && SKILL[vs]?.hold) bits('#e8c98e', 4, -10, 24, vs === 'fletching' && story('fletching') ? actSpot(vs, action()) || undefined : { x: 192, y: '60%' });   // wood shavings off the knife, at the fist
   else bits('#f3d9a8', 5, -38, 12, at);
 }
-function shake() { if (!S.set.fx || S.set.low) return; const g = $('tree'); g.classList.remove('hit'); g.getBoundingClientRect(); g.classList.add('hit'); }
+function shake() { if (!S.set.fx || S.set.low || isUi3() && isCombat(vs)) return;   /* new design: the monster is knocked back instead (monBlow in game.js) */ const g = $('tree'); g.classList.remove('hit'); g.getBoundingClientRect(); g.classList.add('hit'); }
 let dmgN = 0;
 /* A crit: a quick orange burst on the monster */
 function critFx() { if (!S.set.fx) return; const p = document.createElement('i'); p.className = 'critburst'; p.style.left = px(262); fx().append(p); setTimeout(() => p.remove(), 450); }

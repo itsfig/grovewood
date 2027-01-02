@@ -197,8 +197,8 @@ const MONSTER_TOP = { rat: 166, slime: 150, goblin: 126, wolf: 146, troll: 86 };
 /* The middle of a monster in the scene, and how far right it reaches */
 const monMid = k => { const [x, , s] = k.box || [210, 0, 100]; return k.fit ? x + (k.fit[0] + k.fit[2]) / 1024 * s : x + s * .52; };
 const monFar = k => k.box ? k.fit ? k.box[0] + k.fit[2] / 512 * k.box[2] + 20 : k.box[0] + k.box[2] : 310;
-const monImg = (k, id) => { const [x, y, s] = k.box; return `<ellipse cx="${monMid(k)}" cy="205" rx="${k.fit ? (k.fit[2] - k.fit[0]) / 512 * s * .46 : s * .36}" ry="5" fill="#000" opacity=".18"/><svg class="mon" data-id="${id}" x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 512 512" overflow="hidden"${k.tint ? ` style="filter:${k.tint}"` : ''}>
-  ${k.sheet ? `<image data-s="both" href="${k.sheet}" width="2560" height="1024" preserveAspectRatio="none"/>` : `<image data-s="attack" href="${k.attack}" width="2560" height="512" preserveAspectRatio="none"/><image data-s="death" href="${k.death}" width="2560" height="512" preserveAspectRatio="none" style="display:none"/>`}</svg>`; };
+const monImg = (k, id) => { const [x, y, s] = k.box; return `<g class="mslide"><ellipse cx="${monMid(k)}" cy="205" rx="${k.fit ? (k.fit[2] - k.fit[0]) / 512 * s * .46 : s * .36}" ry="5" fill="#000" opacity=".18"/><g class="mtip" data-x="${monMid(k)}"><svg class="mon" data-id="${id}" x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 512 512" overflow="hidden"${k.tint ? ` style="filter:${k.tint}"` : ''}>
+  ${k.sheet ? `<image data-s="both" href="${k.sheet}" width="2560" height="1024" preserveAspectRatio="none"/>` : `<image data-s="attack" href="${k.attack}" width="2560" height="512" preserveAspectRatio="none"/><image data-s="death" href="${k.death}" width="2560" height="512" preserveAspectRatio="none" style="display:none"/>`}</svg></g></g>`; };
 /* Whatever an action targets: a tree or a monster */
 /* Mining rock: a boulder with veins of ore in its colour */
 function rockSVG(k) {

@@ -159,7 +159,7 @@ function actNow(K, now) {
 let actHitN = 0;
 function actFrame(now) {
   const root = $('hero').firstElementChild; if (!root || !root.dataset?.act) return;
-  const sk = vs, a = shown(), K0 = actKey(sk, a), K = typeof storyAct === 'function' ? storyAct(K0) : K0, s = sk === S.act.skill ? actNow(K, now) : null; let f = s ? s.f : 0;
+  const sk = vs, a = shown(), K0 = actKey(sk, a), K = typeof storyAct === 'function' ? storyAct(K0) : K0, s = sk === S.act.skill ? actNow(K, K0.startsWith('war') ? blowClock(now) : now) : null; let f = s ? s.f : 0;
   if (K === 'pick' && s && caughtAt) f = pickCaught(now, f);
   if (K === 'stpocket' && s && caughtAt) f = pocketCaught(now, f);
   root.querySelectorAll('.actf').forEach(el => { if (el.dataset.f != f) { el.dataset.f = f; el.setAttribute('x', -el.dataset.w * f); } });
