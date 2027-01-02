@@ -661,7 +661,7 @@ if (navigator.userAgent !== 'server') setInterval(() => { const e = view === 'sk
 function rSkills() {
   const tip = S.tipDone ? '' : `<div class="tip"><b>Welcome to ${GAME_NAME}!</b><span>Pick a skill and your character gets to work. They keep going while you're away for up to 8 hours. Follow the quest guide to learn your way around. The first tab in the menu always takes you to the skill you're training, and you can tap any item to see what it does.</span><button class="btn gold" data-tip="1">Got it</button></div>`;
   /* 0.1.101c: no quest box here any more: the current quest is in the bar at the top (second page) and in the Journal */
-  morph($('p-skills'), tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + (() => {   /* live skills by type, then everything not out yet in its own section */
+  morph($('p-skills'), (typeof evNowStrip === 'function' ? evNowStrip() : '') + tip + (typeof acctPromptHTML === 'function' ? acctPromptHTML() : '') + (() => {   /* live skills by type, then everything not out yet in its own section */
     const live = s => s.actions && !s.soon, soon = SKILLS.filter(s => !live(s)).sort((a, b) => (b.group === 'combat') - (a.group === 'combat'));   // combat styles first, like above
     const cs = combatPanel(), up = !!S.set.cstats;   // hidden until you open it
     return `<h2>${cs ? `<button class="cshead" data-cstats="1" aria-expanded="${up}" aria-label="Combat Skills. ${up ? 'Hide' : 'Show'} your combat stats">Combat Skills${CHEV}</button>` : 'Combat Skills'}</h2>${up ? cs : ''}${skillCards(SKILLS.filter(s => live(s) && s.group === 'combat'))}<h2 style="margin-top:22px">Non-Combat Skills</h2>${skillCards(SKILLS.filter(s => live(s) && s.group !== 'combat'))}`
@@ -3325,8 +3325,6 @@ setInterval(() => {
   if (Date.now() - lastTouch < 5000) return;
   autoScrolling = Date.now(); box.scrollTo({ top: 0, behavior: 'smooth' });
 }, 500);
-$('verLink').innerHTML = `${GAME_VERSION}<span class="vwn"> · What's new</span>`;
-$('verLink').addEventListener('click', () => openNotes());
 
 $('ok').addEventListener('click', () => { $('modal').hidden = true; rep = null; awAll = false; $('away').scrollTop = 0; save(); });
 
@@ -3416,7 +3414,7 @@ function setFill(f) {
   f = Math.round(Math.max(0, Math.min(1, f || 0)) * 400) / 400; if (f === fillAt) return; fillAt = f;
   const el = $('nowFill'); if (el) el.style.transform = `scaleX(${f})`;
 }
-const MQ_SEL = '.ntop b, .now.compact #nowXp, .now.stat .nw b, .qtl b, .card.brow b, .hnn, details.nv>summary>span, details.nvpre>summary>span, .seg button, .top .verlink';
+const MQ_SEL = '.ntop b, .now.compact #nowXp, .now.stat .nw b, .qtl b, .card.brow b, .hnn, details.nv>summary>span, details.nvpre>summary>span, .seg button';
 const mqRange = document.createRange();
 const mqStill = matchMedia('(prefers-reduced-motion: reduce)');   // players who turned motion down get "…" instead
 function marquee() {

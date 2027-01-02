@@ -151,20 +151,19 @@ function evStrip(sk) { const x = evNow(), p = x && !evFramed(sk) && evPerk(x.e, 
 const evTag = sk => { const x = evNow(), p = x && !x.e.fx.luck && evPerk(x.e, sk); return p ? `<span class="pill evp" style="--evc:${x.e.c}">${p}</span>` : ''; };
 const evFresh = () => { const x = evNow(); return !!x && x.k >= 0 && S.evSeen !== x.k; };   // one you haven't looked at yet
 
-/* The pill under the title: Yuletide's 2× XP, or else the event that's on (tap it for the Events page) */
+/* What's on right now, at the top of the Skills page (0.2.00b; it was a pill under the title before): Yuletide's 2× XP, or else the event. Tap it for the Events page */
+function evNowStrip() {
+  const x = evNow(), one = (b, t, em) => `<button class="evstrip evtop" data-evopen="1"><span><b>${b}</b><small>${t}</small></span>${em ? `<em>${em}</em>` : ''}<i class="evgo" aria-hidden="true">›</i></button>`;
+  return yuleActive() ? one(YULE.name, '2× XP in every skill', `<span data-evtimer="boost">${hms(yuleEnd() - Date.now())}</span> left`)
+    : yuleReady() ? one(YULE.name, `${YULE.hours} hours of 2× XP, ready to start`, '')
+    : x ? one(x.e.name, x.e.sum, `<span data-evtimer="event">${evLeft(x.to - Date.now())}</span> left`) : '';
+}
 function boostTick() {
-  const p = $('boostPill'); if (!p) return;
-  const on = yuleActive(), ready = !on && yuleReady(), x = evNow(), ev = !on && !ready && x, fresh = evFresh();
-  p.hidden = !on && !ready && !ev;
-  p.classList.toggle('ready', ready); p.classList.toggle('ev', !!ev); if (ev) { p.style.setProperty('--evc', x.e.c); p.style.setProperty('--evd', x.e.d); }
+  const on = yuleActive(), ready = !on && yuleReady(), x = evNow(), fresh = evFresh();
   /* Not started yet today: Events glows in the menu as a reminder (and so does More, when Events is inside it) */
   document.querySelectorAll('.tabs [data-tab=events], .tabs [data-tab=more]').forEach(e => { e.classList.toggle('yglow', ready || fresh); e.classList.toggle('evnew', !ready && fresh); });
   const sig = `${on}|${ready}|${x ? x.id + x.k : ''}|${fresh}`, was = boostTick.sig; boostTick.sig = sig;
   if (was !== sig && typeof rDots === 'function') rDots();
-  p.innerHTML = on ? `2× XP · ${hms(yuleEnd() - Date.now())}` : ready ? '🎄 2× XP ready' : ev ? `${x.e.name}<span class="evt"> · ${evLeft(x.to - Date.now())}</span>` : '';
-  const fit = `${p.textContent.length}|${p.parentElement.clientWidth}|${innerWidth}`;   // not enough room for both: the event's name in full, without the time
-  if (ev && boostTick.fit !== fit) { boostTick.fit = fit; p.classList.remove('short'); p.classList.toggle('short', p.scrollWidth > p.clientWidth + 1); }
-  p.setAttribute('aria-label', ev ? `${x.e.name}: open Events` : 'Double XP: open Events');
   if (typeof evFrame === 'function') evFrame();
   const put = (k, t) => document.querySelectorAll(`[data-evtimer=${k}]`).forEach(e => { if (e.textContent !== t) e.textContent = t; });
   put('boost', hms(yuleEnd() - Date.now())); put('midnight', hms(untilMidnight())); if (x) put('event', evLeft(x.to - Date.now())); put('next', evLeft(evNext(1)[0].from - Date.now()));
@@ -174,7 +173,6 @@ function boostTick() {
   }
 }
 setInterval(boostTick, 1000); boostTick();
-$('boostPill')?.addEventListener('click', () => { go('events'); });
 document.addEventListener('click', e => {
   if (e.target.closest('[data-yule]')) { startYule(); document.querySelectorAll('.awyule').forEach(x => x.remove()); }
   if (e.target.closest('[data-awevent]')) { $('ok')?.click(); go('events'); }   // collect what you got while away, then open the event
