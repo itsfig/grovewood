@@ -351,6 +351,8 @@ function blow(now) {   // the last blow: how long ago, and how hard
 }
 /* the hero's clock: it stops for the blow, then catches up so the next swing is still on time */
 function blowClock(now) { const b = blow(now); if (!b || b.dt >= b.hold * 3) return now; return warHit.at + (b.dt < b.hold ? 0 : (b.dt - b.hold) * 1.5); }
+/* new design: the killing blow drops it fast (flinch, tipping, halfway, landing), then it lies there until it fades */
+const FALL_AT = [0, 35, 85, 140, 205], FALL_LIE = 800;
 /* the flinch, all white, made once for each monster */
 const monWhite = {};
 function whiteOf(src, k) {
@@ -358,9 +360,10 @@ function whiteOf(src, k) {
   LK.load(src).then(im => { const [w, h] = k.cell || [512, 512], c = LK.canvas(w, h), g = c.getContext('2d'); g.drawImage(im, 0, h, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); c.toBlob(b => { if (b) monWhite[src] = URL.createObjectURL(b); c.width = 0; }); }).catch(() => {});
   return '';
 }
-function monBlow(box, b) {
+function monBlow(box, b, dead) {
   const slide = box.closest('.mslide'), tip = box.closest('.mtip'); if (!slide) return;
-  let x = 0, r = 0; if (b && b.dt > b.hold) { const t = (b.dt - b.hold) / 1000, d = b.push / 9.68 * Math.exp(-7.5 * t) * Math.sin(9.68 * t); x = d * .42; r = Math.max(0, d / 380 * 57.3) * 1.3; }
+  let x = 0, r = 0; if (b && dead) { if (b.dt > b.hold) x = b.push * .042 * (1 - Math.exp(-(b.dt - b.hold) / 90)); }   // killed: thrown back, and it stays there
+  else if (b && b.dt > b.hold) { const t = (b.dt - b.hold) / 1000, d = b.push / 9.68 * Math.exp(-7.5 * t) * Math.sin(9.68 * t); x = d * .42; r = Math.max(0, d / 380 * 57.3) * 1.3; }
   const k = Math.abs(x) < .05 ? '' : x.toFixed(2) + ' ' + r.toFixed(2); if (slide.dataset.k === k) return; slide.dataset.k = k;
   if (!k) { slide.removeAttribute('transform'); tip.removeAttribute('transform'); return; }
   slide.setAttribute('transform', `translate(${x.toFixed(2)} 0)`); tip.setAttribute('transform', `rotate(${r.toFixed(2)} ${tip.dataset.x} 204)`);
@@ -369,9 +372,9 @@ function monFrame(now) {
   const box = document.querySelector('#tree .mon'); if (!box) return;
   const fighting = S.on && S.act.skill === vs && action().id === box.dataset.id, b = fighting ? blow(now) : null;
   const L = shown()?.look || {}, [cw, ch] = L.cell || [512, 512];
-  if (isUi3()) monBlow(box, b);
+  if (isUi3()) monBlow(box, b, fighting && downAt);
   let sheet = 'attack', i = 0, gone = false;
-  if (fighting && downAt) { const k = Math.max(0, Math.floor((now - downAt - (b ? b.hold : 0)) / MF())); sheet = 'death'; i = Math.min(4, k); gone = k >= 7; }
+  if (fighting && downAt) { const k = Math.max(0, Math.floor((now - downAt - (b ? b.hold : 0)) / MF())); sheet = 'death'; i = Math.min(4, k); gone = k >= 7; if (isUi3()) { const t = (now - downAt - (b ? b.hold : 0)) * devK(); i = Math.max(0, FALL_AT.filter(v => t >= v).length - 1); gone = t >= FALL_LIE; } }
   else if (fighting && mAnim) { const k = Math.floor((now - mAnim) / MF()); if (k > 4) mAnim = 0; else i = Math.max(0, k); }
   if (b && !downAt && b.dt < (b.crit ? 420 : 280) && (!mAnim || now > mAnim + ((action().look.hitFrame ?? 2) + 1) * MF())) { sheet = 'death'; i = 0; }   // hurt (its own attack isn't stopped)
   const lit = b && b.dt < Math.max(70, b.hold) && sheet === 'death' && i === 0;
