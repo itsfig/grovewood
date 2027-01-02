@@ -51,7 +51,7 @@ const EVENTS = {
 const EV_PLAN = [{ from: 0, list: ['lumber', 'gems', 'hunt', 'catch', 'forge', 'stars', 'feast', 'thieves', 'candles'] },
   { from: 5, list: ['stars', 'quills', 'thieves', 'lode', 'candles', 'catch', 'gems', 'pilgrim', 'lumber', 'moonlit', 'forge', 'feast', 'hunt'] }];   // 0.1.114: 13, from January 6 (the turns before that had already been announced). Not 7 or 14: then each one would always be on the same days of the week
 /* The day Crafting and Dexterity come out: put the next turn here (evNext(1) says which). The Hunters' Fair goes first and comes twice */
-if (CR_LIVE) EV_PLAN.push({ from: 5, list: ['hunters', 'quills', 'thieves', 'lode', 'candles', 'catch', 'gems', 'hunters', 'pilgrim', 'lumber', 'moonlit', 'forge', 'feast', 'hunt', 'stars'] });
+if (DEX_LIVE) EV_PLAN.push({ from: 5, list: ['hunters', 'quills', 'thieves', 'lode', 'candles', 'catch', 'gems', 'hunters', 'pilgrim', 'lumber', 'moonlit', 'forge', 'feast', 'hunt', 'stars'] });
 const EV_T1 = EV_T0 + 4 * EV_DAY, EV_LEN = 2 * EV_DAY;   // from the second event (December 29) on
 const evSlot = k => { const P = EV_PLAN.filter(p => p.from <= k).pop(), id = P.list[(k - P.from) % P.list.length], from = k ? EV_T1 + (k - 1) * EV_LEN : EV_T0; return { k, id, e: EVENTS[id], from, to: from + (k ? EV_LEN : 3 * EV_DAY) }; };
 const evTurn = t => t < EV_T0 ? -1 : t < EV_T1 ? 0 : 1 + Math.floor((t - EV_T1) / EV_LEN);   // the turn t is in

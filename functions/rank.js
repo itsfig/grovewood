@@ -37,10 +37,10 @@ function rankFields(save, rank, base, reset, now, ap, prev = null, most = 0) {
   const born = Number(save.born) || 0, jn = [born, Number(rank?.jn) || 0].filter(t => t > 1.6e12 && t <= now);
   if (jn.length) f.jn = Math.min(...jn);
   /* 0.1.114: Crafting and Dexterity start counting when they come out: XP from before that isn't XP gained this week (the game's rkLate, js/state.js) */
-  const cd = live.some(s => s.id === 'dexterity') ? 1 : 0, late = k => ['crafting', 'dexterity'].reduce((t, id) => t + (k[id]?.xp || 0), 0);
+  const LATE = { crafting: 1, dexterity: 2 }, cd = live.reduce((t, s) => t + (LATE[s.id] || 0), 0);   // 1: Crafting counts, 2: Dexterity does
   const nb = { ...(base || {}) }, resetAt = reset?.at?.toMillis?.() || 0;
   for (const k of ['week', 'month']) {
-    const id = perId(k, PER[k](now)); if (nb[k] && nb[k].id === id && (nb[k].cd || 0) !== cd) nb[k] = { ...nb[k], x: nb[k].x + (cd ? 1 : -1) * late(prev?.skills || sk), cd };
+    const id = perId(k, PER[k](now)); if (nb[k] && nb[k].id === id && (nb[k].cd || 0) !== cd) { const o = nb[k].cd || 0, ks = prev?.skills || sk; let x = nb[k].x; for (const id of Object.keys(LATE)) x += ((cd & LATE[id] ? 1 : 0) - (o & LATE[id] ? 1 : 0)) * (ks[id]?.xp || 0); nb[k] = { ...nb[k], x, cd }; }
     const b = nb[k];
     if (b && b.id !== id) nb[k] = { id, x: Math.min(tx, ptx), l: Math.min(tl, ptl), resetAt: b.resetAt || 0, fx: 1, ...(cd ? { cd } : {}) };   // a new week or month: from the last save before it
     else if (!b) {

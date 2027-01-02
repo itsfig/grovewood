@@ -146,7 +146,7 @@ feat('general', 'idle24', null, 'Idle hands', 'Spend 24 hours away while your ch
 feat('general', 'idle7d', null, 'Long nap', 'Spend 7 days away in total', 604800, 50, () => st().away, { ...T, fmtv: v => dur(v) });
 feat('general', 'tq10', null, 'Planner', 'Finish 10 tasks from the Task queue', 10, 10, () => st().tqDone || 0, { img: 'art/icons/task-queue.webp' });
 feat('general', 'tq100', null, 'Clockwork', 'Finish 100 tasks from the Task queue', 100, 25, () => st().tqDone || 0, { img: 'art/icons/task-queue.webp' });
-/* 0.1.113b: Crafting and Dexterity. Like the skills themselves, only developers see or earn these until CR_LIVE */
+/* 0.1.113b: Crafting and Dexterity. Only developers see or earn Dexterity's until it's out (DEX_LIVE) */
 { const from = ACHIEVEMENTS.length, dexed = id => st().dexT?.[id] || 0, sewn = k => CRAFT_PIECES.filter(q => made1(`cr_${q.p}_${k}`) > 0).length;
   ladder({ sk: 'crafting', cat: 'crafting', icon: 'crafting', noun: 'leatherworker', act: n => `Tan or sew ${n} times`, actIds: ['craft100', 'craft1k', 'craft10k', 'craft100k'], actNames: ['Thick skinned', 'Hide and seek', 'Calloused hands', 'The tannery never sleeps'], actPts: [5, 25, 25, 50] });
   feat('crafting', 'cr_first', 'crafting', 'Fits like a glove', 'Sew your first piece of armor', 1, 10, () => CRAFT_ACTIONS.some(a => a.set && made1(a.id) > 0) ? 1 : 0);
@@ -162,9 +162,10 @@ feat('general', 'tq100', null, 'Clockwork', 'Finish 100 tasks from the Task queu
   feat('dexterity', 'dx_xebony', 'dexterity', 'Black and bolted', 'Own an Ebony crossbow', 1, 75, () => had('xbow_ebony'));
   feat('dexterity', 'dx_vamp', 'dexterity', 'From a safe distance', 'Defeat 100 Vampires with Dexterity', 100, 25, () => dexed('vampire'));
   feat('dexterity', 'dx_king', 'dexterity', 'One shot at the king', 'Defeat the Ebony King with Dexterity', 1, 50, () => dexed('eb_king'));
-  feat('quests', 'q_hunt1', null, 'Tricks of the trade', 'Finish the story The Hunter\'s Trade', 1, 50, () => huntIn && lineDone('hunt1') ? 1 : 0, { img: 'art/npc/hale-face.webp' });
+  feat('quests', 'q_hunt1', null, 'Tanned and tested', 'Finish the story The Tanner\'s Trade', 1, 50, () => huntIn && lineDone('hunt1') ? 1 : 0, { img: 'art/npc/marta.webp' });
+  feat('quests', 'q_hunt2', null, 'Tricks of the trade', 'Finish the story The Hunter\'s Trade', 1, 50, () => bowIn && lineDone('hunt2') ? 1 : 0, { img: 'art/npc/hale-face.webp' });
   feat('quests', 'q_side_quiver', null, 'A brass hawk', 'Finish the side quest The Bottomless Quiver', 1, 50, () => sideDone('quiver') ? 1 : 0, { img: 'art/npc/hale-face.webp' });
-  ACHIEVEMENTS.slice(from).forEach(a => { const f = a.progress; a.progress = () => hidOn() ? f() : 0; Object.defineProperty(a, 'hidden', { get: () => !hidOn() }); }); }
+  ACHIEVEMENTS.slice(from).forEach(a => { const f = a.progress; const on = a.cat === 'dexterity' || ['cr_quiver1', 'q_hunt2', 'q_side_quiver'].includes(a.id) ? dexOn : hidOn; a.progress = () => on() ? f() : 0; Object.defineProperty(a, 'hidden', { get: () => !on() }); }); }
 /* a goal can be worked out when it's read (number of monsters, buildings or skills) */
 ACHIEVEMENTS.forEach(a => { if (typeof a.goal === 'function') { const f = a.goal; Object.defineProperty(a, 'goal', { get: f }); } });
 
@@ -317,7 +318,7 @@ const QUESTS = [
   { id: 'ts5', npc: 'hale', say: 'The market says purses are coming home light. I blame the goblins on the road. You wouldn\'t know anything about it, would you? No? Then help me clear them out.',
     name: 'Someone to blame', desc: 'Defeat 40 Goblins', hint: 'Goblins are on the Farm. Very rarely, one drops a Thief\'s mask.', go: 'combat', goal: 40, reward: 3000, progress: () => made('goblin') },
   { id: 'ts6', npc: 'wren', say: 'Hale asked where you were. Told him we were fishing. Caught nothing, I said. That part was true. You\'re better at this than I ever was.',
-    name: 'Gone fishing', desc: 'Reach Pickpocketing level 10', hint: 'Keep stealing in Pickpocketing.', go: 'skill:pickpocketing', goal: 10, abs: true, xp: { strength: CR_LIVE ? 60000 : 40000 }, reward: 9000, progress: () => lvl('pickpocketing').L },
+    name: 'Gone fishing', desc: 'Reach Pickpocketing level 10', hint: 'Keep stealing in Pickpocketing.', go: 'skill:pickpocketing', goal: 10, abs: true, xp: { strength: DEX_LIVE ? 60000 : 40000 }, reward: 9000, progress: () => lvl('pickpocketing').L },
   /* 0.1.101a: The Black Gate: opens the Ebony Castle (opens: 'castle'). prize: an item given when the quest is finished */
   { id: 'bg1', npc: 'hale', say: 'Look north. No, higher. There\'s smoke over the old castle, and every torch on the wall is lit. Nobody has lived up there for a hundred years. I need someone strong.',
     name: 'Smoke on the mountain', desc: 'Reach Strength level 30', hint: 'Keep fighting. The Troll Hills and Haunted Marsh give the most XP around this level.', go: 'combat', goal: 30, abs: true, reward: 2500, progress: () => lvl('strength').L },
@@ -353,14 +354,14 @@ const QUEST_MAPS = [
      picture it covers (fogged until you reach it), more: where "More stories coming soon" sits */
   /* 0.1.109c: cropped to 4:3, the same shape as the Highlands (map-vale.webp is the whole square picture) */
   { id: 'vale', name: 'Grovewood Vale', img: 'art/quests/map-vale-v2.webp', ratio: '4/3', lines: ['main1', 'main2', 'home1', 'home2'],
-    pos: { main1: [215, 700], main2: [235, 245], home1: [740, 245], home2: [740, 700], hunt1: [472, 428] },
-    area: { main1: [0, 520, 520, 480], main2: [0, 0, 520, 480], home1: [540, 0, 460, 500], home2: [520, 520, 480, 480], hunt1: [335, 330, 270, 230] },
+    pos: { main1: [215, 700], main2: [235, 245], home1: [740, 245], home2: [740, 700], hunt1: [472, 428], hunt2: [487, 290] },
+    area: { main1: [0, 520, 520, 480], main2: [0, 0, 520, 480], home1: [540, 0, 460, 500], home2: [520, 520, 480, 480], hunt1: [335, 360, 270, 200], hunt2: [360, 200, 260, 150] },
     more: [700, 65],
     /* the road between one story and the next (points along the painted paths, out of 1000) */
     road: { main2: [[215, 700], [160, 706], [140, 665], [98, 622], [122, 548], [165, 528], [205, 503], [240, 487], [225, 400], [235, 245]],
             home1: [[235, 245], [225, 400], [240, 487], [325, 474], [400, 482], [490, 480], [495, 410], [530, 350], [610, 300], [740, 245]],
             home2: [[740, 245], [610, 300], [530, 350], [495, 410], [490, 485], [478, 540], [497, 610], [482, 665], [518, 735], [600, 735], [740, 700]],
-            hunt1: [[740, 700], [600, 735], [518, 735], [482, 665], [497, 610], [478, 540], [486, 480], [472, 428]] },
+            hunt1: [[740, 700], [600, 735], [518, 735], [482, 665], [497, 610], [478, 540], [486, 480], [472, 428]], hunt2: [[472, 428], [500, 360], [487, 290]] },
     exit: [[740, 700], [860, 735], [1000, 770]] },   // 0.1.92: on to the next map, once every story here is done
   /* 0.1.92: the second map (4:3 picture; positions are still out of 1000 across and 1000 down). */
   { id: 'highlands', name: 'The Highlands', img: 'art/quests/map-highlands.webp', ratio: '1448/1086', lines: ['faith1', 'jewel1', 'thief1', 'castle1'],
@@ -395,48 +396,53 @@ sortSkills();
 function skillOpen(id) {
   if (id === 'crafting' && !huntIn) return hidOn();   // 0.1.111: hidden for now. Its story opens it once it's out
   if (S.set?.dev && S.devStoryOpen && ['faith', 'jewel', 'pickpocketing'].includes(id)) return true;   // a Dev Menu switch, off by default
-  if (S.skAll && !['faith', 'jewel', 'pickpocketing', ...(huntIn ? ['crafting', 'dexterity'] : [])].includes(id)) return true;   // 0.1.92: even the oldest saves open Faith and Jewelcrafting through their stories
+  if (S.skAll && !['faith', 'jewel', 'pickpocketing', ...(huntIn ? ['crafting'] : []), ...(bowIn ? ['dexterity'] : [])].includes(id)) return true;   // 0.1.92: even the oldest saves open Faith and Jewelcrafting through their stories
   const i = SKILL_QUEST[questSkill(id)];
   return i == null || (S.qstep || 0) > i;
 }
 const questSkill = id => SKILL[id]?.group === 'combat' && SKILL_QUEST[id] == null ? 'strength' : id;   // a combat style without a story of its own opens with Strength
 const skillLockQuest = id => QUESTS[SKILL_QUEST[questSkill(id)]];
-/* THE HUNTER'S TRADE (0.1.113): opens Crafting and Dexterity, after Into the Hills. Hidden until they come out (CR_LIVE): huntLinks puts it in its place.
-   Captain Hale and Marta tell it */
-const HUNT_QUESTS = [
+/* TWO STORIES AFTER INTO THE HILLS, told by Captain Hale and Marta. The Tanner's Trade opens Crafting (0.2.00, CR_LIVE); The Hunter's Trade opens
+   Dexterity and comes out with it (DEX_LIVE). huntLinks puts them in their place, huntMove keeps everyone where they were */
+const TAN_QUESTS = [
   { id: 'ht1', npc: 'hale', say: 'Good hides, left in the field for the crows. My father wore one pair of boots for thirty years, and they started out as somebody\'s cow. Bring me ten.', unlock: ['crafting'],
     name: 'Good hides, going to waste', desc: 'Have 10 Cowhides', hint: 'Cows are on the Farm. Every one you defeat drops a Cowhide.', go: 'combat', goal: 10, abs: true, reward: 1500, progress: () => S.inv.cowhide || 0 },
   { id: 'ht2', npc: 'marta', say: 'Hale sent you here with a sack of wet cowhide. To my forge. Fine. Salt it, scrape it, soak it. And do it outside. Downwind.', gift: { cowhide: 5 },
     name: 'Smells like work', desc: 'Tan 10 Leather', hint: 'Open Crafting and tan your Cowhides into Leather. It never fails.', go: 'skill:crafting', goal: 10, reward: 1500, progress: () => made('cr_leather') },
   { id: 'ht3', npc: 'marta', say: 'Look at that. It stopped smelling and started looking like leather. Now sew. Wrists and feet first. Those are the bits you\'d miss.', gift: { sinew: 3 },
     name: 'First stitches', desc: 'Sew Leather vambraces and Leather boots', hint: 'In Crafting, open Armor. Each one needs 1 Leather and 1 Sinew, which Fletching makes from raw meat.', go: 'skill:crafting', goal: 2, abs: true, xp: { crafting: 1500 }, reward: 2000, progress: () => (made('cr_vambraces_leather') ? 1 : 0) + (made('cr_boots_leather') ? 1 : 0) },
+  { id: 'ht6', npc: 'marta', say: 'Small things sit still while you sew them. A tunic fights back. Five hides, one long seam, and no swearing in my forge. That last part is my job.',
+    name: 'One long seam', desc: 'Sew a Leather tunic', hint: 'In Crafting, open Armor. It opens at Crafting level 9 and needs 5 Leather and 1 Sinew.', go: 'skill:crafting', goal: 1, abs: true, reward: 5000, progress: () => made('cr_tunic_leather') },
+];
+const HUNT_QUESTS = [
   { id: 'ht4', npc: 'hale', say: 'You\'ve made arrows for my watch and never once fired one. That bothers me. String yourself a bow, and bring something to shoot with it.', unlock: ['dexterity'],
     name: 'String and feather', desc: 'Have a Shortbow and 90 Bronze arrows', hint: 'Make both in Fletching. A Shortbow needs 2 Normal logs and a Bow string.', go: 'skill:fletching', goal: 2, abs: true, reward: 2500, progress: () => (Object.keys(BOW_GEAR).some(id => S.inv[id] > 0) ? 1 : 0) + ((S.inv.fl_arrow_bronze || 0) >= 90 ? 1 : 0) },
   { id: 'ht5', npc: 'hale', say: 'A sword is an argument. A bow means you\'ve already won it. Stay back, breathe out, let go.',
     name: 'Keep your distance', desc: 'Defeat 25 monsters with a bow', hint: 'Open Dexterity, equip your bow and start with Slimes on the Farm. Every shot uses an arrow.', go: 'skill:dexterity', goal: 25, xp: { dexterity: 1500 }, reward: 3000, progress: () => st().acts.dexterity || 0 },
-  { id: 'ht6', npc: 'marta', say: 'You\'re out there dodging teeth in a linen shirt. No. Sit down, thread the needle, and make yourself something proper.',
-    name: 'Dressed for the hunt', desc: 'Sew a Leather tunic', hint: 'In Crafting, open Armor. It opens at Crafting level 9 and needs 5 Leather and 1 Sinew.', go: 'skill:crafting', goal: 1, abs: true, reward: 3000, progress: () => made('cr_tunic_leather') },
   { id: 'ht7', npc: 'hale', say: 'Your arrows are landing closer together. Mine never did, and don\'t tell Marta I said so. Keep at it until your hands stop thinking. I\'ve something put by for you.',
     name: 'A steady hand', desc: 'Reach Dexterity level 10', hint: 'Keep fighting in Dexterity. Rats, Cows and Goblins on the Farm give more XP than Slimes.', go: 'skill:dexterity', goal: 10, abs: true, reward: 6000, prize: { vambraces_studded: 1 }, progress: () => lvl('dexterity').L },
 ];
-const HUNT_LINE = { id: 'hunt1', name: 'The Hunter\'s Trade', kind: 'Main quests', pic: 'art/crafting/bg-crafting.webp', place: 'The Crossroads', quests: HUNT_QUESTS, note: 'Unlocks Crafting and Dexterity along the way.' };
-const HUNT_AT = QUESTS.findIndex(q => q.id === 'fs1');   // the step it starts at
-let huntIn = false;
-function huntLinks(on) {
-  if (on === huntIn) return; huntIn = on;
-  if (on) { QUESTS.splice(HUNT_AT, 0, ...HUNT_QUESTS); QUEST_LINES.splice(4, 0, HUNT_LINE); } else { QUESTS.splice(HUNT_AT, HUNT_QUESTS.length); QUEST_LINES.splice(4, 1); }
+const TAN_LINE = { id: 'hunt1', name: 'The Tanner\'s Trade', kind: 'Main quests', pic: 'art/crafting/bg-crafting.webp', place: 'The Crossroads', quests: TAN_QUESTS, note: 'Unlocks Crafting along the way.' };
+const HUNT_LINE = { id: 'hunt2', name: 'The Hunter\'s Trade', kind: 'Main quests', pic: 'art/crafting/bg-crafting.webp', place: 'The Crossroads', quests: HUNT_QUESTS, note: 'Unlocks Dexterity along the way.' };
+const HUNT_AT = QUESTS.findIndex(q => q.id === 'fs1'), QUESTS_0 = [...QUESTS], LINES_0 = [...QUEST_LINES];   // the step they start at, and everything without them
+let huntIn = false, bowIn = false;
+function huntLinks(on, dex = on) {
+  if (on === huntIn && dex === bowIn) return; huntIn = on; bowIn = dex;
+  QUESTS.splice(0, QUESTS.length, ...QUESTS_0.slice(0, HUNT_AT), ...(on ? TAN_QUESTS : []), ...(dex ? HUNT_QUESTS : []), ...QUESTS_0.slice(HUNT_AT));
+  QUEST_LINES.splice(0, QUEST_LINES.length, ...LINES_0.slice(0, 4), ...(on ? [TAN_LINE] : []), ...(dex ? [HUNT_LINE] : []), ...LINES_0.slice(4));
   let n = 0; for (const L of QUEST_LINES) { L.start = n; n += L.quests.length; }
-  const V = QUEST_MAPS[0]; V.lines = V.lines.filter(id => id !== 'hunt1'); if (on) V.lines.push('hunt1'); V.L = V.lines.map(id => QUEST_LINES.find(L => L.id === id));
+  const V = QUEST_MAPS[0]; V.lines = V.lines.filter(id => !/^hunt/.test(id)); if (on) V.lines.push('hunt1'); if (dex) V.lines.push('hunt2'); V.L = V.lines.map(id => QUEST_LINES.find(L => L.id === id));
   for (const k in SKILL_QUEST) delete SKILL_QUEST[k]; QUESTS.forEach((q, i) => (q.unlock || []).forEach(s => { SKILL_QUEST[s] = i; }));
   CASTLE_QUEST = QUESTS.findIndex(q => q.opens === 'castle'); sortSkills();
 }
-/* A save from before the story: anyone already past its place keeps their place, gets both skills right away and a gift to start with (S.hunter: 1 owed, 2 given) */
+/* A save from before a story: anyone already past its place keeps their place, gets the skill right away and a gift to start with (S.hunter for Crafting, S.hunter2 for Dexterity: 1 owed, 2 given).
+   Someone standing right at its place plays it */
+const HUNT_MOVES = [{ live: CR_LIVE, mig: 'hunt', owe: 'hunter', at: HUNT_AT, n: TAN_QUESTS.length, gift: { cowhide: 20, sinew: 5 } },
+  { live: DEX_LIVE, mig: 'hunt2', owe: 'hunter2', at: HUNT_AT + TAN_QUESTS.length, n: HUNT_QUESTS.length, gift: { fl_shortbow: 1, fl_arrow_bronze: 90 } }];
 function huntMove(n) {
-  if (!CR_LIVE || n.mig?.hunt) return; n.mig = { ...n.mig, hunt: 1 };
-  if ((n.qstep || 0) > HUNT_AT) { n.qstep += HUNT_QUESTS.length; n.hunter = 1; }   // (standing right at its place: they play it)
+  for (const m of HUNT_MOVES) if (m.live && !n.mig?.[m.mig]) { n.mig = { ...n.mig, [m.mig]: 1 }; if ((n.qstep || 0) > m.at) { n.qstep += m.n; n[m.owe] = 1; } }
 }
-const HUNT_GIFT = { fl_shortbow: 1, fl_arrow_bronze: 90, cowhide: 20 };
-if (CR_LIVE) { huntLinks(true); huntMove(S); craftOn(true); }
+if (CR_LIVE) { huntLinks(true, DEX_LIVE); huntMove(S); craftOn(true, DEX_LIVE); }
 /* =========================================================
    SIDE QUESTS (0.1.113): optional, off the story's path, and only started when you tap Start.
    S.side = { id: { k: the step you're on, c: how far along it is } }; k reaches steps.length when it's done.

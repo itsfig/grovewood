@@ -70,7 +70,7 @@ function rDots() {
   put('quests', (S.jNew || 0) + dqDue().n); put('journal', achDue().length);
   put('events', 0, (typeof yuleReady === 'function' && yuleReady()) || (typeof evFresh === 'function' && evFresh()));
 }
-const ammoWord = () => hidOn() ? '2x arrows, bolts and their parts' : '2x arrows and their parts';   // (bolts come out with Dexterity)
+const ammoWord = () => dexOn() ? '2x arrows, bolts and their parts' : '2x arrows and their parts';   // (bolts come out with Dexterity)
 function modsText(m) {
   const t = [m.acc && `+${pct(m.acc)} success`, m.save && `${pct(m.save)} chance to keep materials`, m.speed && `+${pct(m.speed)} speed`, m.xp && `+${pct(m.xp)} XP`, m.hides && '2 leather from every hide', m.ammo2 && ammoWord(), m.loot2 && `${pct(m.loot2)} chance of double loot`, m.dbl && (m.dbl >= 1 ? '2x drops' : `${pct(m.dbl)} double drops`)].filter(Boolean);
   return t.length ? t.join(' · ') : 'No bonus';
@@ -1491,7 +1491,7 @@ function checkQuest(quiet) {
     if (ended && L.area) { const a = AREAS[L.area]; bigPop('Quest story complete', L.area === 'center' ? 'Homestead unlocked!' : `${a.name} unlocked!`, rw, TROPHY, L.area === 'center' ? 'Your land is ready. Tap to start building.' : `New land to build on. Tap to go there.`, 'home'); homeTab(); }
     else bigPop(n > 1 ? `${n} quests complete` : 'Quest complete', last.name, rw, TROPHY, ended ? (next ? `${L.name} finished! New story: ${lineOf(next).name}` : `${L.name} finished!`) : `Next: ${next.name} · ${next.desc}`);   // no Go button: the quest guide shows the way
   }
-  if (opened.includes('crafting')) craftOn(hidOn() || huntIn);   // the Bone needle
+  if (opened.includes('crafting')) craftOn(true, dexOn());   // the Bone needle
   if (!quiet) opened.forEach(id => { bigPop('New skill unlocked', SKILL[id].name, 'Tap to open it', skillIcon(SKILL[id]), SKILL[id].d, 'skill:' + id); });
   if (!quiet && S.qstep > CASTLE_QUEST && S.qstep - n <= CASTLE_QUEST) { bigPop('Dungeon unlocked', CASTLE.title, 'Tap to go there', `<span class="ic">${miniTarget(DUN_FOES[1].look)}</span>`, 'Five rooms, and the Ebony King in the last one', 'castle'); if ($('dunBox')) rSkill(); }   // 0.1.101a
   questGift(quiet);
@@ -3115,7 +3115,7 @@ function openGlove(id, done) {
   const it = ITEMS[id], sk = SKILL[it.skill], own = S.inv[id] > 0, open = skillOpen(it.skill), on = loadout(it.skill)[it.slot] === id;
   sheetShop = false; sheetId = null; monId = null; nodeId = null;
   $('sheetBody').innerHTML = `<div class="shead">${rIcon(id)}<div><b>${it.name}</b><small>For ${sk.name}</small></div><button class="btn ghost" data-close="1">Close</button></div>
-    <p class="sdesc">${it.mods.hides ? 'Wear them while tanning: every hide gives 2 leather instead of 1. That goes for wolf, bear and shadow leather too.' : it.mods.ammo2 ? `Wear them while fletching: arrow shafts, headless arrows and arrows${hidOn() ? ', and bolt shafts and bolts,' : ''} come out double, 30 instead of 15, from the same materials. Bows are still made one at a time.` : it.mods.loot2 ? 'Wear them while pickpocketing: 1 in 10 times, you get double what you stole. Rare jewelry still comes one at a time.' : it.skill === 'cooking' ? 'Wear them while cooking: every raw piece gives 2 cooked instead of 1. Burnt food stays single.' : `Wear them for 2x drops in ${sk.name}: ${it.skill === 'fishing' ? 'every catch gives two fish' : 'everything you gather comes out double'}.`} XP stays the same. They never wear out.</p>
+    <p class="sdesc">${it.mods.hides ? 'Wear them while tanning: every hide gives 2 leather instead of 1. That goes for wolf, bear and shadow leather too.' : it.mods.ammo2 ? `Wear them while fletching: arrow shafts, headless arrows and arrows${dexOn() ? ', and bolt shafts and bolts,' : ''} come out double, 30 instead of 15, from the same materials. Bows are still made one at a time.` : it.mods.loot2 ? 'Wear them while pickpocketing: 1 in 10 times, you get double what you stole. Rare jewelry still comes one at a time.' : it.skill === 'cooking' ? 'Wear them while cooking: every raw piece gives 2 cooked instead of 1. Burnt food stays single.' : `Wear them for 2x drops in ${sk.name}: ${it.skill === 'fishing' ? 'every catch gives two fish' : 'everything you gather comes out double'}.`} XP stays the same. They never wear out.</p>
     ${done ? `<p class="slotdone">✓ ${on ? 'Bought, and already on your hands' : 'Bought'}</p>` : own ? `<p class="slotdone">✓ You own these${on ? ' and you\'re wearing them' : ''}</p>` : ''}
     ${own ? (on ? '' : `<button class="btn gold sellq" data-equip="${id}">Equip</button>`) : open ? payBtns('data-glovebuy="' + id + '" data-how', it.plat, 'Buy', false) : `<button class="btn ghost sellq" disabled>Unlock ${sk.name} first</button>`}`;
   $('sheet').hidden = false;
@@ -3978,20 +3978,22 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) { tqOpen = false; tqSig = ''; } }, true);
 rTq();
 
-/* 0.1.113: players already past The Hunter's Trade when it came out: both skills are open, and Captain Hale sends something to start with (once) */
+/* 0.1.113: players already past The Tanner's Trade (or The Hunter's Trade) when it came out: the skill is open, and Captain Hale sends something to start with (once) */
+const HUNT_SAY = { hunter: ['crafting', 'You\'ve been through these hills already, so I\'ll skip the lesson. Here are some hides for Marta. She\'ll pretend she isn\'t pleased.'],
+  hunter2: ['dexterity', 'You\'ve been through these hills already, so I\'ll skip the lesson. Here\'s a bow. Try not to shoot anyone I like.'] };
 function huntGift() {
-  if (S.hunter !== 1) return; clearTimeout(huntGift.t);
+  const m = HUNT_MOVES.find(x => S[x.owe] === 1); if (!m) return; clearTimeout(huntGift.t);
   const busy = typeof booted !== 'undefined' && !booted || document.hidden || !$('modal').hidden || !$('sheet').hidden || document.querySelector('.fullpop, .lvlup, .modal:not([hidden]), #daily:not([hidden]), #splash:not([hidden]), #dev:not([hidden]), .updwall:not([hidden])');
   if (busy) { huntGift.t = setTimeout(huntGift, 1500); return; }
-  S.hunter = 2; for (const id in HUNT_GIFT) addItem(id, HUNT_GIFT[id], true); craftOn(true); const ld = loadout('dexterity'); if (!ld.mainHand) ld.mainHand = 'fl_shortbow'; save();
+  const [k, say] = HUNT_SAY[m.owe], sk = SKILL[k]; S[m.owe] = 2; for (const id in m.gift) addItem(id, m.gift[id], true); craftOn(true, dexOn()); if (k === 'dexterity') { const ld = loadout(k); if (!ld.mainHand) ld.mainHand = 'fl_shortbow'; } save();
   sheetShop = false; sheetId = null; monId = null; nodeId = null; tqOpen = false;
-  $('sheetBody').innerHTML = `<div class="giftpop"><small class="gpk">Two new skills</small><h2>Crafting and Dexterity</h2><div class="qsay">${npcFace('hale')}<p><b>${NPCS.hale.name}</b>You\'ve been through these hills already, so I\'ll skip the lesson. Here\'s a bow, and some hides for Marta. Try not to shoot anyone I like.</p></div>
-    <div class="gpw">${Object.entries(HUNT_GIFT).map(([id, n]) => `<span class="gpi">${itemIcon(id)}<b>${n > 1 ? fmt(n) : 1}</b><small>${plural(id, n)}</small></span>`).join('')}</div>
-    <p class="note">It\'s all in your Inventory.</p><button class="btn gold sellq" data-huntgo="dexterity">Open Dexterity</button><button class="btn ghost sellq" data-huntgo="crafting">Open Crafting</button></div>`;
+  $('sheetBody').innerHTML = `<div class="giftpop"><small class="gpk">New skill</small><h2>${sk.name}</h2><div class="qsay">${npcFace('hale')}<p><b>${NPCS.hale.name}</b>${say}</p></div>
+    <div class="gpw">${Object.entries(m.gift).map(([id, n]) => `<span class="gpi">${itemIcon(id)}<b>${n > 1 ? fmt(n) : 1}</b><small>${plural(id, n)}</small></span>`).join('')}</div>
+    <p class="note">It\'s all in your Inventory.</p><button class="btn gold sellq" data-huntgo="${k}">Open ${sk.name}</button><button class="btn ghost sellq" data-close="1">Later</button></div>`;
   $('sheet').hidden = false;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-huntgo]'); if (b) { closeSheet(); openSkill(b.dataset.huntgo); } });
-if (S.hunter === 1) setTimeout(huntGift, 2500);
+if (HUNT_MOVES.some(x => S[x.owe] === 1)) setTimeout(huntGift, 2500);
 /* 0.1.57d: a thank-you for everyone already playing, so they can try the Task queue. New saves start with it marked as given */
 /* these gifts run while the game is still loading: the top bar is drawn once everything is there */
 const rTopSoon = () => document.readyState === 'loading' ? addEventListener('load', () => rTop()) : rTop();

@@ -9,7 +9,7 @@ let devSpeed = 1, devXp = 1, devAt = 0;
 /* The DEV button beside the title: shows when Dev Mode is on, and any boosts */
 function devPill() {
   if (typeof devJewelFaith === 'function') devJewelFaith(JF_LIVE || !!S.set.dev);   // 0.1.86: Jewelcrafting and Faith are on for Dev accounts only
-  if (typeof craftOn === 'function') craftOn(hidOn());   // 0.1.111: Crafting too
+  if (typeof craftOn === 'function') craftOn(hidOn(), dexOn());   // 0.1.111: Crafting too
   const on = !!S.set.dev, tags = [devSpeed > 1 && `×${devSpeed}`, devXp > 1 && `×${devXp} XP`, devDmg > 1 && `×${devDmg} damage`, devLuck > 1 && `×${devLuck} luck`, devRegen > 1 && `×${devRegen} regen`, devGod && 'God Mode'].filter(Boolean);
   document.body.toggleAttribute('data-dev', on);
   document.body.toggleAttribute('data-devmode', !!DEVSNAP);
@@ -36,7 +36,7 @@ function devModeOn() {
 }
 function devModeOff(quiet) {
   if (!DEVSNAP) return;
-  huntLinks(CR_LIVE); const real = mergeSave(JSON.parse(DEVSNAP));
+  huntLinks(CR_LIVE, DEX_LIVE); const real = mergeSave(JSON.parse(DEVSNAP));
   DEVSNAP = null; evDev = ''; devSpeed = devXp = devDmg = devLuck = devRegen = 1; devGod = false; devFastBuild = false;
   S = real; S.seen = Date.now(); hits = 0; vs = S.act.skill;
   save(); restart(); rScene(); rAll(); rDots(); devPill();
@@ -274,7 +274,7 @@ $('dev').addEventListener('click', e => {
     if (a === 'hunt') { S.qstep = HUNT_AT; for (const k of ['crafting', 'dexterity']) { S.skills[k] = { xp: 0 }; S.load[k] = {}; } for (const g in S.qGift || {}) if (/^ht/.test(g)) delete S.qGift[g];
       for (const c of CRAFT_ACTIONS) delete S.stats.targets[c.id]; delete S.stats.acts.dexterity; if (['crafting', 'dexterity'].includes(S.act.skill)) { S.on = false; S.act = { skill: 'logging', action: 'normal' }; } S.style = 'strength'; vs = S.act.skill;
       closeDev(); checkQuest(); restart(); rScene(); rAll(); go('quests'); npcSay(); toast('Dev Mode: playing The Hunter\'s Trade. Nothing you do now is kept'); }
-    else { S.qstep = Math.max(S.qstep, HUNT_AT + HUNT_QUESTS.length + 1); S.hunter = 1; closeDev(); huntGift(); }
+    else { S.qstep = Math.max(S.qstep, HUNT_AT + TAN_QUESTS.length + HUNT_QUESTS.length + 1); S.hunter = 1; closeDev(); huntGift(); }
     return;
   }
   /* 0.1.113: the Bottomless Quiver, with the levels, a bow, ammo and materials for all of it. Dev Mode only: nothing is kept */

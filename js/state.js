@@ -39,7 +39,7 @@ function fresh() {
     last: {},                                        // what you last did in each skill (tree, rock, recipe...)
     rtab: {},
     rmetal: {},                                      // { all: material picked for the Weapons and Armor tabs }                                        // recipe tab each skill was left on
-    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, gear170: 1, hlv155: 1, tent155: 1, gift157: 1, gift170: 1, gift182: 1, gift102: 1, quests158: 1, ...(CR_LIVE ? { hunt: 1 } : {}), ach160: 1, q163: 1, hide199: 1 },                              // one-time save fixes already done
+    mig: { rare45: 1, rare56: 1, rare61: 1, tshield79: 1, quests93: 1, alpha010: 1, retire141: 1, curve143: 1, nogear155: 1, gear170: 1, hlv155: 1, tent155: 1, gift157: 1, gift170: 1, gift182: 1, gift102: 1, quests158: 1, ...(CR_LIVE ? { hunt: 1 } : {}), ...(DEX_LIVE ? { hunt2: 1 } : {}), ach160: 1, q163: 1, hide199: 1 },                              // one-time save fixes already done
     title: 'alpha',                                        // chosen title id, or '' for none                                      // last version whose patch notes were shown                                       // items protected from selling                                       // upgrades the player has already looked at (clears red dots)
     stats: { played: 0, away: 0, since: Date.now(), acts: {}, targets: {}, coins: 0, sold: 0 },   // for the Statistics page
   };
@@ -229,9 +229,9 @@ const perId = (k, s) => { const d = new Date(s); return k === 'week' ? 'w' + Mat
 const perOld = (k, s) => (k === 'week' ? 'w' : 'm') + new Date(s).toISOString().slice(0, 10).replace(/-/g, '');   // 0.1.55's names, carried over once
 const perNow = k => perId(k, PER[k].start()), perPrev = (k, n = 1) => { let s = PER[k].start(); for (let i = 0; i < n; i++) s = PER[k].prev(s); return perId(k, s); };
 const allXp = () => SKILLS.filter(s => s.actions && !s.soon).reduce((a, s) => a + (S.skills[s.id]?.xp || 0), 0);
-/* 0.1.114: Crafting and Dexterity start counting when they come out. XP from before that isn't XP gained this week (cd: 1 once they count; functions/rank.js does the same) */
-const lateOn = () => SKILL.dexterity.soon ? 0 : 1;
-function rkLate(b) { const on = lateOn(); if ((b.cd || 0) === on) return; b.x += (on ? 1 : -1) * ['crafting', 'dexterity'].reduce((t, k) => t + (S.skills[k]?.xp || 0), 0); b.cd = on; }
+/* 0.1.114: Crafting and Dexterity start counting when they come out. XP from before that isn't XP gained this week (cd: 1 once Crafting counts, 2 more for Dexterity; functions/rank.js does the same) */
+const LATE = { crafting: 1, dexterity: 2 }, lateOn = () => (SKILL.crafting.actions ? 1 : 0) + (SKILL.dexterity.soon ? 0 : 2);
+function rkLate(b) { const on = lateOn(); if ((b.cd || 0) === on) return; for (const k in LATE) { const d = (on & LATE[k] ? 1 : 0) - ((b.cd || 0) & LATE[k] ? 1 : 0); b.x += d * (S.skills[k]?.xp || 0); } b.cd = on; }
 function rkBase() { if (typeof DEVSNAP !== 'undefined' && DEVSNAP) return; S.rk ||= {}; for (const k of ['week', 'month']) { const id = perNow(k); if (S.rk[k]?.id === perOld(k, PER[k].start())) S.rk[k].id = id; if (S.rk[k]?.id !== id) S.rk[k] = { id, x: allXp(), l: totalLvl(), cd: lateOn() }; rkLate(S.rk[k]); } }
 const gained = k => { rkBase(); const b = S.rk?.[k]; return b && b.id === perNow(k) ? { x: Math.max(0, allXp() - b.x), l: Math.max(0, totalLvl() - b.l) } : { x: 0, l: 0 }; };
 /* One copy of the game saves at a time on this device. The newest tab or window to open takes over; any other one pauses
@@ -260,7 +260,7 @@ const totalLvl = () => SKILLS.reduce((t, s) => t + lvl(s.id).L, 0);
 
 /* ---------- current activity ---------- */
 const skill = () => SKILL[S.act.skill];
-const hidOn = () => CR_LIVE || !!(S.set?.dev || S.hid);   // skills still hidden from players: open for developers (S.hid: see setDev in js/cloud.js)
+const hidOn = () => CR_LIVE || !!(S.set?.dev || S.hid), dexOn = () => DEX_LIVE || !!(S.set?.dev || S.hid);   // skills still hidden from players: open for developers (S.hid: see setDev in js/cloud.js)
 const action = () => skill().actions.find(a => a.id === S.act.action) || skill().actions[0];
 
 /* ---------- character and equipment ---------- */
@@ -827,12 +827,13 @@ function inscribe(id, bid) {
   return nid;
 }
 /* 0.1.111: Crafting on or off: everyone once it's live (CR_LIVE), Dev accounts before that. The Bone needle is free */
-function craftOn(on) {
-  craftLinks(on); S.skills.crafting ||= { xp: 0 };
+function craftOn(on, dex = on) {
+  craftLinks(on, dex); S.skills.crafting ||= { xp: 0 };
   if (on && typeof skillOpen === 'function' && skillOpen('crafting')) { if (!(S.inv.needle_bone > 0)) { S.inv.needle_bone = 1; (S.everHad ||= {}).needle_bone = 1; } const ld = S.load.crafting ||= {}; if (!(S.inv[ld.mainHand] > 0)) ld.mainHand = S.inv.needle_steel > 0 && lvl('crafting').L >= 20 ? 'needle_steel' : 'needle_bone'; }
-  else if (!on) { if (S.act?.skill === 'crafting' || S.act?.skill === 'dexterity') { S.on = false; S.act = { skill: 'logging', action: 'normal' }; } if (S.style === 'dexterity') S.style = 'strength'; if (vs === 'crafting' || vs === 'dexterity') vs = S.act.skill; }   // and off its screen
+  const shut = k => k === 'crafting' ? !on : k === 'dexterity' && !dex;   // and off its screen
+  if (shut(S.act?.skill)) { S.on = false; S.act = { skill: 'logging', action: 'normal' }; } if (shut(S.style)) S.style = 'strength'; if (typeof vs !== 'undefined' && shut(vs)) vs = S.act.skill;
 }
-if (CR_LIVE) craftOn(true);
+if (CR_LIVE) craftOn(true, DEX_LIVE);
 if (JF_LIVE) devJewelFaith(true);   // 0.1.92: before anything that lists the live skills
 
 /* 0.1.99: the look other players see in the Rankings. S.rkLook = { k: whose gear to show (a skill, 'none' or 'hide'; Strength unless chosen), off: { skill: { slot: 1 } } }.

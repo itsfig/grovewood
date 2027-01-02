@@ -710,6 +710,7 @@ const BAG_CATS = [
   { id: 'leathers',  name: 'Leather',           one: 'Leather',          test: (it, id) => ['leather', 'cured_wolf', 'cured_bear', 'shadow_leather'].includes(id) },
   { id: 'fletchmat', name: 'Fletching materials', one: 'Fletching material', test: (it, id) => id === 'sinew' || id === 'bow_string' || id === 'cross_string' || id.startsWith('fl_stock_') || id.startsWith('limbs_') || id === 'fl_shafts' || id === 'fl_headless' || id === 'fl_bolt_shafts' },
   { id: 'bolts',     name: 'Bolts',             one: 'Bolts',            test: (it, id) => id.startsWith('fl_bolt_') },
+  { id: 'hidearmor', name: 'Leather armor',     one: 'Leather armor',    test: (it, id) => it.type === 'resource' && !!HIDE_WAS[id] },   // until Dexterity is out
   { id: 'fletched',  name: 'Bows and arrows',   one: 'Bow or arrow',     test: (it, id) => id.startsWith('fl_') && !it.slot },
   { id: 'bait',      name: 'Bait',              one: 'Bait',             test: (it, id) => id.endsWith('_bait') },
   { id: 'whet',      name: 'Sharpening stones', one: 'Sharpening stone', test: it => !!it.whet },
@@ -910,11 +911,12 @@ SKILL.jewel.slots = ['head', 'hands']; SKILL.faith.slots = ['body'];   // 0.1.10
 if (JF_LIVE) { SKILL.jewel.actions = JEWEL_ACTIONS; SKILL.faith.actions = FAITH_ACTIONS; }   // 0.1.92: here too, so the server's Rankings count them
 
 /* =========================================================
-   CRAFTING (0.1.111; the plan: "Crafting and Dexterity plan" doc). Hidden from players until Dexterity is ready too:
-   CR_LIVE turns it on for everyone; until then only Dev accounts see it (devPill in js/dev.js calls craftOn).
+   CRAFTING (0.1.111; the plan: "Crafting and Dexterity plan" doc). Out since 0.2.00 (CR_LIVE). Dexterity comes next: DEX_LIVE turns on
+   everything that belongs to it (dexLinks, its story, the quiver, slower fights); until then only Dev accounts see that (devPill in js/dev.js calls craftOn).
+   The armor can be made from the start, but it's only something to keep or sell until Dexterity is out, like bows (HIDE_GEAR).
    Tan hides into leather, then sew the leather into armor for archers. Nothing ever fails.
    ========================================================= */
-const CR_LIVE = false;
+const CR_LIVE = true, DEX_LIVE = false;
 const CR_BG = 'art/crafting/bg-crafting.webp', crLook = hide => ({ whittle: '#b9793f', hide, bg: CR_BG });
 Object.assign(ITEMS, {
   leather:        { name: 'Leather', pl: 'Leather', type: 'resource', value: 15, desc: 'Tanned cowhide, soft and strong. Sew it into Leather and Studded armor.', look: { iconImg: 'art/icons/cr-leather.webp' } },
@@ -954,11 +956,16 @@ for (const s of CRAFT_SETS) CRAFT_PIECES.forEach((q, i) => {
     desc: `Part of the ${s.name} set, for archers.`, look: { iconImg: `art/icons/cr-${s.k}-${q.p}.webp`, part: s.k } };
   CRAFT_ACTIONS.push({ id: 'cr_' + id, group: 'Armor', set: s.k, name, lvl: s.lvl + q.off, base: 1, max: 1, swings: q.sw, xp: s.xp * q.n, drop: id, inputs, look: crLook(s.hide) });
 });
+/* what each piece is before Dexterity is out, and after (dexLinks) */
+const HIDE_GEAR = {}, HIDE_WAS = {};
+for (const s of CRAFT_SETS) for (const q of CRAFT_PIECES) { const id = `${q.p}_${s.k}`, it = ITEMS[id]; it.value = it.cost / 2;
+  HIDE_GEAR[id] = Object.fromEntries(['type', 'slot', 'skill', 'req', 'noBuy', 'cost', 'mods', 'stats', 'desc'].map(k => [k, it[k]])); HIDE_WAS[id] = { type: 'resource', desc: `Part of the ${s.name} set, for archers. You can wear it once Dexterity comes out.` }; }
 /* 0.1.113: the Hunter's Quiver. Made once (once), and only with the recipe from its side quest (recipe: SIDE_QUESTS in js/content.js). 4,000 XP after the pacing below.
    While you own it, some of your arrows and bolts come back: QUIVER_BACK by how many upgrades it has (S.quiver), QUIVER_PRICES in Platinum */
 CRAFT_ACTIONS.push({ id: 'cr_quiver', group: 'Other', name: "Hunter's Quiver", lvl: 50, base: 1, max: 1, swings: 20, xp: 7080, drop: 'hunter_quiver', once: true, recipe: 'quiver', inputs: { cured_bear: 25, troll_tusk: 10, ectoplasm: 50, bar_moon: 10, gem_diamond: 1 }, look: crLook('bear') });
 const FEATHER_PLAT = 500;   // 0.1.113b: the Double Feathers upgrade in the Shop (S.featherOwn)
 const QUIVER_BACK = [.25, .35, .45, .55, .65, .75], QUIVER_PRICES = [250, 500, 1000, 1500, 2000];
+const CRAFT_NOW = CRAFT_ACTIONS.filter(a => a.id !== 'cr_quiver');   // without what waits for Dexterity
 CRAFT_ACTIONS.forEach(a => { a.xpWas = a.xp; });   // the server's limits go by this, like every other skill's
 Object.assign(SKILL.crafting, { gear: 'none', gearName: 'Crafting', verb: 'Crafting', heroBase: 'art/hero/fletch-base.webp', scene: 'forge', indoor: true, fx: 'stitch', actionsLabel: 'Recipes', toolLabel: 'Needles', bareBody: true, slots: ['mainHand', 'body', 'head', 'hands'], groupOrder: ['Leather', 'Armor', 'Other'], d: 'Tan hides into leather and sew it into armor' });
 const NEEDLE_RECIPE = { id: 'f_needle_steel', group: 'Tools', name: 'Steel needle', lvl: 20, base: 1, max: 1, swings: 4, xp: 1, drop: 'needle_steel', inputs: { bar_steel: 1 }, look: anvil('#ffb04a') };
@@ -1028,14 +1035,16 @@ Object.assign(SKILL.dexterity, { bareBody: true, slots: ['mainHand', 'head', 'bo
 function dexLinks(on) {
   SKILL.dexterity.soon = !on;
   for (const id in BOW_GEAR) { const it = ITEMS[id]; if (on) Object.assign(it, BOW_GEAR[id]); else { for (const k in BOW_GEAR[id]) delete it[k]; Object.assign(it, BOW_WAS[id]); } }
+  for (const id in HIDE_GEAR) { const it = ITEMS[id]; if (on) Object.assign(it, HIDE_GEAR[id]); else { for (const k in HIDE_GEAR[id]) delete it[k]; Object.assign(it, HIDE_WAS[id]); } }
   for (const id in AMMO_WAS) ITEMS[id].desc = (on ? AMMO_DESC : AMMO_WAS)[id];
-  const F = SKILL.fletching.actions, at = F.indexOf(XBOW_ACTIONS[0]); if (on && at < 0) F.push(...XBOW_ACTIONS); if (!on && at >= 0) F.splice(at, XBOW_ACTIONS.length); { const i = F.indexOf(XSTRING); if (on && i < 0) F.splice(F.findIndex(a => a.id === 'fl_string') + 1, 0, XSTRING); if (!on && i >= 0) F.splice(i, 1); }
+  const F = SKILL.fletching.actions, fb = F.indexOf(BOLT_ACTIONS[0]); if (on && fb < 0) F.push(...BOLT_ACTIONS); if (!on && fb >= 0) F.splice(fb, BOLT_ACTIONS.length);
+  const at = F.indexOf(XBOW_ACTIONS[0]); if (on && at < 0) F.push(...XBOW_ACTIONS); if (!on && at >= 0) F.splice(at, XBOW_ACTIONS.length); { const i = F.indexOf(XSTRING); if (on && i < 0) F.splice(F.findIndex(a => a.id === 'fl_string') + 1, 0, XSTRING); if (!on && i >= 0) F.splice(i, 1); }
   const R = SKILL.smithing.actions; for (const r of LIMB_RECIPES) { const i = R.indexOf(r); if (on && i < 0) R.splice(R.findIndex(a => a.id === r.like) + 1, 0, r); if (!on && i >= 0) R.splice(i, 1); }
   for (const [m, e] of [...AMMO_DROPS, ...DUN_FOES.map(f => [f.id, f.limbs])]) { const X = foeById(m).extra, i = X.indexOf(e); if (on && i < 0) X.push(e); if (!on && i >= 0) X.splice(i, 1); }
 }
-/* everything Crafting changes in other skills: the Steel needle in Smithing, bolts in Fletching, more Torn cloth, and the Hide stall */
+/* everything Crafting changes in other skills: the needles in Smithing, more Torn cloth, and the Hide stall */
 /* New outfit pieces (0.1.119o): the Fishing vest (a place to wear it, and the Wraith that drops it) and gloves for every skilling skill, Logging first. Only developers until GEAR_LIVE */
-const GEAR_LIVE = false, NEW_GLOVES = { logging: 'wood_gloves', mining: 'mine_gloves', cooking: 'cook_gloves', pickpocketing: 'pick_gloves' }, VEST_DROP = { id: 'fish_vest', p: .001 }, APRON_DROP = { id: 'fletch_apron', p: .001 }, JEWEL_DROP = { id: 'jewel_apron', p: .001 };
+const GEAR_LIVE = true, NEW_GLOVES = { logging: 'wood_gloves', mining: 'mine_gloves', cooking: 'cook_gloves', pickpocketing: 'pick_gloves' }, VEST_DROP = { id: 'fish_vest', p: .001 }, APRON_DROP = { id: 'fletch_apron', p: .001 }, JEWEL_DROP = { id: 'jewel_apron', p: .001 };
 function gearLinks(on) {
   for (const sk in NEW_GLOVES) { const l = SKILL[sk].slots ||= ['mainHand', 'body', 'head'], i = l.indexOf('hands'); if (on && i < 0) l.push('hands'); if (!on && i >= 0) l.splice(i, 1); if (on) delete ITEMS[NEW_GLOVES[sk]].later; else ITEMS[NEW_GLOVES[sk]].later = 1; }
   const F = SKILL.fishing.slots, X = MONSTERS.find(m => m.id === 'wraith').extra, i = F.indexOf('body'), j = X.indexOf(VEST_DROP);
@@ -1054,7 +1063,7 @@ function gearLinks(on) {
 /* More to steal from (0.1.119x, the user's NPCs and Market Stalls). Only developers until PICK_LIVE. The Farmer and the Seed stall wait for Farming, like the Potion stall for Alchemy.
    XP and chances are final numbers (nothing above tunes them): the Jewelry stall and the Noblewoman pay a little more than what comes before them, and about what Fishing pays at the same level.
    st: the stall's picture in the storybook look. At release: the quests 'Soft hands' and 'Ask him the time' still say Townsman */
-const PICK_LIVE = false, MARKS_WAS = [...MARKS], FOLK = { name: 'Townsfolk', doing: 'Pickpocketing the Townsfolk', steal: 'the Townsfolk' }, MAN = { name: 'Townsman', doing: 'Pickpocketing the Townsman', steal: 'the Townsman' };
+const PICK_LIVE = true, MARKS_WAS = [...MARKS], FOLK = { name: 'Townsfolk', doing: 'Pickpocketing the Townsfolk', steal: 'the Townsfolk' }, MAN = { name: 'Townsman', doing: 'Pickpocketing the Townsman', steal: 'the Townsman' };
 const MARKS_MORE = {
   pp_farmer: { id: 'pp_farmer', name: 'Farmer', steal: 'the Farmer', soon: true, lvl: 15, note: 'Coins and farm goods. Opens with Farming', look: { mark: 'art/pick/townsman.webp', bg: PICK_BG } },
   pp_seed: { id: 'pp_seed', name: 'Seed stall', steal: 'the Seed stall', soon: true, lvl: 25, note: 'Steal seeds. Opens with Farming', look: { stall: 'art/pick/stall-food.webp', st: 'seed', bg: PICK_BG } },
@@ -1063,22 +1072,23 @@ const MARKS_MORE = {
   pp_noble: { id: 'pp_noble', name: 'Noblewoman', doing: 'Pickpocketing the Noblewoman', steal: 'the Noblewoman', lvl: 60, base: .594, max: .856, swings: 8, xp: 305, drop: 'coin', range: [65, 150], gives: 'the finest jewelry', look: { mark: 'art/pick/merchant.webp', bg: PICK_BG },
     extra: [{ id: 'jw_ring_gold_ruby', p: 1 / 300 }, { id: 'jw_amulet_gold_ruby', p: 1 / 500 }, { id: 'jw_ring_gold_diamond', p: 1 / 1000 }, { id: 'jw_amulet_gold_diamond', p: 1 / 2000 }] },
 };
+for (const k in MARKS_MORE) if (MARKS_MORE[k].xp) MARKS_MORE[k].xpWas = MARKS_MORE[k].xp;
 function pickLinks(on) {
   Object.assign(MARKS_WAS[0], on ? FOLK : MAN);
   const more = Object.values(MARKS_MORE), at = more.filter(m => !m.soon).map(m => m.lvl);   // the ones you can steal from take the place of a 'Coming soon' at their level
   MARKS.splice(0, MARKS.length, ...(on ? [...MARKS_WAS.filter(m => !(/^pp_soon/.test(m.id) && at.includes(m.lvl))), ...more].sort((a, b) => a.lvl - b.lvl) : MARKS_WAS));
 }
 const CRAFT_DROPS = [['chicken', { id: 'craft_hat', p: .001 }], ['ogre', { id: 'craft_apron', p: .001 }]];   // the Crafting outfit
-function craftLinks(on) {
+/* on: Crafting. dex: Dexterity too */
+function craftLinks(on, dex = on) {
   for (const [m, e] of CRAFT_DROPS) { const X = MONSTERS.find(x => x.id === m).extra, i = X.indexOf(e); if (on && i < 0) X.push(e); if (!on && i >= 0) X.splice(i, 1); }
   gearLinks(on || GEAR_LIVE); pickLinks(on || PICK_LIVE);
-  if (on) SKILL.crafting.actions = CRAFT_ACTIONS; else delete SKILL.crafting.actions;
+  if (on) SKILL.crafting.actions = dex ? CRAFT_ACTIONS : CRAFT_NOW; else delete SKILL.crafting.actions;
   const R = SKILL.smithing.actions, at = R.indexOf(NEEDLE_RECIPE); if (on && at < 0) R.splice(R.findIndex(a => a.id === 'f_axe_steel'), 0, NEEDLE_RECIPE); if (!on && at >= 0) R.splice(at, 1); toolIn(TOOL_STAR, on);
-  const F = SKILL.fletching.actions, fb = F.indexOf(BOLT_ACTIONS[0]); if (on && fb < 0) F.push(...BOLT_ACTIONS); if (!on && fb >= 0) F.splice(fb, BOLT_ACTIONS.length);
   const Z = MONSTERS.find(m => m.id === 'zombie').extra.find(e => e.id === 'rotten_cloth');
   Z.p = on ? .6 : .4;
   MARKS.find(m => m.id === 'pp_leather').soon = !on;
-  dexLinks(on);
+  dexLinks(dex);
   if (typeof colLinks === 'function') colLinks();   // the Collection Log's list
 }
 
@@ -1134,7 +1144,7 @@ const PACE = {
 /* 0.1.110: level 80 went from about 140 hours to about 210 for most skills, so that a cap of 90, 100, 110 and 120 can come later.
    Every action in a skill is slowed by the same amount: tiers are only 2-4% apart, so slowing some more than others would make old ones better.
    Smithing was the fastest (slowed more) and Cooking the slowest (hardly slowed). Crafting takes about 230 hours. xpWas stays what it was */
-const PACE2 = { logging: .667, mining: .667, fishing: .75, pickpocketing: .667, cooking: .92, fletching: .667, smithing: .55, faith: .667, jewel: .667, crafting: .565, combat: CR_LIVE ? .445 : .667 };   // fights slow down by another third when Crafting and Dexterity come out: Strength alone about 230 hours to 80, Dexterity about 150 plus its ammo
+const PACE2 = { logging: .667, mining: .667, fishing: .75, pickpocketing: .667, cooking: .92, fletching: .667, smithing: .55, faith: .667, jewel: .667, crafting: .565, combat: DEX_LIVE ? .445 : .667 };   // fights slow down by another third when Dexterity comes out: Strength alone about 230 hours to 80, Dexterity about 150 plus its ammo
 /* Quick start: a new skill keeps the old speed until level 20, then the bonus fades out by level 35 (added to your other XP bonuses, see mods in js/state.js) */
 const QUICK_FULL = 20, QUICK_END = 35;
 const quickAt = (sk, L) => L >= QUICK_END ? 0 : Math.min(.5, 1 / (PACE2[SKILL[sk]?.group === 'combat' ? 'combat' : sk] || 1) - 1) * Math.min(1, (QUICK_END - L) / (QUICK_END - QUICK_FULL));
@@ -1174,4 +1184,4 @@ const foeById = id => id === 'ebony' ? dunFoe() : MONSTERS.find(m => m.id === id
 /* 0.1.112a: Wolf meat gives 2 Sinew from level 15, Bear meat 3 from level 35. (Set here, after the XP is worked out: recipes at the same level share their XP, so moving them earlier would change others too) */
 { const F = SKILL.fletching.actions, at = id => F.find(a => a.id === id); Object.assign(at('fl_sinew_wolf'), { lvl: 15, qty: 2 }); Object.assign(at('fl_sinew_bear'), { lvl: 35, qty: 3 });
   const s = F.splice(F.indexOf(at('fl_string')), 1)[0]; F.splice(F.indexOf(at('fl_sinew')) + 1, 0, s); }   // Bow string before them: it's level 1
-craftLinks(CR_LIVE);   // (here, once the XP pacing and the castle are set up)
+craftLinks(CR_LIVE, DEX_LIVE);   // (here, once the XP pacing and the castle are set up)

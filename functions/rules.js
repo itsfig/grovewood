@@ -129,9 +129,13 @@ function rewards(prev, next, prizeOk) {
   const r = { coins: 0, plat: 0, xp: 0, why: [] }, c = ctx();
   const QUESTS = G('QUESTS'), LINES = G('QUEST_LINES'), ACH = G('ACHIEVEMENTS'), platOf = G('platOf'), STORY = G('PLAT_STORY');
   /* quests finished, and whole stories */
-  const old = !prev.mig?.hunt && !!next.mig?.hunt && (prev.qstep || 0) > G('HUNT_AT') && (next.qstep || 0) > G('HUNT_AT') + G('HUNT_QUESTS').length;   // 0.1.113: The Hunter's Trade took a place before where they were
-  if (next.hunter === 2 && prev.hunter !== 2 && next.mig?.hunt) for (const [id, k] of Object.entries(G('HUNT_GIFT'))) r.coins += k * withSave(prev, () => vm.runInContext(`sellValue('${id}')`, c));
-  const q0 = Math.max(0, prev.qstep || 0) + (old ? G('HUNT_QUESTS').length : 0), q1 = Math.min(QUESTS.length, next.qstep || 0);
+  /* stories that took a place before where they were (HUNT_MOVES, js/content.js): moving along pays nothing but the gift */
+  let at0 = Math.max(0, prev.qstep || 0);
+  for (const m of G('HUNT_MOVES')) {
+    if (!prev.mig?.[m.mig] && next.mig?.[m.mig] && at0 > m.at && (next.qstep || 0) > m.at + m.n) at0 += m.n;
+    if (next[m.owe] === 2 && prev[m.owe] !== 2 && next.mig?.[m.mig]) for (const [id, k] of Object.entries(m.gift)) r.coins += k * withSave(prev, () => vm.runInContext(`sellValue('${id}')`, c));
+  }
+  const q0 = at0, q1 = Math.min(QUESTS.length, next.qstep || 0);
   for (let i = q0; i < q1; i++) { r.coins += QUESTS[i]?.reward || 0; for (const v of Object.values(QUESTS[i]?.xp || {})) r.xp += v; for (const [id, k] of Object.entries(QUESTS[i]?.prize || {})) r.coins += k * withSave(prev, () => vm.runInContext(`sellValue('${id}')`, c)); }   // 0.1.92: quest XP too
   for (const L of LINES) { const end = L.start + L.quests.length; if (q0 < end && q1 >= end) r.plat += STORY; }
   /* 0.1.113: side quests, step by step */
